@@ -218,8 +218,6 @@ function SegmentDetails({ world, ev, seg, estimate }: { world: World; ev: Schedu
 
 // ---------- Create / edit dialog: a fighting-game style select screen ----------
 
-const SIDE_TAGS = ['1P', '2P', '3P', '4P'];
-const sideTag = (i: number) => SIDE_TAGS[i] ?? `${i + 1}P`;
 const sideClass = (i: number) => `p${(i % 4) + 1}`;
 
 function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave, onMakeFeud }: {
@@ -323,7 +321,6 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
             {si > 0 && <span className="ss-vs" aria-hidden="true">{seg.kind === 'match' ? 'VS' : '&'}</span>}
             <button className={`ss-side ${sideClass(si)} ${side === si ? 'picking' : ''}`} onClick={() => setSide(si)}
               aria-pressed={side === si} aria-label={`${seg.kind === 'match' ? `Side ${si + 1}` : 'Involved'}${side === si ? ', picking' : ''}`}>
-              <span className="ss-tag">{seg.kind === 'match' ? sideTag(si) : 'Cast'}</span>
               <span className="ss-portraits">
                 {members.map((wid) => world.wrestlers[wid]).filter(Boolean).map((w) => (
                   <span key={w.id} className="ss-fighter">
@@ -366,7 +363,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
           </>
         ) : (
           <span className="small muted">
-            {seg.kind === 'match' ? `Picking for ${sideTag(side)}. ` : ''}Point at a wrestler to see their ratings. Click to pick, click again to drop them.
+            {seg.kind === 'match' ? 'Picking for the highlighted side. ' : ''}Point at a wrestler to see their ratings. Click to pick, click again to drop them.
           </span>
         )}
         <span className="spacer" />
@@ -390,7 +387,6 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
               aria-label={`${w.name}${out ? ', injured' : busy ? ', already on the card' : ''}`}>
               <Avatar w={w} size={84} shape="portrait" />
               <span className="ss-tile-name">{w.name}</span>
-              {s >= 0 && <span className="ss-cursor">{seg.kind === 'match' ? sideTag(s) : 'In'}</span>}
               {champOf(w.id) && <span className="ss-belt" title={champOf(w.id)!.name}>★</span>}
               {out && <span className="ss-out">Injured</span>}
               {busy && !out && <span className="ss-out soft">Booked</span>}
