@@ -138,7 +138,7 @@ for (const style of ['workrate', 'entertainment'] as const) {
   const tiers = new Map<number, number>([[4, 0], [4.25, 0], [4.5, 0], [4.75, 0], [5, 0]]);
   let classics = 0;
   for (let seed = 1; seed <= 10; seed++) {
-    const w = createGame({ seed, matchStyle: style });
+    const w = createGame({ seed, matchStyleAll: style });
     advanceDays(w, 364, { autoBookPlayer: true });
     for (const e of Object.values(w.events)) if (e.result) e.card!.forEach((s, i) => {
       if (s.kind !== 'match') return;

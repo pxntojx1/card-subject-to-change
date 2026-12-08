@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   type World, advanceDay, createGame, formatDate, formatMoney, eventsOn, startWorld, migrateWorld, popularityIn,
 } from '../engine';
-import { loadWorld, saveWorld } from './storage';
+import { type SaveMeta, deleteSave, listSaves, loadWorld, newSlot, saveWorld } from './storage';
+import { TitleScreen } from './TitleScreen';
 import { NewGame } from './NewGame';
 import { Dashboard } from './pages/Dashboard';
 import { CalendarPage } from './pages/Calendar';
@@ -36,19 +37,35 @@ const NAV: [Page['name'], string, string][] = [
 export function App() {
   const [world, setWorld] = useState<World | null>(null);
   const [loading, setLoading] = useState(true);
+  const [slot, setSlot] = useState<string | null>(null);
+  const [saves, setSaves] = useState<SaveMeta[]>([]);
+  const [creating, setCreating] = useState(false);
   const [, setVersion] = useState(0);
   const [page, setPage] = useState<Page>({ name: 'dashboard' });
   const [busy, setBusy] = useState(false);
-  const [confirmNew, setConfirmNew] = useState(false);
 
   useEffect(() => {
-    loadWorld().then((w) => { if (w) setWorld(migrateWorld(w)); setLoading(false); });
+    listSaves().then((s) => { setSaves(s); setLoading(false); });
   }, []);
 
   const refresh = useCallback(() => {
     setVersion((v) => v + 1);
-    if (world) void saveWorld(world);
-  }, [world]);
+    if (world && slot) void saveWorld(world, slot);
+  }, [world, slot]);
+
+  const load = async (s: string) => {
+    setLoading(true);
+    const w = await loadWorld(s);
+    if (w) { setWorld(migrateWorld(w)); setSlot(s); setPage({ name: 'dashboard' }); }
+    setLoading(false);
+  };
+  const toMenu = async () => {
+    if (world && slot) await saveWorld(world, slot);
+    setWorld(null);
+    setSlot(null);
+    setCreating(false);
+    setSaves(await listSaves());
+  };
 
   /** Advance until `days` have passed or a show of ours needs booking. */
   const advance = useCallback((days: number, untilOurShow = false) => {
@@ -74,10 +91,17 @@ export function App() {
   }, [world, refresh]);
 
   if (loading) return <div className="splash">Loading…</div>;
+  if (!world && !creating) {
+    return (
+      <TitleScreen saves={saves} onLoad={(s) => void load(s)} onNew={() => setCreating(true)}
+        onDelete={(s) => { void deleteSave(s).then(listSaves).then(setSaves); }} />
+    );
+  }
   if (!world) {
     return (
       <NewGame
-        onStart={(w) => { setWorld(w); setPage({ name: 'dashboard' }); void saveWorld(w); }}
+        onBack={() => setCreating(false)}
+        onStart={(w) => { const s = newSlot(); setWorld(w); setSlot(s); setCreating(false); setPage({ name: 'dashboard' }); void saveWorld(w, s); }}
         createDefault={(seed, promotionId, matchStyle) => createGame({ seed, playerPromotionId: promotionId, matchStyle })}
         startImported={startWorld}
       />
@@ -106,8 +130,8 @@ export function App() {
           </button>
         ))}
         <span className="spacer" />
-        <button className="rail-btn" aria-label="New game" onClick={() => setConfirmNew(true)}>
-          <Icon name="plus" size={21} /><span className="rail-tip">New game</span>
+        <button className="rail-btn" aria-label="Save and go to main menu" onClick={() => void toMenu()}>
+          <Icon name="exit" size={21} /><span className="rail-tip">Main menu</span>
         </button>
       </nav>
 
@@ -129,14 +153,6 @@ export function App() {
             </button>
           </div>
         </header>
-        {confirmNew && (
-          <div className="confirm-bar reveal-rise" role="alert">
-            <span>Start a new game? This save will be replaced.</span>
-            <span className="spacer" />
-            <button className="pill primary" onClick={() => { setConfirmNew(false); setWorld(null); }}>Start new game</button>
-            <button className="pill ghost" onClick={() => setConfirmNew(false)}>Keep playing</button>
-          </div>
-        )}
         <main>
           {page.name === 'dashboard' && <Dashboard {...ctx} />}
           {page.name === 'inbox' && <InboxPage {...ctx} />}

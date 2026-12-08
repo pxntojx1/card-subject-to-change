@@ -62,6 +62,7 @@ const promotionSchema = z.object({
   popularity: z.union([score, z.partialRecord(region, score)]).optional(),
   money: z.number().optional(),
   ticketPrice: z.number().min(0).optional(),
+  matchStyle: z.enum(['workrate', 'entertainment']).optional(),
   shows: z.array(showSchema).optional(),
   titles: z.array(z.object({
     name: z.string(),
@@ -153,6 +154,7 @@ export function importDatabase(json: unknown, seed = 12345): ImportResult {
       id, name: pd.name, abbr: pd.abbr, size: pd.size, homeRegion: pd.homeRegion, popularity,
       prestige: popularity[pd.homeRegion], money: pd.money ?? { local: 80_000, regional: 500_000, national: 8_000_000, global: 50_000_000 }[pd.size],
       ticketPrice: pd.ticketPrice ?? { local: 15, regional: 25, national: 40, global: 60 }[pd.size], shows, aiControlled: true,
+      matchStyle: pd.matchStyle ?? 'workrate',
     };
     world.promotions[id] = p;
     promoByRef.set(id.toLowerCase(), p);

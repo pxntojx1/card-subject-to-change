@@ -1,7 +1,7 @@
 import { dailyPosts, postsForShow } from './social';
 import type { World } from './types';
 import { Rng } from './rng';
-import { generateWorld, type NewWorldOptions } from './generate/world';
+import { DEFAULT_PROMOTIONS, generateWorld, type NewWorldOptions } from './generate/world';
 import { ensureSchedule, eventsOn } from './schedule';
 import { runEvent } from './sim';
 import { initTvTargets, processTv } from './tv';
@@ -137,6 +137,14 @@ export function migrateWorld(world: World): World {
   }
   world.recentMatchups ??= {};
   world.feed ??= [];
+  // Match style moved from the save to each promotion: the player keeps their choice,
+  // everyone else gets their house style.
+  for (const p of Object.values(world.promotions)) {
+    if (p.matchStyle) continue;
+    p.matchStyle = p.id === world.playerPromotionId
+      ? world.settings?.matchStyle ?? 'workrate'
+      : DEFAULT_PROMOTIONS.find((d) => d.id === p.id)?.style ?? 'workrate';
+  }
   ensurePeople(world);
   return world;
 }

@@ -31,6 +31,8 @@ export const DEFAULT_NETWORKS: TvNetwork[] = [
 
 interface PromotionDef {
   id: string;
+  /** House style for match ratings. */
+  style: 'workrate' | 'entertainment';
   name: string;
   abbr: string;
   size: PromotionSize;
@@ -49,7 +51,7 @@ interface PromotionDef {
 
 export const DEFAULT_PROMOTIONS: PromotionDef[] = [
   {
-    id: 'p_gcw', name: 'Global Championship Wrestling', abbr: 'GCW', size: 'global', home: 'usa', homePop: 82,
+    id: 'p_gcw', style: 'entertainment', name: 'Global Championship Wrestling', abbr: 'GCW', size: 'global', home: 'usa', homePop: 82,
     money: 60_000_000, ticketPrice: 65, rosterSize: 55, talentLevel: 62,
     tv: [['GCW Monday Mayhem', 1, 180, 'net_liberty', 1_400_000], ['GCW Friday Fury', 5, 120, 'net_starcable', 700_000]],
     specials: { name: 'GCW Supershow', dow: 0, minutes: 210, venue: 'big_arena' },
@@ -57,7 +59,7 @@ export const DEFAULT_PROMOTIONS: PromotionDef[] = [
     weeklyVenue: 'arena',
   },
   {
-    id: 'p_awf', name: 'Apex Wrestling Federation', abbr: 'AWF', size: 'national', home: 'usa', homePop: 55,
+    id: 'p_awf', style: 'entertainment', name: 'Apex Wrestling Federation', abbr: 'AWF', size: 'national', home: 'usa', homePop: 55,
     money: 12_000_000, ticketPrice: 45, rosterSize: 40, talentLevel: 56,
     tv: [['AWF Uprising', 3, 120, 'net_starcable', 300_000]],
     specials: { name: 'AWF Pinnacle', dow: 6, minutes: 180, venue: 'arena' },
@@ -65,7 +67,7 @@ export const DEFAULT_PROMOTIONS: PromotionDef[] = [
     weeklyVenue: 'arena',
   },
   {
-    id: 'p_lui', name: 'Lucha Imperial', abbr: 'LUI', size: 'national', home: 'mexico', homePop: 70,
+    id: 'p_lui', style: 'entertainment', name: 'Lucha Imperial', abbr: 'LUI', size: 'national', home: 'mexico', homePop: 70,
     money: 6_000_000, ticketPrice: 25, rosterSize: 40, talentLevel: 55,
     tv: [['Imperial Viernes', 5, 120, 'net_estrella', 180_000]],
     specials: { name: 'Noche Imperial', dow: 0, minutes: 180, venue: 'arena' },
@@ -73,7 +75,7 @@ export const DEFAULT_PROMOTIONS: PromotionDef[] = [
     weeklyVenue: 'arena',
   },
   {
-    id: 'p_rsp', name: 'Rising Sun Pro Wrestling', abbr: 'RSP', size: 'national', home: 'japan', homePop: 68,
+    id: 'p_rsp', style: 'workrate', name: 'Rising Sun Pro Wrestling', abbr: 'RSP', size: 'national', home: 'japan', homePop: 68,
     money: 9_000_000, ticketPrice: 50, rosterSize: 38, talentLevel: 58,
     tv: [['RSP Fighting Spirit', 6, 60, 'net_hoshi', 220_000]],
     specials: { name: 'RSP Big Fight', dow: 0, minutes: 210, venue: 'arena' },
@@ -81,42 +83,42 @@ export const DEFAULT_PROMOTIONS: PromotionDef[] = [
     weeklyVenue: 'hall',
   },
   {
-    id: 'p_bpw', name: 'British Premier Wrestling', abbr: 'BPW', size: 'regional', home: 'uk', homePop: 45,
+    id: 'p_bpw', style: 'workrate', name: 'British Premier Wrestling', abbr: 'BPW', size: 'regional', home: 'uk', homePop: 45,
     money: 900_000, ticketPrice: 30, rosterSize: 26, talentLevel: 50,
     tv: [['BPW Thunder', 4, 60, 'net_albion', 45_000]],
     specials: { name: 'BPW Rule Britannia', dow: 6, minutes: 180, venue: 'hall' },
     weeklyVenue: 'hall',
   },
   {
-    id: 'p_ecu', name: 'Euro Catch Union', abbr: 'ECU', size: 'regional', home: 'europe', homePop: 35,
+    id: 'p_ecu', style: 'workrate', name: 'Euro Catch Union', abbr: 'ECU', size: 'regional', home: 'europe', homePop: 35,
     money: 600_000, ticketPrice: 28, rosterSize: 24, talentLevel: 48,
     tv: [['ECU Catch!', 2, 60, 'net_eurosport', 30_000]],
     specials: { name: 'ECU Grand Prix', dow: 6, minutes: 180, venue: 'hall' },
     weeklyVenue: 'hall',
   },
   {
-    id: 'p_stw', name: 'Southern Territory Wrestling', abbr: 'STW', size: 'regional', home: 'usa', homePop: 22,
+    id: 'p_stw', style: 'entertainment', name: 'Southern Territory Wrestling', abbr: 'STW', size: 'regional', home: 'usa', homePop: 22,
     money: 400_000, ticketPrice: 20, rosterSize: 24, talentLevel: 44,
     tv: [['STW Saturday Night Brawl', 6, 60, 'net_dixie', 8_000]],
     specials: { name: 'STW Hog Wild', dow: 0, minutes: 150, venue: 'hall' },
     weeklyVenue: 'hall',
   },
   {
-    id: 'p_alc', name: 'Andes Lucha Libre', abbr: 'ALL', size: 'regional', home: 'latam', homePop: 38,
+    id: 'p_alc', style: 'entertainment', name: 'Andes Lucha Libre', abbr: 'ALL', size: 'regional', home: 'latam', homePop: 38,
     money: 300_000, ticketPrice: 15, rosterSize: 22, talentLevel: 44,
     tv: [['Lucha de los Andes', 0, 60, 'net_condor', 12_000]],
     specials: { name: 'Cumbre de Lucha', dow: 6, minutes: 150, venue: 'hall' },
     weeklyVenue: 'hall',
   },
   {
-    id: 'p_scw', name: 'Southern Cross Wrestling', abbr: 'SCW', size: 'local', home: 'oceania', homePop: 30,
+    id: 'p_scw', style: 'workrate', name: 'Southern Cross Wrestling', abbr: 'SCW', size: 'local', home: 'oceania', homePop: 30,
     money: 80_000, ticketPrice: 20, rosterSize: 14, talentLevel: 40,
     tv: [['SCW Down Under', 5, 60, null, 0]],
     specials: { name: 'SCW Boiling Point', dow: 6, minutes: 120, venue: 'hall' },
     weeklyVenue: 'bar',
   },
   {
-    id: 'p_nlw', name: 'Northern Lights Wrestling', abbr: 'NLW', size: 'local', home: 'canada', homePop: 25,
+    id: 'p_nlw', style: 'workrate', name: 'Northern Lights Wrestling', abbr: 'NLW', size: 'local', home: 'canada', homePop: 25,
     money: 60_000, ticketPrice: 15, rosterSize: 14, talentLevel: 40,
     tv: [['NLW Frostbite', 4, 60, 'net_maple', 1_500]],
     specials: { name: 'NLW Aurora', dow: 6, minutes: 120, venue: 'hall' },
@@ -126,7 +128,10 @@ export const DEFAULT_PROMOTIONS: PromotionDef[] = [
 
 export interface NewWorldOptions {
   seed?: number;
+  /** Match-rating style for the player's promotion (defaults to its house style). */
   matchStyle?: 'workrate' | 'entertainment';
+  /** Force every promotion to one style (calibration). */
+  matchStyleAll?: 'workrate' | 'entertainment';
   startDate?: string;
   playerPromotionId?: string;
   freeAgents?: number;
@@ -167,6 +172,7 @@ export function buildPromotion(world: World, def: PromotionDef): Promotion {
     id: def.id, name: def.name, abbr: def.abbr, size: def.size, homeRegion: def.home,
     popularity: regionPopularity(def.home, def.homePop, def.size),
     prestige: def.homePop, money: def.money, ticketPrice: def.ticketPrice, shows, aiControlled: true,
+    matchStyle: def.style,
   };
   world.promotions[p.id] = p;
 
@@ -256,8 +262,10 @@ export function generateWorld(opts: NewWorldOptions = {}): World {
     world.wrestlers[w.id] = w;
   }
 
-  world.settings = { matchStyle: opts.matchStyle ?? 'workrate' };
   world.playerPromotionId = opts.playerPromotionId ?? 'p_stw';
+  if (opts.matchStyleAll) for (const p of Object.values(world.promotions)) p.matchStyle = opts.matchStyleAll;
+  if (opts.matchStyle) world.promotions[world.playerPromotionId].matchStyle = opts.matchStyle;
+  world.settings = { matchStyle: world.promotions[world.playerPromotionId].matchStyle ?? 'workrate' };
   world.promotions[world.playerPromotionId].aiControlled = false;
   world.rngState = rng.state;
   return world;

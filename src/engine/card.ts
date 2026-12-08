@@ -1,6 +1,6 @@
 import type { Feud, MatchSegment, MatchType, ScheduledEvent, Segment, TalkSegment, World } from './types';
 import { Rng, hashString } from './rng';
-import { MATCH_STYLES, atmosphereFor, rateMatch, repeatWeight } from './ratings/match';
+import { MATCH_STYLES, atmosphereFor, matchStyleOf, rateMatch, repeatWeight } from './ratings/match';
 import { rateShow, rateTalkSegment } from './ratings/show';
 import { findFeud, seenRecently } from './booking';
 import { matchupKey } from './matchups';
@@ -70,7 +70,7 @@ export function estimateSegment(world: World, ev: ScheduledEvent, seg: Segment, 
       rateMatch({
         sides, matchType: seg.matchType, minutes: seg.minutes, finish: seg.finish, feudHeat: feud?.heat,
         titlePrestige: title?.prestige, region, chemistry: () => 0, atmosphere: atmosphereFor(ev.kind, ev.flagship, isMain),
-        crowdWeight: MATCH_STYLES[world.settings?.matchStyle ?? 'workrate'].crowdWeight,
+        crowdWeight: MATCH_STYLES[matchStyleOf(world, ev.promotionId)].crowdWeight,
         repeat: repeatWeight(daysSinceMatch(world, seg.sides), Boolean(feud || title)),
       }, rng));
     const r = runs.map((x) => x.rating).sort((a, b) => a - b);

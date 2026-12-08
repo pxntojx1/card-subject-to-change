@@ -60,6 +60,11 @@ export const MATCH_STYLES = {
 } as const;
 export type MatchStyle = keyof typeof MATCH_STYLES;
 
+/** The match-rating style a promotion uses. */
+export function matchStyleOf(world: { promotions: Record<string, { matchStyle?: MatchStyle }>; settings?: { matchStyle: MatchStyle } }, promotionId: string): MatchStyle {
+  return world.promotions[promotionId]?.matchStyle ?? world.settings?.matchStyle ?? 'workrate';
+}
+
 /** Atmosphere bonus by event size and card position. */
 export function atmosphereFor(kind: 'weekly_tv' | 'special' | 'house_show', flagship: boolean | undefined, isMain: boolean): number {
   if (flagship) return isMain ? 15 : 5;

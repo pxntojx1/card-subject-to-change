@@ -175,6 +175,11 @@ export interface Promotion {
   /** Recurring shows this promotion runs. */
   shows: ShowTemplate[];
   aiControlled: boolean;
+  /**
+   * How this company's crowds and bookers judge a match: workrate (70% wrestling,
+   * 30% crowd) or sports entertainment (60/40). Each promotion has its own.
+   */
+  matchStyle?: 'workrate' | 'entertainment';
   /** Last day the monthly roster report was sent. */
   lastDevReportDay?: number;
   /** Roster size the AI tries to keep by signing free agents. */

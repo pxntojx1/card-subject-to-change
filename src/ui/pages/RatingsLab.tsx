@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { GameCtx } from '../App';
 import {
   type Finish, type MatchType, type Wrestler, Rng, rateMatch, summarize, toStars, starsLabel, durationCap, goodLength,
-  IN_RING_WEIGHTS, MATCH_STYLES, atmosphereFor, CLASSIC_CHANCE, CLASSIC_BONUS, type MatchStyle,
+  IN_RING_WEIGHTS, MATCH_STYLES, atmosphereFor, CLASSIC_CHANCE, CLASSIC_BONUS, type MatchStyle, matchStyleOf,
 } from '../../engine';
 import { archetype, SCENARIOS } from '../../engine/archetypes';
 import { mean } from '../../engine/util';
@@ -28,7 +28,7 @@ export function RatingsLab({ world }: GameCtx) {
   const [title, setTitle] = useState(0);
   const [useChem, setUseChem] = useState(false);
   const [stage, setStage] = useState<'tv' | 'special' | 'flagship'>('tv');
-  const [style, setStyle] = useState<MatchStyle>(world.settings?.matchStyle ?? 'workrate');
+  const [style, setStyle] = useState<MatchStyle>(matchStyleOf(world, world.playerPromotionId));
   const atmosphere = stage === 'tv' ? 0 : atmosphereFor('special', stage === 'flagship', true);
 
   const toWrestler = (s: SideState, tag: string): Wrestler =>

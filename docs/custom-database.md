@@ -37,6 +37,7 @@ Regions: `usa`, `canada`, `mexico`, `latam`, `uk`, `europe`, `japan`, `oceania`.
 | `homeRegion` | `usa` | |
 | `popularity` | 30 | One number (home region) or `{ "usa": 40, "mexico": 10 }` |
 | `money`, `ticketPrice` | by size | |
+| `matchStyle` | `workrate` | How this promotion's crowds judge matches: `workrate` (70% wrestling / 30% crowd) or `entertainment` (60/40). The player's choice on the new-game screen overrides it for their promotion. |
 | `shows` | weekly + monthly special | See below |
 | `titles` | none | `{ "name", "division", "holder", "prestige" }`; `holder` is a wrestler name or id |
 
