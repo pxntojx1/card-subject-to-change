@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Rng, rateMatch, durationCap, softCap, inRingRating, overallRating, toStars, starsLabel, rateShow, REPEAT_PENALTY, MATCH_STYLES } from '../src/engine';
+import { Rng, rateMatch, durationCap, softCap, inRingRating, overallRating, toStars, starsLabel, rateShow, REPEAT_PENALTY } from '../src/engine';
 import { SCENARIOS, archetype } from '../src/engine/archetypes';
 import { mean } from '../src/engine/util';
 
@@ -56,7 +56,7 @@ describe('match rating calibration', () => {
   it('sports entertainment style weights the crowd more', () => {
     const base = { sides: [[archetype('a', 45, { pop: 90 })], [archetype('b', 45, { pop: 90, alignment: 'heel' })]], matchType: 'singles' as const, minutes: 15, finish: 'clean' as const, feudHeat: 70, chemistry: () => 0 };
     const wr = rateMatch(base, new Rng(1)).rating;
-    const se = rateMatch({ ...base, crowdWeight: MATCH_STYLES.entertainment.crowdWeight }, new Rng(1)).rating;
+    const se = rateMatch({ ...base, style: 'entertainment' }, new Rng(1)).rating;
     expect(se).toBeGreaterThan(wr);
   });
 

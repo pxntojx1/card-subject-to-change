@@ -2,7 +2,7 @@ import type {
   EventResult, MatchSegment, RegionId, ScheduledEvent, SegmentResult, TalkSegment, World, Wrestler,
 } from './types';
 import type { Rng } from './rng';
-import { MATCH_STYLES, atmosphereFor, matchStyleOf, rateMatch, repeatWeight } from './ratings/match';
+import { atmosphereFor, matchStyleOf, rateMatch, repeatWeight } from './ratings/match';
 import { rateShow, rateTalkSegment } from './ratings/show';
 import { drawRating, popularityIn, starsLabel } from './ratings/wrestler';
 import { autoBook, findFeud } from './booking';
@@ -83,10 +83,10 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
   const r = rateMatch(
     {
       sides, matchType: seg.matchType, minutes: seg.minutes, finish: seg.finish,
-      feudHeat: getHeat(world, seg.feudId), titlePrestige: title?.prestige, region: ev.region, seed: String(world.seed),
+      feudHeat: getHeat(world, seg.feudId), titlePrestige: title?.prestige, region: ev.region, seed: String(world.rosterSeed ?? world.seed),
       atmosphere: atmosphereFor(ev.kind, ev.flagship, isMain),
       repeat,
-      crowdWeight: MATCH_STYLES[matchStyleOf(world, ev.promotionId)].crowdWeight,
+      style: matchStyleOf(world, ev.promotionId),
     },
     rng,
   );

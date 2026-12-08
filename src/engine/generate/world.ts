@@ -1,4 +1,5 @@
 import type {
+  MatchStyle,
   Promotion, PromotionSize, RegionId, ShowTemplate, Title, TvContract, TvNetwork, World, Wrestler,
 } from '../types';
 import { Rng } from '../rng';
@@ -32,7 +33,7 @@ export const DEFAULT_NETWORKS: TvNetwork[] = [
 interface PromotionDef {
   id: string;
   /** House style for match ratings. */
-  style: 'workrate' | 'entertainment';
+  style: MatchStyle;
   name: string;
   abbr: string;
   size: PromotionSize;
@@ -67,7 +68,7 @@ export const DEFAULT_PROMOTIONS: PromotionDef[] = [
     weeklyVenue: 'arena',
   },
   {
-    id: 'p_lui', style: 'entertainment', name: 'Lucha Imperial', abbr: 'LUI', size: 'national', home: 'mexico', homePop: 70,
+    id: 'p_lui', style: 'lucha', name: 'Lucha Imperial', abbr: 'LUI', size: 'national', home: 'mexico', homePop: 70,
     money: 6_000_000, ticketPrice: 25, rosterSize: 40, talentLevel: 55,
     tv: [['Imperial Viernes', 5, 120, 'net_estrella', 180_000]],
     specials: { name: 'Noche Imperial', dow: 0, minutes: 180, venue: 'arena' },
@@ -75,7 +76,7 @@ export const DEFAULT_PROMOTIONS: PromotionDef[] = [
     weeklyVenue: 'arena',
   },
   {
-    id: 'p_rsp', style: 'workrate', name: 'Rising Sun Pro Wrestling', abbr: 'RSP', size: 'national', home: 'japan', homePop: 68,
+    id: 'p_rsp', style: 'strong_style', name: 'Rising Sun Pro Wrestling', abbr: 'RSP', size: 'national', home: 'japan', homePop: 68,
     money: 9_000_000, ticketPrice: 50, rosterSize: 38, talentLevel: 58,
     tv: [['RSP Fighting Spirit', 6, 60, 'net_hoshi', 220_000]],
     specials: { name: 'RSP Big Fight', dow: 0, minutes: 210, venue: 'arena' },
@@ -90,35 +91,35 @@ export const DEFAULT_PROMOTIONS: PromotionDef[] = [
     weeklyVenue: 'hall',
   },
   {
-    id: 'p_ecu', style: 'workrate', name: 'Euro Catch Union', abbr: 'ECU', size: 'regional', home: 'europe', homePop: 35,
+    id: 'p_ecu', style: 'technical', name: 'Euro Catch Union', abbr: 'ECU', size: 'regional', home: 'europe', homePop: 35,
     money: 600_000, ticketPrice: 28, rosterSize: 24, talentLevel: 48,
     tv: [['ECU Catch!', 2, 60, 'net_eurosport', 30_000]],
     specials: { name: 'ECU Grand Prix', dow: 6, minutes: 180, venue: 'hall' },
     weeklyVenue: 'hall',
   },
   {
-    id: 'p_stw', style: 'entertainment', name: 'Southern Territory Wrestling', abbr: 'STW', size: 'regional', home: 'usa', homePop: 22,
+    id: 'p_stw', style: 'old_school', name: 'Southern Territory Wrestling', abbr: 'STW', size: 'regional', home: 'usa', homePop: 22,
     money: 400_000, ticketPrice: 20, rosterSize: 24, talentLevel: 44,
     tv: [['STW Saturday Night Brawl', 6, 60, 'net_dixie', 8_000]],
     specials: { name: 'STW Hog Wild', dow: 0, minutes: 150, venue: 'hall' },
     weeklyVenue: 'hall',
   },
   {
-    id: 'p_alc', style: 'entertainment', name: 'Andes Lucha Libre', abbr: 'ALL', size: 'regional', home: 'latam', homePop: 38,
+    id: 'p_alc', style: 'lucha', name: 'Andes Lucha Libre', abbr: 'ALL', size: 'regional', home: 'latam', homePop: 38,
     money: 300_000, ticketPrice: 15, rosterSize: 22, talentLevel: 44,
     tv: [['Lucha de los Andes', 0, 60, 'net_condor', 12_000]],
     specials: { name: 'Cumbre de Lucha', dow: 6, minutes: 150, venue: 'hall' },
     weeklyVenue: 'hall',
   },
   {
-    id: 'p_scw', style: 'workrate', name: 'Southern Cross Wrestling', abbr: 'SCW', size: 'local', home: 'oceania', homePop: 30,
+    id: 'p_scw', style: 'hardcore', name: 'Southern Cross Wrestling', abbr: 'SCW', size: 'local', home: 'oceania', homePop: 30,
     money: 80_000, ticketPrice: 20, rosterSize: 14, talentLevel: 40,
     tv: [['SCW Down Under', 5, 60, null, 0]],
     specials: { name: 'SCW Boiling Point', dow: 6, minutes: 120, venue: 'hall' },
     weeklyVenue: 'bar',
   },
   {
-    id: 'p_nlw', style: 'workrate', name: 'Northern Lights Wrestling', abbr: 'NLW', size: 'local', home: 'canada', homePop: 25,
+    id: 'p_nlw', style: 'spotfest', name: 'Northern Lights Wrestling', abbr: 'NLW', size: 'local', home: 'canada', homePop: 25,
     money: 60_000, ticketPrice: 15, rosterSize: 14, talentLevel: 40,
     tv: [['NLW Frostbite', 4, 60, 'net_maple', 1_500]],
     specials: { name: 'NLW Aurora', dow: 6, minutes: 120, venue: 'hall' },
@@ -126,12 +127,18 @@ export const DEFAULT_PROMOTIONS: PromotionDef[] = [
   },
 ];
 
+/** Every new save generates the same roster from this seed. */
+export const ROSTER_SEED = 2027;
+
 export interface NewWorldOptions {
+  /** Seed of the save (luck during play). Random when omitted. */
   seed?: number;
+  /** Seed for the roster. Defaults to ROSTER_SEED, so every save starts with the same wrestlers. */
+  rosterSeed?: number;
   /** Match-rating style for the player's promotion (defaults to its house style). */
-  matchStyle?: 'workrate' | 'entertainment';
+  matchStyle?: MatchStyle;
   /** Force every promotion to one style (calibration). */
-  matchStyleAll?: 'workrate' | 'entertainment';
+  matchStyleAll?: MatchStyle;
   startDate?: string;
   playerPromotionId?: string;
   freeAgents?: number;
@@ -236,8 +243,10 @@ function uniqueWrestler(world: World, rng: Rng, seed: WrestlerSeed): Wrestler {
 
 export function generateWorld(opts: NewWorldOptions = {}): World {
   const seed = opts.seed ?? Math.floor(Math.random() * 2 ** 31);
+  const rosterSeed = opts.rosterSeed ?? ROSTER_SEED;
   const world = emptyWorld(seed, opts.startDate ?? '2027-01-04');
-  const rng = new Rng(seed);
+  world.rosterSeed = rosterSeed;
+  const rng = new Rng(rosterSeed);
 
   for (const n of DEFAULT_NETWORKS) world.networks[n.id] = structuredClone(n);
 
@@ -265,8 +274,9 @@ export function generateWorld(opts: NewWorldOptions = {}): World {
   world.playerPromotionId = opts.playerPromotionId ?? 'p_stw';
   if (opts.matchStyleAll) for (const p of Object.values(world.promotions)) p.matchStyle = opts.matchStyleAll;
   if (opts.matchStyle) world.promotions[world.playerPromotionId].matchStyle = opts.matchStyle;
-  world.settings = { matchStyle: world.promotions[world.playerPromotionId].matchStyle ?? 'workrate' };
+  world.settings = { matchStyle: world.promotions[world.playerPromotionId].matchStyle ?? 'workrate', stylesVersion: 2 };
   world.promotions[world.playerPromotionId].aiControlled = false;
-  world.rngState = rng.state;
+  // The roster is fixed; the luck of this save comes from its own seed.
+  world.rngState = new Rng(seed).state;
   return world;
 }

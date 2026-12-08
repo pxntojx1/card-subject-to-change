@@ -1,5 +1,5 @@
 import type { GameCtx } from '../App';
-import { formatMoney, regionName, REGIONS, contractForTemplate, matchStyleOf } from '../../engine';
+import { formatMoney, regionName, REGIONS, contractForTemplate, matchStyleOf, STYLE_PROFILES } from '../../engine';
 import { Panel, Score } from '../components';
 
 export function WorldPage({ world }: GameCtx) {
@@ -16,7 +16,7 @@ export function WorldPage({ world }: GameCtx) {
                 {REGIONS.map((r) => <td key={r.id}><Score value={p.popularity[r.id]} /></td>)}
                 <td>{formatMoney(p.money)}</td>
                 <td className="small">{p.shows.filter((s) => contractForTemplate(world, s.id)).map((s) => world.networks[contractForTemplate(world, s.id)!.networkId].name).join(', ') || '–'}</td>
-                <td className="small">{matchStyleOf(world, p.id) === 'workrate' ? 'Workrate' : 'Entertainment'}</td>
+                <td className="small">{STYLE_PROFILES[matchStyleOf(world, p.id)].label}</td>
               </tr>
             ))}
           </tbody>

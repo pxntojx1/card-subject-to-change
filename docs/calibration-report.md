@@ -8,9 +8,9 @@ Chemistry is set to neutral here so each scenario measures the formula itself. I
 
 | Scenario | Setup | Avg | P10–P90 | Stars (avg) | Target | OK |
 |---|---|---|---|---|---|---|
-| Dream main event | Two elite workers (90), huge stars (85 pop), hot feud, world title, 25 min | **91.1** | 87.4–95.1 | ★★★★½ (4.5) | 82–95 | ✅ |
+| Dream main event | Two elite workers (90), huge stars (85 pop), hot feud, world title, 25 min | **92.1** | 88.4–96.0 | ★★★★½ (4.5) | 82–95 | ✅ |
 | Great workers, unknown | Elite in-ring (88) but indie-level popularity (25), 20 min, no feud | **74.5** | 70.8–78.4 | ★★★¾ (3.75) | 66–78 | ✅ |
-| Big stars, limited workers | Popular (85) but poor in-ring (45) attractions, 15 min | **51.3** | 47.6–55.2 | ★★½ (2.5) | 50–64 | ✅ |
+| Big stars, limited workers | Popular (85) but poor in-ring (45) attractions, 15 min | **50.5** | 46.8–54.4 | ★★½ (2.5) | 50–64 | ✅ |
 | Solid midcard | Average workers (60), average popularity (50), 12 min | **55.2** | 51.5–59.2 | ★★¾ (2.75) | 50–62 | ✅ |
 | Undercard filler | Below-average workers (40), low popularity (20), 8 min | **32.4** | 28.7–36.3 | ★½ (1.5) | 28–42 | ✅ |
 | Rookies, too long | Green workers (30, stamina 30) asked to go 20 min | **12.0** | 8.3–15.9 | ½★ (0.5) | 0–22 | ✅ |
@@ -56,42 +56,56 @@ Top 10 by OVR:
 | Andrej "Midnight" Rossi | allrounder | 39 | 81.6 | 81.7 | 80.3 | 82.5 | 19.9 | Free agent |
 | El Místico Negro | brawler | 27 | 79.4 | 81.0 | 80.9 | 74.5 | 40.2 | GCW |
 
-## 3. One simulated year (692 shows, 3215 matches, 1432 ms)
+## 3. One simulated year (692 shows, 3213 matches, 1304 ms)
 
 ### Match rating distribution
 
 | Stars | Share of all matches | Share of main events |
 |---|---|---|
-| 0★ – 1★ | 0.0% | 0.0% |
-| 1★ – 2★ | 5.8% | 0.6% |
-| 2★ – 3★ | 31.4% | 25.9% |
-| 3★ – 4★ | 52.2% | 56.8% |
-| 4★ – 4.5★ | 9.7% | 15.6% |
-| 4.5★ – 5★ | 0.9% | 1.2% |
+| 0★ – 1★ | 0.1% | 0.0% |
+| 1★ – 2★ | 5.4% | 1.6% |
+| 2★ – 3★ | 29.3% | 25.3% |
+| 3★ – 4★ | 51.2% | 51.2% |
+| 4★ – 4.5★ | 12.5% | 18.9% |
+| 4.5★ – 5★ | 1.6% | 3.0% |
 
-5★ matches in the whole year: **1**.
+5★ matches in the whole year: **2**.
 
 ### Promotions after one year
 
 | Promotion | Avg show rating | Avg TV rating | Avg viewers | Avg attendance | PPV buys (avg) | Money start → end | Home popularity |
 |---|---|---|---|---|---|---|---|
-| GCW | 74.7 | 4.80 | 5032K | 9,121 | 781,547 | $60.00M → $164.41M | 82.0 → 82.5 |
-| AWF | 64.3 | 2.37 | 2107K | 7,173 | 126,770 | $12.00M → $43.78M | 55.0 → 56.1 |
-| LUI | 68.5 | 1.99 | 1526K | 8,104 | 110,083 | $6.00M → $24.16M | 70.0 → 70.7 |
-| RSP | 70.3 | 3.73 | 1679K | 3,358 | 134,223 | $9.00M → $28.37M | 68.0 → 69.6 |
-| BPW | 58.0 | 1.31 | 489K | 1,147 | 11,961 | $900.0K → $6.58M | 45.0 → 46.8 |
-| ECU | 56.5 | 1.21 | 903K | 993 | 18,801 | $600.0K → $6.93M | 35.0 → 37.3 |
-| STW (player) | 50.4 | 0.61 | 88K | 771 | 2,325 | $400.0K → $870.2K | 22.0 → 22.0 |
-| ALL | 56.4 | 1.25 | 539K | 1,069 | 12,819 | $300.0K → $3.53M | 38.0 → 39.5 |
-| SCW | 48.1 | – | – | 318 | – | $80.0K → $370.5K | 30.0 → 30.0 |
-| NLW | 46.1 | 0.74 | 33K | 300 | – | $60.0K → $222.1K | 25.0 → 25.0 |
+| GCW | 76.4 | 4.82 | 5051K | 9,121 | 776,757 | $60.00M → $161.71M | 82.0 → 82.6 |
+| AWF | 66.1 | 2.42 | 2157K | 7,249 | 129,014 | $12.00M → $44.84M | 55.0 → 56.5 |
+| LUI | 70.4 | 2.04 | 1561K | 8,082 | 110,913 | $6.00M → $24.50M | 70.0 → 70.8 |
+| RSP | 70.3 | 3.73 | 1680K | 3,363 | 133,306 | $9.00M → $28.35M | 68.0 → 69.6 |
+| BPW | 60.1 | 1.37 | 510K | 1,184 | 13,410 | $900.0K → $7.03M | 45.0 → 48.5 |
+| ECU | 56.1 | 1.22 | 905K | 1,011 | 18,819 | $600.0K → $7.00M | 35.0 → 37.3 |
+| STW (player) | 48.3 | 0.62 | 89K | 764 | 2,311 | $400.0K → $894.9K | 22.0 → 22.1 |
+| ALL | 57.5 | 1.29 | 556K | 1,067 | 13,392 | $300.0K → $3.67M | 38.0 → 40.4 |
+| SCW | 46.2 | – | – | 303 | – | $80.0K → $346.1K | 30.0 → 30.0 |
+| NLW | 47.0 | 0.74 | 33K | 296 | – | $60.0K → $217.6K | 25.0 → 25.0 |
 
-Title changes in the year: 113 across 30 titles. Wrestlers injured right now: 12. TV deals renewed: 9.
+Title changes in the year: 91 across 30 titles. Wrestlers injured right now: 9. TV deals renewed: 9.
 ## 4. Top of the scale: 10 simulated worlds, one year each
 
 Design target: every quarter star above 4★ is clearly rarer than the one below; 5★ happens about once or twice a year worldwide.
 
-**workrate**: ★★★★ 187.3/yr · ★★★★¼ 66.8/yr · ★★★★½ 19.2/yr · ★★★★¾ 5.8/yr · ★★★★★ 1.3/yr · instant classics 2.8/yr
+**workrate**: ★★★★ 202.9/yr · ★★★★¼ 80.2/yr · ★★★★½ 21.8/yr · ★★★★¾ 4.5/yr · ★★★★★ 1.6/yr · instant classics 2.5/yr
 
-**entertainment**: ★★★★ 124.7/yr · ★★★★¼ 40.7/yr · ★★★★½ 10.3/yr · ★★★★¾ 3.7/yr · ★★★★★ 0.7/yr · instant classics 2.8/yr
+**strong_style**: ★★★★ 145.4/yr · ★★★★¼ 53.2/yr · ★★★★½ 18.3/yr · ★★★★¾ 6.5/yr · ★★★★★ 2.1/yr · instant classics 1.7/yr
+
+**lucha**: ★★★★ 202.9/yr · ★★★★¼ 65.7/yr · ★★★★½ 20.9/yr · ★★★★¾ 4.3/yr · ★★★★★ 1.2/yr · instant classics 2.5/yr
+
+**entertainment**: ★★★★ 251.8/yr · ★★★★¼ 89.5/yr · ★★★★½ 30.5/yr · ★★★★¾ 7.2/yr · ★★★★★ 1.8/yr · instant classics 2.8/yr
+
+**comedy**: ★★★★ 225.5/yr · ★★★★¼ 84.1/yr · ★★★★½ 27.3/yr · ★★★★¾ 7.1/yr · ★★★★★ 2.9/yr · instant classics 3.8/yr
+
+**hardcore**: ★★★★ 123.6/yr · ★★★★¼ 42.0/yr · ★★★★½ 11.7/yr · ★★★★¾ 4.1/yr · ★★★★★ 1.5/yr · instant classics 3.4/yr
+
+**technical**: ★★★★ 194.7/yr · ★★★★¼ 84.8/yr · ★★★★½ 27.0/yr · ★★★★¾ 8.0/yr · ★★★★★ 1.9/yr · instant classics 3.3/yr
+
+**old_school**: ★★★★ 128.1/yr · ★★★★¼ 42.6/yr · ★★★★½ 12.5/yr · ★★★★¾ 3.8/yr · ★★★★★ 2.0/yr · instant classics 2.8/yr
+
+**spotfest**: ★★★★ 183.8/yr · ★★★★¼ 69.2/yr · ★★★★½ 20.8/yr · ★★★★¾ 7.5/yr · ★★★★★ 3.0/yr · instant classics 2.8/yr
 

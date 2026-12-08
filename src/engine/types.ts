@@ -22,6 +22,18 @@ export type Style =
   | 'entertainer'
   | 'hardcore';
 
+/** How a promotion's crowd judges a match. See ratings/styles.ts. */
+export type MatchStyle =
+  | 'workrate'
+  | 'strong_style'
+  | 'lucha'
+  | 'entertainment'
+  | 'comedy'
+  | 'hardcore'
+  | 'technical'
+  | 'old_school'
+  | 'spotfest';
+
 export type CardPosition =
   | 'main'
   | 'upper'
@@ -175,11 +187,8 @@ export interface Promotion {
   /** Recurring shows this promotion runs. */
   shows: ShowTemplate[];
   aiControlled: boolean;
-  /**
-   * How this company's crowds and bookers judge a match: workrate (70% wrestling,
-   * 30% crowd) or sports entertainment (60/40). Each promotion has its own.
-   */
-  matchStyle?: 'workrate' | 'entertainment';
+  /** How this company's crowds judge a match (see ratings/styles.ts). Each promotion has its own. */
+  matchStyle?: MatchStyle;
   /** Last day the monthly roster report was sent. */
   lastDevReportDay?: number;
   /** Roster size the AI tries to keep by signing free agents. */
@@ -366,7 +375,10 @@ export interface InboxMessage {
 
 export interface World {
   version: 1;
+  /** Seed of this save: drives the simulation's luck, social posts and contract talks. */
   seed: number;
+  /** Seed the roster was generated from. Same for every new save, so the roster never changes. */
+  rosterSeed?: number;
   rngState: number;
   /** Real calendar date of day 0 (ISO yyyy-mm-dd). */
   startDate: string;
@@ -416,5 +428,7 @@ export interface Post {
 
 export interface WorldSettings {
   /** How much the crowd matters in match ratings. */
-  matchStyle: 'workrate' | 'entertainment';
+  matchStyle: MatchStyle;
+  /** Version of the default house styles applied to AI promotions. */
+  stylesVersion?: number;
 }

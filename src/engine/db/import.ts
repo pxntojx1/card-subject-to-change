@@ -62,7 +62,7 @@ const promotionSchema = z.object({
   popularity: z.union([score, z.partialRecord(region, score)]).optional(),
   money: z.number().optional(),
   ticketPrice: z.number().min(0).optional(),
-  matchStyle: z.enum(['workrate', 'entertainment']).optional(),
+  matchStyle: z.enum(['workrate', 'strong_style', 'lucha', 'entertainment', 'comedy', 'hardcore', 'technical', 'old_school', 'spotfest']).optional(),
   shows: z.array(showSchema).optional(),
   titles: z.array(z.object({
     name: z.string(),

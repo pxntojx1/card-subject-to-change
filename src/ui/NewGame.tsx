@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DEFAULT_PROMOTIONS, MATCH_STYLES, formatMoney, importDatabase, regionName, type MatchStyle, type World } from '../engine';
+import { DEFAULT_PROMOTIONS, MATCH_STYLE_IDS, ROSTER_SEED, STYLE_PROFILES, formatMoney, importDatabase, regionName, type MatchStyle, type World } from '../engine';
 
 interface Props {
   onBack: () => void;
@@ -10,7 +10,8 @@ interface Props {
 
 export function NewGame({ onBack, onStart, createDefault, startImported }: Props) {
   const [choice, setChoice] = useState('p_stw');
-  const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e6));
+  // Luck of this save; the roster itself is always the same.
+  const [seed] = useState(() => Math.floor(Math.random() * 2 ** 31));
   const houseStyle = (id: string): MatchStyle => DEFAULT_PROMOTIONS.find((p) => p.id === id)?.style ?? 'workrate';
   const [style, setStyle] = useState<MatchStyle>(houseStyle('p_stw'));
   const [errors, setErrors] = useState<string[]>([]);
@@ -26,11 +27,14 @@ export function NewGame({ onBack, onStart, createDefault, startImported }: Props
       setErrors([`Not valid JSON: ${(e as Error).message}`]);
       return;
     }
-    const res = importDatabase(json, seed);
+    const res = importDatabase(json, ROSTER_SEED);
     setWarnings(res.warnings);
     if (res.errors.length || !res.world) { setErrors(res.errors); return; }
     res.world.promotions[res.world.playerPromotionId].matchStyle = style;
-    res.world.settings = { matchStyle: style };
+    res.world.settings = { matchStyle: style, stylesVersion: 2 };
+    res.world.rosterSeed = ROSTER_SEED;
+    res.world.seed = seed;
+    res.world.rngState = seed;
     onStart(startImported(res.world));
   };
 
@@ -46,18 +50,18 @@ export function NewGame({ onBack, onStart, createDefault, startImported }: Props
             <div className="promo-name">{p.name}</div>
             <div className="muted small">{p.size}, {regionName(p.home)}</div>
             <div className="small">Popularity {p.homePop}, {formatMoney(p.money)}</div>
-            <div className="small muted">{p.style === 'workrate' ? 'Workrate crowd' : 'Entertainment crowd'}</div>
+            <div className="small muted">{STYLE_PROFILES[p.style].label} crowd</div>
             <div className="small muted">Difficulty: {p.size === 'global' ? 'Sandbox' : p.size === 'national' ? 'Normal' : p.size === 'regional' ? 'Hard' : 'Very hard'}</div>
           </button>
         ))}
       </div>
       <div className="row">
-        <label title="Same seed, same wrestlers, same results">World seed <input type="number" value={seed} onChange={(e) => setSeed(Number(e.target.value))} /></label>
         <label title="How your crowds judge a match. Every other promotion keeps its own house style.">Your match ratings <select value={style} onChange={(e) => setStyle(e.target.value as MatchStyle)}>
-          {Object.entries(MATCH_STYLES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+          {MATCH_STYLE_IDS.map((k) => <option key={k} value={k}>{STYLE_PROFILES[k].label}{k === houseStyle(choice) ? ' (house style)' : ''}</option>)}
         </select></label>
         <button className="primary" onClick={() => onStart(createDefault(seed, choice, style))}>Start new game</button>
       </div>
+      <p className="muted small style-blurb">{STYLE_PROFILES[style].blurb}</p>
       <div className="panel">
         <h3>Or load a custom database</h3>
         <p className="muted small">A JSON file describing promotions, wrestlers, shows and TV networks. Anything missing is generated. See <code>docs/custom-database.md</code> and <code>examples/custom-database.json</code>.</p>

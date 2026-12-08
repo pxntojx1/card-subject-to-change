@@ -26,7 +26,7 @@ describe('people: personality, happiness, development', () => {
   it('unused wrestlers get unhappy and complain; replies change morale', () => {
     const w = createGame({ seed: 21, playerPromotionId: 'p_stw' });
     advanceDays(w, 150, { autoBookPlayer: true });
-    const asks = w.inbox.filter((m) => m.actions?.length);
+    const asks = w.inbox.filter((m) => m.actions?.some((a) => a.id.startsWith('promise_')));
     expect(asks.length).toBeGreaterThan(0);
     const m = asks[0];
     const who = w.wrestlers[m.ref!.id];

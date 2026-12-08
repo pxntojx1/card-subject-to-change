@@ -8,7 +8,7 @@
 import { writeFileSync } from 'node:fs';
 import {
   Rng, rateMatch, toStars, starsLabel, createGame, advanceDays, overallRating, inRingRating, promoRating,
-  starPowerRating, popularityIn, formatMoney, grade,
+  starPowerRating, popularityIn, formatMoney, grade, MATCH_STYLE_IDS,
 } from '../src/engine';
 import { SCENARIOS } from '../src/engine/archetypes';
 import { mean } from '../src/engine/util';
@@ -134,11 +134,11 @@ log('## 4. Top of the scale: 10 simulated worlds, one year each');
 log();
 log('Design target: every quarter star above 4★ is clearly rarer than the one below; 5★ happens about once or twice a year worldwide.');
 log();
-for (const style of ['workrate', 'entertainment'] as const) {
+for (const style of MATCH_STYLE_IDS) {
   const tiers = new Map<number, number>([[4, 0], [4.25, 0], [4.5, 0], [4.75, 0], [5, 0]]);
   let classics = 0;
   for (let seed = 1; seed <= 10; seed++) {
-    const w = createGame({ seed, matchStyleAll: style });
+    const w = createGame({ seed, matchStyleAll: style, rosterSeed: seed });
     advanceDays(w, 364, { autoBookPlayer: true });
     for (const e of Object.values(w.events)) if (e.result) e.card!.forEach((s, i) => {
       if (s.kind !== 'match') return;

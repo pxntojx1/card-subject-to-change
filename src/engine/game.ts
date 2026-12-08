@@ -145,6 +145,15 @@ export function migrateWorld(world: World): World {
       ? world.settings?.matchStyle ?? 'workrate'
       : DEFAULT_PROMOTIONS.find((d) => d.id === p.id)?.style ?? 'workrate';
   }
+  // v2 styles (strong style, lucha, hardcore...): AI promotions take their new house style.
+  if (world.settings && (world.settings.stylesVersion ?? 1) < 2) {
+    for (const p of Object.values(world.promotions)) {
+      if (p.id === world.playerPromotionId) continue;
+      const def = DEFAULT_PROMOTIONS.find((d) => d.id === p.id);
+      if (def) p.matchStyle = def.style;
+    }
+    world.settings.stylesVersion = 2;
+  }
   ensurePeople(world);
   return world;
 }

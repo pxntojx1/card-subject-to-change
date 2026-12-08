@@ -1,4 +1,5 @@
-import type { Alignment, Finish, MatchType, Style, Wrestler, RegionId } from '../types';
+import type { Alignment, Finish, MatchStyle, MatchType, Style, Wrestler, RegionId } from '../types';
+import { STYLE_PROFILES, styleFit } from './styles';
 import type { Rng } from '../rng';
 import { hashString } from '../rng';
 import { clamp, mean, round1 } from '../util';
@@ -34,7 +35,9 @@ export interface MatchInput {
   repeat?: boolean | number;
   /** Big-show atmosphere added to the crowd score (0 on TV, up to ~12 for a flagship main event). */
   atmosphere?: number;
-  /** Share of the rating that comes from the crowd. 0.30 = "workrate", 0.40 = "sports entertainment". */
+  /** The crowd's taste (defaults to workrate). */
+  style?: MatchStyle;
+  /** Override the style's crowd share (Ratings Lab experiments). */
   crowdWeight?: number;
 }
 
@@ -54,11 +57,8 @@ export function repeatWeight(daysSince: number | undefined, hasStory: boolean): 
 export const CLASSIC_CHANCE = 0.2;
 export const CLASSIC_BONUS = 7;
 
-export const MATCH_STYLES = {
-  workrate: { label: 'Workrate (70% wrestling / 30% crowd)', crowdWeight: 0.3 },
-  entertainment: { label: 'Sports entertainment (60% wrestling / 40% crowd)', crowdWeight: 0.4 },
-} as const;
-export type MatchStyle = keyof typeof MATCH_STYLES;
+/** Kept for older callers: label + crowd share per style. */
+export const MATCH_STYLES = STYLE_PROFILES;
 
 /** The match-rating style a promotion uses. */
 export function matchStyleOf(world: { promotions: Record<string, { matchStyle?: MatchStyle }>; settings?: { matchStyle: MatchStyle } }, promotionId: string): MatchStyle {
@@ -77,6 +77,7 @@ export interface MatchRating {
   breakdown: {
     performance: number;
     crowd: number;
+    styleFit: number;
     chemistry: number;
     styleClash: number;
     finish: number;
@@ -176,10 +177,12 @@ export function rateMatch(input: MatchInput, rng: Rng): MatchRating {
   const all = sides.flat();
   const notes: string[] = [];
   const type = TYPE_SKILL[matchType];
+  const prof = STYLE_PROFILES[input.style ?? 'workrate'];
+  const styleId = input.style ?? 'workrate';
 
   // --- Performance -------------------------------------------------------
   const perf = all.map((w) => {
-    const base = inRingRating(w.attrs) * (1 - type.weight) + type.skill(w) * type.weight;
+    const base = inRingRating(w.attrs) * (1 - type.weight) + type.skill(w) * type.weight + prof.focusWeight * styleFit(w.attrs, styleId);
     return base * (0.7 + 0.3 * (w.condition / 100)) + moraleEffect(w.morale);
   });
   const sulking = all.filter((w) => moraleEffect(w.morale) <= -2);
@@ -196,7 +199,7 @@ export function rateMatch(input: MatchInput, rng: Rng): MatchRating {
   }
   // Ring psychology matters more the longer the match goes.
   const bestPsych = Math.max(...all.map((w) => w.attrs.psychology));
-  performance += (bestPsych - 60) * 0.12 * Math.min(1, minutes / 15);
+  performance += (bestPsych - 60) * 0.12 * prof.psychology * Math.min(1, minutes / 15);
   // Going longer than the workers can handle.
   const avgGood = mean(all.map(goodLength));
   if (minutes > avgGood) {
@@ -215,9 +218,17 @@ export function rateMatch(input: MatchInput, rng: Rng): MatchRating {
   const star = Math.max(...all.map((w) => starPowerRating(w.attrs)));
   const heat = input.feudHeat ?? 25;
   const title = input.titlePrestige ?? 0;
+  const mix = prof.crowdMix;
   const crowd = clamp(
-    0.45 * popTerm + 0.15 * star + 0.2 * heat + 0.1 * alignmentDynamic(sides) + 0.1 * title + (input.atmosphere ?? 0),
+    mix.pop * popTerm + mix.star * star + mix.heat * heat + mix.align * alignmentDynamic(sides) + mix.title * title + (input.atmosphere ?? 0),
   );
+
+  // --- What this crowd came to see --------------------------------------
+  let fit = mean(all.map((w) => prof.wrestlerStyles[w.style] ?? 0)) + (prof.matchTypes[matchType] ?? 0);
+  if (prof.longMatch && minutes > 20) fit += Math.min(3, (minutes - 20) * prof.longMatch * 2);
+  fit = round1(fit);
+  if (fit >= 2.5) notes.push(`Right up this ${prof.short.toLowerCase()} crowd's alley.`);
+  if (fit <= -2.5) notes.push(`Not what this ${prof.short.toLowerCase()} crowd came to see.`);
 
   // --- Chemistry (opponents only) ---------------------------------------
   const chemFn = input.chemistry ?? ((a: Wrestler, b: Wrestler) => defaultChemistry(a, b, input.seed));
@@ -234,7 +245,7 @@ export function rateMatch(input: MatchInput, rng: Rng): MatchRating {
 
   // --- Finish -----------------------------------------------------------
   const repeat = input.repeat === true ? 1 : input.repeat || 0;
-  const finishMod = FINISH_MOD[finish] - REPEAT_PENALTY * repeat;
+  const finishMod = round1(FINISH_MOD[finish] * prof.finishScale + (prof.finishes?.[finish] ?? 0) - REPEAT_PENALTY * repeat);
   if (repeat >= 0.35) notes.push('The crowd has seen this match too recently.');
   if (finishMod <= -6) notes.push('The crowd hated the non-finish.');
 
@@ -252,8 +263,8 @@ export function rateMatch(input: MatchInput, rng: Rng): MatchRating {
     notes.push('An instant classic! The crowd will talk about this one for years.');
   }
 
-  const cw = input.crowdWeight ?? 0.3;
-  const raw = (1 - cw) * performance + cw * crowd + chemistry + clash + finishMod + noise + classic;
+  const cw = input.crowdWeight ?? prof.crowdWeight;
+  const raw = (1 - cw) * performance + cw * crowd + chemistry + clash + fit + prof.offset + finishMod + noise + classic;
   const cap = durationCap(minutes);
   if (raw > cap) notes.push('Not enough time to build to something special.');
   const rating = clamp(softCap(raw, cap));
@@ -263,6 +274,7 @@ export function rateMatch(input: MatchInput, rng: Rng): MatchRating {
     breakdown: {
       performance: round1(performance),
       crowd: round1(crowd),
+      styleFit: fit,
       chemistry: round1(chemistry),
       styleClash: clash,
       finish: finishMod,

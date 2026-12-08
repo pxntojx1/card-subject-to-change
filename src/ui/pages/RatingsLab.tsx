@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { GameCtx } from '../App';
 import {
   type Finish, type MatchType, type Wrestler, Rng, rateMatch, summarize, toStars, starsLabel, durationCap, goodLength,
-  IN_RING_WEIGHTS, MATCH_STYLES, atmosphereFor, CLASSIC_CHANCE, CLASSIC_BONUS, type MatchStyle, matchStyleOf,
+  IN_RING_WEIGHTS, MATCH_STYLE_IDS, STYLE_PROFILES, atmosphereFor, CLASSIC_CHANCE, CLASSIC_BONUS, type MatchStyle, matchStyleOf,
 } from '../../engine';
 import { archetype, SCENARIOS } from '../../engine/archetypes';
 import { mean } from '../../engine/util';
@@ -39,7 +39,7 @@ export function RatingsLab({ world }: GameCtx) {
   const sim = useMemo(() => {
     const rng = new Rng(1234);
     const runs = Array.from({ length: 500 }, () =>
-      rateMatch({ sides: [[wa], [wb]], matchType: type, minutes, finish, feudHeat: heat, titlePrestige: title, seed: String(world.seed), atmosphere, crowdWeight: MATCH_STYLES[style].crowdWeight, ...(useChem ? {} : { chemistry: () => 0 }) }, rng));
+      rateMatch({ sides: [[wa], [wb]], matchType: type, minutes, finish, feudHeat: heat, titlePrestige: title, seed: String(world.rosterSeed ?? world.seed), atmosphere, style, ...(useChem ? {} : { chemistry: () => 0 }) }, rng));
     const ratings = runs.map((r) => r.rating).sort((x, y) => x - y);
     const keys = Object.keys(runs[0].breakdown) as (keyof typeof runs[0]['breakdown'])[];
     const avgBreakdown = Object.fromEntries(keys.map((k) => [k, mean(runs.map((r) => r.breakdown[k]))])) as Record<string, number>;
@@ -98,8 +98,9 @@ export function RatingsLab({ world }: GameCtx) {
           <option value="tv">Weekly TV</option><option value="special">Monthly special, main event</option><option value="flagship">Flagship event, main event</option>
         </select></label>
         <label>Rating style <select value={style} onChange={(e) => setStyle(e.target.value as MatchStyle)}>
-          {Object.entries(MATCH_STYLES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+          {MATCH_STYLE_IDS.map((k) => <option key={k} value={k}>{STYLE_PROFILES[k].label}</option>)}
         </select></label>
+        <p className="muted small">{STYLE_PROFILES[style].blurb}</p>
         <label><input type="checkbox" checked={useChem} onChange={(e) => setUseChem(e.target.checked)} /> Include hidden chemistry (−8…+8)</label>
       </Panel>
 
@@ -110,9 +111,10 @@ export function RatingsLab({ world }: GameCtx) {
         </div>
         <table className="breakdown">
           <tbody>
-            <tr><td>Performance</td><td>{bd.performance.toFixed(1)}</td><td className="muted small">× {(1 - MATCH_STYLES[style].crowdWeight).toFixed(2)} = {((1 - MATCH_STYLES[style].crowdWeight) * bd.performance).toFixed(1)}</td></tr>
-            <tr><td>Crowd</td><td>{bd.crowd.toFixed(1)}</td><td className="muted small">× {MATCH_STYLES[style].crowdWeight.toFixed(2)} = {(MATCH_STYLES[style].crowdWeight * bd.crowd).toFixed(1)}</td></tr>
+            <tr><td>Performance</td><td>{bd.performance.toFixed(1)}</td><td className="muted small">× {(1 - STYLE_PROFILES[style].crowdWeight).toFixed(2)} = {((1 - STYLE_PROFILES[style].crowdWeight) * bd.performance).toFixed(1)}</td></tr>
+            <tr><td>Crowd</td><td>{bd.crowd.toFixed(1)}</td><td className="muted small">× {STYLE_PROFILES[style].crowdWeight.toFixed(2)} = {(STYLE_PROFILES[style].crowdWeight * bd.crowd).toFixed(1)}</td></tr>
             <tr><td>Chemistry</td><td>{bd.chemistry.toFixed(1)}</td><td /></tr>
+            <tr><td>Crowd taste</td><td>{bd.styleFit.toFixed(1)}</td><td className="muted small">wrestler styles and match type this crowd likes</td></tr>
             <tr><td>Style clash</td><td>{bd.styleClash.toFixed(1)}</td><td /></tr>
             <tr><td>Finish</td><td>{bd.finish.toFixed(1)}</td><td /></tr>
             <tr><td>Luck (avg)</td><td>{bd.noise.toFixed(1)}</td><td /></tr>
