@@ -1,25 +1,68 @@
-import { type Post, type World, formatDate } from '../engine';
+import { useEffect, useRef } from 'react';
+import { type Post, type World, dateOf, formatDate } from '../engine';
+import { PostCard } from './PostCard';
 
-/** The day's chatter worth flashing: no play-by-play, one post about us and one about anyone else if possible. */
+/** What people said on a day: one post about us, one about someone else, then anything left (up to three). */
 export function dayPosts(world: World, day: number): Post[] {
-  const today = (world.feed ?? []).filter((p) => p.day === day && !p.segmentId && p.author.kind !== 'promotion');
-  const ours = today.filter((p) => p.promotionId === world.playerPromotionId);
-  const others = today.filter((p) => p.promotionId !== world.playerPromotionId);
-  return [ours[ours.length - 1], others[others.length - 1]].filter(Boolean).concat(today).filter((p, i, a) => a.indexOf(p) === i).slice(0, 2);
+  const mine = world.playerPromotionId;
+  const today = (world.feed ?? []).filter((p) => p.day === day && p.author.kind !== 'promotion' && !(p.segmentId && p.promotionId === mine));
+  const ours = today.filter((p) => p.promotionId === mine);
+  const others = today.filter((p) => p.promotionId !== mine);
+  return [ours[ours.length - 1], others[others.length - 1], ...today.slice().reverse()]
+    .filter((p, i, a) => p && a.indexOf(p) === i)
+    .slice(0, 3);
 }
 
-/** A short card under the Advance button: the new date and a post or two, then it fades away. */
-export function DayTicker({ world, day, posts, onDone, onOpen }: { world: World; day: number; posts: Post[]; onDone: () => void; onOpen: () => void }) {
+const INTRO = 700;
+const MIN_TOTAL = 3000;
+const OUT = 320;
+
+/** Timings for the day card: each post gets its turn, the whole thing lasts at least three seconds. */
+export function dayTimings(posts: number) {
+  const each = posts ? Math.max(1100, (MIN_TOTAL - INTRO) / posts) : 0;
+  const total = Math.max(MIN_TOTAL, INTRO + each * posts);
+  return { each, total };
+}
+
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/** Full-screen pause between days: the app blurs, the new date appears, then the day's posts one by one. */
+export function DayPassing({ world, day, posts, onDone }: { world: World; day: number; posts: Post[]; onDone: () => void }) {
+  const { each, total } = dayTimings(posts.length);
+  const done = useRef(false);
+  const finish = useRef(onDone);
+  finish.current = onDone;
+  const end = () => { if (!done.current) { done.current = true; finish.current(); } };
+
+  useEffect(() => {
+    const t = setTimeout(end, total + OUT);
+    const key = (e: KeyboardEvent) => { if (['Escape', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); end(); } };
+    window.addEventListener('keydown', key);
+    return () => { clearTimeout(t); window.removeEventListener('keydown', key); };
+  }, [total]);
+
+  const date = dateOf(world.startDate, day);
   return (
-    <button className="day-ticker" onClick={onOpen} onAnimationEnd={(e) => e.target === e.currentTarget && (e.animationName === 'ticker-out' || e.animationName === 'ticker-fade') && onDone()}
-      aria-label={`New day: ${formatDate(world.startDate, day)}. Open the social feed`}>
-      <span className="day-ticker-date">{formatDate(world.startDate, day)}</span>
-      {posts.map((p, i) => (
-        <span key={p.id} className="day-ticker-post" style={{ animationDelay: `${120 + i * 70}ms` }}>
-          <strong>{p.author.name}</strong> <span className="muted">{p.author.handle}</span>
-          <span className="day-ticker-text">{p.text}</span>
-        </span>
-      ))}
-    </button>
+    <div className="day-pass" role="dialog" aria-modal="true" aria-label={`A new day: ${formatDate(world.startDate, day)}`}
+      onClick={end} style={{ animationDelay: `0ms, ${total}ms` }}>
+      <div className="day-pass-date">
+        <span className="day-pass-weekday">{WEEKDAYS[date.getUTCDay()]}</span>
+        <span className="day-pass-full">{formatDate(world.startDate, day, false)}</span>
+      </div>
+      <div className="day-pass-posts">
+        {posts.map((p, i) => {
+          const start = INTRO + i * each;
+          const last = i === posts.length - 1;
+          return (
+            <div key={p.id} className={`day-pass-post ${last ? 'last' : ''}`}
+              style={{ animationDelay: last ? `${start}ms` : `${start}ms, ${start + each - 260}ms` }}>
+              <PostCard world={world} post={p} />
+            </div>
+          );
+        })}
+        {posts.length === 0 && <p className="day-pass-quiet">A quiet day in wrestling.</p>}
+      </div>
+      <span className="day-pass-skip">Click or press Space to skip</span>
+    </div>
   );
 }

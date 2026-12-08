@@ -65,6 +65,14 @@ const T = {
     '{a} vs {b} is the kind of match you show people who say wrestling is fake.',
     'Give {a} and {b} a series. Best of five. I will watch every one.',
     '{stars} for {a} vs {b}. Might be underrating it.',
+    "OH MY GODDD????????? BROTHER WHATTTTTTTTT. {a} vs {b} WAS FUCKIN SICKKKKKK",
+    "Never, and I mean never, ever will I get tired of watching {a} and {b}. Wrestling soulmates.",
+    "If you tell me there are gods living among us after {a} vs {b}, I believe you.",
+    "{a} v {b}\n{show}\n{stars}\nTons of great counters and stiff strikes. Really liked this.",
+    "{w} is so good in this match. Makes it feel even bigger than it already is.",
+    "Focused. On a mission. Pure electricity. {w} is the definition of aura. WOWZERS.",
+    "That's wrasslin!",
+    "{w} is THE GOD OF THIS SHIT",
   ],
   matchGood: [
     'Really solid outing from {a} and {b} tonight.',
@@ -81,6 +89,8 @@ const T = {
     'Quietly one of the better matches on {show}: {a} vs {b}.',
     '{l} lost but looked great doing it.',
     'Give {a} and {b} five more minutes next time and that is a banger.',
+    "{a} v {b}\n{show}\n{stars}\nA fun and short showing from them. Excited to see where the rest of their matches go.",
+    "{w} and {l} had some gnarly stuff in there. Good match.",
   ],
   matchMeh: [
     '{a} vs {b} was fine. Just fine.',
@@ -108,6 +118,10 @@ const T = {
     'Not sure what the plan was with {a} vs {b}. Neither did they, it looked like.',
     'Dead crowd, sloppy work. {a} vs {b} was not it.',
     'If {a} vs {b} happens again I am changing the channel.',
+    "I truly think {a} vs {b} is one of the worst matches I've ever watched live. Bro, the things they do are ridiculous.",
+    "I was ready to confess to crimes if they'd end {a} vs {b} eight minutes ago.",
+    "Show me one sequence from {a} vs {b} that doesn't look like a rehearsed circus act and I'll give you my house. This isn't wrestling.",
+    "{a} v {b}\n{show}\n{stars}\nNever clicked. All spots, no story.",
   ],
   classic: [
     'MATCH OF THE YEAR. {a} and {b} tore the house down at {show}.',
@@ -117,6 +131,9 @@ const T = {
     'I am shaking. {a} vs {b}. Five stars. Six if I could.',
     'That was not a match. That was art. {a} vs {b}, thank you.',
     'Put {a} vs {b} in the time capsule. This is what this business is for.',
+    "{a} vs {b} was transcendent bro",
+    "idgaf, {a} vs {b} is LEGENDARY",
+    "OHHHHHH MY GODDDDD. {a}. {b}. I HAVE NO WORDS",
   ],
   screwy: [
     'Another screwy finish. Just give us a clean ending for once.',
@@ -175,6 +192,9 @@ const T = {
     'I screamed. {w} is your new {title} champion.',
     'Title change! {l} drops the {title} to {w}.',
     'Long overdue. {w} with the {title}. Perfect moment.',
+    "AND NEWWWWWWWWW",
+    "AND NEWWWWW!!!! {w} IS YOUR {title} HOLDER",
+    "Imagine ending your reign this way. Respect to {l}, only a few can say they went out like that.",
   ],
   retains: [
     '{w} retains the {title}. Who can beat them?',
@@ -215,6 +235,8 @@ const T = {
     'The crowd hung on every word. {a} is a natural.',
     'I would pay to watch {a} read a phone book at this point.',
     '{a} made me care about this story in five minutes flat.',
+    "I'm at a point in my wrestling life where I only see promo and aura. {a} has both.",
+    "idgaf, {a} on the mic is LEGENDARY",
   ],
   promoBad: [
     'That promo from {a} was rough. Cue cards, maybe?',
@@ -234,6 +256,9 @@ const T = {
     'Not a single bathroom break during {show}. That never happens.',
     '{promo} put on a clinic tonight. Every match had a purpose.',
     'Whoever booked {show} knew exactly what they were doing.',
+    "Id give anything to experience {show} live once again.",
+    "WHAAAAAAAAAAAA BRO {promo} IS THE NUMBER 1 PROMOTION",
+    "That's wrasslin! {show} delivered.",
   ],
   showMixed: [
     '{show} had some highs and some real lows.',
@@ -251,6 +276,8 @@ const T = {
     'Even the crowd gave up on {show} by the end.',
     'Who is booking these shows? {show} had nothing going for it.',
     'I love {promo} but {show} was hard to sit through.',
+    "{promo}'s creative team is absolutely finished.",
+    "I watched all of {show} so you don't have to. You're welcome.",
   ],
   motn: [
     'Match of the night: {a} vs {b}. Not close.',
@@ -388,6 +415,7 @@ const T = {
     'The tension between {a} and {b} is unreal. When is the match?',
     'I need {a} to get their hands on {b}. Soon.',
     'Every week {a} and {b} make this rivalry hotter.',
+    "ready for {a} and {b} to beat the hell out of each other",
   ],
   hypePromo: [
     '{days} until {show}. Are you ready?',
@@ -403,6 +431,7 @@ const T = {
     'Who else is going to {show}? Wearing my lucky shirt.',
     '{show} watch party at my place. Snacks are ready.',
     'If {promo} sticks the landing at {show} I am a fan for life.',
+    "{show} this weekend. ready for people to beat the hell out of each other",
   ],
   hotStar: [
     '{n} is on fire right now. Push them to the top!',
@@ -422,6 +451,8 @@ const T = {
     'Haven\'t seen {n} in weeks. Did I miss something?',
     '{promo} has {n} on the roster and does nothing with them. Baffling.',
     'Put {n} on the show. Anyone else think so?',
+    "There's a lot of questions to be asked if you couldn't find a spot for {n} on your show. This creative team is absolutely finished.",
+    "{promo} has {n} sitting in catering while this is on TV. Unreal.",
   ],
   improved: [
     'Has anyone noticed how much better {n} has gotten? Night and day.',
@@ -521,6 +552,8 @@ const T = {
     '{n} vs {x}. Make it happen, {promo}.',
     'Rewatching old {promo} shows today. {n} has always been a gem.',
     'Hot take: {n} should be a main eventer.',
+    "I don't see anything anymore, only matches. {n} vs {x}. That's it. That's the tweet.",
+    "{n} is THE GOD OF THIS SHIT and {promo} needs to act like it",
   ],
   rivalInterest: [
     'Hearing {x} has made a serious offer to {n}. Their {promo} deal is up soon.',
@@ -565,6 +598,9 @@ const T = {
     'Not sure what {promo} is doing with {n}, but I am curious.',
     'Caught up on {promo}. Solid stuff, {n} stood out.',
     'Which {promo} show is the must-watch this month? Asking for a friend.',
+    "WHAAAAAAAA BRO {promo} IS THE NUMBER 1 PROMOTION RIGHT NOW",
+    "idgaf, {n}'s entrance is LEGENDARY",
+    "{n} on {promo} TV is the definition of aura.",
   ],
   rivalGreat: [
     '{promo} put on a great show tonight with {show}. Competition is good for everyone.',

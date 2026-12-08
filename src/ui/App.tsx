@@ -24,7 +24,7 @@ import { AlertStack, TalkDialog, type TalkAbout } from './TalkDialog';
 import { GameOver } from './GameOver';
 import { PressDialog } from './PressDialog';
 import { Onboarding } from './Onboarding';
-import { DayTicker, dayPosts } from './DayTicker';
+import { DayPassing, dayPosts } from './DayTicker';
 
 export type Page =
   | { name: 'dashboard' } | { name: 'inbox'; id?: string } | { name: 'calendar' } | { name: 'roster' } | { name: 'tv' }
@@ -54,7 +54,7 @@ export function App() {
   const [busy, setBusy] = useState(false);
   const [talking, setTalking] = useState<{ id: string; about?: TalkAbout } | null>(null);
   const [pressId, setPressId] = useState<string | null>(null);
-  const [dayFx, setDayFx] = useState<{ day: number; posts: Post[] } | null>(null);
+  const [dayFx, setDayFx] = useState<{ day: number; posts: Post[]; then?: Page } | null>(null);
   /** A message someone is waiting on that arrived while our show was on: opened on the next Advance. */
   const [pendingMsg, setPendingMsg] = useState<string | null>(null);
 
@@ -101,9 +101,11 @@ export function App() {
       else {
         const waiting = world.inbox.find((m) => !seen.has(m.id) && needsAnswer(m));
         const ours = res.simulated.find((id) => world.events[id].promotionId === world.playerPromotionId);
-        if (ours) { setPage({ name: 'live', id: ours }); if (waiting) setPendingMsg(waiting.id); }
-        else if (waiting) setPage({ name: 'inbox', id: waiting.id });
-        if (world.day > playedDay) setDayFx({ day: world.day, posts: dayPosts(world, playedDay) });
+        if (ours && waiting) setPendingMsg(waiting.id);
+        const then: Page | undefined = ours ? { name: 'live', id: ours } : waiting ? { name: 'inbox', id: waiting.id } : undefined;
+        // The day passes first; where we land comes after.
+        if (world.day > playedDay) setDayFx({ day: world.day, posts: dayPosts(world, playedDay), then });
+        else if (then) setPage(then);
       }
       setBusy(false);
       refresh();
@@ -170,10 +172,9 @@ export function App() {
             </div>
           </div>
           <div className="advance">
-            <button className="pill primary" disabled={busy || !!world.gameOver} onClick={advance}>
+            <button className="pill primary" disabled={busy || !!dayFx || !!world.gameOver} onClick={advance}>
               Advance <Icon name="next" size={16} />
             </button>
-            {dayFx && <DayTicker key={dayFx.day} world={world} day={dayFx.day} posts={dayFx.posts} onDone={() => setDayFx(null)} onOpen={() => { setDayFx(null); setPage({ name: 'social' }); }} />}
           </div>
         </header>
         <main>
@@ -224,6 +225,7 @@ export function App() {
         </section>
       )}
       {pressConf && <PressDialog key={pressConf.id} world={world} conf={pressConf} onClose={() => setPressId(null)} onDone={refresh} />}
+      {dayFx && <DayPassing key={dayFx.day} world={world} day={dayFx.day} posts={dayFx.posts} onDone={() => { const t = dayFx.then; setDayFx(null); if (t) setPage(t); }} />}
       {world.onboarded === false && <Onboarding world={world} onDone={refresh} />}
       {world.gameOver && <GameOver world={world} onMenu={() => void toMenu()} onStay={() => setPage({ name: 'company' })} />}
       {talking && world.wrestlers[talking.id] && (
