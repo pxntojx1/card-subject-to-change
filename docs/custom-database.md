@@ -1,0 +1,123 @@
+# Custom databases
+
+The game's own world is a database too: it lives in [`data/world/`](../data/world) and uses exactly the format below.
+
+| File | What's in it |
+|---|---|
+| `data/world/database.json` | Start date, the promotion you run by default, and generation switches |
+| `data/world/networks.json` | TV networks: reach per region and prestige |
+| `data/world/promotions.json` | Promotions, their shows, current TV deals and titles with their champions |
+| `data/world/wrestlers.json` | Every wrestler: attributes, hidden traits (potential...), personality, popularity, contract |
+
+Edit those files and rebuild to change the default world. The same data can be downloaded from the **New game** screen ("Download the built-in world") as one file.
+
+A custom database is **one JSON file**. Only a few fields are required; anything you leave out is generated.
+Load it from the **New game** screen. A complete example is in [`examples/custom-database.json`](../examples/custom-database.json).
+
+## Mods: change the built-in world
+
+Add `"extends": "default"` and the file is laid over the built-in world instead of replacing it:
+
+```json
+{
+  "extends": "default",
+  "remove": { "promotions": ["NLW"], "wrestlers": ["w40"] },
+  "promotions": [{ "abbr": "STW", "money": 2000000 }],
+  "wrestlers": [
+    { "id": "w1", "name": "New Ring Name", "attrs": { "mic": 95 } },
+    { "name": "My Own Wrestler", "promotion": "STW", "level": 65 }
+  ]
+}
+```
+
+- A wrestler, promotion or network with the **same id** (or name; abbreviation for promotions) as a built-in one is **edited**: only the fields you write change. Inside `attrs`, `hidden`, `personality`, `popularity` and `contract` only the values you give change.
+- Lists inside a promotion (`shows`, `titles`) are **replaced** as a whole when you give them.
+- Anything new is **added**. `remove` takes ids or names out.
+- Wrestlers of a removed promotion become free agents.
+
+## Minimum file
+
+```json
+{
+  "promotions": [{ "name": "My Promotion", "abbr": "MYP" }],
+  "wrestlers": [{ "name": "Some Guy", "promotion": "MYP" }]
+}
+```
+
+This creates a regional US promotion with a weekly show and a monthly special, your wrestler plus enough generated ones to fill the roster, and 40 random free agents.
+
+## Top level
+
+| Field | Default | Meaning |
+|---|---|---|
+| `name` | "Custom database" | Label |
+| `extends` | | `"default"` to make the file a mod of the built-in world |
+| `remove` | | With `extends`: `{ "networks": [], "promotions": [], "wrestlers": [] }` ids or names to take out |
+| `startDate` | `2027-01-04` | First day of the game (YYYY-MM-DD) |
+| `playerPromotion` | first promotion | id, abbreviation or name of the promotion you run |
+| `includeDefaultNetworks` | `true` | Keep the built-in TV networks |
+| `fillRosters` | `true` | Top up thin rosters with generated wrestlers (local 12, regional 18, national 30, global 45) |
+| `generateFreeAgents` | `40` | Extra random free agents |
+| `networks`, `promotions`, `wrestlers` | | Lists, described below |
+
+Regions: `usa`, `canada`, `mexico`, `latam`, `uk`, `europe`, `japan`, `oceania`.
+
+## Promotions
+
+| Field | Default | Notes |
+|---|---|---|
+| `id` | `p_` + abbr | Stable reference (`p_stw`) |
+| `name`, `abbr` | required | Wrestlers and titles can refer to a promotion by id, abbreviation or name |
+| `prestige` | home popularity | 0-100 |
+| `size` | `regional` | `local`, `regional`, `national`, `global` |
+| `homeRegion` | `usa` | |
+| `popularity` | 30 | One number (home region) or `{ "usa": 40, "mexico": 10 }` |
+| `money`, `ticketPrice` | by size | |
+| `matchStyle` | `workrate` | How this promotion's crowds judge matches: `workrate`, `strong_style`, `lucha`, `entertainment`, `comedy`, `hardcore`, `technical`, `old_school` or `spotfest` (see `src/engine/ratings/styles.ts`). The player's choice on the new-game screen overrides it for their promotion. |
+| `shows` | weekly + monthly special | See below |
+| `titles` | none | `{ "id", "name", "division", "holder", "since", "prestige" }`; `holder` is a wrestler name or id (a list for tag titles), `since` the date the reign began |
+
+### Shows
+
+| Field | Default | Notes |
+|---|---|---|
+| `id` | generated | Keep it stable if saves or TV deals should find the show |
+| `name`, `day` | required | `day`: `sunday` … `saturday` |
+| `kind` | `weekly_tv` | `weekly_tv`, `special`, `house_show` |
+| `frequency` | weekly (TV) / monthly (special) | `weekly`, `monthly` (last `day` of the month), `yearly` |
+| `month` | | 1–12, for yearly events |
+| `weekOfMonth` | -1 | Monthly/yearly shows: 1–4, or -1 for the last one |
+| `minutes` | 120 TV / 180 special | |
+| `venue` | hall / arena | `bar`, `hall`, `arena`, `big_arena`, `stadium` |
+| `flagship` | false | The biggest show of the year |
+| `network`, `feePerEpisode` | | Starts the game with a TV deal on that network (by id or name) |
+| `contractStart`, `contractEnds` | | Dates of that TV deal |
+
+## Networks
+
+`{ "id", "name", "type", "reach": { region: 0-100 }, "prestige" }`. `type` is `broadcast`, `cable`, `streaming` or `local`.
+
+## Wrestlers
+
+| Field | Default | Notes |
+|---|---|---|
+| `id` | `w` + number | Stable reference (`w12`), used by titles and mods |
+| `name` | required | |
+| `promotion` | free agent | id, abbreviation or name |
+| `gender` | random | `male`, `female` |
+| `nationality` | random | region |
+| `style` | by region | `technician`, `brawler`, `highflyer`, `powerhouse`, `allrounder`, `entertainer`, `hardcore` |
+| `personality` | generated | `{ "ambition", "loyalty", "temperament", "wildness" }`, each 0-100, any subset. `wildness` is the off-screen risk: high values make controversies, arrests and failed drug tests more likely. |
+| `alignment` | random | `face`, `heel`, `tweener` |
+| `age` | random | |
+| `birthDate` | from age | `YYYY-MM-DD`, wins over `age` |
+| `cardPosition` | from popularity | `main`, `upper`, `mid`, `lower`, `opener`, `jobber` |
+| `hidden` | rolled | `{ "potential", "consistency", "professionalism", "ego", "injuryProneness" }`, 0-100. `potential` is the ceiling the wrestler can grow to (never shown exactly in the game) |
+| `morale`, `momentum` | 65, 0 | Morale 0-100, momentum -100..100 |
+| `level` | random (~52) | 0–100: every missing attribute is rolled around this |
+| `popularity` | from level/age | One number (home region) or per region |
+| `attrs` | rolled | Any subset of the 14 attributes, for example `{ "mic": 90 }` |
+| `salary` | asking price | Weekly salary, or the fee per appearance for small promotions |
+| `contract` | generated | `{ "type": "written" \| "per_appearance", "salary", "start", "ends", "exclusive" }`, dates as `YYYY-MM-DD` |
+
+Errors (wrong types, unknown regions) are listed with their path, for example `wrestlers.3.style`. Unknown references (a wrestler pointing to a promotion that doesn't exist) become warnings, and the game still loads.

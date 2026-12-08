@@ -1,0 +1,85 @@
+import { useState } from 'react';
+import type { SaveMeta } from './storage';
+
+interface Props {
+  saves: SaveMeta[];
+  onLoad: (slot: string) => void;
+  onNew: () => void;
+  onDelete: (slot: string) => void;
+}
+
+function ago(ts: number) {
+  if (!ts) return 'a while ago';
+  const m = Math.round((Date.now() - ts) / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} h ago`;
+  const d = Math.round(h / 24);
+  return d === 1 ? 'yesterday' : `${d} days ago`;
+}
+
+/** First screen: start a new save or pick one up. */
+export function TitleScreen({ saves, onLoad, onNew, onDelete }: Props) {
+  const [view, setView] = useState<'menu' | 'load'>('menu');
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const latest = saves[0];
+
+  return (
+    <div className="title-screen">
+      <div className="title-card">
+        <p className="title-kicker">A wrestling booking game</p>
+        <h1 className="title-word">Card Subject<br />To Change</h1>
+
+        {view === 'menu' ? (
+          <div className="title-menu">
+            {latest && (
+              <button className="title-btn primary" onClick={() => onLoad(latest.slot)}>
+                <span>Continue</span>
+                <small>{latest.promotion} · {latest.date}</small>
+              </button>
+            )}
+            <button className={`title-btn ${latest ? '' : 'primary'}`} onClick={onNew}>
+              <span>New save</span>
+              <small>Pick a promotion and start booking</small>
+            </button>
+            <button className="title-btn" disabled={!saves.length} onClick={() => setView('load')}>
+              <span>Load save</span>
+              <small>{saves.length ? `${saves.length} save${saves.length === 1 ? '' : 's'}` : 'No saves yet'}</small>
+            </button>
+          </div>
+        ) : (
+          <div className="title-load">
+            <div className="title-load-head">
+              <h2>Load save</h2>
+              <button className="pill ghost" onClick={() => { setView('menu'); setDeleting(null); }}>Back</button>
+            </div>
+            <ul className="save-list">
+              {saves.map((s) => (
+                <li key={s.slot} className="save-row">
+                  <span className="save-abbr" aria-hidden="true">{s.abbr}</span>
+                  <div className="save-info">
+                    <strong>{s.promotion}</strong>
+                    <span className="small muted">{s.date} · {s.money} · saved {ago(s.savedAt)}</span>
+                  </div>
+                  {deleting === s.slot ? (
+                    <span className="save-confirm">
+                      <span className="small">Delete this save?</span>
+                      <button className="pill primary" onClick={() => { onDelete(s.slot); setDeleting(null); }}>Delete</button>
+                      <button className="pill ghost" onClick={() => setDeleting(null)}>Keep</button>
+                    </span>
+                  ) : (
+                    <span className="save-actions">
+                      <button className="pill primary" onClick={() => onLoad(s.slot)}>Load</button>
+                      <button className="pill ghost" aria-label={`Delete ${s.promotion} save`} onClick={() => setDeleting(s.slot)}>Delete</button>
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

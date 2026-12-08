@@ -1,0 +1,217 @@
+[
+  {
+    "id": "p_gcw",
+    "name": "Global Championship Wrestling",
+    "abbr": "GCW",
+    "size": "global",
+    "homeRegion": "usa",
+    "matchStyle": "entertainment",
+    "popularity": { "usa": 82, "canada": 49, "mexico": 49, "latam": 31, "uk": 31, "europe": 31, "japan": 31, "oceania": 31 },
+    "prestige": 82,
+    "money": 60000000,
+    "ticketPrice": 65,
+    "shows": [
+      { "id": "p_gcw_tv0", "name": "GCW Monday Mayhem", "kind": "weekly_tv", "day": "monday", "frequency": "weekly", "minutes": 180, "venue": "arena", "network": "net_liberty", "feePerEpisode": 1400000, "contractStart": "2026-06-18", "contractEnds": "2027-03-05" },
+      { "id": "p_gcw_tv1", "name": "GCW Friday Fury", "kind": "weekly_tv", "day": "friday", "frequency": "weekly", "minutes": 120, "venue": "arena", "network": "net_starcable", "feePerEpisode": 700000, "contractStart": "2026-06-18", "contractEnds": "2027-07-03" },
+      { "id": "p_gcw_special", "name": "GCW Supershow", "kind": "special", "day": "sunday", "frequency": "monthly", "minutes": 210, "venue": "big_arena" },
+      { "id": "p_gcw_flagship", "name": "GCW Legacy", "kind": "special", "day": "sunday", "frequency": "yearly", "month": 4, "minutes": 270, "venue": "stadium", "flagship": true }
+    ],
+    "titles": [
+      { "id": "t_p_gcw_world", "name": "GCW World Championship", "division": "world", "holder": "w3", "since": "2026-11-05", "prestige": 82 },
+      { "id": "t_p_gcw_secondary", "name": "GCW Continental Championship", "division": "secondary", "holder": "w19", "since": "2026-11-05", "prestige": 62 },
+      { "id": "t_p_gcw_women", "name": "GCW Women's Championship", "division": "women", "holder": "w27", "since": "2026-11-05", "prestige": 62 }
+    ]
+  },
+  {
+    "id": "p_awf",
+    "name": "Apex Wrestling Federation",
+    "abbr": "AWF",
+    "size": "national",
+    "homeRegion": "usa",
+    "matchStyle": "entertainment",
+    "popularity": { "usa": 55, "canada": 15, "mexico": 15, "latam": 10, "uk": 10, "europe": 10, "japan": 10, "oceania": 10 },
+    "prestige": 55,
+    "money": 12000000,
+    "ticketPrice": 45,
+    "shows": [
+      { "id": "p_awf_tv0", "name": "AWF Uprising", "kind": "weekly_tv", "day": "wednesday", "frequency": "weekly", "minutes": 120, "venue": "arena", "network": "net_starcable", "feePerEpisode": 300000, "contractStart": "2026-06-18", "contractEnds": "2027-05-04" },
+      { "id": "p_awf_special", "name": "AWF Pinnacle", "kind": "special", "day": "saturday", "frequency": "monthly", "minutes": 180, "venue": "arena" },
+      { "id": "p_awf_flagship", "name": "AWF Summit", "kind": "special", "day": "saturday", "frequency": "yearly", "month": 9, "minutes": 240, "venue": "big_arena", "flagship": true }
+    ],
+    "titles": [
+      { "id": "t_p_awf_world", "name": "AWF World Championship", "division": "world", "holder": "w62", "since": "2026-11-05", "prestige": 55 },
+      { "id": "t_p_awf_secondary", "name": "AWF Continental Championship", "division": "secondary", "holder": "w70", "since": "2026-11-05", "prestige": 41 },
+      { "id": "t_p_awf_women", "name": "AWF Women's Championship", "division": "women", "holder": "w64", "since": "2026-11-05", "prestige": 41 }
+    ]
+  },
+  {
+    "id": "p_lui",
+    "name": "Lucha Imperial",
+    "abbr": "LUI",
+    "size": "national",
+    "homeRegion": "mexico",
+    "matchStyle": "lucha",
+    "popularity": { "usa": 20, "canada": 12, "mexico": 70, "latam": 20, "uk": 12, "europe": 12, "japan": 12, "oceania": 12 },
+    "prestige": 70,
+    "money": 6000000,
+    "ticketPrice": 25,
+    "shows": [
+      { "id": "p_lui_tv0", "name": "Imperial Viernes", "kind": "weekly_tv", "day": "friday", "frequency": "weekly", "minutes": 120, "venue": "arena", "network": "net_estrella", "feePerEpisode": 180000, "contractStart": "2026-06-18", "contractEnds": "2027-06-03" },
+      { "id": "p_lui_special", "name": "Noche Imperial", "kind": "special", "day": "sunday", "frequency": "monthly", "minutes": 180, "venue": "arena" },
+      { "id": "p_lui_flagship", "name": "Aniversario Imperial", "kind": "special", "day": "sunday", "frequency": "yearly", "month": 9, "minutes": 240, "venue": "big_arena", "flagship": true }
+    ],
+    "titles": [
+      { "id": "t_p_lui_world", "name": "LUI World Championship", "division": "world", "holder": "w101", "since": "2026-11-05", "prestige": 70 },
+      { "id": "t_p_lui_secondary", "name": "LUI Continental Championship", "division": "secondary", "holder": "w104", "since": "2026-11-05", "prestige": 53 },
+      { "id": "t_p_lui_women", "name": "LUI Women's Championship", "division": "women", "holder": "w100", "since": "2026-11-05", "prestige": 53 }
+    ]
+  },
+  {
+    "id": "p_rsp",
+    "name": "Rising Sun Pro Wrestling",
+    "abbr": "RSP",
+    "size": "national",
+    "homeRegion": "japan",
+    "matchStyle": "strong_style",
+    "popularity": { "usa": 12, "canada": 12, "mexico": 12, "latam": 12, "uk": 12, "europe": 12, "japan": 68, "oceania": 12 },
+    "prestige": 68,
+    "money": 9000000,
+    "ticketPrice": 50,
+    "shows": [
+      { "id": "p_rsp_tv0", "name": "RSP Fighting Spirit", "kind": "weekly_tv", "day": "saturday", "frequency": "weekly", "minutes": 60, "venue": "hall", "network": "net_hoshi", "feePerEpisode": 220000, "contractStart": "2026-06-18", "contractEnds": "2027-07-03" },
+      { "id": "p_rsp_special", "name": "RSP Big Fight", "kind": "special", "day": "sunday", "frequency": "monthly", "minutes": 210, "venue": "arena" },
+      { "id": "p_rsp_flagship", "name": "RSP Dawn Dome", "kind": "special", "day": "sunday", "frequency": "yearly", "month": 1, "minutes": 270, "venue": "stadium", "flagship": true }
+    ],
+    "titles": [
+      { "id": "t_p_rsp_world", "name": "RSP World Championship", "division": "world", "holder": "w138", "since": "2026-11-05", "prestige": 68 },
+      { "id": "t_p_rsp_secondary", "name": "RSP Continental Championship", "division": "secondary", "holder": "w147", "since": "2026-11-05", "prestige": 51 },
+      { "id": "t_p_rsp_women", "name": "RSP Women's Championship", "division": "women", "holder": "w141", "since": "2026-11-05", "prestige": 51 }
+    ]
+  },
+  {
+    "id": "p_bpw",
+    "name": "British Premier Wrestling",
+    "abbr": "BPW",
+    "size": "regional",
+    "homeRegion": "uk",
+    "matchStyle": "workrate",
+    "popularity": { "usa": 3, "canada": 3, "mexico": 3, "latam": 3, "uk": 45, "europe": 4, "japan": 3, "oceania": 4 },
+    "prestige": 45,
+    "money": 900000,
+    "ticketPrice": 30,
+    "shows": [
+      { "id": "p_bpw_tv0", "name": "BPW Thunder", "kind": "weekly_tv", "day": "thursday", "frequency": "weekly", "minutes": 60, "venue": "hall", "network": "net_albion", "feePerEpisode": 45000, "contractStart": "2026-06-18", "contractEnds": "2027-08-02" },
+      { "id": "p_bpw_special", "name": "BPW Rule Britannia", "kind": "special", "day": "saturday", "frequency": "monthly", "minutes": 180, "venue": "hall" }
+    ],
+    "titles": [
+      { "id": "t_p_bpw_world", "name": "BPW World Championship", "division": "world", "holder": "w174", "since": "2026-11-05", "prestige": 45 },
+      { "id": "t_p_bpw_secondary", "name": "BPW Continental Championship", "division": "secondary", "holder": "w183", "since": "2026-11-05", "prestige": 34 },
+      { "id": "t_p_bpw_women", "name": "BPW Women's Championship", "division": "women", "holder": "w176", "since": "2026-11-05", "prestige": 34 }
+    ]
+  },
+  {
+    "id": "p_ecu",
+    "name": "Euro Catch Union",
+    "abbr": "ECU",
+    "size": "regional",
+    "homeRegion": "europe",
+    "matchStyle": "technical",
+    "popularity": { "usa": 2, "canada": 2, "mexico": 2, "latam": 2, "uk": 3, "europe": 35, "japan": 2, "oceania": 2 },
+    "prestige": 35,
+    "money": 600000,
+    "ticketPrice": 28,
+    "shows": [
+      { "id": "p_ecu_tv0", "name": "ECU Catch!", "kind": "weekly_tv", "day": "tuesday", "frequency": "weekly", "minutes": 60, "venue": "hall", "network": "net_eurosport", "feePerEpisode": 30000, "contractStart": "2026-06-18", "contractEnds": "2027-09-01" },
+      { "id": "p_ecu_special", "name": "ECU Grand Prix", "kind": "special", "day": "saturday", "frequency": "monthly", "minutes": 180, "venue": "hall" }
+    ],
+    "titles": [
+      { "id": "t_p_ecu_world", "name": "ECU World Championship", "division": "world", "holder": "w207", "since": "2026-11-05", "prestige": 35 },
+      { "id": "t_p_ecu_secondary", "name": "ECU Continental Championship", "division": "secondary", "holder": "w215", "since": "2026-11-05", "prestige": 26 },
+      { "id": "t_p_ecu_women", "name": "ECU Women's Championship", "division": "women", "holder": "w210", "since": "2026-11-05", "prestige": 26 }
+    ]
+  },
+  {
+    "id": "p_stw",
+    "name": "Southern Territory Wrestling",
+    "abbr": "STW",
+    "size": "regional",
+    "homeRegion": "usa",
+    "matchStyle": "old_school",
+    "popularity": { "usa": 22, "canada": 2, "mexico": 2, "latam": 1, "uk": 1, "europe": 1, "japan": 1, "oceania": 1 },
+    "prestige": 22,
+    "money": 400000,
+    "ticketPrice": 20,
+    "shows": [
+      { "id": "p_stw_tv0", "name": "STW Saturday Night Brawl", "kind": "weekly_tv", "day": "saturday", "frequency": "weekly", "minutes": 60, "venue": "hall", "network": "net_dixie", "feePerEpisode": 8000, "contractStart": "2026-06-18", "contractEnds": "2027-10-01" },
+      { "id": "p_stw_special", "name": "STW Hog Wild", "kind": "special", "day": "sunday", "frequency": "monthly", "minutes": 150, "venue": "hall" }
+    ],
+    "titles": [
+      { "id": "t_p_stw_world", "name": "STW World Championship", "division": "world", "holder": "w224", "since": "2026-11-05", "prestige": 22 },
+      { "id": "t_p_stw_secondary", "name": "STW Continental Championship", "division": "secondary", "holder": "w228", "since": "2026-11-05", "prestige": 17 },
+      { "id": "t_p_stw_women", "name": "STW Women's Championship", "division": "women", "holder": "w226", "since": "2026-11-05", "prestige": 17 }
+    ]
+  },
+  {
+    "id": "p_alc",
+    "name": "Andes Lucha Libre",
+    "abbr": "ALL",
+    "size": "regional",
+    "homeRegion": "latam",
+    "matchStyle": "lucha",
+    "popularity": { "usa": 2, "canada": 2, "mexico": 4, "latam": 38, "uk": 2, "europe": 2, "japan": 2, "oceania": 2 },
+    "prestige": 38,
+    "money": 300000,
+    "ticketPrice": 15,
+    "shows": [
+      { "id": "p_alc_tv0", "name": "Lucha de los Andes", "kind": "weekly_tv", "day": "sunday", "frequency": "weekly", "minutes": 60, "venue": "hall", "network": "net_condor", "feePerEpisode": 12000, "contractStart": "2026-06-18", "contractEnds": "2027-10-31" },
+      { "id": "p_alc_special", "name": "Cumbre de Lucha", "kind": "special", "day": "saturday", "frequency": "monthly", "minutes": 150, "venue": "hall" }
+    ],
+    "titles": [
+      { "id": "t_p_alc_world", "name": "ALL World Championship", "division": "world", "holder": "w248", "since": "2026-11-05", "prestige": 38 },
+      { "id": "t_p_alc_secondary", "name": "ALL Continental Championship", "division": "secondary", "holder": "w257", "since": "2026-11-05", "prestige": 29 },
+      { "id": "t_p_alc_women", "name": "ALL Women's Championship", "division": "women", "holder": "w269", "since": "2026-11-05", "prestige": 29 }
+    ]
+  },
+  {
+    "id": "p_scw",
+    "name": "Southern Cross Wrestling",
+    "abbr": "SCW",
+    "size": "local",
+    "homeRegion": "oceania",
+    "matchStyle": "hardcore",
+    "popularity": { "usa": 2, "canada": 2, "mexico": 2, "latam": 2, "uk": 3, "europe": 2, "japan": 2, "oceania": 30 },
+    "prestige": 30,
+    "money": 80000,
+    "ticketPrice": 20,
+    "shows": [
+      { "id": "p_scw_tv0", "name": "SCW Down Under", "kind": "weekly_tv", "day": "friday", "frequency": "weekly", "minutes": 60, "venue": "bar" },
+      { "id": "p_scw_special", "name": "SCW Boiling Point", "kind": "special", "day": "saturday", "frequency": "monthly", "minutes": 120, "venue": "hall" }
+    ],
+    "titles": [
+      { "id": "t_p_scw_world", "name": "SCW World Championship", "division": "world", "holder": "w270", "since": "2026-11-05", "prestige": 30 },
+      { "id": "t_p_scw_secondary", "name": "SCW Continental Championship", "division": "secondary", "holder": "w278", "since": "2026-11-05", "prestige": 23 },
+      { "id": "t_p_scw_women", "name": "SCW Women's Championship", "division": "women", "holder": "w272", "since": "2026-11-05", "prestige": 23 }
+    ]
+  },
+  {
+    "id": "p_nlw",
+    "name": "Northern Lights Wrestling",
+    "abbr": "NLW",
+    "size": "local",
+    "homeRegion": "canada",
+    "matchStyle": "spotfest",
+    "popularity": { "usa": 2, "canada": 25, "mexico": 2, "latam": 2, "uk": 2, "europe": 2, "japan": 2, "oceania": 2 },
+    "prestige": 25,
+    "money": 60000,
+    "ticketPrice": 15,
+    "shows": [
+      { "id": "p_nlw_tv0", "name": "NLW Frostbite", "kind": "weekly_tv", "day": "thursday", "frequency": "weekly", "minutes": 60, "venue": "bar", "network": "net_maple", "feePerEpisode": 1500, "contractStart": "2026-06-18", "contractEnds": "2027-11-30" },
+      { "id": "p_nlw_special", "name": "NLW Aurora", "kind": "special", "day": "saturday", "frequency": "monthly", "minutes": 120, "venue": "hall" }
+    ],
+    "titles": [
+      { "id": "t_p_nlw_world", "name": "NLW World Championship", "division": "world", "holder": "w286", "since": "2026-11-05", "prestige": 25 },
+      { "id": "t_p_nlw_secondary", "name": "NLW Continental Championship", "division": "secondary", "holder": "w295", "since": "2026-11-05", "prestige": 19 },
+      { "id": "t_p_nlw_women", "name": "NLW Women's Championship", "division": "women", "holder": "w291", "since": "2026-11-05", "prestige": 19 }
+    ]
+  }
+]

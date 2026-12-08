@@ -1,0 +1,89 @@
+import type { RegionId, Wrestler } from '../types';
+import type { Rng } from '../rng';
+import { clamp, mean, round1 } from '../util';
+import { moraleEffect, popularityIn, promoRating, starPowerRating } from './wrestler';
+
+/**
+ * PROMO / ANGLE RATING (0-100)
+ *   raw = 0.60·Talk + 0.40·Crowd + Noise, then a length penalty.
+ * Promos lean on mic work; angles lean on acting.
+ */
+export interface TalkInput {
+  kind: 'promo' | 'angle';
+  participants: Wrestler[];
+  minutes: number;
+  feudHeat?: number;
+  region?: RegionId;
+}
+
+export function rateTalkSegment(input: TalkInput, rng: Rng) {
+  const ps = input.participants;
+  const notes: string[] = [];
+  const talk = ps.map((w) =>
+    (input.kind === 'promo' ? promoRating(w.attrs) : clamp(0.5 * w.attrs.acting + 0.3 * w.attrs.charisma + 0.2 * w.attrs.mic)) + moraleEffect(w.morale),
+  );
+  // The best talker leads the segment.
+  const talkScore = mean(talk) + 0.4 * (Math.max(...talk) - mean(talk));
+  const pop = Math.max(...ps.map((w) => popularityIn(w, input.region)));
+  const star = Math.max(...ps.map((w) => starPowerRating(w.attrs)));
+  const crowd = clamp(0.55 * pop + 0.2 * star + 0.25 * (input.feudHeat ?? 20));
+
+  // Ideal length 3-8 minutes; long promos from weak talkers die.
+  let lengthPenalty = 0;
+  if (input.minutes > 8) lengthPenalty = (input.minutes - 8) * (talkScore < 70 ? 2.5 : 1);
+  if (lengthPenalty > 0) notes.push('The segment dragged.');
+  if (input.minutes < 2) lengthPenalty += 4;
+
+  const noise = rng.normal(0, 3);
+  const raw = 0.6 * talkScore + 0.4 * crowd - lengthPenalty + noise;
+  return {
+    rating: round1(clamp(raw)),
+    breakdown: { talk: round1(talkScore), crowd: round1(crowd), length: -round1(lengthPenalty), noise: round1(noise) },
+    notes,
+  };
+}
+
+/**
+ * SHOW RATING (0-100, letter grade)
+ *   Weighted mean of segment ratings, weighted by minutes with
+ *   main event ×2.0 and opener ×1.25 (first and last impressions matter),
+ *   minus flow penalties (3+ talk segments in a row, empty time, overrun).
+ */
+export function rateShow(
+  segments: { kind: string; minutes: number; rating: number }[],
+  showMinutes: number,
+): { rating: number; notes: string[] } {
+  const notes: string[] = [];
+  if (segments.length === 0) return { rating: 0, notes: ['Nothing happened.'] };
+  let total = 0;
+  let weight = 0;
+  segments.forEach((s, i) => {
+    let w = Math.max(2, s.minutes);
+    if (i === segments.length - 1) w *= 2;
+    else if (i === 0) w *= 1.25;
+    total += s.rating * w;
+    weight += w;
+  });
+  let rating = total / weight;
+
+  let talkRun = 0;
+  for (const s of segments) {
+    talkRun = s.kind === 'match' ? 0 : talkRun + 1;
+    if (talkRun === 3) {
+      rating -= 3;
+      notes.push('Too many talking segments in a row.');
+    }
+  }
+  const used = segments.reduce((s, x) => s + x.minutes, 0);
+  // ~25% of TV time goes to entrance/ads/recaps; less than that means dead air.
+  const budget = showMinutes * 0.75;
+  if (used < budget * 0.8) {
+    rating -= 4;
+    notes.push('The show felt thin.');
+  } else if (used > budget * 1.1) {
+    rating -= 3;
+    notes.push('The show ran long and rushed the finish.');
+  }
+  if (segments[segments.length - 1].kind !== 'match') rating -= 2;
+  return { rating: round1(clamp(rating)), notes };
+}

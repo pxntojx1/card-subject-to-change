@@ -1,0 +1,661 @@
+// Core data model. Everything here is plain JSON so a world can be saved,
+// exported and imported (custom databases) without transformation.
+
+export type RegionId =
+  | 'usa'
+  | 'canada'
+  | 'mexico'
+  | 'latam'
+  | 'uk'
+  | 'europe'
+  | 'japan'
+  | 'oceania';
+
+export type Gender = 'male' | 'female';
+export type Alignment = 'face' | 'heel' | 'tweener';
+export type Style =
+  | 'technician'
+  | 'brawler'
+  | 'highflyer'
+  | 'powerhouse'
+  | 'allrounder'
+  | 'entertainer'
+  | 'hardcore';
+
+/** How a promotion's crowd judges a match. See ratings/styles.ts. */
+export type MatchStyle =
+  | 'workrate'
+  | 'strong_style'
+  | 'lucha'
+  | 'entertainment'
+  | 'comedy'
+  | 'hardcore'
+  | 'technical'
+  | 'old_school'
+  | 'spotfest';
+
+export type CardPosition =
+  | 'main'
+  | 'upper'
+  | 'mid'
+  | 'lower'
+  | 'opener'
+  | 'jobber';
+
+/** Visible skills, all 0-100. */
+export interface Attributes {
+  // In-ring
+  technical: number;
+  brawling: number;
+  aerial: number;
+  psychology: number;
+  selling: number;
+  safety: number;
+  // Physical
+  stamina: number;
+  strength: number;
+  agility: number;
+  toughness: number;
+  // Entertainment
+  charisma: number;
+  mic: number;
+  acting: number;
+  starQuality: number;
+}
+
+/** Hidden traits, 0-100. Revealed gradually / never shown exactly. */
+export interface HiddenAttributes {
+  potential: number;
+  consistency: number;
+  professionalism: number;
+  ego: number;
+  injuryProneness: number;
+}
+
+export interface WrestlerContract {
+  promotionId: string;
+  /** Paid every week (written deal) or per show worked (per-appearance). */
+  type: 'written' | 'per_appearance';
+  amount: number;
+  startDay: number;
+  endDay: number;
+  exclusive: boolean;
+}
+
+export interface Wrestler {
+  id: string;
+  name: string;
+  gender: Gender;
+  birthDay: number; // game day number (negative = before start)
+  nationality: RegionId;
+  style: Style;
+  alignment: Alignment;
+  cardPosition: CardPosition;
+  attrs: Attributes;
+  hidden: HiddenAttributes;
+  /** Popularity ("overness") 0-100 per region. */
+  popularity: Record<RegionId, number>;
+  /** -100..100, short-term heat from recent results. */
+  momentum: number;
+  /** 0-100, physical condition (fatigue/injury wear). */
+  condition: number;
+  morale: number;
+  injuredUntil?: number;
+  /** Why the wrestler is unavailable until injuredUntil (defaults to injury). */
+  outReason?: OutReason;
+  /** Working hurt: injury risk is higher until this day. */
+  wornDownUntil?: number;
+  /** Last time the player talked to them one-to-one, and how. */
+  lastTalk?: { day: number; tone: 'praise' | 'warn' };
+  /** Learning faster thanks to a mentor until this day. */
+  mentoredUntil?: number;
+  /** Things that happened outside the ring, newest last (capped). */
+  incidents?: IncidentRecord[];
+  lastAppearanceDay?: number;
+  contract?: WrestlerContract;
+  retired?: boolean;
+  /** Personality beyond the hidden attributes (filled in for old saves). */
+  personality?: Personality;
+  /** Career record, updated after every segment. */
+  stats?: CareerStats;
+  /** Fractional attribute progress from experience; whole points move into attrs. */
+  growth?: Partial<Record<keyof Attributes, number>>;
+  /** What drives morale right now, recalculated weekly. */
+  happiness?: HappinessReport;
+  /** An open promise the office made to this wrestler. */
+  promise?: Promise_;
+  /** Last day this wrestler complained, so they don't nag every week. */
+  lastComplaintDay?: number;
+  /** Last day the office broke a promise to this wrestler. */
+  brokenPromiseDay?: number;
+  /** A rival promotion's standing offer, taken when the current deal ends. */
+  rivalOffer?: { promotionId: string; type: WrestlerContract['type']; amount: number; weeks: number; day: number };
+  /** Contract talks with the player's promotion. */
+  talks?: { rounds: number; lastDay: number; walkedUntil?: number; counter?: { type: WrestlerContract['type']; amount: number; weeks: number } };
+}
+
+export interface Personality {
+  /** Wants a push, titles, the main event. */
+  ambition: number;
+  /** Sticks with the company through bad times. */
+  loyalty: number;
+  /** How hard swings in mood hit; also how public the complaints get. */
+  temperament: number;
+  /** Off-screen risk: 0 = clean living, 100 = trouble magnet (controversies, arrests, failed tests). */
+  wildness: number;
+}
+
+export type ObjectiveKind = 'popularity' | 'profit' | 'great_show' | 'great_match' | 'morale' | 'tv' | 'expand' | 'media';
+
+export interface Objective {
+  id: string;
+  kind: ObjectiveKind;
+  text: string;
+  target: number;
+  /** Starting value, for "grow by" objectives. */
+  base?: number;
+  region?: RegionId;
+  startDay: number;
+  dueDay: number;
+  status: 'active' | 'met' | 'failed';
+  /** Money the owner adds when it's met. */
+  reward: number;
+}
+
+export interface BoardState {
+  /** 0-100. At 10 or below you're fired. */
+  confidence: number;
+  objectives: Objective[];
+  lastSetDay: number;
+  log: { day: number; text: string; delta: number }[];
+}
+
+export interface Award {
+  category: string;
+  winner: string;
+  detail: string;
+  wrestlerIds?: string[];
+  promotionId?: string;
+  eventId?: string;
+}
+
+export interface AwardYear {
+  year: number;
+  awards: Award[];
+}
+
+export interface MediaPromise {
+  id: string;
+  kind: 'dream_match' | 'great_show' | 'title_shot' | 'keep' | 'main_event';
+  /** Rating the show has to reach (great_show). */
+  target?: number;
+  text: string;
+  wrestlerIds: string[];
+  madeDay: number;
+  dueDay: number;
+  eventId?: string;
+  status: 'open' | 'kept' | 'broken';
+}
+
+/** Which press conferences the player attends in person. */
+export type PressFrequency = 'every_show' | 'specials' | 'monthly' | 'assistant';
+export type PressTone = 'calm' | 'confident' | 'fiery' | 'reserved';
+export type PressKind = 'pre' | 'post' | 'monthly' | 'quick';
+
+export interface PressAnswerOption {
+  id: string;
+  label: string;
+  hint: string;
+  /** What the assistant would say. */
+  safe?: boolean;
+}
+
+export interface PressQuestion {
+  id: string;
+  topic: string;
+  reporter: string;
+  outlet: string;
+  text: string;
+  wrestlerIds: string[];
+  eventId?: string;
+  /** Extra data for the answer (incident kind, title id...). */
+  data?: string;
+  hostile?: boolean;
+  answers: PressAnswerOption[];
+}
+
+export interface PressConference {
+  id: string;
+  kind: PressKind;
+  /** Day it takes place (blocking kinds stop the calendar until handled). */
+  day: number;
+  eventId?: string;
+  /** Filled in when the conference opens. */
+  questions?: PressQuestion[];
+  answers: Record<string, { answerId: string; tone: PressTone; you: string; result: string; reaction: string; byAssistant?: boolean }>;
+  status: 'pending' | 'done' | 'delegated' | 'walked' | 'missed';
+}
+
+export interface PressState {
+  frequency: PressFrequency;
+  /** 0-100: how the media sees you. Low = hostile questions, less hype. */
+  relation: number;
+  queue: PressConference[];
+  lastQuickDay?: number;
+}
+
+export type RecruitStructure = 'school_basic' | 'school_mid' | 'school_adv' | 'indie' | 'athlete';
+export type DevelopStructure = 'school' | 'dojo' | 'pc';
+
+export interface Trainee {
+  w: Wrestler;
+  joinedDay: number;
+  source: RecruitStructure;
+}
+
+export interface Academy {
+  recruit?: RecruitStructure;
+  develop?: DevelopStructure;
+  trainees: Trainee[];
+  lastIntakeDay?: number;
+  /** Graduates, for the record. */
+  graduated: number;
+}
+
+export type OutReason = 'injury' | 'suspension' | 'personal' | 'media' | 'rest';
+
+export interface IncidentRecord {
+  day: number;
+  kind: string;
+  text: string;
+  mood: 'good' | 'bad' | 'neutral';
+}
+
+export interface CareerStats {
+  matches: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  talks: number;
+  mainEvents: number;
+  titleWins: number;
+  ratingSum: number;
+  best: number;
+  titleMatches: number;
+  /** Ratings of the last 5 matches, newest last. */
+  form: number[];
+  /** Results of the last 5 matches, newest last. */
+  last: ('W' | 'L' | 'D')[];
+  /** Days of recent appearances (any segment), newest last. */
+  appearanceDays: number[];
+  /** Days of recent main events, newest last. */
+  mainEventDays: number[];
+  /** Monthly snapshot of OVR and popularity, for the development chart. */
+  history: { day: number; ovr: number; pop: number }[];
+}
+
+export interface HappinessReport {
+  target: number;
+  factors: { label: string; value: number }[];
+}
+
+export interface Promise_ {
+  kind: 'usage' | 'push' | 'title_shot' | 'wins';
+  /** Counter value when the promise was made. */
+  base: number;
+  madeDay: number;
+  dueDay: number;
+  /** Appearances or main events needed by dueDay, counted from madeDay. */
+  needed: number;
+}
+
+export type PromotionSize = 'local' | 'regional' | 'national' | 'global';
+
+export interface Promotion {
+  id: string;
+  name: string;
+  abbr: string;
+  size: PromotionSize;
+  homeRegion: RegionId;
+  /** Brand popularity per region, 0-100. */
+  popularity: Record<RegionId, number>;
+  prestige: number;
+  money: number;
+  ticketPrice: number;
+  /** Recurring shows this promotion runs. */
+  shows: ShowTemplate[];
+  aiControlled: boolean;
+  /** How this company's crowds judge a match (see ratings/styles.ts). Each promotion has its own. */
+  matchStyle?: MatchStyle;
+  /** Last day the monthly roster report was sent. */
+  lastDevReportDay?: number;
+  /** Roster size the AI tries to keep by signing free agents. */
+  rosterTarget?: number;
+  /** Home popularity on Jan 1, for the promotion of the year. */
+  yearStartPop?: number;
+  /** Day the promotion last grew a size. */
+  grewDay?: number;
+  /** Player's recruiting and development set-up. */
+  academy?: Academy;
+  /** Days on which an off-screen event hit this promotion (last ~2 months). */
+  incidentDays?: number[];
+}
+
+export type EventKind = 'weekly_tv' | 'special' | 'house_show';
+
+export interface ShowTemplate {
+  id: string;
+  name: string;
+  kind: EventKind;
+  /** 0 = Sunday ... 6 = Saturday */
+  dayOfWeek: number;
+  /** weekly, or monthly on the Nth (1-4, -1 = last) given weekday. */
+  frequency: 'weekly' | 'monthly' | 'yearly';
+  weekOfMonth?: number;
+  /** 0-11, used by yearly events. */
+  month?: number;
+  durationMinutes: number;
+  venueSize: VenueSize;
+  /** Special events: the biggest show of the year gets a hype multiplier. */
+  flagship?: boolean;
+}
+
+export type VenueSize = 'bar' | 'hall' | 'arena' | 'big_arena' | 'stadium';
+
+export type NetworkType = 'broadcast' | 'cable' | 'streaming' | 'local' | 'ppv';
+
+export interface TvNetwork {
+  id: string;
+  name: string;
+  type: NetworkType;
+  /** Share of each region's households that can watch, 0-100. */
+  reach: Partial<Record<RegionId, number>>;
+  prestige: number;
+}
+
+export interface TvContract {
+  id: string;
+  promotionId: string;
+  networkId: string;
+  showTemplateId: string;
+  feePerEpisode: number;
+  startDay: number;
+  endDay: number;
+  /** Network expectation: average TV rating below this hurts renewal. */
+  targetRating: number;
+  history: { day: number; rating: number; viewers: number }[];
+  /** Conditions the network attached to the deal. */
+  clauses?: TvClause[];
+  /** Broken clauses so far; three and the network walks. */
+  strikes?: number;
+  /** Set when the network has given notice. */
+  cancelledDay?: number;
+}
+
+/** Conditions a network can attach to a deal (each one pays extra). */
+export type TvClause = 'family' | 'star_power';
+
+export interface TvTerms {
+  fee: number;
+  weeks: number;
+  /** Rating the network expects. */
+  target: number;
+  clauses: TvClause[];
+}
+
+/** Talks the player has open with a network about one show. */
+export interface TvTalks {
+  id: string;
+  networkId: string;
+  templateId: string;
+  /** The network's current offer on the table. */
+  offer: TvTerms;
+  /** Most the network would pay per episode with all its clauses. */
+  maxFee: number;
+  /** The rating they'd normally ask for. */
+  baseTarget: number;
+  rounds: number;
+  patience: number;
+  status: 'open' | 'signed' | 'walked';
+}
+
+export interface TvOffer {
+  id: string;
+  promotionId: string;
+  networkId: string;
+  showTemplateId: string;
+  feePerEpisode: number;
+  lengthWeeks: number;
+  targetRating: number;
+  expiresDay: number;
+  status: 'pending' | 'accepted' | 'declined' | 'expired';
+}
+
+export interface Title {
+  id: string;
+  promotionId: string;
+  name: string;
+  division: 'world' | 'secondary' | 'tag' | 'women' | 'cruiser' | 'trios';
+  prestige: number;
+  holderIds: string[];
+  history: { holderIds: string[]; wonDay: number; lostDay?: number; defenses: number }[];
+}
+
+export interface Feud {
+  id: string;
+  promotionId: string;
+  sideA: string[];
+  sideB: string[];
+  heat: number; // 0-100
+  /** Title the feud is about, if any. */
+  titleId?: string;
+  startDay: number;
+  endedDay?: number;
+  lastMatchDay?: number;
+  /** Highest heat the feud reached. */
+  peakHeat?: number;
+}
+
+// ---------- Booking ----------
+
+export type MatchType =
+  | 'singles'
+  | 'tag'
+  | 'triple_threat'
+  | 'fatal_four_way'
+  | 'no_dq'
+  | 'ladder'
+  | 'cage'
+  | 'submission'
+  | 'battle_royal';
+
+export type Finish =
+  | 'clean'
+  | 'cheating'
+  | 'dq'
+  | 'countout'
+  | 'no_contest'
+  | 'interference'
+  | 'squash';
+
+export interface MatchSegment {
+  kind: 'match';
+  id: string;
+  sides: string[][];
+  matchType: MatchType;
+  minutes: number;
+  /** Index into sides; null = no winner (draw / no contest). */
+  winner: number | null;
+  finish: Finish;
+  titleId?: string;
+  feudId?: string;
+}
+
+export interface TalkSegment {
+  kind: 'promo' | 'angle';
+  id: string;
+  participants: string[];
+  minutes: number;
+  feudId?: string;
+}
+
+export type Segment = MatchSegment | TalkSegment;
+
+export interface ScheduledEvent {
+  id: string;
+  promotionId: string;
+  templateId: string;
+  name: string;
+  kind: EventKind;
+  day: number;
+  durationMinutes: number;
+  venueSize: VenueSize;
+  region: RegionId;
+  flagship?: boolean;
+  card?: Segment[];
+  result?: EventResult;
+}
+
+export interface SegmentResult {
+  segmentId: string;
+  rating: number; // 0-100
+  breakdown: Record<string, number>;
+  popularityChanges: Record<string, number>;
+  notes: string[];
+}
+
+export interface EventResult {
+  rating: number;
+  segments: SegmentResult[];
+  attendance: number;
+  gate: number;
+  tvRating?: number;
+  viewers?: number;
+  tvRevenue: number;
+  ppvBuys?: number;
+  ppvRevenue: number;
+  expenses: number;
+}
+
+export interface InboxMessage {
+  id: string;
+  day: number;
+  title: string;
+  body: string;
+  category: 'show' | 'finance' | 'tv' | 'contract' | 'news' | 'injury' | 'system' | 'roster';
+  read: boolean;
+  /** Link to something actionable, e.g. a TV offer id. */
+  ref?: { type: 'tv_offer' | 'event' | 'wrestler'; id: string };
+  /** Choices the player can make in reply. */
+  actions?: { id: string; label: string }[];
+  /** The action the player picked, once answered. */
+  answered?: string;
+  /** Machine-readable topic, for handling the reply. */
+  topic?: string;
+}
+
+export interface World {
+  version: 1;
+  /** Seed of this save: drives the simulation's luck, social posts and contract talks. */
+  seed: number;
+  /** Seed the roster was generated from. Same for every new save, so the roster never changes. */
+  rosterSeed?: number;
+  rngState: number;
+  /** Real calendar date of day 0 (ISO yyyy-mm-dd). */
+  startDate: string;
+  day: number;
+  playerPromotionId: string;
+  wrestlers: Record<string, Wrestler>;
+  promotions: Record<string, Promotion>;
+  networks: Record<string, TvNetwork>;
+  tvContracts: Record<string, TvContract>;
+  tvOffers: Record<string, TvOffer>;
+  /** Player's open TV talks. */
+  tvTalks?: Record<string, TvTalks>;
+  /** Networks that won't take the player's calls until a day. */
+  tvCooldown?: Record<string, number>;
+  titles: Record<string, Title>;
+  feuds: Record<string, Feud>;
+  events: Record<string, ScheduledEvent>;
+  inbox: InboxMessage[];
+  nextId: number;
+  /** Optional for saves made before settings existed. */
+  settings?: WorldSettings;
+  /** matchupKey -> last day that exact match happened (pruned weekly). */
+  recentMatchups?: Record<string, number>;
+  /** Social media posts, oldest first (capped). */
+  feed?: Post[];
+  /** Posts the player saved (copies, so they survive the feed being trimmed). */
+  saved?: Post[];
+  /** Pop-up notifications, newest last. */
+  alerts?: Alert[];
+  /** The owner's view of the player: objectives and confidence. */
+  board?: BoardState;
+  /** Year-end awards, oldest first. */
+  awards?: AwardYear[];
+  /** Set when the player has been fired. */
+  gameOver?: { day: number; reason: string };
+  /** Things said to the press that the media will hold the player to. */
+  mediaPromises?: MediaPromise[];
+  /** Press conferences, quick questions and how the media sees you. */
+  press?: PressState;
+  /** False until the player has finished the opening tutorial. */
+  onboarded?: boolean;
+  /** Chemistry discovered through events, pair key -> bonus. */
+  chemistryBoost?: Record<string, number>;
+}
+
+export type PostMood = 'positive' | 'negative' | 'neutral' | 'hype';
+
+export interface PostAuthor {
+  kind: 'fan' | 'wrestler' | 'insider' | 'promotion';
+  name: string;
+  handle: string;
+  wrestlerId?: string;
+  promotionId?: string;
+}
+
+export interface Post {
+  id: string;
+  day: number;
+  author: PostAuthor;
+  text: string;
+  mood: PostMood;
+  likes: number;
+  reposts: number;
+  /** What the post is about, for linking and for the live show view. */
+  eventId?: string;
+  segmentId?: string;
+  promotionId?: string;
+  /** A fan's booking idea (dream match, title pick...), which the player can save. */
+  idea?: PostIdea;
+  /** A dirt-sheet report about something backstage, with who it involves. */
+  report?: { kind: string; wrestlerIds: string[] };
+  /** The show the player booked this idea on. */
+  bookedEventId?: string;
+}
+
+export interface PostIdea {
+  kind: 'dream_match' | 'title' | 'push' | 'turn';
+  wrestlerIds: string[];
+  titleId?: string;
+}
+
+/** A pop-up notification, e.g. a dirt sheet reporting on one of your wrestlers. */
+export interface Alert {
+  id: string;
+  day: number;
+  source: string;
+  text: string;
+  postId?: string;
+  kind: string;
+  wrestlerIds: string[];
+  seen: boolean;
+}
+
+export interface WorldSettings {
+  /** How much the crowd matters in match ratings. */
+  matchStyle: MatchStyle;
+  /** Version of the default house styles applied to AI promotions. */
+  stylesVersion?: number;
+}
