@@ -120,7 +120,19 @@ export async function deleteSave(slot: string) {
   }
 }
 
-export function download(filename: string, text: string) {
+type Downloads = { save: (f: { filename: string; data: string }) => Promise<unknown> };
+type ClaudeHost = { use: (name: string) => Promise<unknown> };
+
+/** Offers a file. Inside the Claude artifact viewer this goes through its downloads capability. */
+export async function download(filename: string, text: string) {
+  const host = (window as unknown as { claude?: ClaudeHost }).claude;
+  if (host?.use) {
+    const downloads = (await host.use('downloads')) as Downloads | null;
+    if (downloads) {
+      try { await downloads.save({ filename, data: text }); } catch { /* declined */ }
+      return;
+    }
+  }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
   a.download = filename;
