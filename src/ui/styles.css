@@ -353,3 +353,97 @@ button.linkish { background: none; border: none; padding: 0; color: var(--gold);
   button:active:not(:disabled) { transform: none; }
   .rail-tip, .rail-tip.left { transition-property: opacity; }
 }
+
+/* ---------- Booking: collapsible card ---------- */
+.seg-list { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.seg-panel { background: var(--panel); border-radius: 22px; overflow: hidden; }
+.seg-panel.main-event { box-shadow: inset 0 0 0 1px rgba(242, 184, 75, 0.45); }
+.seg-summary { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; gap: 14px; align-items: center;
+  text-align: left; background: transparent; border-radius: 0; padding: 12px 18px 12px 14px; font-weight: 400; }
+@media (hover: hover) and (pointer: fine) { .seg-summary:hover:not(:disabled) { background: rgba(255, 214, 200, 0.04); } }
+.seg-summary:active:not(:disabled) { transform: none; }
+.seg-faces { display: flex; min-width: 34px; }
+.seg-faces .avatar + .avatar { margin-left: -10px; box-shadow: 0 0 0 2px var(--panel); }
+.seg-faces .vacant { width: 34px; height: 34px; }
+.seg-title { display: flex; flex-direction: column; min-width: 0; }
+.seg-title strong { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seg-label { font-size: 13px; color: var(--muted); }
+.main-event .seg-label { color: var(--gold); }
+.seg-flag { font-weight: 800; width: 22px; text-align: center; }
+.seg-summary .seg-est { display: inline-flex; gap: 6px; align-items: center; }
+.chev { display: grid; place-items: center; color: var(--muted); transition: transform 200ms var(--ease-out); }
+.seg-panel.open .chev { transform: rotate(90deg); }
+.seg-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 220ms var(--ease-out); }
+.seg-panel.open .seg-body { grid-template-rows: 1fr; }
+.seg-body-inner { overflow: hidden; min-height: 0; }
+.seg-body-pad { padding: 4px 18px 16px; border-top: 1px solid var(--line); }
+.seg-details { padding-top: 12px; }
+.lineup { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.lineup-side { flex: 1 1 220px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--panel2); border-radius: 16px; padding: 10px 12px; }
+.lineup-side.won { box-shadow: inset 0 0 0 1px rgba(111, 220, 154, 0.5); }
+.lineup-side .tag { margin-left: auto; color: var(--pos); background: rgba(111, 220, 154, 0.12); }
+.facts.compact { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 0 0 8px; }
+.seg-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
+.add-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+
+/* ---------- Booking: create / edit dialog ---------- */
+html.modal-open { overflow: hidden; }
+.seg-dialog { border: none; padding: 0; background: var(--panel); color: var(--text); border-radius: 30px;
+  width: min(1080px, 94vw); max-width: none; max-height: min(860px, 92vh); overflow: hidden;
+  box-shadow: 0 30px 80px rgba(10, 0, 3, 0.55); }
+.seg-dialog[open] { animation: dialog-in 240ms var(--ease-out) both; }
+.seg-dialog::backdrop { background: rgba(28, 6, 10, 0.42); backdrop-filter: blur(12px) saturate(120%); -webkit-backdrop-filter: blur(12px) saturate(120%); animation: fade 200ms var(--ease-out) both; }
+@keyframes dialog-in { from { opacity: 0; transform: scale(0.96); } }
+.dialog-grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; max-height: min(860px, 92vh); }
+.dialog-main { padding: 26px 28px 24px; overflow: auto; }
+.dialog-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.dialog-head h2 { margin: 0; font-size: 26px; }
+.dialog-head .rail-btn { width: 40px; height: 40px; background: var(--panel2); color: var(--text); }
+.dialog-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 14px 0; }
+.dialog-controls label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.dialog-controls label.grow { flex: 1; }
+.dialog-controls select, .dialog-controls input { color: var(--text); padding: 8px 12px; font-size: 15px; }
+.dialog-controls input[type='number'] { width: 90px; }
+.dialog-sides { display: flex; flex-direction: column; gap: 8px; }
+.dialog-sides .side-wrap { flex: none; flex-direction: column; align-items: stretch; gap: 8px; }
+.dialog-sides .vs { align-self: center; }
+.seg-dialog .side { min-height: 58px; border-radius: 18px; border: 1.5px dashed rgba(255, 214, 200, 0.18); padding: 8px 80px 8px 10px; gap: 6px; }
+.seg-dialog .side.talk { padding-right: 10px; min-height: 64px; }
+.seg-dialog .side.winner { box-shadow: none; }
+.seg-dialog .side.focus { border-style: solid; border-color: var(--coral); background: rgba(255, 107, 87, 0.08); }
+.seg-dialog .chip { padding: 3px 4px 3px 4px; gap: 6px; background: var(--panel2); font-size: 14px; }
+.dialog-estimate { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--bg2); border-radius: 16px; padding: 12px 14px; margin: 16px 0 8px; }
+.dialog-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+.dialog-roster { background: var(--bg2); padding: 22px 18px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; min-height: 0; }
+.dialog-roster input { width: 100%; padding: 9px 12px; }
+.segmented { display: inline-flex; background: var(--bg2); border-radius: 999px; padding: 3px; gap: 2px; align-self: flex-start; }
+.dialog-roster .segmented { background: var(--panel); }
+.segmented button { background: transparent; padding: 6px 14px; color: var(--muted); }
+.segmented button.on { background: var(--raise); color: var(--text); }
+.pick-list { list-style: none; margin: 0; padding: 0; overflow: auto; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 2px; }
+.pick-row { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; text-align: left;
+  background: transparent; border-radius: 14px; padding: 6px 8px; font-weight: 400; }
+@media (hover: hover) and (pointer: fine) { .pick-row:hover:not(:disabled) { background: var(--panel); } }
+.pick-row.in { background: rgba(255, 107, 87, 0.16); }
+.pick-row.booked { opacity: 0.55; }
+.pick-name { display: flex; flex-direction: column; min-width: 0; }
+.pick-name > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.pick-stats { display: flex; gap: 4px; }
+.pick-stats .score { min-width: 28px; padding: 2px 5px; }
+@media (max-width: 860px) {
+  .seg-dialog { width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; }
+  .dialog-grid { grid-template-columns: 1fr; grid-template-rows: none; max-height: 100dvh; height: 100dvh; overflow: auto; padding-bottom: 76px; }
+  .dialog-main { overflow: visible; padding: 20px 18px 8px; }
+  .dialog-roster, .pick-list { overflow: visible; }
+  .pick-list { flex: none; }
+  .dialog-foot { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--panel); box-shadow: 0 -10px 30px rgba(10, 0, 3, 0.4); z-index: 2; }
+  .seg-summary { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  .seg-summary .seg-est .stars { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seg-dialog[open], .seg-dialog::backdrop { animation-name: fade; }
+  .seg-body, .chev { transition: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .seg-dialog::backdrop { background: rgba(20, 4, 8, 0.85); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
