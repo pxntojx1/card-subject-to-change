@@ -36,6 +36,7 @@ export function App() {
   const [page, setPage] = useState<Page>({ name: 'dashboard' });
   const [pendingBooking, setPendingBooking] = useState<ScheduledEvent | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmNew, setConfirmNew] = useState(false);
 
   useEffect(() => {
     loadWorld().then((w) => { if (w) setWorld(w); setLoading(false); });
@@ -113,7 +114,9 @@ export function App() {
           </button>
         ))}
         <span className="spacer" />
-        <button className="ghost" onClick={() => { if (confirm('Abandon this save and start a new game?')) setWorld(null); }}>New game</button>
+        {confirmNew
+          ? <><span className="small muted">Abandon this save?</span><button className="primary" onClick={() => { setConfirmNew(false); setWorld(null); }}>Yes, new game</button><button className="ghost" onClick={() => setConfirmNew(false)}>Cancel</button></>
+          : <button className="ghost" onClick={() => setConfirmNew(true)}>New game</button>}
       </nav>
       <main>
         {page.name === 'dashboard' && <Dashboard {...ctx} />}
