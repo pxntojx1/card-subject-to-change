@@ -36,7 +36,7 @@ export function Onboarding({ world, onDone }: { world: World; onDone: () => void
       icon: 'calendar', title: 'Running shows',
       body: (
         <>
-          <p>Press <strong>Go to next show</strong> to move the calendar. When one of your shows comes up, you book the card: matches, promos, who goes over.</p>
+          <p>Press <strong>Next day</strong> to move the calendar one day at a time. When one of your shows comes up, you book the card: matches, promos, who goes over.</p>
           <p>If you're short on time, the assistant can book a card for you. You'll still watch it play out and read the reviews.</p>
         </>
       ),

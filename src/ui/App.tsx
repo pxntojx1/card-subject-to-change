@@ -160,12 +160,9 @@ export function App() {
               {todayOurs && <button className="tag hot" onClick={() => setPage({ name: 'booking', id: todayOurs.id })}>{todayOurs.name} is tonight</button>}
             </div>
           </div>
-          <div className={`money-pill ${me.money < 0 ? 'neg' : ''}`} title="Bank balance">{formatMoney(me.money)}</div>
           <div className="advance">
-            <button className="pill" disabled={busy || !!world.gameOver} onClick={() => advance(1)}>Next day</button>
-            <button className="pill" disabled={busy || !!world.gameOver} onClick={() => advance(7)}>+1 week</button>
-            <button className="pill primary" disabled={busy || !!world.gameOver} onClick={() => advance(60, true)}>
-              {busy ? 'Simulating…' : 'Go to next show'} <Icon name="next" size={16} />
+            <button className="pill primary" disabled={busy || !!world.gameOver} onClick={() => advance(1, true)}>
+              {busy ? 'Simulating…' : 'Next day'} <Icon name="next" size={16} />
             </button>
           </div>
         </header>

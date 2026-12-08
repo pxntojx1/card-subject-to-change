@@ -1,7 +1,7 @@
 import type { GameCtx } from '../App';
 import { confidenceLabel } from './Company';
 import {
-  type ScheduledEvent, type World, contractForTemplate, formatDate, formatMoney, upcomingEvents, popularityIn,
+  type ScheduledEvent, type World, contractForTemplate, formatDate, upcomingEvents, popularityIn,
   overallRating, regionName, participantsOf, starsLabel, mean,
 } from '../../engine';
 import { Score } from '../components';
@@ -49,7 +49,6 @@ export function Dashboard({ world, go }: GameCtx) {
   const byPop = [...roster].sort((a, b) => popularityIn(b, me.homeRegion) - popularityIn(a, me.homeRegion));
   const titles = Object.values(world.titles).filter((t) => t.promotionId === me.id);
   const champIds = new Set(titles.flatMap((t) => t.holderIds));
-  const payroll = roster.filter((w) => w.contract!.type === 'written').reduce((s, w) => s + w.contract!.amount, 0);
   const avgShow = recent.length ? mean(recent.map((e) => e.result!.rating)) : 0;
   const morale = roster.length ? mean(roster.map((w) => w.morale)) : 0;
 
@@ -150,8 +149,6 @@ export function Dashboard({ world, go }: GameCtx) {
           </div>
         </div>
         <dl className="facts">
-          <div><dt>Bank</dt><dd className={me.money < 0 ? 'neg' : ''}>{formatMoney(me.money)}</dd></div>
-          <div><dt>Weekly payroll</dt><dd>{formatMoney(payroll)}</dd></div>
           <div><dt>Roster</dt><dd>{roster.length}</dd></div>
           {world.board && <div><dt>Owner</dt><dd><button className="linkish" onClick={() => go({ name: 'company' })}>{confidenceLabel(world.board.confidence)} ({Math.round(world.board.confidence)})</button></dd></div>}
         </dl>

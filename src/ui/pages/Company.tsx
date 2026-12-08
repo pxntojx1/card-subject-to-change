@@ -1,7 +1,7 @@
 import type { GameCtx } from '../App';
 import {
   type Objective, type World, type PressFrequency, FIRED_AT, FREQUENCY, formatDate, pressRelationLabel, pressTitle, setPressFrequency, formatMoney, growthStatus,
-  objectiveProgress, sizeLabel,
+  objectiveProgress, sizeLabel, academyCost, contractForTemplate,
 } from '../../engine';
 import { Bar, Panel, Stars } from '../components';
 import { Avatar, Icon } from '../art';
@@ -69,6 +69,8 @@ export function CompanyPage({ world, refresh, go }: GameCtx) {
           {board.log.length === 0 && <li className="muted small">Nothing yet. The owner is watching.</li>}
         </ul>
       </Panel>
+
+      <Finances world={world} go={go} />
 
       <Panel title="This quarter's objectives">
         <ul className="objectives">
@@ -200,5 +202,54 @@ export function CompanyPage({ world, refresh, go }: GameCtx) {
       </Panel>
 
     </div>
+  );
+}
+
+/** Money in and out: bank, weekly costs, and what each recent show made. */
+function Finances({ world, go }: Pick<GameCtx, 'world' | 'go'>) {
+  const me = world.promotions[world.playerPromotionId];
+  const roster = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === me.id && !w.retired);
+  const payroll = roster.filter((w) => w.contract!.type === 'written').reduce((s, w) => s + w.contract!.amount, 0);
+  const perShow = roster.filter((w) => w.contract!.type === 'per_appearance').length;
+  const academy = academyCost(me);
+  const weeklyTv = me.shows.filter((s) => s.frequency === 'weekly').reduce((sum, s) => sum + (contractForTemplate(world, s.id)?.feePerEpisode ?? 0), 0);
+  const shows = Object.values(world.events)
+    .filter((e) => e.promotionId === me.id && e.result && e.day >= world.day - 28)
+    .sort((a, b) => b.day - a.day);
+  const income = (r: NonNullable<(typeof shows)[number]['result']>) => r.gate + r.tvRevenue + r.ppvRevenue;
+  const showNet = shows.reduce((s, e) => s + income(e.result!) - e.result!.expenses, 0);
+  const fixed = (payroll + academy) * 4;
+  const money = (n: number) => <span className={n < 0 ? 'neg' : ''}>{formatMoney(n)}</span>;
+
+  return (
+    <Panel title="Finances" wide>
+      <dl className="facts">
+        <div><dt>Bank</dt><dd>{money(me.money)}</dd></div>
+        <div><dt>Weekly payroll</dt><dd>{formatMoney(payroll)}</dd></div>
+        <div><dt>Paid per show</dt><dd>{perShow} wrestlers</dd></div>
+        <div><dt>Weekly TV money</dt><dd>{formatMoney(weeklyTv)}</dd></div>
+        <div><dt>Academy, weekly</dt><dd>{formatMoney(academy)}</dd></div>
+        <div><dt>Last 4 weeks, roughly</dt><dd>{money(showNet - fixed)}</dd></div>
+      </dl>
+      <h4 className="sub">Shows in the last 4 weeks</h4>
+      {shows.length === 0 ? <p className="muted small">No shows yet. Each show's gate, TV and costs will be listed here.</p> : (
+        <table className="finance-table">
+          <thead><tr><th>Show</th><th>Tickets</th><th>TV</th><th>PPV</th><th>Costs</th><th>Profit</th></tr></thead>
+          <tbody>
+            {shows.map((e) => {
+              const r = e.result!;
+              return (
+                <tr key={e.id}>
+                  <td><button className="linkish" onClick={() => go({ name: 'event', id: e.id })}>{e.name}</button> <span className="small muted">{formatDate(world.startDate, e.day, false)}</span></td>
+                  <td>{formatMoney(r.gate)}</td><td>{r.tvRevenue ? formatMoney(r.tvRevenue) : '–'}</td><td>{r.ppvRevenue ? formatMoney(r.ppvRevenue) : '–'}</td>
+                  <td>{formatMoney(r.expenses)}</td><td>{money(income(r) - r.expenses)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+      <p className="small muted">Salaries go out every Saturday. Wrestlers paid per show cost money only when they work, and that's included in each show's costs.</p>
+    </Panel>
   );
 }
