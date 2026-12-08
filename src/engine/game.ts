@@ -117,9 +117,12 @@ function weekly(world: World) {
   // Momentum fades, popularity slowly erodes without exposure, feuds cool off.
   for (const w of Object.values(world.wrestlers)) {
     w.momentum = round1(w.momentum * 0.85);
-    const erosion = w.contract ? 0.996 : 0.99;
+    // Out of sight, out of mind: popularity fades only for those not appearing.
+    const seen = w.lastAppearanceDay !== undefined && world.day - w.lastAppearanceDay <= 14;
+    const erosion = seen ? 0.999 : w.contract ? 0.994 : 0.99;
     for (const r of REGION_IDS) w.popularity[r] = round1(w.popularity[r] * erosion);
   }
+  for (const [k, d] of Object.entries(world.recentMatchups ?? {})) if (world.day - d > 60) delete world.recentMatchups![k];
   for (const f of Object.values(world.feuds)) {
     if (f.endedDay) continue;
     f.heat = round1(f.heat * 0.9);

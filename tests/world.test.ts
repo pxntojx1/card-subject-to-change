@@ -68,6 +68,20 @@ describe('day loop', () => {
   });
 });
 
+describe('storylines', () => {
+  it('feuds come from the storyline planner, build on TV and end on specials', () => {
+    const w = createGame({ seed: 8 });
+    advanceDays(w, 40, { autoBookPlayer: true });
+    const feuds = Object.values(w.feuds).filter((f) => f.promotionId === 'p_gcw');
+    // No feud explosion: a handful per month, not one per match.
+    expect(feuds.length).toBeLessThan(20);
+    const special = Object.values(w.events).find((e) => e.templateId === 'p_gcw_special' && e.result)!;
+    const blowoffs = feuds.filter((f) => f.endedDay === special.day);
+    expect(blowoffs.length).toBeGreaterThan(0);
+    expect(Math.max(...blowoffs.map((f) => f.heat))).toBeGreaterThan(50);
+  });
+});
+
 describe('custom database import', () => {
   it('builds a playable world from a tiny file', () => {
     const res = importDatabase({

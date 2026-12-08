@@ -1,32 +1,33 @@
 import type {
-  EventResult, Feud, MatchSegment, RegionId, ScheduledEvent, SegmentResult, TalkSegment, World, Wrestler,
+  EventResult, MatchSegment, RegionId, ScheduledEvent, SegmentResult, TalkSegment, World, Wrestler,
 } from './types';
 import type { Rng } from './rng';
-import { rateMatch } from './ratings/match';
+import { MATCH_STYLES, atmosphereFor, rateMatch } from './ratings/match';
 import { rateShow, rateTalkSegment } from './ratings/show';
 import { drawRating, popularityIn, starsLabel } from './ratings/wrestler';
-import { autoBook } from './booking';
+import { autoBook, findFeud } from './booking';
 import { contractForTemplate, estimateViewers, tvRating } from './tv';
 import { EVENT_OPERATIONS, PPV_PRICE, PPV_PROMOTION_SHARE, TV_PRODUCTION_PER_HOUR, VENUES, formatMoney, ppvBuysFor } from './economy';
 import { REGION_IDS } from './regions';
-import { clamp, mean, newId, round1 } from './util';
+import { clamp, mean, round1 } from './util';
 import { addInbox } from './inbox';
 import { formatDate } from './calendar';
 
 /** How strongly each region "sees" an event (live crowd, TV, PPV). 0-1. */
 export function exposure(world: World, ev: ScheduledEvent): Record<RegionId, number> {
   const exp = Object.fromEntries(REGION_IDS.map((r) => [r, 0])) as Record<RegionId, number>;
-  exp[ev.region] = ev.kind === 'house_show' ? 0.4 : 0.6;
+  // A live crowd only moves a whole country's opinion a little, more in a big venue.
+  exp[ev.region] = LIVE_EXPOSURE[ev.venueSize];
   const contract = contractForTemplate(world, ev.templateId);
   if (contract) {
     for (const [r, reach] of Object.entries(world.networks[contract.networkId].reach)) {
-      exp[r as RegionId] = Math.max(exp[r as RegionId], (reach! / 100) * 0.9 + 0.1);
+      exp[r as RegionId] = Math.max(exp[r as RegionId], (reach! / 100) * 0.95);
     }
   }
   if (ev.kind === 'special') {
+    // PPV / streaming: seen by roughly the promotion's fan base in each region.
     const p = world.promotions[ev.promotionId];
-    for (const r of REGION_IDS) if (p.popularity[r] >= 10) exp[r] = Math.max(exp[r], 0.5);
-    exp[ev.region] = 1;
+    for (const r of REGION_IDS) exp[r] = Math.max(exp[r], clamp(p.popularity[r] / 80, 0, 1));
   }
   return exp;
 }
@@ -36,17 +37,26 @@ export function expectedRating(popularity: number): number {
   return 35 + 0.4 * popularity;
 }
 
+const LIVE_EXPOSURE: Record<ScheduledEvent['venueSize'], number> = {
+  bar: 0.05, hall: 0.12, arena: 0.25, big_arena: 0.35, stadium: 0.5,
+};
+
 function eventWeight(ev: ScheduledEvent) {
   return ev.flagship ? 2 : ev.kind === 'special' ? 1.5 : ev.kind === 'house_show' ? 0.5 : 1;
 }
 
-/** Apply a popularity delta (per region scaled by exposure) with diminishing returns. */
-function shiftPopularity(w: Wrestler, delta: number, exp: Record<RegionId, number>) {
+/**
+ * Apply a popularity delta (per region scaled by exposure) with diminishing returns.
+ * Gains stall about 25 points above the promotion's own popularity in that region:
+ * to become a national star you need a national platform.
+ */
+function shiftPopularity(w: Wrestler, delta: number, exp: Record<RegionId, number>, platform: Record<RegionId, number>) {
   for (const r of REGION_IDS) {
     if (!exp[r]) continue;
     const pop = w.popularity[r];
     let d = delta * exp[r];
     d *= d > 0 ? Math.min(1.2, (100 - pop) / 60) : Math.min(1.2, pop / 60);
+    if (d > 0) d *= clamp((platform[r] + 25 - pop) / 15, 0, 1);
     w.popularity[r] = round1(clamp(pop + d));
   }
 }
@@ -55,23 +65,26 @@ function getHeat(world: World, feudId?: string) {
   return feudId ? world.feuds[feudId]?.heat : undefined;
 }
 
-function bumpFeud(world: World, ev: ScheduledEvent, sideA: string[], sideB: string[], feudId: string | undefined, amount: number): string {
-  let feud: Feud | undefined = feudId ? world.feuds[feudId] : undefined;
-  if (!feud) {
-    feud = { id: newId(world, 'f'), promotionId: ev.promotionId, sideA, sideB, heat: 15, startDay: world.day };
-    world.feuds[feud.id] = feud;
-  }
-  feud.heat = clamp(feud.heat + amount);
-  return feud.id;
-}
+export { matchupKey } from './matchups';
+import { matchupKey } from './matchups';
 
 function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng: Rng, isMain: boolean): SegmentResult {
+  seg.feudId ??= findFeud(world, seg.sides[0], seg.sides.slice(1).flat())?.id;
   const sides = seg.sides.map((s) => s.map((id) => world.wrestlers[id]));
   const title = seg.titleId ? world.titles[seg.titleId] : undefined;
+  // Running the same match again within 3 weeks burns the crowd out.
+  world.recentMatchups ??= {};
+  const key = matchupKey(seg.sides);
+  const last = world.recentMatchups[key];
+  const tooSoon = last !== undefined && world.day - last < 21;
+  world.recentMatchups[key] = world.day;
   const r = rateMatch(
     {
       sides, matchType: seg.matchType, minutes: seg.minutes, finish: seg.finish,
       feudHeat: getHeat(world, seg.feudId), titlePrestige: title?.prestige, region: ev.region, seed: String(world.seed),
+      atmosphere: atmosphereFor(ev.kind, ev.flagship, isMain),
+      repeat: tooSoon,
+      crowdWeight: MATCH_STYLES[world.settings?.matchStyle ?? 'workrate'].crowdWeight,
     },
     rng,
   );
@@ -98,7 +111,8 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
       delta -= seg.finish === 'squash' ? 1.0 : decisive ? 0.5 + 0.4 * upset : 0.1;
       w.momentum = clamp(w.momentum - (decisive ? 5 : 1), -100, 100);
     }
-    shiftPopularity(w, delta * weight, exp);
+    shiftPopularity(w, delta * weight, exp, world.promotions[ev.promotionId].popularity);
+    w.lastAppearanceDay = world.day;
     changes[w.id] = round1(popularityIn(w, ev.region) - before);
 
     // Wear and tear.
@@ -116,14 +130,14 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
     }
   }
 
-  // Feud heat: matches build the rivalry (good ones more, non-finishes demand a rematch),
-  // but running the same match again within 3 weeks burns the crowd out.
-  const prev = seg.feudId ? world.feuds[seg.feudId] : undefined;
-  const tooSoon = prev?.lastMatchDay !== undefined && world.day - prev.lastMatchDay < 21;
-  const heatGain = tooSoon ? -6 : 4 + Math.max(0, r.rating - 50) / 8 + (decisive ? 0 : 4);
-  if (tooSoon) notes.push('The crowd has seen this match too recently.');
-  seg.feudId = bumpFeud(world, ev, seg.sides[0], seg.sides[1] ?? [], seg.feudId, heatGain);
-  world.feuds[seg.feudId].lastMatchDay = world.day;
+  // Feud heat: matches build the rivalry (good ones more, non-finishes demand a rematch).
+  const feud = seg.feudId ? world.feuds[seg.feudId] : undefined;
+  if (feud) {
+    feud.heat = clamp(feud.heat + (tooSoon ? -6 : 4 + Math.max(0, r.rating - 50) / 8 + (decisive ? 0 : 4)));
+    feud.lastMatchDay = world.day;
+    // A decisive match on a special is the blow-off; a screwy finish demands a rematch.
+    if (ev.kind === 'special' && decisive) feud.endedDay = world.day;
+  }
 
   // Title changes.
   if (title && seg.winner !== null) {
@@ -154,10 +168,12 @@ function simulateTalk(world: World, ev: ScheduledEvent, seg: TalkSegment, rng: R
   const changes: Record<string, number> = {};
   for (const w of ps) {
     const before = popularityIn(w, ev.region);
-    shiftPopularity(w, ((r.rating - expectedRating(popularityIn(w, ev.region))) / 50) * eventWeight(ev), exp);
+    shiftPopularity(w, ((r.rating - expectedRating(popularityIn(w, ev.region))) / 50) * eventWeight(ev), exp, world.promotions[ev.promotionId].popularity);
+    w.lastAppearanceDay = world.day;
     changes[w.id] = round1(popularityIn(w, ev.region) - before);
   }
-  if (seg.feudId && world.feuds[seg.feudId]) world.feuds[seg.feudId].heat = clamp(world.feuds[seg.feudId].heat + 3 + Math.max(0, r.rating - 50) / 10);
+  // Talking builds rivalries: a good promo heats a feud up fast.
+  if (seg.feudId && world.feuds[seg.feudId]) world.feuds[seg.feudId].heat = clamp(world.feuds[seg.feudId].heat + 4 + Math.max(0, r.rating - 45) / 8);
   return { segmentId: seg.id, rating: r.rating, breakdown: r.breakdown, popularityChanges: changes, notes: r.notes };
 }
 

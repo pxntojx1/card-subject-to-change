@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Rng, rateMatch, durationCap, inRingRating, overallRating, toStars, starsLabel, rateShow } from '../src/engine';
+import { Rng, rateMatch, durationCap, softCap, inRingRating, overallRating, toStars, starsLabel, rateShow, REPEAT_PENALTY, MATCH_STYLES } from '../src/engine';
 import { SCENARIOS, archetype } from '../src/engine/archetypes';
 import { mean } from '../src/engine/util';
 
@@ -26,9 +26,38 @@ describe('match rating calibration', () => {
     for (let i = 1; i < avgs.length; i++) expect(avgs[i]).toBeGreaterThan(avgs[i - 1]);
   });
 
-  it('duration caps short matches', () => {
-    expect(durationCap(3)).toBeLessThan(50);
-    expect(durationCap(30)).toBeGreaterThan(97);
+  it('duration caps short matches, softly', () => {
+    expect(durationCap(3)).toBeLessThan(55);
+    expect(durationCap(30)).toBeGreaterThan(100);
+    // Untouched well below the cap, never reaches it, monotonic.
+    expect(softCap(60, 90)).toBe(60);
+    expect(softCap(200, 90)).toBeLessThan(90);
+    expect(softCap(88, 90)).toBeGreaterThan(softCap(86, 90));
+  });
+
+  it('repeating a match within 3 weeks costs rating', () => {
+    const base = { sides: [[archetype('a', 70)], [archetype('b', 70, { alignment: 'heel' })]], matchType: 'singles' as const, minutes: 15, finish: 'clean' as const, chemistry: () => 0 };
+    const fresh = mean(Array.from({ length: 200 }, (_, i) => rateMatch(base, new Rng(i)).rating));
+    const again = mean(Array.from({ length: 200 }, (_, i) => rateMatch({ ...base, repeat: true }, new Rng(i)).rating));
+    expect(fresh - again).toBeCloseTo(REPEAT_PENALTY, 0);
+  });
+
+  it('big stages lift matches and only they can produce instant classics', () => {
+    const s = SCENARIOS[0];
+    const run = (atmosphere: number) => Array.from({ length: 400 }, (_, i) =>
+      rateMatch({ sides: [[s.a], [s.b]], matchType: 'singles', minutes: 25, finish: 'clean', feudHeat: 80, atmosphere, chemistry: () => 0 }, new Rng(i)));
+    const tv = run(0);
+    const flagship = run(15);
+    expect(mean(flagship.map((r) => r.rating))).toBeGreaterThan(mean(tv.map((r) => r.rating)));
+    expect(tv.some((r) => r.breakdown.classic > 0)).toBe(false);
+    expect(flagship.some((r) => r.breakdown.classic > 0)).toBe(true);
+  });
+
+  it('sports entertainment style weights the crowd more', () => {
+    const base = { sides: [[archetype('a', 45, { pop: 90 })], [archetype('b', 45, { pop: 90, alignment: 'heel' })]], matchType: 'singles' as const, minutes: 15, finish: 'clean' as const, feudHeat: 70, chemistry: () => 0 };
+    const wr = rateMatch(base, new Rng(1)).rating;
+    const se = rateMatch({ ...base, crowdWeight: MATCH_STYLES.entertainment.crowdWeight }, new Rng(1)).rating;
+    expect(se).toBeGreaterThan(wr);
   });
 
   it('screwy finishes cost rating', () => {

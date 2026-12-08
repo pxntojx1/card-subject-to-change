@@ -14,3 +14,4 @@ export { generateWorld, DEFAULT_PROMOTIONS, DEFAULT_NETWORKS } from './generate/
 export { generateWrestler } from './generate/wrestler';
 export { importDatabase, exportWorld, databaseSchema } from './db/import';
 export { Rng } from './rng';
+export { mean, clamp } from './util';

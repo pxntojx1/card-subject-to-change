@@ -126,6 +126,7 @@ export const DEFAULT_PROMOTIONS: PromotionDef[] = [
 
 export interface NewWorldOptions {
   seed?: number;
+  matchStyle?: 'workrate' | 'entertainment';
   startDate?: string;
   playerPromotionId?: string;
   freeAgents?: number;
@@ -255,6 +256,7 @@ export function generateWorld(opts: NewWorldOptions = {}): World {
     world.wrestlers[w.id] = w;
   }
 
+  world.settings = { matchStyle: opts.matchStyle ?? 'workrate' };
   world.playerPromotionId = opts.playerPromotionId ?? 'p_stw';
   world.promotions[world.playerPromotionId].aiControlled = false;
   world.rngState = rng.state;

@@ -89,6 +89,7 @@ export interface Wrestler {
   condition: number;
   morale: number;
   injuredUntil?: number;
+  lastAppearanceDay?: number;
   contract?: WrestlerContract;
   retired?: boolean;
 }
@@ -184,6 +185,8 @@ export interface Feud {
   sideA: string[];
   sideB: string[];
   heat: number; // 0-100
+  /** Title the feud is about, if any. */
+  titleId?: string;
   startDay: number;
   endedDay?: number;
   lastMatchDay?: number;
@@ -299,4 +302,13 @@ export interface World {
   events: Record<string, ScheduledEvent>;
   inbox: InboxMessage[];
   nextId: number;
+  /** Optional for saves made before settings existed. */
+  settings?: WorldSettings;
+  /** matchupKey -> last day that exact match happened (pruned weekly). */
+  recentMatchups?: Record<string, number>;
+}
+
+export interface WorldSettings {
+  /** How much the crowd matters in match ratings. */
+  matchStyle: 'workrate' | 'entertainment';
 }

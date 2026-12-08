@@ -15,8 +15,8 @@ Chemistry is set to neutral here so each scenario measures the formula itself. I
 | Undercard filler | Below-average workers (40), low popularity (20), 8 min | **32.4** | 28.7–36.3 | ★½ (1.5) | 28–42 | ✅ |
 | Rookies, too long | Green workers (30, stamina 30) asked to go 20 min | **12.0** | 8.3–15.9 | ½★ (0.5) | 0–22 | ✅ |
 | Elite carries rookie | Elite worker (90) with a green rookie (35), 12 min | **61.1** | 57.4–65.1 | ★★★ (3) | 48–62 | ✅ |
-| Elite, rushed | Elite workers (90) given only 4 minutes | **54.5** | 54.5–54.5 | ★★¾ (2.75) | 50–56 | ✅ |
-| Star squash | Top star (85 pop) squashes a jobber in 3 min | **48.5** | 48.5–48.5 | ★★½ (2.5) | 40–50 | ✅ |
+| Elite, rushed | Elite workers (90) given only 4 minutes | **59.7** | 59.6–59.7 | ★★★ (3) | 54–60 | ✅ |
+| Star squash | Top star (85 pop) squashes a jobber in 3 min | **50.0** | 48.6–51.2 | ★★½ (2.5) | 44–53 | ✅ |
 | Good match, DQ finish | Solid upper-midcard (72), 15 min, but a DQ finish | **61.4** | 57.7–65.4 | ★★★ (3) | 56–68 | ✅ |
 
 All scenarios within target.
@@ -56,18 +56,18 @@ Top 10 by OVR:
 | Andrej "Midnight" Rossi | allrounder | 39 | 81.6 | 81.7 | 80.3 | 82.5 | 19.9 | Free agent |
 | El Místico Negro | brawler | 27 | 79.4 | 81.0 | 80.9 | 74.5 | 40.2 | GCW |
 
-## 3. One simulated year (692 shows, 3219 matches, 1061 ms)
+## 3. One simulated year (692 shows, 3203 matches, 1114 ms)
 
 ### Match rating distribution
 
 | Stars | Share of all matches | Share of main events |
 |---|---|---|
 | 0★ – 1★ | 0.1% | 0.0% |
-| 1★ – 2★ | 6.3% | 0.9% |
-| 2★ – 3★ | 35.4% | 32.9% |
-| 3★ – 4★ | 50.8% | 55.5% |
-| 4★ – 4.5★ | 7.2% | 10.5% |
-| 4.5★ – 5★ | 0.2% | 0.1% |
+| 1★ – 2★ | 7.1% | 1.4% |
+| 2★ – 3★ | 32.8% | 28.3% |
+| 3★ – 4★ | 50.6% | 53.3% |
+| 4★ – 4.5★ | 8.8% | 16.2% |
+| 4.5★ – 5★ | 0.5% | 0.7% |
 
 5★ matches in the whole year: **0**.
 
@@ -75,15 +75,23 @@ Top 10 by OVR:
 
 | Promotion | Avg show rating | Avg TV rating | Avg viewers | Avg attendance | PPV buys (avg) | Money start → end | Home popularity |
 |---|---|---|---|---|---|---|---|
-| GCW | 72.3 | 4.76 | 4987K | 9,121 | 745,113 | $60.00M → $155.53M | 82.0 → 82.0 |
-| AWF | 62.3 | 2.35 | 2095K | 7,102 | 124,705 | $12.00M → $43.40M | 55.0 → 56.0 |
-| LUI | 66.7 | 2.01 | 1539K | 8,063 | 107,858 | $6.00M → $23.81M | 70.0 → 69.9 |
-| RSP | 68.2 | 3.72 | 1674K | 3,349 | 127,342 | $9.00M → $27.01M | 68.0 → 68.3 |
-| BPW | 58.8 | 1.37 | 511K | 1,160 | 13,022 | $900.0K → $6.93M | 45.0 → 48.2 |
-| ECU | 55.5 | 1.21 | 900K | 1,000 | 19,135 | $600.0K → $7.07M | 35.0 → 37.9 |
-| STW (player) | 48.8 | 0.64 | 92K | 802 | 2,942 | $400.0K → $1.05M | 22.0 → 24.4 |
-| ALL | 55.2 | 1.27 | 546K | 1,029 | 12,783 | $300.0K → $3.54M | 38.0 → 39.8 |
-| SCW | 47.6 | – | – | 317 | – | $80.0K → $368.1K | 30.0 → 29.9 |
-| NLW | 47.5 | 0.78 | 35K | 302 | – | $60.0K → $225.2K | 25.0 → 26.6 |
+| GCW | 73.5 | 4.75 | 4976K | 9,121 | 758,468 | $60.00M → $161.61M | 82.0 → 82.1 |
+| AWF | 64.1 | 2.41 | 2141K | 7,214 | 127,215 | $12.00M → $44.56M | 55.0 → 56.1 |
+| LUI | 67.2 | 1.99 | 1520K | 8,062 | 108,604 | $6.00M → $24.00M | 70.0 → 70.5 |
+| RSP | 69.1 | 3.71 | 1667K | 3,349 | 131,457 | $9.00M → $27.72M | 68.0 → 68.9 |
+| BPW | 59.1 | 1.34 | 499K | 1,149 | 12,355 | $900.0K → $6.71M | 45.0 → 47.4 |
+| ECU | 55.3 | 1.18 | 877K | 992 | 18,089 | $600.0K → $6.78M | 35.0 → 36.5 |
+| STW (player) | 49.3 | 0.62 | 89K | 770 | 2,348 | $400.0K → $861.7K | 22.0 → 22.2 |
+| ALL | 54.9 | 1.24 | 532K | 1,050 | 12,288 | $300.0K → $3.41M | 38.0 → 38.7 |
+| SCW | 45.3 | – | – | 316 | – | $80.0K → $367.7K | 30.0 → 30.0 |
+| NLW | 45.3 | 0.73 | 33K | 297 | – | $60.0K → $220.6K | 25.0 → 25.0 |
 
-Title changes in the year: 87 across 30 titles. Wrestlers injured right now: 10. TV deals renewed: 9.
+Title changes in the year: 98 across 30 titles. Wrestlers injured right now: 10. TV deals renewed: 9.
+## 4. Top of the scale: 10 simulated worlds, one year each
+
+Design target: every quarter star above 4★ is clearly rarer than the one below; 5★ happens about once or twice a year worldwide.
+
+**workrate**: ★★★★ 148.5/yr · ★★★★¼ 47.3/yr · ★★★★½ 16.1/yr · ★★★★¾ 2.7/yr · ★★★★★ 1.6/yr · instant classics 2.5/yr
+
+**entertainment**: ★★★★ 93.2/yr · ★★★★¼ 27.4/yr · ★★★★½ 7.3/yr · ★★★★¾ 2.2/yr · ★★★★★ 1.6/yr · instant classics 2.6/yr
+

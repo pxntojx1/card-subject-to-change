@@ -27,6 +27,31 @@ export interface MatchInput {
   seed?: string; // used for deterministic chemistry
   /** Chemistry overrides (pair key -> -10..10), e.g. from a custom DB. */
   chemistry?: (a: Wrestler, b: Wrestler) => number;
+  /** Same match shown within the last 3 weeks: the crowd has seen it. */
+  repeat?: boolean;
+  /** Big-show atmosphere added to the crowd score (0 on TV, up to ~12 for a flagship main event). */
+  atmosphere?: number;
+  /** Share of the rating that comes from the crowd. 0.30 = "workrate", 0.40 = "sports entertainment". */
+  crowdWeight?: number;
+}
+
+/** Rating points lost when the same match ran in the last 3 weeks. */
+export const REPEAT_PENALTY = 5;
+
+export const CLASSIC_CHANCE = 0.2;
+export const CLASSIC_BONUS = 7;
+
+export const MATCH_STYLES = {
+  workrate: { label: 'Workrate (70% wrestling / 30% crowd)', crowdWeight: 0.3 },
+  entertainment: { label: 'Sports entertainment (60% wrestling / 40% crowd)', crowdWeight: 0.4 },
+} as const;
+export type MatchStyle = keyof typeof MATCH_STYLES;
+
+/** Atmosphere bonus by event size and card position. */
+export function atmosphereFor(kind: 'weekly_tv' | 'special' | 'house_show', flagship: boolean | undefined, isMain: boolean): number {
+  if (flagship) return isMain ? 15 : 5;
+  if (kind === 'special') return isMain ? 8 : 3;
+  return 0;
 }
 
 export interface MatchRating {
@@ -38,6 +63,8 @@ export interface MatchRating {
     styleClash: number;
     finish: number;
     noise: number;
+    classic: number;
+    heat: number;
     raw: number;
     cap: number;
   };
@@ -87,9 +114,19 @@ const FINISH_MOD: Record<Finish, number> = {
   no_contest: -8,
 };
 
-/** Soft ceiling by match length: 3 min → 48, 10 → 79, 20 → 94, 30 → 98. */
+/** Ceiling by match length: 3 min → 53, 10 → 86, 15 → 96, 20 → 100, 30 → 104. */
 export function durationCap(minutes: number): number {
-  return 25 + 75 * (1 - Math.exp(-minutes / 8));
+  return 25 + 80 * (1 - Math.exp(-minutes / 7));
+}
+
+/**
+ * Soft ceiling: ratings well under the cap are untouched; near it they bend and
+ * approach it asymptotically, so great matches spread over 4½-4¾★ instead of
+ * piling up at the cap.
+ */
+export function softCap(raw: number, cap: number, knee = 8): number {
+  if (raw <= cap - knee) return raw;
+  return cap - knee * Math.exp(-(raw - (cap - knee)) / knee);
 }
 
 /** Minutes a worker can go before the match drags (stamina-driven). */
@@ -148,6 +185,8 @@ export function rateMatch(input: MatchInput, rng: Rng): MatchRating {
     notes.push(`The match went ${Math.round(over)} min longer than the workers could carry.`);
   }
   performance += type.riskBonus;
+  // Big-match feel: workers rise to the occasion on the biggest stages.
+  performance += (input.atmosphere ?? 0) * 0.45;
 
   // --- Crowd ------------------------------------------------------------
   const pops = all.map((w) => popularityIn(w, input.region)).sort((a, b) => b - a);
@@ -157,7 +196,7 @@ export function rateMatch(input: MatchInput, rng: Rng): MatchRating {
   const heat = input.feudHeat ?? 25;
   const title = input.titlePrestige ?? 0;
   const crowd = clamp(
-    0.45 * popTerm + 0.15 * star + 0.2 * heat + 0.1 * alignmentDynamic(sides) + 0.1 * title,
+    0.45 * popTerm + 0.15 * star + 0.2 * heat + 0.1 * alignmentDynamic(sides) + 0.1 * title + (input.atmosphere ?? 0),
   );
 
   // --- Chemistry (opponents only) ---------------------------------------
@@ -174,7 +213,8 @@ export function rateMatch(input: MatchInput, rng: Rng): MatchRating {
   const clash = sides.length >= 2 ? styleClash(sides[0][0].style, sides[1][0].style) : 0;
 
   // --- Finish -----------------------------------------------------------
-  const finishMod = FINISH_MOD[finish];
+  const finishMod = FINISH_MOD[finish] - (input.repeat ? REPEAT_PENALTY : 0);
+  if (input.repeat) notes.push('The crowd has seen this match too recently.');
   if (finishMod <= -6) notes.push('The crowd hated the non-finish.');
 
   // --- Noise: inconsistent workers are less predictable ------------------
@@ -182,10 +222,20 @@ export function rateMatch(input: MatchInput, rng: Rng): MatchRating {
   const sd = 1.5 + (100 - consistency) / 20;
   const noise = rng.normal(0, sd);
 
-  const raw = 0.7 * performance + 0.3 * crowd + chemistry + clash + finishMod + noise;
+  // Instant classic: elite workers + hot feud + big stage + time = a chance at something special.
+  let classic = 0;
+  const rings = all.map((w) => inRingRating(w.attrs));
+  const eligible = (input.atmosphere ?? 0) >= 8 && mean(rings) >= 72 && Math.min(...rings) >= 60 && heat >= 40 && minutes >= 20;
+  if (eligible && rng.chance(CLASSIC_CHANCE)) {
+    classic = CLASSIC_BONUS;
+    notes.push('An instant classic! The crowd will talk about this one for years.');
+  }
+
+  const cw = input.crowdWeight ?? 0.3;
+  const raw = (1 - cw) * performance + cw * crowd + chemistry + clash + finishMod + noise + classic;
   const cap = durationCap(minutes);
-  if (raw > cap + 3) notes.push('Not enough time to build to something special.');
-  const rating = clamp(Math.min(raw, cap));
+  if (raw > cap) notes.push('Not enough time to build to something special.');
+  const rating = clamp(softCap(raw, cap));
 
   return {
     rating: round1(rating),
@@ -196,6 +246,8 @@ export function rateMatch(input: MatchInput, rng: Rng): MatchRating {
       styleClash: clash,
       finish: finishMod,
       noise: round1(noise),
+      classic,
+      heat,
       raw: round1(raw),
       cap: round1(cap),
     },

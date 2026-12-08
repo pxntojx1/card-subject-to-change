@@ -129,6 +129,29 @@ const titleChanges = Object.values(world.titles).reduce((s, t) => s + t.history.
 const injuries = Object.values(world.wrestlers).filter((w) => w.injuredUntil !== undefined).length;
 log(`Title changes in the year: ${titleChanges} across ${Object.keys(world.titles).length} titles. Wrestlers injured right now: ${injuries}. TV deals renewed: ${Object.values(world.tvOffers).filter((o) => o.status === 'accepted').length}.`);
 
+// ---------------------------------------------------------------------------
+log('## 4. Top of the scale: 10 simulated worlds, one year each');
+log();
+log('Design target: every quarter star above 4★ is clearly rarer than the one below; 5★ happens about once or twice a year worldwide.');
+log();
+for (const style of ['workrate', 'entertainment'] as const) {
+  const tiers = new Map<number, number>([[4, 0], [4.25, 0], [4.5, 0], [4.75, 0], [5, 0]]);
+  let classics = 0;
+  for (let seed = 1; seed <= 10; seed++) {
+    const w = createGame({ seed, matchStyle: style });
+    advanceDays(w, 364, { autoBookPlayer: true });
+    for (const e of Object.values(w.events)) if (e.result) e.card!.forEach((s, i) => {
+      if (s.kind !== 'match') return;
+      const seg = e.result!.segments[i];
+      if (seg.breakdown.classic) classics++;
+      const st = toStars(seg.rating);
+      if (tiers.has(st)) tiers.set(st, tiers.get(st)! + 1);
+    });
+  }
+  log(`**${style}**: ${[...tiers].map(([k, v]) => `${starsLabel(k * 20)} ${(v / 10).toFixed(1)}/yr`).join(' · ')} · instant classics ${(classics / 10).toFixed(1)}/yr`);
+  log();
+}
+
 const md = out.join('\n') + '\n';
 writeFileSync('docs/calibration-report.md', md);
 console.log(md);

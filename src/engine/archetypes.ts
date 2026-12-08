@@ -87,13 +87,13 @@ export const SCENARIOS: Scenario[] = [
     name: 'Elite, rushed',
     description: 'Elite workers (90) given only 4 minutes',
     a: archetype('RushA', 90, { pop: 80 }), b: archetype('RushB', 90, { pop: 80, alignment: 'heel' }),
-    minutes: 4, heat: 40, expect: [50, 56],
+    minutes: 4, heat: 40, expect: [54, 60],
   },
   {
     name: 'Star squash',
     description: 'Top star (85 pop) squashes a jobber in 3 min',
     a: archetype('Star', 75, { pop: 85 }), b: archetype('Jobber', 35, { pop: 5, alignment: 'heel' }),
-    minutes: 3, finish: 'squash', expect: [40, 50],
+    minutes: 3, finish: 'squash', expect: [44, 53],
   },
   {
     name: 'Good match, DQ finish',
