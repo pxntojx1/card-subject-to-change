@@ -18,11 +18,11 @@ type Draft = { seg: Segment; index: number | null };
 
 const issueMark = (level: string) => (level === 'error' ? '✕' : '!');
 
-export function BookingPage({ world, refresh, go, id, onRun }: GameCtx & { id: string; onRun: (id: string) => void }) {
+export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx & { id: string; onRun: (id: string) => void; fromIdea?: { seg: Segment; postId: string } }) {
   const ev = world.events[id];
   const me = world.promotions[world.playerPromotionId];
   const [open, setOpen] = useState<Set<string>>(new Set());
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(fromIdea ? { seg: fromIdea.seg, index: null } : null);
   const [feudA, setFeudA] = useState('');
   const [feudB, setFeudB] = useState('');
   const [feudTitle, setFeudTitle] = useState('');
@@ -47,6 +47,10 @@ export function BookingPage({ world, refresh, go, id, onRun }: GameCtx & { id: s
   const toggle = (segId: string) => setOpen((s) => { const n = new Set(s); if (n.has(segId)) n.delete(segId); else n.add(segId); return n; });
 
   const save = (d: Draft) => {
+    // Booked from a fan idea: remember where, on the post and on the saved copy.
+    if (fromIdea && d.seg.id === fromIdea.seg.id) {
+      for (const p of [...(world.feed ?? []), ...(world.saved ?? [])]) if (p.id === fromIdea.postId) p.bookedEventId = ev.id;
+    }
     update((c) => {
       if (d.index === null) return [...c, d.seg];
       c[d.index] = d.seg;

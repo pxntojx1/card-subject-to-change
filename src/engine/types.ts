@@ -457,6 +457,8 @@ export interface Post {
   idea?: PostIdea;
   /** A dirt-sheet report about something backstage, with who it involves. */
   report?: { kind: string; wrestlerIds: string[] };
+  /** The show the player booked this idea on. */
+  bookedEventId?: string;
 }
 
 export interface PostIdea {

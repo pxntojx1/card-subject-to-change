@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { outLabel, unseenAlerts, dismissAlert,
+import { type Segment, outLabel, unseenAlerts, dismissAlert,
   type World, advanceDay, createGame, formatDate, formatMoney, eventsOn, startWorld, migrateWorld, popularityIn,
 } from '../engine';
 import { type SaveMeta, deleteSave, listSaves, loadWorld, newSlot, saveWorld } from './storage';
@@ -22,7 +22,7 @@ import { AlertStack, TalkDialog, type TalkAbout } from './TalkDialog';
 
 export type Page =
   | { name: 'dashboard' } | { name: 'inbox' } | { name: 'calendar' } | { name: 'roster' } | { name: 'tv' }
-  | { name: 'event'; id: string } | { name: 'booking'; id: string } | { name: 'live'; id: string } | { name: 'lab' } | { name: 'world' } | { name: 'social' } | { name: 'wrestler'; id: string; negotiate?: boolean };
+  | { name: 'event'; id: string } | { name: 'booking'; id: string; fromIdea?: { seg: Segment; postId: string } } | { name: 'live'; id: string } | { name: 'lab' } | { name: 'world' } | { name: 'social' } | { name: 'wrestler'; id: string; negotiate?: boolean };
 
 export interface GameCtx {
   world: World;
@@ -165,7 +165,7 @@ export function App() {
           {page.name === 'roster' && <RosterPage {...ctx} />}
           {page.name === 'tv' && <TelevisionPage {...ctx} />}
           {page.name === 'event' && <EventPage {...ctx} id={page.id} />}
-          {page.name === 'booking' && <BookingPage {...ctx} id={page.id} onRun={(id) => { advanceDay(world); setPage({ name: 'live', id }); refresh(); }} />}
+          {page.name === 'booking' && <BookingPage {...ctx} id={page.id} fromIdea={page.fromIdea} key={page.id + (page.fromIdea?.postId ?? '')} onRun={(id) => { advanceDay(world); setPage({ name: 'live', id }); refresh(); }} />}
           {page.name === 'live' && <LiveShow {...ctx} id={page.id} />}
           {page.name === 'social' && <SocialPage {...ctx} />}
           {page.name === 'wrestler' && <ProfilePage {...ctx} id={page.id} negotiate={page.negotiate} key={page.id + String(page.negotiate)} />}

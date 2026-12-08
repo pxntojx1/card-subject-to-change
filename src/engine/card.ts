@@ -1,5 +1,5 @@
 import { outLabel } from './incidents';
-import type { Feud, MatchSegment, MatchType, ScheduledEvent, Segment, TalkSegment, World } from './types';
+import type { Feud, MatchSegment, MatchType, PostIdea, ScheduledEvent, Segment, TalkSegment, World } from './types';
 import { Rng, hashString } from './rng';
 import { atmosphereFor, matchStyleOf, rateMatch, repeatWeight } from './ratings/match';
 import { rateShow, rateTalkSegment } from './ratings/show';
@@ -172,4 +172,47 @@ export function activeFeuds(world: World, promotionId: string): Feud[] {
 function daysSinceMatch(world: World, sides: string[][]): number | undefined {
   const last = world.recentMatchups?.[matchupKey(sides)];
   return last === undefined ? undefined : world.day - last;
+}
+
+/** The player's next show that hasn't happened yet. */
+export function nextPlayerShow(world: World): ScheduledEvent | undefined {
+  return Object.values(world.events)
+    .filter((e) => e.promotionId === world.playerPromotionId && !e.result && e.day >= world.day)
+    .sort((a, b) => a.day - b.day)[0];
+}
+
+/** Why a fan idea can't be booked right now (undefined = it can). */
+export function ideaBlocker(world: World, idea: PostIdea): string | undefined {
+  const me = world.playerPromotionId;
+  for (const id of idea.wrestlerIds) {
+    const w = world.wrestlers[id];
+    if (!w || w.contract?.promotionId !== me) return `${w?.name ?? 'Someone'} isn't on your roster`;
+  }
+  if (idea.kind === 'title') {
+    const t = idea.titleId ? world.titles[idea.titleId] : undefined;
+    if (!t || !t.holderIds.length) return 'That title is vacant';
+    if (t.holderIds.includes(idea.wrestlerIds[0])) return 'They already hold it';
+  }
+  if (!nextPlayerShow(world)) return 'No upcoming show';
+  return undefined;
+}
+
+/**
+ * Turn a fan idea into a segment: dream match -> singles match, title pick ->
+ * title match against the champion, push -> a promo, turn -> an angle.
+ */
+export function segmentFromIdea(world: World, idea: PostIdea): Segment {
+  const ids = idea.wrestlerIds;
+  if (idea.kind === 'dream_match' || idea.kind === 'title') {
+    const m = newMatch(world);
+    const title = idea.kind === 'title' && idea.titleId ? world.titles[idea.titleId] : undefined;
+    m.sides = title ? [[ids[0]], [...title.holderIds]] : [[ids[0]], [ids[1]]];
+    if (title) { m.titleId = title.id; m.minutes = 15; }
+    const feud = findFeud(world, m.sides[0], m.sides[1]);
+    if (feud) m.feudId = feud.id;
+    return m;
+  }
+  const t = newTalk(world, idea.kind === 'push' ? 'promo' : 'angle');
+  t.participants = [ids[0]];
+  return t;
 }

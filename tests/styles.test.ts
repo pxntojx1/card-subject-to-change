@@ -66,3 +66,21 @@ describe('talks, reports and saved ideas', () => {
     expect((w.alerts ?? []).length).toBeGreaterThan(0);
   });
 });
+
+import { segmentFromIdea, ideaBlocker } from '../src/engine';
+
+describe('booking fan ideas', () => {
+  it('dream matches and title picks become matches; outsiders are blocked', () => {
+    const w = createGame({ seed: 3, playerPromotionId: 'p_stw' });
+    const mine = Object.values(w.wrestlers).filter((x) => x.contract?.promotionId === 'p_stw');
+    const dream = segmentFromIdea(w, { kind: 'dream_match', wrestlerIds: [mine[0].id, mine[1].id] });
+    expect(dream.kind).toBe('match');
+    if (dream.kind === 'match') expect(dream.sides).toEqual([[mine[0].id], [mine[1].id]]);
+    const t = Object.values(w.titles).find((x) => x.promotionId === 'p_stw' && x.holderIds.length === 1)!;
+    const challenger = mine.find((x) => !t.holderIds.includes(x.id) && x.gender === w.wrestlers[t.holderIds[0]].gender)!;
+    const tm = segmentFromIdea(w, { kind: 'title', wrestlerIds: [challenger.id], titleId: t.id });
+    if (tm.kind === 'match') { expect(tm.titleId).toBe(t.id); expect(tm.sides[1]).toEqual(t.holderIds); }
+    const outsider = Object.values(w.wrestlers).find((x) => x.contract && x.contract.promotionId !== 'p_stw')!;
+    expect(ideaBlocker(w, { kind: 'push', wrestlerIds: [outsider.id] })).toContain("isn't on your roster");
+  });
+});

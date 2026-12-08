@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { GameCtx } from '../App';
-import { type Post, isSaved, toggleSavedPost } from '../../engine';
+import { type Post, isSaved, nextPlayerShow, segmentFromIdea, toggleSavedPost } from '../../engine';
 import { PostCard } from '../PostCard';
 
 type Filter = 'all' | 'us' | 'ideas' | 'saved' | 'positive' | 'negative' | 'wrestlers' | 'insiders';
@@ -45,7 +45,11 @@ export function SocialPage({ world, go, refresh, talk }: GameCtx) {
             <PostCard key={p.id} world={world} post={p}
               onOpenEvent={(id) => go({ name: 'event', id })} onOpenWrestler={(wid) => go({ name: 'wrestler', id: wid })}
               onTalk={(wid, post) => talk(wid, { kind: post.report!.kind, source: post.author.name, text: post.text })}
-              saved={isSaved(world, p.id)} onToggleSave={(post) => { toggleSavedPost(world, post); refresh(); }} />
+              saved={isSaved(world, p.id)} onToggleSave={(post) => { toggleSavedPost(world, post); refresh(); }}
+              onBook={(post) => {
+                const ev = nextPlayerShow(world);
+                if (ev && post.idea) go({ name: 'booking', id: ev.id, fromIdea: { seg: segmentFromIdea(world, post.idea), postId: post.id } });
+              }} />
           ))}
         </div>
         {all.length > limit && <button className="pill" onClick={() => setLimit((l) => l + 60)}>Show older posts</button>}

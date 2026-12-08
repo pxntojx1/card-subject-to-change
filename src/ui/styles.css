@@ -831,3 +831,5 @@ button.linkish.author-link { font-weight: 700; text-decoration: none; }
 /* Saved ideas */
 .post-badge.idea { background: rgba(142, 108, 255, 0.18); color: #c3b2ff; }
 .save-btn.on { color: var(--gold); }
+.book-btn:disabled { opacity: .45; cursor: not-allowed; text-decoration: none; }
+.booked-note { display: inline-flex; align-items: center; gap: 4px; color: var(--pos); }

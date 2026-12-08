@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { type Post, type World, formatDate, hashString } from '../engine';
+import { type Post, type World, formatDate, hashString, ideaBlocker } from '../engine';
 import { Avatar, Icon, ShowTile } from './art';
 
 const FAN_COLORS = ['#8e6cff', '#4fc3c7', '#f2b84b', '#ff6b57', '#6fdc9a', '#e0446a', '#7cc4ff'];
@@ -46,14 +46,20 @@ function linkify(world: World, text: string, open: (id: string) => void): ReactN
   return out;
 }
 
+const BOOK_LABEL: Record<NonNullable<Post['idea']>['kind'], string> = { dream_match: 'Book this match', title: 'Book the title match', push: 'Give them a promo', turn: 'Book the turn' };
+
 const IDEA_LABEL: Record<NonNullable<Post['idea']>['kind'], string> = { dream_match: 'Dream match', title: 'Title pick', push: 'Push', turn: 'Turn' };
 
-export function PostCard({ world, post, onOpenEvent, onOpenWrestler, onTalk, saved, onToggleSave, style }: {
+export function PostCard({ world, post, onOpenEvent, onOpenWrestler, onTalk, saved, onToggleSave, onBook, style }: {
   world: World; post: Post; onOpenEvent?: (id: string) => void; onOpenWrestler?: (id: string) => void;
   /** Talk to someone named in a dirt-sheet report. */
   onTalk?: (wrestlerId: string, post: Post) => void;
-  saved?: boolean; onToggleSave?: (post: Post) => void; style?: CSSProperties;
+  saved?: boolean; onToggleSave?: (post: Post) => void;
+  /** Book a fan idea on the next show. */
+  onBook?: (post: Post) => void; style?: CSSProperties;
 }) {
+  const blocker = post.idea && onBook ? ideaBlocker(world, post.idea) : undefined;
+  const booked = post.bookedEventId ? world.events[post.bookedEventId] : undefined;
   const ev = post.eventId ? world.events[post.eventId] : undefined;
   const label = KIND_LABEL[post.author.kind];
   const talkable = post.report && onTalk
@@ -84,6 +90,11 @@ export function PostCard({ world, post, onOpenEvent, onOpenWrestler, onTalk, sav
               <Icon name="bookmark" size={15} /> {saved ? 'Saved' : 'Save idea'}
             </button>
           )}
+          {post.idea && onBook && (booked
+            ? <span className="booked-note"><Icon name="calendar" size={15} /> Booked on {booked.name}</span>
+            : <button className="linkish book-btn" disabled={Boolean(blocker)} title={blocker ?? 'Add this to your next show'} onClick={() => onBook(post)}>
+                <Icon name="plus" size={15} /> {BOOK_LABEL[post.idea.kind]}
+              </button>)}
         </footer>
       </div>
     </article>
