@@ -1,12 +1,12 @@
 import { type PointerEvent, useMemo, useState } from 'react';
 import type { GameCtx } from '../App';
 import { Avatar, Icon } from '../art';
-import { Score, Stars } from '../components';
+import { Score, Stars, StarRating } from '../components';
 import { PostCard } from '../PostCard';
 import { NegotiationDialog } from '../Negotiation';
 import {
   type Attributes, type MatchSegment, type Wrestler, type World,
-  ageOf, attributeCeiling, drawRating, formatDate, formatMoney, inRingRating, moraleLabel, overallRating,
+  ageOf, attributeCeiling, potentialEstimate, abilityStars, drawRating, formatDate, formatMoney, inRingRating, moraleLabel, overallRating,
   outLabel, isSaved, toggleSavedPost, personalityOf, popularityIn, promiseProgress, promiseText, promoRating, regionName, starPowerRating, starsLabel, stats, REGION_IDS, homeRegionOf, release, termsText, owed,
 } from '../../engine';
 
@@ -134,6 +134,18 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
           {w.contract?.promotionId === world.playerPromotionId && (
             <button className="pill talk-btn" onClick={() => talk(w.id)}><Icon name="chat" size={16} /> Talk to {w.name.split(' ')[0]}</button>
           )}
+          {(() => {
+            const e = potentialEstimate(world, w);
+            const ovr = overallRating(w.attrs);
+            return (
+              <div className="scout-line">
+                <span><span className="small muted">Ability</span> <StarRating stars={abilityStars(ovr)} label={`Overall ${Math.round(ovr)}`} /></span>
+                <span><span className="small muted">Potential</span> <StarRating stars={abilityStars(e.mid)} label={`Potential ${e.low}-${e.high}`} /></span>
+                <span className="small">{e.verdict} ({e.low === e.high ? e.low : `${e.low}-${e.high}`})</span>
+                <span className="small muted" title="Scouts and coaches get a clearer picture the longer a wrestler works for you. The real potential stays hidden.">{e.confidence}</span>
+              </div>
+            );
+          })()}
           <div className="profile-headline">
             {headline.map((h) => (
               <div key={h.k} className={`hl tier-${tier(h.v)}`} title={h.hint}>

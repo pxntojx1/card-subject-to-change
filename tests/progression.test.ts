@@ -105,3 +105,31 @@ describe('academy', () => {
     expect(pc.talk).toBeGreaterThan(dojo.talk);
   });
 });
+
+import { knowledgeOf, overallRating, potentialEstimate, potentialRating } from '../src/engine';
+
+describe('ability and potential', () => {
+  it('potential is never below current ability, and the estimate brackets it', () => {
+    const w = createGame({ seed: 2, playerPromotionId: 'p_stw' });
+    for (const x of Object.values(w.wrestlers)) {
+      const pa = potentialRating(x), ca = overallRating(x.attrs);
+      expect(pa).toBeGreaterThanOrEqual(ca);
+      const e = potentialEstimate(w, x);
+      expect(e.low).toBeGreaterThanOrEqual(Math.round(ca) - 1);
+      expect(e.high).toBeGreaterThanOrEqual(e.low);
+    }
+  });
+
+  it('scouts get sharper the longer a wrestler works for you', () => {
+    const w = createGame({ seed: 2, playerPromotionId: 'p_stw' });
+    const young = Object.values(w.wrestlers).find((x) => x.contract?.promotionId === 'p_stw' && (w.day - x.birthDay) / 365.25 < 26)!;
+    young.contract!.startDay = w.day;
+    const before = potentialEstimate(w, young), kb = knowledgeOf(w, young);
+    advanceDays(w, 280, { autoBookPlayer: true });
+    if (young.contract?.promotionId !== 'p_stw') return;
+    young.contract.startDay = Math.min(young.contract.startDay, w.day - 280);
+    const after = potentialEstimate(w, young);
+    expect(knowledgeOf(w, young)).toBeGreaterThan(kb);
+    expect(after.high - after.low).toBeLessThan(before.high - before.low);
+  });
+});

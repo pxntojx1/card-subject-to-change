@@ -2,9 +2,9 @@ import type { GameCtx } from '../App';
 import {
   type DevelopStructure, type RecruitStructure, type Wrestler, DEVELOP, MAX_TRAINEES, READY_AT, RECRUIT, academyCost, academyOf,
   ageOf, developCost, formatDate, formatMoney, mean, promoteTrainee, readiness, recruitCost, releaseTrainee, rookieSalary,
-  setDevelop, setRecruit,
+  setDevelop, setRecruit, potentialEstimate, abilityStars, overallRating,
 } from '../../engine';
-import { Bar, Panel, Score } from '../components';
+import { Bar, Panel, Score, StarRating } from '../components';
 import { Avatar } from '../art';
 
 const SOURCE: Record<RecruitStructure, string> = {
@@ -81,7 +81,12 @@ export function AcademyPage({ world, refresh, go }: GameCtx) {
                   <span><span className="small muted">Ring</span> <Score value={ring(w)} /></span>
                   <span><span className="small muted">Body</span> <Score value={body(w)} /></span>
                   <span><span className="small muted">Talk</span> <Score value={talk(w)} /></span>
-                  <span title="Scouts' estimate of their ceiling"><span className="small muted">Upside</span> <Score value={w.hidden.potential} letter /></span>
+                  {(() => { const e = potentialEstimate(world, w); return (
+                    <span className="pot-cell" title={`${e.verdict}. Coaches' estimate: ${e.low}-${e.high} (${e.confidence.toLowerCase()})`}>
+                      <span className="small muted">OVR</span> <Score value={overallRating(w.attrs)} />
+                      <span className="small muted">POT</span> <StarRating stars={abilityStars(e.mid)} />
+                    </span>
+                  ); })()}
                 </div>
                 <div className="trainee-actions">
                   <button className="pill primary small-pill" title={`One-year deal, ${formatMoney(rookieSalary(me))} a week`}

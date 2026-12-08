@@ -932,3 +932,10 @@ h4.sub { margin: 16px 0 8px; color: var(--muted); font-weight: 600; }
 .onboarding .choice-list { margin-top: 12px; }
 @media (prefers-reduced-motion: reduce) { .press-turn, .press-current, .onboarding-body { animation-name: fade; } }
 @media (max-width: 760px) { .quick-stack { left: 16px; bottom: 76px; } }
+
+/* Ability / potential stars */
+.star5 { position: relative; display: inline-block; font-size: 14px; line-height: 1; letter-spacing: 1px; white-space: nowrap; vertical-align: middle; }
+.star5-bg { color: rgba(255, 214, 200, 0.16); }
+.star5-fg { position: absolute; inset: 0 auto 0 0; overflow: hidden; color: var(--gold); }
+.scout-line { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; margin: 10px 0 2px; }
+.pot-cell { display: inline-flex; align-items: center; gap: 6px; }
