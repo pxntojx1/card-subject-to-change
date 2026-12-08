@@ -939,3 +939,13 @@ h4.sub { margin: 16px 0 8px; color: var(--muted); font-weight: 600; }
 .star5-fg { position: absolute; inset: 0 auto 0 0; overflow: hidden; color: var(--gold); }
 .scout-line { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; margin: 10px 0 2px; }
 .pot-cell { display: inline-flex; align-items: center; gap: 6px; }
+
+/* TV deals */
+.tv-deal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.tv-deal-head h4 { margin: 0; }
+.tv-dialog { width: min(720px, calc(100vw - 32px)); }
+.net-pick { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 56vh; overflow: auto; }
+.net-pick li { display: flex; justify-content: space-between; gap: 14px; padding: 10px 14px; border-radius: 16px; background: var(--panel2); }
+.net-pick-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.net-pick-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
+.nego-form label.check { flex-direction: row; align-items: center; gap: 8px; color: var(--text); }

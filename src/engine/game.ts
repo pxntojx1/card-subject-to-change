@@ -1,6 +1,7 @@
 import { weeklyIncidents } from './incidents';
 import { afterShowPress, checkMediaPromises, dailyPress, delegatePress, duePress, ensurePress } from './media';
 import { weeklyAcademy } from './academy';
+import { afterTvShow } from './tvdeals';
 import { dailyProgression, ensureBoard, weeklyProgression } from './progression';
 import { dailyPosts, postsForShow } from './social';
 import type { World } from './types';
@@ -72,6 +73,7 @@ export function advanceDay(world: World, opts: AdvanceOptions = {}): AdvanceResu
     runEvent(world, ev, rng);
     postsForShow(world, ev);
     afterShowPress(world, ev);
+    afterTvShow(world, ev);
     simulated.push(ev.id);
   }
 

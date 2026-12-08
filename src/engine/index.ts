@@ -27,3 +27,4 @@ export { addAlert, unseenAlerts, dismissAlert } from './inbox';
 export * from './media';
 export * from './academy';
 export * from './potential';
+export * from './tvdeals';

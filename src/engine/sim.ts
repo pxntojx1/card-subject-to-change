@@ -242,7 +242,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   let tvRevenue = 0;
   let tvR: number | undefined;
   let viewers: number | undefined;
-  const contract = ev.kind === 'weekly_tv' ? contractForTemplate(world, ev.templateId) : undefined;
+  const contract = ev.kind === 'weekly_tv' || ev.kind === 'special' ? contractForTemplate(world, ev.templateId) : undefined;
   if (contract) {
     const net = world.networks[contract.networkId];
     viewers = Math.round(estimateViewers(p, net, recentQuality(world, ev.templateId)) * (0.93 + rng.next() * 0.14));
@@ -255,7 +255,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   // --- PPV / streaming special ---
   let ppvBuys: number | undefined;
   let ppvRevenue = 0;
-  if (ev.kind === 'special' && p.size !== 'local') {
+  if (ev.kind === 'special' && p.size !== 'local' && !contract) {
     const buys = ppvBuysFor(p.popularity);
     ppvBuys = Math.round(buys * (ev.flagship ? 1.8 : 1) * (0.6 + mean(topDraw) / 100));
     ppvRevenue = Math.round(ppvBuys * PPV_PRICE * PPV_PROMOTION_SHARE);

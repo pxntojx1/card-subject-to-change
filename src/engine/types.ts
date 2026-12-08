@@ -384,6 +384,39 @@ export interface TvContract {
   /** Network expectation: average TV rating below this hurts renewal. */
   targetRating: number;
   history: { day: number; rating: number; viewers: number }[];
+  /** Conditions the network attached to the deal. */
+  clauses?: TvClause[];
+  /** Broken clauses so far; three and the network walks. */
+  strikes?: number;
+  /** Set when the network has given notice. */
+  cancelledDay?: number;
+}
+
+/** Conditions a network can attach to a deal (each one pays extra). */
+export type TvClause = 'family' | 'star_power';
+
+export interface TvTerms {
+  fee: number;
+  weeks: number;
+  /** Rating the network expects. */
+  target: number;
+  clauses: TvClause[];
+}
+
+/** Talks the player has open with a network about one show. */
+export interface TvTalks {
+  id: string;
+  networkId: string;
+  templateId: string;
+  /** The network's current offer on the table. */
+  offer: TvTerms;
+  /** Most the network would pay per episode with all its clauses. */
+  maxFee: number;
+  /** The rating they'd normally ask for. */
+  baseTarget: number;
+  rounds: number;
+  patience: number;
+  status: 'open' | 'signed' | 'walked';
 }
 
 export interface TvOffer {
@@ -537,6 +570,10 @@ export interface World {
   networks: Record<string, TvNetwork>;
   tvContracts: Record<string, TvContract>;
   tvOffers: Record<string, TvOffer>;
+  /** Player's open TV talks. */
+  tvTalks?: Record<string, TvTalks>;
+  /** Networks that won't take the player's calls until a day. */
+  tvCooldown?: Record<string, number>;
   titles: Record<string, Title>;
   feuds: Record<string, Feud>;
   events: Record<string, ScheduledEvent>;

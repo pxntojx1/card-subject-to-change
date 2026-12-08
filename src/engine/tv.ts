@@ -103,7 +103,7 @@ export function processTv(world: World, rng: Rng) {
     const show = p.shows.find((s) => s.id === c.showTemplateId);
     const isPlayer = p.id === world.playerPromotionId;
 
-    if (day === c.endDay - 28) {
+    if (day === c.endDay - 28 && c.cancelledDay === undefined) {
       // Already renewed (a later contract exists for the same show)?
       const renewed = Object.values(world.tvContracts).some((o) => o.showTemplateId === c.showTemplateId && o.startDay > c.endDay);
       if (renewed) continue;
