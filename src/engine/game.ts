@@ -129,3 +129,14 @@ function weekly(world: World) {
     if (f.heat < 8) f.endedDay = world.day;
   }
 }
+
+/** Bring a save from an older version up to date. Safe to call on any world. */
+export function migrateWorld(world: World): World {
+  if (!world.settings) {
+    world.settings = { matchStyle: 'workrate' };
+    // v0.1 created a "feud" for every match; keep only the ones that are real rivalries.
+    for (const f of Object.values(world.feuds)) if (!f.endedDay && f.heat < 30) f.endedDay = world.day;
+  }
+  world.recentMatchups ??= {};
+  return world;
+}

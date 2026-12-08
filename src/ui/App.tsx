@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  type World, advanceDay, createGame, formatDate, formatMoney, eventsOn, startWorld,
+  type World, advanceDay, createGame, formatDate, formatMoney, eventsOn, startWorld, migrateWorld,
 } from '../engine';
 import { loadWorld, saveWorld } from './storage';
 import { NewGame } from './NewGame';
@@ -38,7 +38,7 @@ export function App() {
   const [confirmNew, setConfirmNew] = useState(false);
 
   useEffect(() => {
-    loadWorld().then((w) => { if (w) setWorld(w); setLoading(false); });
+    loadWorld().then((w) => { if (w) setWorld(migrateWorld(w)); setLoading(false); });
   }, []);
 
   const refresh = useCallback(() => {
