@@ -20,3 +20,4 @@ export * from './card';
 export * from './social';
 export * from './people';
 export * from './contracts';
+export * from './incidents';

@@ -1,3 +1,4 @@
+import { weeklyIncidents } from './incidents';
 import { dailyPosts, postsForShow } from './social';
 import type { World } from './types';
 import { Rng } from './rng';
@@ -86,9 +87,13 @@ function endOfDay(world: World, rng: Rng) {
   for (const w of Object.values(world.wrestlers)) {
     w.condition = clamp(w.condition + 4);
     if (w.injuredUntil !== undefined && w.injuredUntil <= world.day) {
+      const reason = w.outReason ?? 'injury';
       delete w.injuredUntil;
-      if (w.contract?.promotionId === world.playerPromotionId)
-        addInbox(world, { category: 'injury', title: `${w.name} is cleared to compete`, body: 'Back from injury and available for booking.' });
+      delete w.outReason;
+      if (w.contract?.promotionId === world.playerPromotionId && (reason === 'injury' || reason === 'suspension'))
+        addInbox(world, reason === 'injury'
+          ? { category: 'injury', title: `${w.name} is cleared to compete`, body: 'Back from injury and available for booking.' }
+          : { category: 'roster', title: `${w.name}'s suspension is over`, body: 'Available for booking again.' });
     }
   }
 
@@ -120,6 +125,7 @@ function weekly(world: World) {
     for (const r of REGION_IDS) w.popularity[r] = round1(w.popularity[r] * erosion);
   }
   weeklyPeople(world);
+  weeklyIncidents(world);
   for (const [k, d] of Object.entries(world.recentMatchups ?? {})) if (world.day - d > 60) delete world.recentMatchups![k];
   for (const f of Object.values(world.feuds)) {
     if (f.endedDay) continue;

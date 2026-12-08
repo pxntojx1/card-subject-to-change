@@ -101,6 +101,14 @@ export interface Wrestler {
   condition: number;
   morale: number;
   injuredUntil?: number;
+  /** Why the wrestler is unavailable until injuredUntil (defaults to injury). */
+  outReason?: OutReason;
+  /** Working hurt: injury risk is higher until this day. */
+  wornDownUntil?: number;
+  /** Learning faster thanks to a mentor until this day. */
+  mentoredUntil?: number;
+  /** Things that happened outside the ring, newest last (capped). */
+  incidents?: IncidentRecord[];
   lastAppearanceDay?: number;
   contract?: WrestlerContract;
   retired?: boolean;
@@ -131,6 +139,17 @@ export interface Personality {
   loyalty: number;
   /** How hard swings in mood hit; also how public the complaints get. */
   temperament: number;
+  /** Off-screen risk: 0 = clean living, 100 = trouble magnet (controversies, arrests, failed tests). */
+  wildness: number;
+}
+
+export type OutReason = 'injury' | 'suspension' | 'personal' | 'media' | 'rest';
+
+export interface IncidentRecord {
+  day: number;
+  kind: string;
+  text: string;
+  mood: 'good' | 'bad' | 'neutral';
 }
 
 export interface CareerStats {
@@ -193,6 +212,8 @@ export interface Promotion {
   lastDevReportDay?: number;
   /** Roster size the AI tries to keep by signing free agents. */
   rosterTarget?: number;
+  /** Days on which an off-screen event hit this promotion (last ~2 months). */
+  incidentDays?: number[];
 }
 
 export type EventKind = 'weekly_tv' | 'special' | 'house_show';
@@ -400,6 +421,8 @@ export interface World {
   recentMatchups?: Record<string, number>;
   /** Social media posts, oldest first (capped). */
   feed?: Post[];
+  /** Chemistry discovered through events, pair key -> bonus. */
+  chemistryBoost?: Record<string, number>;
 }
 
 export type PostMood = 'positive' | 'negative' | 'neutral' | 'hype';

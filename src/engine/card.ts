@@ -1,3 +1,4 @@
+import { outLabel } from './incidents';
 import type { Feud, MatchSegment, MatchType, ScheduledEvent, Segment, TalkSegment, World } from './types';
 import { Rng, hashString } from './rng';
 import { atmosphereFor, matchStyleOf, rateMatch, repeatWeight } from './ratings/match';
@@ -116,7 +117,7 @@ export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): C
       const w = world.wrestlers[id];
       if (!w) continue;
       if (w.contract?.promotionId !== ev.promotionId) add('error', `${w.name} is not under contract with us.`);
-      if (w.injuredUntil !== undefined && w.injuredUntil >= ev.day) add('error', `${w.name} is injured.`);
+      if (w.injuredUntil !== undefined && w.injuredUntil >= ev.day) add('error', `${w.name} is ${outLabel(w).toLowerCase()}.`);
       else if (w.condition < 50) add('warning', `${w.name} is worn down (${Math.round(w.condition)}% condition): injury risk is higher.`);
       if (seg.kind === 'match' && (seen.get(id) ?? 0) > 1) add('error', `${w.name} is in more than one match.`);
     }

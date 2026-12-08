@@ -786,3 +786,18 @@ button.linkish.author-link { font-weight: 700; text-decoration: none; }
 .save-info strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .save-actions, .save-confirm { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 @media (max-width: 520px) { .save-row { grid-template-columns: auto minmax(0, 1fr); } .save-actions, .save-confirm { grid-column: 1 / -1; justify-content: flex-start; } }
+
+/* Personality sliders */
+.trait-sliders { display: grid; gap: 14px; margin-top: 16px; }
+.trait-slider-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.trait-track { position: relative; height: 6px; border-radius: 99px; background: linear-gradient(90deg, rgba(255,255,255,.12), rgba(255,255,255,.28)); }
+.trait-track.risk { background: linear-gradient(90deg, var(--pos), var(--gold) 55%, var(--neg)); }
+.trait-knob { position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%; background: var(--text, #fbe9e4); border: 3px solid var(--panel); transform: translate(-50%, -50%); box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+.trait-ends { display: flex; justify-content: space-between; margin-top: 4px; }
+
+/* Off-screen history */
+.incident-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.incident { display: grid; grid-template-columns: 10px 1fr auto; align-items: baseline; gap: 10px; font-size: 14px; }
+.incident-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted, #b98f8a); align-self: center; }
+.incident-good .incident-dot { background: var(--pos); }
+.incident-bad .incident-dot { background: var(--neg); }

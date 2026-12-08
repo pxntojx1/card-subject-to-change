@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import {
+import { outLabel,
   type World, advanceDay, createGame, formatDate, formatMoney, eventsOn, startWorld, migrateWorld, popularityIn,
 } from '../engine';
 import { type SaveMeta, deleteSave, listSaves, loadWorld, newSlot, saveWorld } from './storage';
@@ -179,10 +179,10 @@ export function App() {
             const status = hurt ? 'injured' : champs.has(w.id) ? 'champion' : 'available';
             return (
               <button key={w.id} className="person" onClick={() => setPage({ name: 'wrestler', id: w.id })}
-                aria-label={`${w.name}, ${hurt ? 'injured' : champs.has(w.id) ? 'champion' : 'available'}`}>
+                aria-label={`${w.name}, ${hurt ? outLabel(w).toLowerCase() : champs.has(w.id) ? 'champion' : 'available'}`}>
                 <Avatar w={w} size={44} />
                 <span className={`status status-${status}`} />
-                <span className="rail-tip left">{w.name}{hurt ? ' (injured)' : champs.has(w.id) ? ' (champion)' : ''}</span>
+                <span className="rail-tip left">{w.name}{hurt ? ` (${outLabel(w).toLowerCase()})` : champs.has(w.id) ? ' (champion)' : ''}</span>
               </button>
             );
           })}

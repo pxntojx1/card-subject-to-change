@@ -894,11 +894,26 @@ export function dailyPosts(world: World) {
 
   // Back from injury (runs before the day's recovery clears injuredUntil).
   for (const w of roster) {
-    if (w.injuredUntil !== undefined && w.injuredUntil <= world.day) say(T.backFromInjury, 'positive', {}, wrestlerAuthor(w));
+    if (w.injuredUntil !== undefined && w.injuredUntil <= world.day && (w.outReason ?? 'injury') === 'injury') say(T.backFromInjury, 'positive', {}, wrestlerAuthor(w));
   }
   trim(world);
 }
 
 export function postsForSegment(world: World, segmentId: string): Post[] {
   return (world.feed ?? []).filter((p) => p.segmentId === segmentId);
+}
+
+/** A post about an off-screen event (controversy, injury, good news). Uses its own RNG. */
+export function incidentPost(
+  world: World, key: string, promotionId: string, who: 'insider' | 'fan' | 'wrestler' | 'promotion',
+  lines: string[], mood: PostMood, vars: Record<string, string | number | undefined>, w?: Wrestler,
+) {
+  const rng = new Rng(hashString(`${world.seed}:incident:${key}:${who}`));
+  const p = world.promotions[promotionId];
+  const author = who === 'insider' ? rng.pick(INSIDERS.slice(0, 3))
+    : who === 'wrestler' && w ? wrestlerAuthor(w)
+      : who === 'promotion' ? promotionAuthor(world, promotionId)
+        : fan(rng);
+  post(world, rng, p.homeRegion, author, lines, mood, { promo: p.name, region: regionName(p.homeRegion), tag: hashtag(p.abbr), ...vars }, { promotionId });
+  trim(world);
 }

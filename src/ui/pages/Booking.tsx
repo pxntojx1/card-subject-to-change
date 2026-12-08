@@ -1,7 +1,7 @@
 import { type CSSProperties, Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Avatar, Icon } from '../art';
 import type { GameCtx } from '../App';
-import {
+import { outLabel,
   type Finish, type MatchSegment, type MatchType, type Segment, type TalkSegment, type World, type ScheduledEvent, type Wrestler,
   MATCH_TYPES, Rng, activeFeuds, autoBook, cardIssues, contractForTemplate, endFeud, estimateCard, findFeud,
   formatDate, inRingRating, owed, promiseProgress, promiseText, newMatch, newTalk, participantsOf, popularityIn, promoRating, retypeMatch, startFeud,
@@ -413,12 +413,12 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
             <button key={w.id} className={`ss-tile ${s >= 0 ? `picked ${sideClass(s)}` : ''} ${busy ? 'busy' : ''}`} disabled={out}
               onPointerEnter={() => setPeek(w.id)} onFocus={() => setPeek(w.id)}
               onClick={() => (s >= 0 ? remove(w.id) : add(w.id))} aria-pressed={s >= 0}
-              aria-label={`${w.name}${out ? ', injured' : busy ? ', already in a match' : onCard ? ', also on the card' : ''}`}>
+              aria-label={`${w.name}${out ? `, ${outLabel(w).toLowerCase()}` : busy ? ', already in a match' : onCard ? ', also on the card' : ''}`}>
               <Avatar w={w} size={84} shape="portrait" />
               <span className="ss-tile-name">{w.name}</span>
               {champOf(w.id) && <span className="ss-belt" title={champOf(w.id)!.name}>★</span>}
               {w.promise && owed(w, w.promise.kind) && <span className="ss-promise" title={`You promised ${promiseText(w.promise)}`}>Promised</span>}
-              {out && <span className="ss-out">Injured</span>}
+              {out && <span className="ss-out">{outLabel(w)}</span>}
               {busy && !out && <span className="ss-out soft">In a match</span>}
               {onCard && !out && s < 0 && <span className="ss-out tiny">On card</span>}
             </button>

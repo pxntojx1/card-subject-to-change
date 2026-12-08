@@ -67,6 +67,7 @@ Regions: `usa`, `canada`, `mexico`, `latam`, `uk`, `europe`, `japan`, `oceania`.
 | `gender` | random | `male`, `female` |
 | `nationality` | random | region |
 | `style` | by region | `technician`, `brawler`, `highflyer`, `powerhouse`, `allrounder`, `entertainer`, `hardcore` |
+| `personality` | generated | `{ "ambition", "loyalty", "temperament", "wildness" }`, each 0-100, any subset. `wildness` is the off-screen risk: high values make controversies, arrests and failed drug tests more likely. |
 | `alignment` | random | `face`, `heel`, `tweener` |
 | `age` | random | |
 | `level` | random (~52) | 0–100: every missing attribute is rolled around this |

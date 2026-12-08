@@ -2,7 +2,8 @@ import type {
   EventResult, MatchSegment, RegionId, ScheduledEvent, SegmentResult, TalkSegment, World, Wrestler,
 } from './types';
 import type { Rng } from './rng';
-import { atmosphereFor, matchStyleOf, rateMatch, repeatWeight } from './ratings/match';
+import { atmosphereFor, defaultChemistry, matchStyleOf, rateMatch, repeatWeight } from './ratings/match';
+import { chemistryBoost } from './incidents';
 import { rateShow, rateTalkSegment } from './ratings/show';
 import { drawRating, popularityIn, starsLabel } from './ratings/wrestler';
 import { autoBook, findFeud } from './booking';
@@ -87,6 +88,7 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
       atmosphere: atmosphereFor(ev.kind, ev.flagship, isMain),
       repeat,
       style: matchStyleOf(world, ev.promotionId),
+      ...(world.chemistryBoost ? { chemistry: (a: Wrestler, b: Wrestler) => defaultChemistry(a, b, String(world.rosterSeed ?? world.seed)) + chemistryBoost(world, a, b) } : {}),
     },
     rng,
   );
@@ -124,10 +126,11 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
     w.condition = clamp(w.condition - seg.minutes * 0.5 * risk);
     const others = sides.flat().filter((o) => o !== w);
     const safety = others.length ? mean(others.map((o) => o.attrs.safety)) : 70;
-    const pInjury = 0.0006 * seg.minutes * (0.5 + w.hidden.injuryProneness / 50) * (1 + (100 - safety) / 100) * risk * (w.condition < 50 ? 1.5 : 1);
+    const pInjury = ((w.wornDownUntil ?? -1) > world.day ? 3 : 1) * 0.0006 * seg.minutes * (0.5 + w.hidden.injuryProneness / 50) * (1 + (100 - safety) / 100) * risk * (w.condition < 50 ? 1.5 : 1);
     if (rng.chance(pInjury)) {
       const days = Math.round(7 + rng.next() ** 2 * 120);
       w.injuredUntil = world.day + days;
+      w.outReason = 'injury';
       notes.push(`${w.name} was injured (out ~${Math.ceil(days / 7)} weeks).`);
       if (ev.promotionId === world.playerPromotionId)
         addInbox(world, { category: 'injury', title: `${w.name} injured`, body: `Hurt at ${ev.name}. Expected to miss about ${Math.ceil(days / 7)} weeks.` });

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Attributes, Promotion, RegionId, ShowTemplate, Title, TvNetwork, World } from '../types';
 import { Rng } from '../rng';
+import { personalityFor } from '../people';
 import { REGION_IDS } from '../regions';
 import { generateWrestler, cardPositionFor } from '../generate/wrestler';
 import { DEFAULT_NETWORKS, emptyWorld, signWrestler } from '../generate/world';
@@ -35,6 +36,8 @@ const wrestlerSchema = z.object({
   /** One number (home region) or per-region values. */
   popularity: z.union([score, z.partialRecord(region, score)]).optional(),
   attrs: attrsSchema.optional(),
+  /** Personality, 0-100 each. wildness = off-screen risk (controversies, arrests, failed tests). */
+  personality: z.object({ ambition: score, loyalty: score, temperament: score, wildness: score }).partial().optional(),
   /** Promotion id or abbreviation. Omit for a free agent. */
   promotion: z.string().optional(),
   salary: z.number().min(0).optional(),
@@ -185,6 +188,7 @@ export function importDatabase(json: unknown, seed = 12345): ImportResult {
     if (wd.attrs) Object.assign(w.attrs, wd.attrs as Partial<Attributes>);
     if (typeof wd.popularity === 'object') w.popularity = regionMap(wd.popularity, w.nationality, 0, 0);
     if (wd.alignment) w.alignment = wd.alignment;
+    if (wd.personality) w.personality = { ...personalityFor(w), ...wd.personality };
     w.cardPosition = cardPositionFor(w.popularity[promo?.homeRegion ?? w.nationality]);
     if (promo) {
       signWrestler(w, promo, 0, rng);

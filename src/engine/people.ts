@@ -6,6 +6,7 @@ import { addInbox } from './inbox';
 import { cardPositionFor } from './generate/wrestler';
 import { inRingRating, overallRating } from './ratings/wrestler';
 import { clamp, round1 } from './util';
+import { answerIncident } from './incidents';
 
 /**
  * PEOPLE
@@ -27,6 +28,7 @@ export function personalityFor(w: Wrestler): Personality {
     ambition: trait('ambition', 42 + w.hidden.ego * 0.25),
     loyalty: trait('loyalty', 62 + (w.hidden.professionalism - w.hidden.ego) * 0.2),
     temperament: trait('temperament', 40 + w.hidden.ego * 0.2 - w.hidden.professionalism * 0.1),
+    wildness: trait('wildness', 34 + w.hidden.ego * 0.15 - w.hidden.professionalism * 0.25, 30),
   };
 }
 
@@ -41,6 +43,7 @@ export function emptyStats(): CareerStats {
 export function ensurePeople(world: World) {
   for (const w of Object.values(world.wrestlers)) {
     w.personality ??= personalityFor(w);
+    w.personality.wildness ??= personalityFor(w).wildness;
     w.stats ??= emptyStats();
     w.stats.history ??= [];
   }
@@ -92,7 +95,7 @@ function grow(w: Wrestler, k: keyof Attributes, amount: number) {
 }
 
 function learn(w: Wrestler, keys: (keyof Attributes)[], base: number, day: number) {
-  const f = base * youth(ageOf(w, day)) * (0.7 + w.hidden.professionalism / 200);
+  const f = base * youth(ageOf(w, day)) * (0.7 + w.hidden.professionalism / 200) * ((w.mentoredUntil ?? -1) > day ? 1.5 : 1);
   for (const k of keys) {
     const room = clamp((attributeCeiling(w, k) - w.attrs[k]) / 15, 0, 1);
     if (room > 0) grow(w, k, f * room);
@@ -367,6 +370,7 @@ function raiseTopic(world: World, w: Wrestler, topic: Topic, vars: Record<string
 /** The player's reply to a conversation in the inbox. Returns a one-line outcome. */
 export function answerInbox(world: World, msgId: string, actionId: string): string {
   const msg = world.inbox.find((m) => m.id === msgId);
+  if (msg?.topic?.startsWith('incident:')) return answerIncident(world, msg, actionId);
   if (!msg || msg.answered || msg.ref?.type !== 'wrestler') return '';
   const w = world.wrestlers[msg.ref.id];
   if (!w) return '';

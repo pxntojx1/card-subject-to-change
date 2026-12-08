@@ -7,7 +7,7 @@ import { NegotiationDialog } from '../Negotiation';
 import {
   type Attributes, type MatchSegment, type Wrestler, type World,
   ageOf, attributeCeiling, drawRating, formatDate, formatMoney, inRingRating, moraleLabel, overallRating,
-  personalityOf, popularityIn, promiseProgress, promiseText, promoRating, regionName, starPowerRating, starsLabel, stats, REGION_IDS, homeRegionOf, release, termsText, owed,
+  outLabel, personalityOf, popularityIn, promiseProgress, promiseText, promoRating, regionName, starPowerRating, starsLabel, stats, REGION_IDS, homeRegionOf, release, termsText, owed,
 } from '../../engine';
 
 const OVR_COLOR = '#f25a47';
@@ -30,6 +30,13 @@ function tier(v: number) {
   return v >= 85 ? 's' : v >= 70 ? 'a' : v >= 55 ? 'b' : v >= 40 ? 'c' : 'd';
 }
 
+const TRAIT_SLIDERS = [
+  { key: 'ambition', label: 'Ambition', low: 'Easygoing', high: 'Driven', hint: 'How much they want pushes, titles and main events.' },
+  { key: 'loyalty', label: 'Loyalty', low: 'Mercenary', high: 'Loyal', hint: 'How likely they are to stay through bad times.' },
+  { key: 'temperament', label: 'Temperament', low: 'Even-tempered', high: 'Hot-headed', hint: 'How hard mood swings hit, and how loud the complaints get.' },
+  { key: 'wildness', label: 'Wild side', low: 'Clean living', high: 'Trouble magnet', hint: 'Off-screen risk: controversies, arrests and failed tests become more likely.' },
+] as const;
+
 /** Words for personality, the way a scout would describe someone. */
 function describe(w: Wrestler): string[] {
   const p = personalityOf(w);
@@ -38,6 +45,7 @@ function describe(w: Wrestler): string[] {
   if (p.ambition >= 70) out.push('Driven'); else if (p.ambition <= 30) out.push('Easygoing');
   if (p.loyalty >= 70) out.push('Loyal'); else if (p.loyalty <= 30) out.push('Mercenary');
   if (p.temperament >= 70) out.push('Hot-headed'); else if (p.temperament <= 30) out.push('Even-tempered');
+  if (p.wildness >= 70) out.push('Trouble magnet'); else if (p.wildness <= 20) out.push('Clean living');
   if (h.professionalism >= 75) out.push('Consummate pro'); else if (h.professionalism <= 30) out.push('Unreliable');
   if (h.ego >= 75) out.push('Big ego'); else if (h.ego <= 25) out.push('Humble');
   if (h.consistency >= 75) out.push('Consistent'); else if (h.consistency <= 30) out.push('Erratic');
@@ -114,7 +122,7 @@ function Profile({ world, go, refresh, w, negotiate: openTalks }: GameCtx & { w:
             <span className={`tag side-tag side-${w.alignment}`}>{w.alignment}</span>
             <span className="tag">{POSITION[w.cardPosition]}</span>
             {titles.map((t) => <span key={t.id} className="tag gold"><Icon name="belt" size={14} /> {t.name}</span>)}
-            {hurt && <span className="tag bad">Injured until {formatDate(world.startDate, w.injuredUntil!, false)}</span>}
+            {hurt && <span className="tag bad">{outLabel(w)} until {formatDate(world.startDate, w.injuredUntil!, false)}</span>}
           </div>
           <h2 className="profile-name">{w.name}</h2>
           <p className="profile-meta">
@@ -264,7 +272,36 @@ function Profile({ world, go, refresh, w, negotiate: openTalks }: GameCtx & { w:
           <section className="panel">
             <div className="panel-head"><h3>Personality</h3></div>
             <div className="traits">{describe(w).map((t) => <span key={t} className="tag">{t}</span>)}</div>
+            <div className="trait-sliders">
+              {TRAIT_SLIDERS.map((t) => {
+                const v = personalityOf(w)[t.key];
+                return (
+                  <div key={t.key} className="trait-slider" title={t.hint}>
+                    <div className="trait-slider-head"><span>{t.label}</span><span className="muted small">{v}</span></div>
+                    <div className={`trait-track ${t.key === 'wildness' ? 'risk' : ''}`} role="meter" aria-label={t.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={v}>
+                      <span className="trait-knob" style={{ left: `${v}%` }} />
+                    </div>
+                    <div className="trait-ends small muted"><span>{t.low}</span><span>{t.high}</span></div>
+                  </div>
+                );
+              })}
+            </div>
           </section>
+
+          {(w.incidents?.length ?? 0) > 0 && (
+            <section className="panel">
+              <div className="panel-head"><h3>Off-screen</h3></div>
+              <ul className="incident-list">
+                {[...w.incidents!].reverse().slice(0, 8).map((r, i) => (
+                  <li key={i} className={`incident incident-${r.mood}`}>
+                    <span className="incident-dot" />
+                    <span>{r.text}</span>
+                    <span className="muted small">{formatDate(world.startDate, r.day, false)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <section className="panel">
             <div className="panel-head"><h3>Popularity</h3></div>

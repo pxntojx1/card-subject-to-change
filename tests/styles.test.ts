@@ -19,3 +19,21 @@ describe('fixed roster and match styles', () => {
     expect(rate('lucha')).toBeGreaterThan(rate('technical'));
   });
 });
+
+import { advanceDays, answerInbox, needsAnswer } from '../src/engine';
+
+describe('off-screen events', () => {
+  it('each promotion gets roughly 2-4 a month and the player can answer them', () => {
+    const w = createGame({ seed: 4, playerPromotionId: 'p_stw' });
+    advanceDays(w, 120, { autoBookPlayer: true });
+    for (const p of Object.values(w.promotions)) {
+      const recent = (p.incidentDays ?? []).filter((d) => d > w.day - 56).length;
+      expect(recent).toBeGreaterThanOrEqual(2);
+      expect(recent).toBeLessThanOrEqual(9);
+    }
+    const mine = w.inbox.filter((m) => m.topic?.startsWith('incident:'));
+    expect(mine.length).toBeGreaterThan(3);
+    const ask = mine.find((m) => needsAnswer(m) && m.actions![0].id !== 'open_contract');
+    if (ask) expect(answerInbox(w, ask.id, ask.actions![0].id)).not.toBe('');
+  });
+});
