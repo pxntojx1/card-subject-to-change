@@ -18,6 +18,7 @@ import { incidentPost } from './social';
 import { adjustConfidence, growthStatus } from './progression';
 import { participantsOf } from './card';
 import { dateOf } from './calendar';
+import { VENUES } from './economy';
 import { clamp, mean, newId, round1 } from './util';
 
 const OUTLETS: [string, string[]][] = [
@@ -31,6 +32,9 @@ const OUTLETS: [string, string[]][] = [
 const BAD = new Set(['tweet', 'fight', 'no_show', 'kayfabe', 'arrest', 'substance', 'public_complaint', 'fan_incident', 'unsafe']);
 const SERIOUS = new Set(['arrest', 'substance']);
 const AWKWARD = ['controversy', 'job', 'money', 'morale'];
+/** Questions that don't depend on anything new: asked at most once every REST_DAYS. */
+const RESTING = new Set(['face', 'rival', 'free_agent', 'growth', 'academy', 'tv_deal', 'women', 'job', 'money', 'morale']);
+const REST_DAYS = 45;
 export const QUICK_EXPIRES = 3;
 
 export const FREQUENCY: Record<PressFrequency, { label: string; blurb: string }> = {
@@ -133,8 +137,11 @@ const openPromiseIds = (world: World) => new Set((world.mediaPromises ?? []).fil
 
 const Q: Record<string, Builder> = {
   controversy: (world) => {
+    // Each incident is asked about once; after that it's old news.
+    const asked = new Set((world.press?.queue ?? []).flatMap((c) => c.questions ?? []).filter((q) => q.topic === 'controversy').map((q) => `${q.wrestlerIds[0]}:${q.data}:${q.text}`));
     const s = roster(world)
       .flatMap((w) => (w.incidents ?? []).filter((r) => BAD.has(r.kind) && world.day - r.day <= 21).map((r) => ({ w, r })))
+      .filter(({ w, r }) => !asked.has(`${w.id}:${r.kind}:${w.name} has been in the news: "${r.text}". What's the company's position?`))
       .sort((a, b) => (SERIOUS.has(b.r.kind) ? 1 : 0) - (SERIOUS.has(a.r.kind) ? 1 : 0) || b.r.day - a.r.day)[0];
     if (!s) return null;
     return {
@@ -178,15 +185,13 @@ const Q: Record<string, Builder> = {
       answers: [opt('yes', `${star.name} will close the show.`, 'A promise: put them in the last match of the night.'), opt('maybe', "The card isn't final yet.", 'Keeps your options open.', true), opt('no', `${star.name} has other plans that night.`, `${star.name} won't love that.`)],
     };
   },
-  prediction: (world, _rng, c) => {
+  tickets: (world, _rng, c) => {
     const ev = c.eventId ? world.events[c.eventId] : undefined;
-    const main = ev?.card?.filter((s) => s.kind === 'match').at(-1);
-    if (!ev || !main || main.kind !== 'match' || main.sides.length < 2) return null;
-    const [a, b] = main.sides;
+    if (!ev || ev.result || ev.kind === 'weekly_tv') return null;
     return {
-      topic: 'prediction', eventId: ev.id, wrestlerIds: [...a, ...b], data: `${a.join(',')}|${b.join(',')}`,
-      text: `${name(world, a)} vs ${name(world, b)}. Who walks out the winner?`,
-      answers: [opt('a', `${name(world, a)}. No doubt.`, `${name(world, a)} will be fired up; ${name(world, b)} won't.`), opt('b', `${name(world, b)}. No doubt.`, `${name(world, b)} will be fired up; ${name(world, a)} won't.`), opt('both', 'Both of them are ready. Should be a classic.', 'Diplomatic. Builds the match a little.', true)],
+      topic: 'tickets', eventId: ev.id, wrestlerIds: [],
+      text: `How are ticket sales for ${ev.name}?`,
+      answers: [opt('sellout', "We're close to a sell-out. Get yours now.", 'Big hype. If the building is half empty, reporters will remember.'), opt('good', "Moving well. There's still time to grab a seat.", 'A little push, no risk.', true), opt('numbers', "We don't talk numbers.", 'The press hates a non-answer.')],
     };
   },
   fan_idea: (world) => {
@@ -239,7 +244,7 @@ const Q: Record<string, Builder> = {
     };
     return {
       topic: 'review_ok', eventId: ev.id, wrestlerIds: [],
-      text: `How would you rate ${ev.name}?`,
+      text: `How do you feel about how ${ev.name} went?`,
       answers: [opt('good', 'A solid night. Building towards something big.', 'A little hype.', true), opt('meh', "Not our best. We'll be better.", 'Honest. Reporters like honest.')],
     };
   },
@@ -265,6 +270,89 @@ const Q: Record<string, Builder> = {
       topic: 'new_champ', wrestlerIds: t.holderIds, data: t.id,
       text: `${name(world, t.holderIds)} is the new ${t.name} holder. A long reign ahead?`,
       answers: [opt('era', 'A new era starts now.', 'The champion gets a real boost.'), opt('prove', 'Every champion has to prove it.', 'Neutral.', true), opt('target', "There's a target on their back already.", 'Builds challengers. The champion feels less secure.')],
+    };
+  },
+  attendance: (world, _rng, c) => {
+    const ev = c.eventId ? world.events[c.eventId] : Object.values(world.events)
+      .filter((e) => e.promotionId === world.playerPromotionId && e.result).sort((a, b) => b.day - a.day)[0];
+    if (!ev?.result) return null;
+    const fill = ev.result.attendance / VENUES[ev.venueSize].capacity;
+    return {
+      topic: 'attendance', eventId: ev.id, wrestlerIds: [], data: fill.toFixed(2), hostile: fill < 0.5,
+      text: fill >= 0.9
+        ? `${ev.result.attendance.toLocaleString('en-US')} fans at ${ev.name}. Is ${me(world).abbr} the hottest ticket around?`
+        : `${ev.name} drew ${ev.result.attendance.toLocaleString('en-US')}. ${fill < 0.5 ? 'There were plenty of empty seats.' : 'Are you happy with that crowd?'}`,
+      answers: fill >= 0.9
+        ? [opt('hottest', "Hottest ticket in wrestling. Next time we'll need a bigger building.", 'Big hype.'), opt('thanks', 'Thank you to everyone who showed up.', 'The fans like it.', true)]
+        : [opt('building', "We're building. It'll grow.", 'Reasonable.', true), opt('market', "It's a tough market right now.", 'The owner reads it as an excuse.'), opt('happy', 'Best crowd we have had.', fill < 0.5 ? 'Reporters were there. They counted.' : 'A stretch. Nobody checks.')],
+    };
+  },
+  booking_call: (world, _rng, c) => {
+    const ev = c.eventId ? world.events[c.eventId] : undefined;
+    if (!ev?.result || !ev.card) return null;
+    const p = me(world);
+    const losses = ev.card.filter((s) => s.kind === 'match' && s.winner !== null && s.sides.length === 2 && s.sides.every((x) => x.length === 1))
+      .map((s) => s.kind === 'match' ? { win: world.wrestlers[s.sides[s.winner!][0]], lose: world.wrestlers[s.sides[1 - s.winner!][0]] } : null)
+      .filter((x): x is { win: Wrestler; lose: Wrestler } => Boolean(x?.win && x.lose))
+      .filter((x) => popularityIn(x.lose, p.homeRegion) - popularityIn(x.win, p.homeRegion) >= 8)
+      .sort((a, b) => popularityIn(b.lose, p.homeRegion) - popularityIn(a.lose, p.homeRegion));
+    const x = losses[0];
+    if (!x) return null;
+    return {
+      topic: 'booking_call', eventId: ev.id, wrestlerIds: [x.lose.id, x.win.id],
+      text: `A lot of fans didn't like ${x.lose.name} losing to ${x.win.name}. Why that decision?`,
+      answers: [opt('story', "It's part of a bigger story. Be patient.", `Fans give you time. ${x.lose.name} hopes you mean it.`, true), opt('earned', `${x.win.name} earned it. Simple as that.`, `${x.win.name} walks taller. ${x.lose.name} doesn't love it.`), opt('nobody', 'Nobody is bigger than the company.', `${x.lose.name} hears it loud and clear.`)],
+    };
+  },
+  injury: (world) => {
+    const p = me(world);
+    const w = roster(world).filter((x) => (x.injuredUntil ?? -1) > world.day + 6 && (x.outReason ?? 'injury') === 'injury')
+      .sort((a, b) => popularityIn(b, p.homeRegion) - popularityIn(a, p.homeRegion))[0];
+    if (!w || popularityIn(w, p.homeRegion) < 20) return null;
+    const weeks = Math.max(1, Math.round((w.injuredUntil! - world.day) / 7));
+    return {
+      topic: 'injury', wrestlerIds: [w.id], data: String(weeks),
+      text: `What's the latest on ${w.name}? When will we see them back?`,
+      answers: [opt('timeline', `About ${weeks} week${weeks === 1 ? '' : 's'}, if rehab goes well.`, 'Honest. The press likes a straight answer.', true), opt('soon', 'Sooner than you think.', `Fans get excited. ${w.name} feels the pressure to come back early.`), opt('private', 'Medical matters stay private.', `${w.name} appreciates the discretion.`)],
+    };
+  },
+  tv_deal: (world) => {
+    const p = me(world);
+    const weekly = p.shows.filter((s) => s.kind === 'weekly_tv');
+    const deals = Object.values(world.tvContracts).filter((c) => c.promotionId === p.id && c.startDay <= world.day && c.endDay >= world.day);
+    const ending = deals.filter((c) => c.endDay - world.day <= 60 && !c.cancelledDay).sort((a, b) => a.endDay - b.endDay)[0];
+    const noTv = weekly.some((s) => !deals.some((c) => c.showTemplateId === s.id));
+    if (!ending && !noTv) return null;
+    return {
+      topic: 'tv_deal', wrestlerIds: [], data: ending?.networkId,
+      text: ending ? `Your deal with ${world.networks[ending.networkId].name} is up soon. Are you staying?` : 'Any news on a TV deal?',
+      answers: [opt('talks', "We're talking to several networks. Big things are coming.", 'Hype. Networks read the papers too.'), opt('happy', ending ? "We're happy where we are." : "We'll be on TV when the deal is right.", 'Sensible.', true), opt('nocomment', 'No comment on business matters.', 'The press shrugs.')],
+    };
+  },
+  free_agent: (world) => {
+    const p = me(world);
+    const fa = Object.values(world.wrestlers).filter((w) => !w.contract && !w.retired && popularityIn(w, p.homeRegion) >= 25)
+      .sort((a, b) => popularityIn(b, p.homeRegion) - popularityIn(a, p.homeRegion))[0];
+    if (!fa) return null;
+    return {
+      topic: 'free_agent', wrestlerIds: [fa.id],
+      text: `${fa.name} is a free agent. Would you bring them in?`,
+      answers: [opt('want', `We'd love to have ${fa.name}. My door is open.`, `Fans get excited. ${fa.name} will expect a call, and a good offer.`), opt('roster', 'I believe in the roster we have.', 'Your roster likes hearing it.', true), opt('nocomment', "I don't talk about people under no contract with us.", 'Neutral.')],
+    };
+  },
+  women: (world) => {
+    const ros = roster(world);
+    const women = ros.filter((w) => w.gender === 'female');
+    if (women.length < 4) return null;
+    const recent = Object.values(world.events).filter((e) => e.promotionId === world.playerPromotionId && e.result && world.day - e.day <= 35);
+    const ids = recent.flatMap((e) => (e.card ?? []).flatMap(participantsOf));
+    if (ids.length < 10) return null;
+    const share = ids.filter((id) => world.wrestlers[id]?.gender === 'female').length / ids.length;
+    if (share >= (women.length / ros.length) * 0.6) return null;
+    return {
+      topic: 'women', wrestlerIds: women.map((w) => w.id),
+      text: "Fans say the women's division barely gets any TV time. Will that change?",
+      answers: [opt('more', "Yes. They'll get more time, starting now.", 'The women in the locker room are thrilled. Now book them.'), opt('merit', 'Time goes to whoever earns it.', 'Neutral, and a little cold.', true), opt('enough', 'They get plenty of time.', 'The numbers say otherwise. So will they.')],
     };
   },
   job: (world) => {
@@ -324,10 +412,12 @@ const Q: Record<string, Builder> = {
 };
 
 const PLAN: Record<PressKind, { first: string[]; pool: string[]; count: number }> = {
-  pre: { first: ['hype', 'prediction', 'main_event'], pool: ['controversy', 'contract', 'fan_idea', 'title_shot', 'rival', 'face'], count: 3 },
-  post: { first: ['show_review', 'star_match', 'new_champ'], pool: ['controversy', 'fan_idea', 'title_shot', 'contract', 'face'], count: 3 },
-  monthly: { first: [], pool: ['controversy', 'contract', 'hype', 'fan_idea', 'title_shot', 'job', 'money', 'morale', 'growth', 'rival', 'academy', 'face'], count: 4 },
-  quick: { first: [], pool: ['controversy', 'new_champ', 'contract', 'fan_idea', 'title_shot', 'rival', 'academy', 'face'], count: 1 },
+  // A booker is never asked who wins: they decide it. They get asked about the
+  // card, the business, people's health, contracts and the calls they made.
+  pre: { first: ['hype', 'main_event', 'tickets'], pool: ['controversy', 'contract', 'fan_idea', 'title_shot', 'injury', 'free_agent', 'rival', 'face'], count: 3 },
+  post: { first: ['show_review', 'star_match', 'new_champ'], pool: ['booking_call', 'attendance', 'controversy', 'fan_idea', 'title_shot', 'contract', 'injury'], count: 3 },
+  monthly: { first: [], pool: ['controversy', 'contract', 'hype', 'fan_idea', 'title_shot', 'job', 'money', 'morale', 'growth', 'rival', 'academy', 'face', 'tv_deal', 'free_agent', 'injury', 'women', 'attendance'], count: 4 },
+  quick: { first: [], pool: ['controversy', 'new_champ', 'contract', 'fan_idea', 'title_shot', 'rival', 'academy', 'face', 'injury', 'free_agent', 'tv_deal', 'women'], count: 1 },
 };
 
 /** The questions for a conference, generated the first time it is opened. */
@@ -338,8 +428,13 @@ export function pressQuestions(world: World, c: PressConference): PressQuestion[
   const relation = ensurePress(world).relation;
   const max = plan.count + (relation < 35 && c.kind !== 'quick' ? 1 : 0);
   const out: PressQuestion[] = [];
+  // Evergreen topics rest for a while once they've been asked.
+  const recent = new Set(ensurePress(world).queue
+    .filter((x) => x.id !== c.id && world.day - x.day <= REST_DAYS && x.questions)
+    .flatMap((x) => x.questions!.map((q) => q.topic)));
   const add = (topic: string) => {
     if (out.length >= max) return;
+    if (RESTING.has(topic) && recent.has(topic)) return;
     const q = Q[topic](world, rng, c);
     if (!q || out.some((x) => x.topic === q.topic)) return;
     const [outlet, people] = rng.pick(OUTLETS);
@@ -454,7 +549,67 @@ export function answerPress(world: World, confId: string, questionId: string, an
       else result = 'Fair enough.';
       break;
     }
+    case 'tickets': {
+      const ev = world.events[q.eventId!];
+      if (answerId === 'sellout') {
+        hype(0.4);
+        fan([`Sell-out talk for ${ev.name}? Better grab tickets.`, `If ${ev.name} is selling out, I want in.`], 'hype');
+        result = 'People rushed to buy. Reporters will check the crowd.';
+      } else if (answerId === 'numbers') { rel -= 1; result = 'The press wrote "declined to comment".'; }
+      else { hype(0.15); result = 'A little push for the show.'; }
+      break;
+    }
+    case 'attendance': {
+      const fill = Number(q.data ?? 1);
+      if (answerId === 'hottest') { hype(0.5); result = 'That quote is going everywhere.'; }
+      else if (answerId === 'thanks') { hype(0.2); rel += 1; result = 'Fans liked being thanked.'; }
+      else if (answerId === 'market') { adjustConfidence(world, -1, 'Blamed the market for a small crowd'); result = 'The owner read it as an excuse.'; }
+      else if (answerId === 'happy') {
+        if (fill < 0.5) { rel -= 3; fan(['"Best crowd we have had"? I was there. Half the seats were empty.', 'Lol. We all saw the empty seats.'], 'negative'); result = 'Reporters were in the building. They printed the real number.'; }
+        else { hype(0.1); result = 'Nobody checked.'; }
+      } else result = 'Fair enough.';
+      break;
+    }
+    case 'booking_call': {
+      const [loser, winner] = ws;
+      if (!loser || !winner) break;
+      if (answerId === 'story') { mor(loser, 2); hype(0.1); result = `Fans will wait. ${loser.name} is holding you to it.`; }
+      else if (answerId === 'earned') { mor(winner, 5); winner.momentum = clamp(winner.momentum + 4 * T.hype, -100, 100); mor(loser, -3); result = `${winner.name} walked taller. ${loser.name} noticed.`; }
+      else { mor(loser, -6 * (loser.hidden.ego >= 60 ? 1.5 : 1)); hype(-0.1); result = `${loser.name} heard that loud and clear.`; }
+      break;
+    }
+    case 'injury': {
+      if (!w) break;
+      if (answerId === 'timeline') { rel += 1; result = 'A straight answer. The press appreciated it.'; }
+      else if (answerId === 'soon') { hype(0.3); mor(w, -2); w.wornDownUntil = Math.max(w.wornDownUntil ?? 0, (w.injuredUntil ?? world.day) + 21); result = `Fans are excited. ${w.name} will feel rushed when they come back.`; }
+      else { mor(w, 3); result = `${w.name} appreciated the discretion.`; }
+      break;
+    }
+    case 'tv_deal': {
+      if (answerId === 'talks') { hype(0.3); result = 'The business press picked it up. Networks are curious.'; }
+      else if (answerId === 'nocomment') { rel -= 1; result = 'The press shrugged.'; }
+      else result = 'Sensible.';
+      break;
+    }
+    case 'free_agent': {
+      if (!w) break;
+      if (answerId === 'want') {
+        hype(0.2);
+        for (const x of roster(world)) if (x.style === w.style && personalityOf(x).ambition >= 60) mor(x, -2);
+        fan(['{n} to {promo}?? Make it happen.', '{promo} wants {n}. I like where this is going.'], 'hype', { n: w.name });
+        result = `Fans want it now. ${w.name}'s people will expect a strong offer.`;
+      } else if (answerId === 'roster') { for (const x of roster(world)) mor(x, 1); result = 'The locker room liked hearing it.'; }
+      else result = 'Neutral.';
+      break;
+    }
+    case 'women': {
+      if (answerId === 'more') { for (const x of ws) mor(x, 4); hype(0.15); result = 'The women in the locker room are thrilled. Now give them the time.'; }
+      else if (answerId === 'enough') { for (const x of ws) mor(x, -4); rel -= 1; fan(["{promo} says the women get plenty of time. They don't.", 'Watch any {promo} show and count the women. I will wait.'], 'negative'); result = 'Fans and the women on your roster disagree.'; }
+      else { for (const x of ws) mor(x, -1); result = 'A little cold.'; }
+      break;
+    }
     case 'prediction': {
+      // Only in conferences generated by older versions.
       const [a, b] = (q.data ?? '|').split('|').map((s) => s.split(',').map((id) => world.wrestlers[id]).filter(Boolean));
       if (answerId === 'a' || answerId === 'b') {
         const [pick, other] = answerId === 'a' ? [a, b] : [b, a];

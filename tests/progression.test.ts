@@ -133,3 +133,21 @@ describe('ability and potential', () => {
     expect(after.high - after.low).toBeLessThan(before.high - before.low);
   });
 });
+
+describe('what the press asks a booker', () => {
+  it('never asks who will win, and covers the business and people', async () => {
+    const { advanceDay, createGame, pressQuestions, delegatePress, setPressFrequency, quickPress, autoBook, Rng } = await import('../src/engine');
+    const w = createGame({ seed: 2 });
+    w.onboarded = true;
+    setPressFrequency(w, 'every_show');
+    const topics = new Set<string>();
+    for (let d = 0; d < 300 && w.day < 200 && !w.gameOver; d++) {
+      const r = advanceDay(w);
+      if (r.status === 'needs_booking') { const ev = w.events[r.eventId]; const rng = new Rng(w.rngState); ev.card = autoBook(w, ev, rng); w.rngState = rng.state; continue; }
+      const confs = r.status === 'press' ? [w.press!.queue.find((c) => c.id === r.pressId)!] : quickPress(w);
+      for (const c of confs) { for (const q of pressQuestions(w, c)) topics.add(q.topic); delegatePress(w, c.id); }
+    }
+    expect(topics.has('prediction')).toBe(false);
+    expect([...topics].filter((t) => ['tickets', 'injury', 'free_agent', 'attendance', 'booking_call'].includes(t)).length).toBeGreaterThanOrEqual(3);
+  });
+});
