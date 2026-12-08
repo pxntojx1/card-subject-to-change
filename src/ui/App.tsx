@@ -15,11 +15,12 @@ import { InboxPage } from './pages/Inbox';
 import { BookingPage } from './pages/Booking';
 import { LiveShow } from './pages/LiveShow';
 import { SocialPage } from './pages/Social';
+import { ProfilePage } from './pages/Profile';
 import { Avatar, Icon } from './art';
 
 export type Page =
   | { name: 'dashboard' } | { name: 'inbox' } | { name: 'calendar' } | { name: 'roster' } | { name: 'tv' }
-  | { name: 'event'; id: string } | { name: 'booking'; id: string } | { name: 'live'; id: string } | { name: 'lab' } | { name: 'world' } | { name: 'social' };
+  | { name: 'event'; id: string } | { name: 'booking'; id: string } | { name: 'live'; id: string } | { name: 'lab' } | { name: 'world' } | { name: 'social' } | { name: 'wrestler'; id: string };
 
 export interface GameCtx {
   world: World;
@@ -85,7 +86,7 @@ export function App() {
 
   const ctx: GameCtx = { world, refresh, go: setPage };
   const me = world.promotions[world.playerPromotionId];
-  const unread = world.inbox.filter((m) => !m.read).length;
+  const unread = world.inbox.filter((m) => !m.read || (m.actions?.length && !m.answered)).length;
   const todayOurs = eventsOn(world, world.day).find((e) => e.promotionId === me.id && !e.result);
 
   const roster = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === me.id && !w.retired);
@@ -146,6 +147,7 @@ export function App() {
           {page.name === 'booking' && <BookingPage {...ctx} id={page.id} onRun={(id) => { advanceDay(world); setPage({ name: 'live', id }); refresh(); }} />}
           {page.name === 'live' && <LiveShow {...ctx} id={page.id} />}
           {page.name === 'social' && <SocialPage {...ctx} />}
+          {page.name === 'wrestler' && <ProfilePage {...ctx} id={page.id} />}
           {page.name === 'lab' && <RatingsLab {...ctx} />}
           {page.name === 'world' && <WorldPage {...ctx} />}
         </main>
@@ -160,7 +162,7 @@ export function App() {
             const hurt = (w.injuredUntil ?? -1) > world.day;
             const status = hurt ? 'injured' : champs.has(w.id) ? 'champion' : 'available';
             return (
-              <button key={w.id} className="person" onClick={() => setPage({ name: 'roster' })}
+              <button key={w.id} className="person" onClick={() => setPage({ name: 'wrestler', id: w.id })}
                 aria-label={`${w.name}, ${hurt ? 'injured' : champs.has(w.id) ? 'champion' : 'available'}`}>
                 <Avatar w={w} size={44} />
                 <span className={`status status-${status}`} />

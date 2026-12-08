@@ -120,7 +120,7 @@ export function BookingPage({ world, refresh, go, id, onRun }: GameCtx & { id: s
       {draft && (
         <SegmentDialog world={world} ev={ev} card={card} draft={draft} titles={titles} feuds={feuds}
           onCancel={() => setDraft(null)} onSave={save}
-          onMakeFeud={(a, b, titleId) => { startFeud(world, me.id, a, b, titleId); refresh(); }} />
+          onMakeFeud={(a, b, titleId) => { const f = startFeud(world, me.id, a, b, titleId); refresh(); return f.id; }} />
       )}
     </div>
   );
@@ -220,7 +220,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
   world: World; ev: ScheduledEvent; card: Segment[]; draft: Draft;
   titles: { id: string; name: string; holderIds: string[] }[];
   feuds: { id: string; sideA: string[]; sideB: string[] }[];
-  onCancel: () => void; onSave: (d: Draft) => void; onMakeFeud: (a: string[], b: string[], titleId?: string) => void;
+  onCancel: () => void; onSave: (d: Draft) => void; onMakeFeud: (a: string[], b: string[], titleId?: string) => string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [seg, setSeg] = useState<Segment>(draft.seg);
@@ -244,7 +244,13 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
   }, [card, seg, draft.index]);
   const issues = useMemo(() => cardIssues(world, ev, hypothetical).filter((x) => x.segmentId === seg.id), [world, ev, hypothetical, seg.id]);
 
-  const elsewhere = new Set(card.filter((s) => s.id !== seg.id).flatMap(participantsOf));
+  const others = card.filter((s) => s.id !== seg.id);
+  const elsewhere = new Set(others.flatMap(participantsOf));
+  // Only a second match is a conflict; anyone can also cut a promo or appear in an angle.
+  const inMatch = new Set(others.filter((s) => s.kind === 'match').flatMap(participantsOf));
+  const blocked = (wid: string) => seg.kind === 'match' && inMatch.has(wid);
+  const [rival, setRival] = useState('');
+  const [rivalTitle, setRivalTitle] = useState('');
   const set = (patch: Partial<MatchSegment> | Partial<TalkSegment>) => setSeg((s) => ({ ...s, ...patch }) as Segment);
   const groups: string[][] = seg.kind === 'match' ? seg.sides : [seg.participants];
   const sideOf = (wid: string) => groups.findIndex((g) => g.includes(wid));
@@ -267,13 +273,14 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
 
   const hurt = (w: Wrestler) => w.injuredUntil !== undefined && w.injuredUntil >= ev.day;
   // Free wrestlers first, then those already on the card, then the injured.
-  const rank = (w: Wrestler) => (hurt(w) ? 2 : elsewhere.has(w.id) ? 1 : 0);
+  const rank = (w: Wrestler) => (hurt(w) ? 2 : blocked(w.id) ? 1 : 0);
   const roster = Object.values(world.wrestlers)
     .filter((w) => w.contract?.promotionId === me.id)
     .filter((w) => (filter === 'all' || w.gender === filter) && w.name.toLowerCase().includes(query.toLowerCase()))
     .sort((a, b) => rank(a) - rank(b) || popularityIn(b, ev.region) - popularityIn(a, ev.region));
   const randomPick = () => {
     const pool = roster.filter((w) => !hurt(w) && !elsewhere.has(w.id) && sideOf(w.id) < 0);
+    if (!pool.length && seg.kind !== 'match') pool.push(...roster.filter((w) => !hurt(w) && sideOf(w.id) < 0));
     if (pool.length) add(pool[Math.floor(Math.random() * pool.length)].id);
   };
 
@@ -373,17 +380,19 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
         {roster.map((w) => {
           const s = sideOf(w.id);
           const out = hurt(w);
-          const busy = elsewhere.has(w.id);
+          const busy = blocked(w.id);
+          const onCard = !busy && elsewhere.has(w.id);
           return (
             <button key={w.id} className={`ss-tile ${s >= 0 ? `picked ${sideClass(s)}` : ''} ${busy ? 'busy' : ''}`} disabled={out}
               onPointerEnter={() => setPeek(w.id)} onFocus={() => setPeek(w.id)}
               onClick={() => (s >= 0 ? remove(w.id) : add(w.id))} aria-pressed={s >= 0}
-              aria-label={`${w.name}${out ? ', injured' : busy ? ', already on the card' : ''}`}>
+              aria-label={`${w.name}${out ? ', injured' : busy ? ', already in a match' : onCard ? ', also on the card' : ''}`}>
               <Avatar w={w} size={84} shape="portrait" />
               <span className="ss-tile-name">{w.name}</span>
               {champOf(w.id) && <span className="ss-belt" title={champOf(w.id)!.name}>★</span>}
               {out && <span className="ss-out">Injured</span>}
-              {busy && !out && <span className="ss-out soft">Booked</span>}
+              {busy && !out && <span className="ss-out soft">In a match</span>}
+              {onCard && !out && s < 0 && <span className="ss-out tiny">On card</span>}
             </button>
           );
         })}
@@ -408,13 +417,38 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
             <MatchFeud world={world} seg={seg} onMakeFeud={onMakeFeud} />
           </>
         ) : (
-          <label className="grow">About
-            <select value={seg.feudId ?? ''} onChange={(e) => set({ feudId: e.target.value || undefined })}>
-              <option value="">No feud (general promo)</option>
-              {feuds.filter((f) => seg.participants.length === 0 || seg.participants.some((p) => f.sideA.includes(p) || f.sideB.includes(p)))
-                .map((f) => <option key={f.id} value={f.id}>{f.sideA.map(name).join(' & ')} vs {f.sideB.map(name).join(' & ')}</option>)}
-            </select>
-          </label>
+          <>
+            <label className="grow">Storyline
+              <select value={seg.feudId ?? ''} onChange={(e) => set({ feudId: e.target.value || undefined })}>
+                <option value="">None (general promo)</option>
+                {feuds.filter((f) => seg.participants.length === 0 || seg.participants.some((p) => f.sideA.includes(p) || f.sideB.includes(p)))
+                  .map((f) => <option key={f.id} value={f.id}>{f.sideA.map(name).join(' & ')} vs {f.sideB.map(name).join(' & ')}</option>)}
+              </select>
+            </label>
+            {!seg.feudId && seg.participants.length > 0 && (
+              <div className="new-story" role="group" aria-label="Start a new storyline">
+                <label>Start one against
+                  <select value={rival} onChange={(e) => setRival(e.target.value)}>
+                    <option value="">Pick a rival…</option>
+                    {Object.values(world.wrestlers)
+                      .filter((w) => w.contract?.promotionId === me.id && !seg.participants.includes(w.id))
+                      .sort((a, b) => a.name.localeCompare(b.name))
+                      .map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+                  </select>
+                </label>
+                <label>Over
+                  <select value={rivalTitle} onChange={(e) => setRivalTitle(e.target.value)}>
+                    <option value="">Nothing (personal)</option>{titles.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                  </select>
+                </label>
+                <button className="pill" disabled={!rival} onClick={() => {
+                  const id = onMakeFeud(seg.participants, [rival], rivalTitle || undefined);
+                  set({ feudId: id });
+                  setRival(''); setRivalTitle('');
+                }}>Start storyline</button>
+              </div>
+            )}
+          </>
         )}
         <span className="spacer" />
         <button className="pill ghost" onClick={onCancel}>Cancel</button>
@@ -431,7 +465,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
   );
 }
 
-function MatchFeud({ world, seg, onMakeFeud }: { world: World; seg: MatchSegment; onMakeFeud: (a: string[], b: string[], titleId?: string) => void }) {
+function MatchFeud({ world, seg, onMakeFeud }: { world: World; seg: MatchSegment; onMakeFeud: (a: string[], b: string[], titleId?: string) => string }) {
   const ready = seg.sides.length >= 2 && seg.sides.every((s) => s.length);
   if (!ready) return null;
   const feud = findFeud(world, seg.sides[0], seg.sides.slice(1).flat());

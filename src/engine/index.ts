@@ -17,3 +17,4 @@ export { Rng, hashString } from './rng';
 export { mean, clamp } from './util';
 export * from './card';
 export * from './social';
+export * from './people';

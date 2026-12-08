@@ -1,0 +1,357 @@
+import { type PointerEvent, useMemo, useState } from 'react';
+import type { GameCtx } from '../App';
+import { Avatar, Icon } from '../art';
+import { Score, Stars } from '../components';
+import { PostCard } from '../PostCard';
+import {
+  type Attributes, type MatchSegment, type Wrestler, type World,
+  ageOf, attributeCeiling, drawRating, formatDate, formatMoney, inRingRating, moraleLabel, overallRating,
+  personalityOf, popularityIn, promiseProgress, promiseText, promoRating, regionName, starPowerRating, starsLabel, stats, REGION_IDS, homeRegionOf,
+} from '../../engine';
+
+const OVR_COLOR = '#f25a47';
+const POP_COLOR = '#5b94f0';
+
+const GROUPS: [string, (keyof Attributes)[]][] = [
+  ['In-ring', ['technical', 'brawling', 'aerial', 'psychology', 'selling', 'safety']],
+  ['Physical', ['stamina', 'strength', 'agility', 'toughness']],
+  ['Entertainment', ['charisma', 'mic', 'acting', 'starQuality']],
+];
+
+const LABELS: Partial<Record<keyof Attributes, string>> = { starQuality: 'Star quality' };
+const label = (k: keyof Attributes) => LABELS[k] ?? k.charAt(0).toUpperCase() + k.slice(1);
+
+const POSITION: Record<Wrestler['cardPosition'], string> = {
+  main: 'Main eventer', upper: 'Upper card', mid: 'Midcard', lower: 'Lower card', opener: 'Opener', jobber: 'Enhancement talent',
+};
+
+function tier(v: number) {
+  return v >= 85 ? 's' : v >= 70 ? 'a' : v >= 55 ? 'b' : v >= 40 ? 'c' : 'd';
+}
+
+/** Words for personality, the way a scout would describe someone. */
+function describe(w: Wrestler): string[] {
+  const p = personalityOf(w);
+  const h = w.hidden;
+  const out: string[] = [];
+  if (p.ambition >= 70) out.push('Driven'); else if (p.ambition <= 30) out.push('Easygoing');
+  if (p.loyalty >= 70) out.push('Loyal'); else if (p.loyalty <= 30) out.push('Mercenary');
+  if (p.temperament >= 70) out.push('Hot-headed'); else if (p.temperament <= 30) out.push('Even-tempered');
+  if (h.professionalism >= 75) out.push('Consummate pro'); else if (h.professionalism <= 30) out.push('Unreliable');
+  if (h.ego >= 75) out.push('Big ego'); else if (h.ego <= 25) out.push('Humble');
+  if (h.consistency >= 75) out.push('Consistent'); else if (h.consistency <= 30) out.push('Erratic');
+  if (!out.length) out.push('Balanced');
+  return out;
+}
+
+interface MatchRow { id: string; day: number; show: string; opponents: string; result: 'W' | 'L' | 'D'; rating: number; title?: string }
+
+function recentMatches(world: World, w: Wrestler, limit = 8): MatchRow[] {
+  const rows: MatchRow[] = [];
+  for (const ev of Object.values(world.events)) {
+    if (!ev.result || !ev.card) continue;
+    ev.card.forEach((seg, i) => {
+      if (seg.kind !== 'match') return;
+      const side = seg.sides.findIndex((s) => s.includes(w.id));
+      if (side < 0) return;
+      const m = seg as MatchSegment;
+      rows.push({
+        id: ev.id, day: ev.day, show: ev.name,
+        opponents: m.sides.filter((_, j) => j !== side).map((s) => s.map((id) => world.wrestlers[id]?.name ?? '?').join(' & ')).join(', '),
+        result: m.winner === null ? 'D' : m.winner === side ? 'W' : 'L',
+        rating: ev.result!.segments[i]?.rating ?? 0,
+        title: m.titleId ? world.titles[m.titleId]?.name : undefined,
+      });
+    });
+  }
+  return rows.sort((a, b) => b.day - a.day).slice(0, limit);
+}
+
+export function ProfilePage(props: GameCtx & { id: string }) {
+  const w = props.world.wrestlers[props.id];
+  if (!w) return <p className="muted">That wrestler doesn't exist.</p>;
+  return <Profile {...props} w={w} key={w.id} />;
+}
+
+function Profile({ world, go, w }: GameCtx & { w: Wrestler }) {
+  const me = world.promotions[world.playerPromotionId];
+  const region = me.homeRegion;
+  const s = stats(w);
+  const age = ageOf(w, world.day);
+  const titles = Object.values(world.titles).filter((t) => t.holderIds.includes(w.id));
+  const hurt = (w.injuredUntil ?? -1) > world.day;
+  const promo = w.contract ? world.promotions[w.contract.promotionId] : undefined;
+  const matches = useMemo(() => recentMatches(world, w), [world, w, world.day]);
+  const posts = useMemo(
+    () => (world.feed ?? []).filter((p) => p.author.wrestlerId === w.id || p.text.includes(w.name)).slice(-5).reverse(),
+    [world, w, world.day],
+  );
+  const avg = s.matches ? s.ratingSum / s.matches : 0;
+  const pr = promiseProgress(w);
+
+  const headline = [
+    { k: 'OVR', v: overallRating(w.attrs), hint: 'Overall: in-ring, promo and star power' },
+    { k: 'Ring', v: inRingRating(w.attrs), hint: 'In-ring work rate' },
+    { k: 'Mic', v: promoRating(w.attrs), hint: 'Promo ability' },
+    { k: 'Star', v: starPowerRating(w.attrs), hint: 'Star power and aura' },
+    { k: 'Pop', v: popularityIn(w, region), hint: `Popularity in ${regionName(region)}` },
+    { k: 'Draw', v: drawRating(w, region), hint: `Drawing power in ${regionName(region)}` },
+  ];
+
+  return (
+    <div className="profile">
+      <button className="pill ghost back" onClick={() => go({ name: 'roster' })}><Icon name="next" size={14} /> Roster</button>
+
+      <section className={`profile-hero align-${w.alignment}`}>
+        <div className="profile-portrait">
+          <Avatar w={w} size={190} shape="portrait" belt={titles.length > 0} />
+        </div>
+        <div className="profile-id">
+          <div className="profile-tags">
+            <span className={`tag side-tag side-${w.alignment}`}>{w.alignment}</span>
+            <span className="tag">{POSITION[w.cardPosition]}</span>
+            {titles.map((t) => <span key={t.id} className="tag gold"><Icon name="belt" size={14} /> {t.name}</span>)}
+            {hurt && <span className="tag bad">Injured until {formatDate(world.startDate, w.injuredUntil!, false)}</span>}
+          </div>
+          <h2 className="profile-name">{w.name}</h2>
+          <p className="profile-meta">
+            {age} years old, {w.style}, from {regionName(w.nationality)}.{' '}
+            {promo && w.contract
+              ? <>{promo.abbr}: {formatMoney(w.contract.amount)} {w.contract.type === 'written' ? 'a week' : 'per show'}, until {formatDate(world.startDate, w.contract.endDay, false)}.</>
+              : 'Free agent.'}
+          </p>
+          <div className="profile-headline">
+            {headline.map((h) => (
+              <div key={h.k} className={`hl tier-${tier(h.v)}`} title={h.hint}>
+                <span>{h.k}</span><strong>{Math.round(h.v)}</strong>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <div className="profile-grid">
+        <div className="profile-main">
+          <section className="panel attrs-panel">
+            <div className="panel-head"><h3>Attributes</h3><span className="muted small">A dot means they are close to improving</span></div>
+            <div className="attr-cols">
+              {GROUPS.map(([title, keys]) => (
+                <div key={title}>
+                  <h4>{title}</h4>
+                  {keys.map((k) => {
+                    const g = w.growth?.[k] ?? 0;
+                    const capped = w.attrs[k] >= attributeCeiling(w, k);
+                    return (
+                      <div key={k} className="fm-attr">
+                        <span>{label(k)}</span>
+                        {g >= 0.6 && !capped && <i className="rising" title="Improving" />}
+                        {g <= -0.6 && <i className="falling" title="Declining" />}
+                        <b className={`tier-${tier(w.attrs[k])}`}>{w.attrs[k]}</b>
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
+              <Radar w={w} />
+            </div>
+          </section>
+
+          <section className="panel">
+            <div className="panel-head"><h3>Career</h3></div>
+            <div className="stat-tiles">
+              <Tile label="Matches" value={s.matches} />
+              <Tile label="Record" value={`${s.wins}-${s.losses}-${s.draws}`} />
+              <Tile label="Win rate" value={s.matches ? `${Math.round((s.wins / s.matches) * 100)}%` : '–'} />
+              <Tile label="Avg match" value={s.matches ? starsLabel(avg) : '–'} />
+              <Tile label="Best match" value={s.best ? starsLabel(s.best) : '–'} />
+              <Tile label="Main events" value={s.mainEvents} />
+              <Tile label="Title wins" value={s.titleWins} />
+              <Tile label="Promos" value={s.talks} />
+            </div>
+          </section>
+
+          <section className="panel">
+            <div className="panel-head"><h3>Development</h3><span className="muted small">Monthly</span></div>
+            <DevChart w={w} world={world} />
+          </section>
+
+          <section className="panel">
+            <div className="panel-head"><h3>Recent matches</h3></div>
+            {matches.length ? (
+              <table className="matches">
+                <thead><tr><th>Date</th><th>Show</th><th>Opponent</th><th>Result</th><th>Rating</th></tr></thead>
+                <tbody>
+                  {matches.map((m, i) => (
+                    <tr key={i} className="link" onClick={() => go({ name: 'event', id: m.id })}>
+                      <td className="small muted">{formatDate(world.startDate, m.day, false)}</td>
+                      <td className="small">{m.show}{m.title && <span className="muted"> · {m.title}</span>}</td>
+                      <td>{m.opponents}</td>
+                      <td><span className={`res res-${m.result}`}>{m.result}</span></td>
+                      <td><Stars rating={m.rating} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : <p className="muted">No matches yet.</p>}
+          </section>
+        </div>
+
+        <div className="profile-side">
+          <section className="panel">
+            <div className="panel-head"><h3>Happiness</h3><span className={`mood mood-${w.morale >= 65 ? 'good' : w.morale >= 45 ? 'ok' : 'bad'}`}>{moraleLabel(w.morale)}</span></div>
+            <div className="meter"><div style={{ width: `${w.morale}%` }} className={w.morale >= 65 ? 'good' : w.morale >= 45 ? 'ok' : 'bad'} /></div>
+            {w.happiness?.factors.length ? (
+              <ul className="mood-factors">
+                {w.happiness.factors.slice(0, 6).map((f) => (
+                  <li key={f.label}><span>{f.label}</span><b className={f.value > 0 ? 'pos' : 'neg'}>{f.value > 0 ? '+' : ''}{f.value}</b></li>
+                ))}
+              </ul>
+            ) : <p className="muted small">Nothing on their mind yet. Their mood is checked every Saturday.</p>}
+            {pr && w.promise && (
+              <p className="promise small">You promised {promiseText(w.promise)}: {Math.min(pr.done, pr.needed)} of {pr.needed} by {formatDate(world.startDate, pr.dueDay, false)}.</p>
+            )}
+          </section>
+
+          <section className="panel">
+            <div className="panel-head"><h3>Form</h3></div>
+            <div className="form-row">
+              {s.last.length ? s.last.map((r, i) => (
+                <span key={i} className={`res res-${r}`} title={s.form[i] !== undefined ? starsLabel(s.form[i]) : ''}>{r}</span>
+              )) : <span className="muted small">No matches yet.</span>}
+            </div>
+            <div className="mini-tiles">
+              <div><span>Condition</span><strong>{Math.round(w.condition)}%</strong></div>
+              <div><span>Momentum</span><strong className={w.momentum >= 0 ? 'pos' : 'neg'}>{w.momentum > 0 ? '+' : ''}{Math.round(w.momentum)}</strong></div>
+            </div>
+          </section>
+
+          <section className="panel">
+            <div className="panel-head"><h3>Personality</h3></div>
+            <div className="traits">{describe(w).map((t) => <span key={t} className="tag">{t}</span>)}</div>
+          </section>
+
+          <section className="panel">
+            <div className="panel-head"><h3>Popularity</h3></div>
+            {REGION_IDS.map((r) => (
+              <div key={r} className="attr">
+                <span>{regionName(r)}</span>
+                <div className="bar"><div style={{ width: `${w.popularity[r]}%`, background: POP_COLOR }} /></div>
+                <Score value={w.popularity[r]} />
+              </div>
+            ))}
+          </section>
+
+          {posts.length > 0 && (
+            <section className="panel">
+              <div className="panel-head"><h3>On social</h3></div>
+              <div className="feed compact">
+                {posts.map((p) => <PostCard key={p.id} world={world} post={p} onOpenEvent={(eid) => go({ name: 'event', id: eid })} />)}
+              </div>
+            </section>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Tile({ label, value }: { label: string; value: string | number }) {
+  return <div className="stat-tile"><span>{label}</span><strong>{value}</strong></div>;
+}
+
+/** Six-axis shape of the wrestler's game. Values are 0-100 on one scale. */
+function Radar({ w }: { w: Wrestler }) {
+  const a = w.attrs;
+  const axes: [string, number][] = [
+    ['Technique', Math.max(a.technical, a.brawling, a.aerial)],
+    ['Psychology', a.psychology],
+    ['Conditioning', 0.65 * a.stamina + 0.35 * a.agility],
+    ['Power', 0.5 * a.strength + 0.5 * a.toughness],
+    ['Mic', 0.6 * a.mic + 0.4 * a.acting],
+    ['Charisma', 0.5 * a.charisma + 0.5 * a.starQuality],
+  ];
+  const c = 110, R = 72;
+  const pt = (i: number, v: number) => {
+    const ang = -Math.PI / 2 + (i * 2 * Math.PI) / axes.length;
+    return [c + Math.cos(ang) * R * (v / 100), c + Math.sin(ang) * R * (v / 100)];
+  };
+  const shape = axes.map(([, v], i) => pt(i, v).join(',')).join(' ');
+  return (
+    <figure className="radar" aria-label={axes.map(([k, v]) => `${k} ${Math.round(v)}`).join(', ')}>
+      <svg viewBox="0 0 220 220" width="100%" role="img">
+        {[25, 50, 75, 100].map((ring) => (
+          <polygon key={ring} points={axes.map((_, i) => pt(i, ring).join(',')).join(' ')} className="radar-ring" />
+        ))}
+        {axes.map((_, i) => { const [x, y] = pt(i, 100); return <line key={i} x1={c} y1={c} x2={x} y2={y} className="radar-ring" />; })}
+        <polygon points={shape} className="radar-shape" />
+        {axes.map(([k, v], i) => {
+          const [x, y] = pt(i, 128);
+          return (
+            <text key={k} x={x} y={y} textAnchor="middle" dominantBaseline="middle" className="radar-label">
+              <title>{`${k}: ${Math.round(v)}`}</title>{k}
+            </text>
+          );
+        })}
+        {axes.map(([k, v], i) => { const [x, y] = pt(i, v); return <circle key={k} cx={x} cy={y} r={4} className="radar-dot"><title>{`${k}: ${Math.round(v)}`}</title></circle>; })}
+      </svg>
+    </figure>
+  );
+}
+
+/** OVR and popularity, month by month, on one 0-100 axis. */
+function DevChart({ w, world }: { w: Wrestler; world: World }) {
+  const region = homeRegionOf(world, w);
+  const hist = [...stats(w).history.filter((h) => h.day < world.day), { day: world.day, ovr: overallRating(w.attrs), pop: w.popularity[region] }];
+  const [hover, setHover] = useState<number | null>(null);
+  if (hist.length < 3) return <p className="muted small">Check back after a couple of months. Progress is recorded every four weeks.</p>;
+  const W = 560, H = 170, L = 30, Rr = 56, T = 10, B = 24;
+  const lo = Math.max(0, Math.floor(Math.min(...hist.flatMap((h) => [h.ovr, h.pop])) / 10) * 10 - 10);
+  const hi = Math.min(100, Math.ceil(Math.max(...hist.flatMap((h) => [h.ovr, h.pop])) / 10) * 10 + 10);
+  const x = (i: number) => L + (i / (hist.length - 1)) * (W - L - Rr);
+  const y = (v: number) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  const line = (k: 'ovr' | 'pop') => hist.map((h, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(h[k]).toFixed(1)}`).join('');
+  const ticks = [lo, (lo + hi) / 2, hi];
+  const last = hist[hist.length - 1];
+  const first = hist[0];
+  const d = (n: number) => { const v = Math.round(n * 10) / 10; return (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFixed(1); };
+  const onMove = (e: PointerEvent<SVGRectElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const px = ((e.clientX - r.left) / r.width) * (W - L - Rr);
+    setHover(Math.max(0, Math.min(hist.length - 1, Math.round((px / (W - L - Rr)) * (hist.length - 1)))));
+  };
+  return (
+    <div className="dev-chart">
+      <div className="legend small">
+        <span><i style={{ background: OVR_COLOR }} /> OVR {d(last.ovr - first.ovr)}</span>
+        <span><i style={{ background: POP_COLOR }} /> Popularity in {regionName(region)} {d(last.pop - first.pop)}</span>
+        <span className="muted">since {formatDate(world.startDate, first.day, false)}</span>
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`OVR from ${first.ovr.toFixed(0)} to ${last.ovr.toFixed(0)}, popularity from ${first.pop.toFixed(0)} to ${last.pop.toFixed(0)}`}>
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={L} x2={W - Rr} y1={y(t)} y2={y(t)} className="grid" />
+            <text x={L - 6} y={y(t)} textAnchor="end" dominantBaseline="middle" className="axis">{Math.round(t)}</text>
+          </g>
+        ))}
+        <path d={line('pop')} stroke={POP_COLOR} className="series" />
+        <path d={line('ovr')} stroke={OVR_COLOR} className="series" />
+        <text x={x(hist.length - 1) + 8} y={y(last.ovr)} dominantBaseline="middle" className="end-label">OVR {last.ovr.toFixed(0)}</text>
+        <text x={x(hist.length - 1) + 8} y={y(last.pop) + (Math.abs(y(last.pop) - y(last.ovr)) < 12 ? (last.pop < last.ovr ? 12 : -12) : 0)} dominantBaseline="middle" className="end-label">Pop {last.pop.toFixed(0)}</text>
+        {hover !== null && (
+          <g>
+            <line x1={x(hover)} x2={x(hover)} y1={T} y2={H - B} className="crosshair" />
+            <circle cx={x(hover)} cy={y(hist[hover].ovr)} r={4.5} fill={OVR_COLOR} className="dot" />
+            <circle cx={x(hover)} cy={y(hist[hover].pop)} r={4.5} fill={POP_COLOR} className="dot" />
+          </g>
+        )}
+        <rect x={L} y={0} width={W - L - Rr} height={H} fill="transparent" onPointerMove={onMove} onPointerLeave={() => setHover(null)} />
+      </svg>
+      {hover !== null && (
+        <div className="dev-tip small" style={{ left: `${(x(hover) / W) * 100}%` }}>
+          <b>{formatDate(world.startDate, hist[hover].day, false)}</b>
+          <span>OVR {hist[hover].ovr.toFixed(1)}</span><span>Pop {hist[hover].pop.toFixed(1)}</span>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import type { GameCtx } from '../App';
-import { MATCH_TYPES, formatDate, participantsOf, starsLabel, postsForSegment, type Segment } from '../../engine';
+import { MATCH_TYPES, formatDate, participantsOf, starsLabel, postsForSegment, postsAfterShow, type Segment } from '../../engine';
 import { Avatar } from '../art';
 import { Score } from '../components';
 import { PostCard } from '../PostCard';
@@ -20,6 +20,7 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
   const ev = world.events[id];
   const [idx, setIdx] = useState(0);
   const [revealed, setRevealed] = useState(false);
+  const [after, setAfter] = useState(false);
   const card = ev?.card ?? [];
   const res = ev?.result;
 
@@ -31,6 +32,8 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
   }, [idx]);
 
   if (!ev || !res) return <p className="muted">Show not found.</p>;
+
+  if (after) return <AfterShow world={world} go={go} id={id} label={(i) => (i === card.length - 1 ? 'Main event' : i === 0 ? 'Opener' : `Segment ${i + 1}`)} />;
 
   const seg = card[idx];
   const sr = res.segments[idx];
@@ -108,7 +111,10 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
 
           <div className="live-actions">
             {revealed && (last
-              ? <button className="pill primary" onClick={() => go({ name: 'event', id })}>See the full report</button>
+              ? <>
+                <button className="pill primary" onClick={() => setAfter(true)}>After the show</button>
+                <button className="pill ghost" onClick={() => go({ name: 'event', id })}>See the full report</button>
+              </>
               : <button className="pill primary" onClick={() => setIdx((i) => i + 1)}>Next: {label(idx + 1).toLowerCase()}</button>)}
           </div>
         </section>
@@ -144,4 +150,48 @@ function headline(world: GameCtx['world'], seg: Segment) {
   return seg.kind === 'match'
     ? seg.sides.map((s) => s.map((x) => world.wrestlers[x]?.name).join(' & ')).join(' vs ')
     : participantsOf(seg).map((x) => world.wrestlers[x]?.name).join(', ');
+}
+
+/** The show is off the air: the verdict and what everyone is saying. */
+function AfterShow({ world, go, id, label }: Pick<GameCtx, 'world' | 'go'> & { id: string; label: (i: number) => string }) {
+  const ev = world.events[id];
+  const res = ev.result!;
+  const card = ev.card ?? [];
+  const posts = postsAfterShow(world, id);
+  return (
+    <div className="live after">
+      <div className="live-head">
+        <div>
+          <span className="small muted">Final</span>
+          <h2>{ev.name}</h2>
+          <div className="muted small">{formatDate(world.startDate, ev.day)}</div>
+        </div>
+      </div>
+      <div className="live-grid">
+        <section className="live-stage after-stage">
+          <div className="after-score">
+            <span className="live-stars">{starsLabel(res.rating)}</span>
+            <Score value={res.rating} />
+          </div>
+          <ul className="live-past">
+            {card.map((s, i) => (
+              <li key={s.id}><span className="small muted">{label(i)}</span><span className="live-past-name">{headline(world, s)}</span>{s.kind === 'match' ? <span className="stars small">{starsLabel(res.segments[i].rating)}</span> : <Score value={res.segments[i].rating} />}</li>
+            ))}
+          </ul>
+          <p className="small muted">{res.attendance.toLocaleString('en-US')} in attendance{res.viewers ? `, ${Math.round(res.viewers / 1000)}K watching on TV` : ''}.</p>
+          <div className="live-actions">
+            <button className="pill primary" onClick={() => go({ name: 'event', id })}>See the full report</button>
+            <button className="pill ghost" onClick={() => go({ name: 'social' })}>Open the feed</button>
+          </div>
+        </section>
+        <aside className="live-feed">
+          <h3>After the show</h3>
+          {posts.length === 0 && <p className="small muted">The timeline is quiet tonight.</p>}
+          <div className="feed">
+            {posts.map((p, i) => <PostCard key={p.id} world={world} post={p} style={{ '--i': i } as CSSProperties} />)}
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
 }

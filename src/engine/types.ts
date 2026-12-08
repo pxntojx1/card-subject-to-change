@@ -92,6 +92,67 @@ export interface Wrestler {
   lastAppearanceDay?: number;
   contract?: WrestlerContract;
   retired?: boolean;
+  /** Personality beyond the hidden attributes (filled in for old saves). */
+  personality?: Personality;
+  /** Career record, updated after every segment. */
+  stats?: CareerStats;
+  /** Fractional attribute progress from experience; whole points move into attrs. */
+  growth?: Partial<Record<keyof Attributes, number>>;
+  /** What drives morale right now, recalculated weekly. */
+  happiness?: HappinessReport;
+  /** An open promise the office made to this wrestler. */
+  promise?: Promise_;
+  /** Last day this wrestler complained, so they don't nag every week. */
+  lastComplaintDay?: number;
+  /** Last day the office broke a promise to this wrestler. */
+  brokenPromiseDay?: number;
+}
+
+export interface Personality {
+  /** Wants a push, titles, the main event. */
+  ambition: number;
+  /** Sticks with the company through bad times. */
+  loyalty: number;
+  /** How hard swings in mood hit; also how public the complaints get. */
+  temperament: number;
+}
+
+export interface CareerStats {
+  matches: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  talks: number;
+  mainEvents: number;
+  titleWins: number;
+  ratingSum: number;
+  best: number;
+  titleMatches: number;
+  /** Ratings of the last 5 matches, newest last. */
+  form: number[];
+  /** Results of the last 5 matches, newest last. */
+  last: ('W' | 'L' | 'D')[];
+  /** Days of recent appearances (any segment), newest last. */
+  appearanceDays: number[];
+  /** Days of recent main events, newest last. */
+  mainEventDays: number[];
+  /** Monthly snapshot of OVR and popularity, for the development chart. */
+  history: { day: number; ovr: number; pop: number }[];
+}
+
+export interface HappinessReport {
+  target: number;
+  factors: { label: string; value: number }[];
+}
+
+export interface Promise_ {
+  kind: 'usage' | 'push' | 'title_shot' | 'wins';
+  /** Counter value when the promise was made. */
+  base: number;
+  madeDay: number;
+  dueDay: number;
+  /** Appearances or main events needed by dueDay, counted from madeDay. */
+  needed: number;
 }
 
 export type PromotionSize = 'local' | 'regional' | 'national' | 'global';
@@ -110,6 +171,8 @@ export interface Promotion {
   /** Recurring shows this promotion runs. */
   shows: ShowTemplate[];
   aiControlled: boolean;
+  /** Last day the monthly roster report was sent. */
+  lastDevReportDay?: number;
 }
 
 export type EventKind = 'weekly_tv' | 'special' | 'house_show';
@@ -278,10 +341,16 @@ export interface InboxMessage {
   day: number;
   title: string;
   body: string;
-  category: 'show' | 'finance' | 'tv' | 'contract' | 'news' | 'injury' | 'system';
+  category: 'show' | 'finance' | 'tv' | 'contract' | 'news' | 'injury' | 'system' | 'roster';
   read: boolean;
   /** Link to something actionable, e.g. a TV offer id. */
-  ref?: { type: 'tv_offer' | 'event'; id: string };
+  ref?: { type: 'tv_offer' | 'event' | 'wrestler'; id: string };
+  /** Choices the player can make in reply. */
+  actions?: { id: string; label: string }[];
+  /** The action the player picked, once answered. */
+  answered?: string;
+  /** Machine-readable topic, for handling the reply. */
+  topic?: string;
 }
 
 export interface World {

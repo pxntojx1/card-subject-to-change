@@ -12,6 +12,7 @@ import { REGION_IDS } from './regions';
 import { clamp, mean, round1 } from './util';
 import { addInbox } from './inbox';
 import { formatDate } from './calendar';
+import { afterMatch, afterTalk } from './people';
 
 /** How strongly each region "sees" an event (live crowd, TV, PPV). 0-1. */
 export function exposure(world: World, ev: ScheduledEvent): Record<RegionId, number> {
@@ -111,6 +112,8 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
       delta -= seg.finish === 'squash' ? 1.0 : decisive ? 0.5 + 0.4 * upset : 0.1;
       w.momentum = clamp(w.momentum - (decisive ? 5 : 1), -100, 100);
     }
+    // Simply being on the show gets you known, a little.
+    delta += 0.12;
     shiftPopularity(w, delta * weight, exp, world.promotions[ev.promotionId].popularity);
     w.lastAppearanceDay = world.day;
     changes[w.id] = round1(popularityIn(w, ev.region) - before);
@@ -140,6 +143,7 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
   }
 
   // Title changes.
+  let titleChanged = false;
   if (title && seg.winner !== null) {
     const newHolders = seg.sides[seg.winner];
     const reign = title.history[title.history.length - 1];
@@ -147,6 +151,7 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
       if (reign) reign.lostDay = world.day;
       title.holderIds = [...newHolders];
       title.history.push({ holderIds: [...newHolders], wonDay: world.day, defenses: 0 });
+      titleChanged = true;
       notes.push(`NEW CHAMPION: ${newHolders.map((id) => world.wrestlers[id].name).join(' & ')} wins the ${title.name}!`);
     } else if (reign) {
       reign.defenses++;
@@ -154,6 +159,21 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
     // Great title matches raise prestige, bad ones lower it.
     title.prestige = round1(clamp(title.prestige + (r.rating - 55) / 40));
   }
+
+  // Career record and development.
+  sides.forEach((side, i) => {
+    for (const w of side) {
+      afterMatch(world, w, {
+        rating: r.rating,
+        result: seg.winner === null || !decisive && seg.finish === 'no_contest' ? 'D' : seg.winner === i ? 'W' : 'L',
+        main: isMain,
+        minutes: seg.minutes,
+        opponents: sides.filter((_, j) => j !== i).flat(),
+        titleMatch: Boolean(title),
+        wonTitle: titleChanged && seg.winner === i,
+      });
+    }
+  });
 
   return { segmentId: seg.id, rating: r.rating, breakdown: r.breakdown, popularityChanges: changes, notes };
 }
@@ -171,6 +191,7 @@ function simulateTalk(world: World, ev: ScheduledEvent, seg: TalkSegment, rng: R
     shiftPopularity(w, ((r.rating - expectedRating(popularityIn(w, ev.region))) / 50) * eventWeight(ev), exp, world.promotions[ev.promotionId].popularity);
     w.lastAppearanceDay = world.day;
     changes[w.id] = round1(popularityIn(w, ev.region) - before);
+    afterTalk(world, w, r.rating);
   }
   // Talking builds rivalries: a good promo heats a feud up fast.
   if (seg.feudId && world.feuds[seg.feudId]) world.feuds[seg.feudId].heat = clamp(world.feuds[seg.feudId].heat + 4 + Math.max(0, r.rating - 45) / 8);

@@ -17,7 +17,7 @@ const STYLE_BY_REGION: Record<RegionId, [Style, number][]> = {
 };
 
 /** Attribute offsets per style (added to the wrestler's base level). */
-const STYLE_BIAS: Record<Style, Partial<Attributes>> = {
+export const STYLE_BIAS: Record<Style, Partial<Attributes>> = {
   technician: { technical: 18, psychology: 8, aerial: -10, strength: -5, charisma: -5 },
   brawler: { brawling: 18, toughness: 10, aerial: -15, technical: -5 },
   highflyer: { aerial: 22, agility: 15, strength: -12, toughness: -5, safety: -5 },

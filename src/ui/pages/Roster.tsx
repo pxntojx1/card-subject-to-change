@@ -1,16 +1,15 @@
 import { useMemo, useState } from 'react';
 import { Avatar } from '../art';
 import type { GameCtx } from '../App';
-import { type Wrestler, summarize, formatMoney, regionName } from '../../engine';
-import { Score, Panel, Bar } from '../components';
+import { summarize, regionName, moraleLabel } from '../../engine';
+import { Score } from '../components';
 
 type SortKey = 'ovr' | 'inRing' | 'promo' | 'starPower' | 'popularity' | 'draw' | 'name';
 
-export function RosterPage({ world }: GameCtx) {
+export function RosterPage({ world, go }: GameCtx) {
   const me = world.promotions[world.playerPromotionId];
   const [scope, setScope] = useState<'mine' | 'free' | 'all'>('mine');
   const [sort, setSort] = useState<SortKey>('popularity');
-  const [selected, setSelected] = useState<Wrestler | null>(null);
 
   const rows = useMemo(() => {
     const list = Object.values(world.wrestlers).filter((w) =>
@@ -24,7 +23,7 @@ export function RosterPage({ world }: GameCtx) {
   );
 
   return (
-    <div className="split">
+    <div className="roster-page">
       <div>
         <div className="row">
           {(['mine', 'free', 'all'] as const).map((s) => (
@@ -43,12 +42,13 @@ export function RosterPage({ world }: GameCtx) {
               {th('starPower', 'STAR', 'Star power / aura')}
               {th('popularity', 'POP', 'Popularity in your home region')}
               {th('draw', 'DRAW', 'Drawing power = 70% popularity + 20% star power + 10% momentum')}
+              <th title="Morale">Mood</th>
               <th>Status</th>
             </tr>
           </thead>
           <tbody>
             {rows.map(({ w, s }) => (
-              <tr key={w.id} className={`link ${selected?.id === w.id ? 'selected' : ''}`} onClick={() => setSelected(w)}>
+              <tr key={w.id} className="link" onClick={() => go({ name: 'wrestler', id: w.id })}>
                 <td><span className="who"><Avatar w={w} size={30} />{w.name}</span></td>
                 <td className="small">{w.style}</td>
                 <td className={`small side-${w.alignment}`}>{w.alignment}</td>
@@ -59,46 +59,13 @@ export function RosterPage({ world }: GameCtx) {
                 <td><Score value={s.starPower} /></td>
                 <td><Score value={s.popularity} /></td>
                 <td><Score value={s.draw} /></td>
+                <td className="small">{w.contract ? <span className={`mood mood-${w.morale >= 65 ? 'good' : w.morale >= 45 ? 'ok' : 'bad'}`}>{moraleLabel(w.morale)}</span> : ''}</td>
                 <td className="small">{w.injuredUntil && w.injuredUntil > world.day ? <span className="neg">Injured</span> : w.condition < 60 ? 'Tired' : ''}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      {selected && <WrestlerCard w={selected} world={world} />}
     </div>
-  );
-}
-
-function WrestlerCard({ w, world }: { w: Wrestler; world: GameCtx['world'] }) {
-  const s = summarize(w);
-  const a = w.attrs;
-  const group = (title: string, keys: (keyof typeof a)[]) => (
-    <div className="attr-group">
-      <h4>{title}</h4>
-      {keys.map((k) => (
-        <div key={k} className="attr"><span>{k}</span><Bar value={a[k]} /><Score value={a[k]} /></div>
-      ))}
-    </div>
-  );
-  return (
-    <Panel title={w.name}>
-      <div className="small muted">{w.gender}, {w.style}, {w.alignment}, from {regionName(w.nationality)}. {w.contract ? `${world.promotions[w.contract.promotionId].abbr}, ${formatMoney(w.contract.amount)} ${w.contract.type === 'written' ? '/wk' : '/show'}` : 'free agent'}</div>
-      <div className="summary-row">
-        <div>OVR<br /><Score value={s.ovr} letter /></div>
-        <div>RING<br /><Score value={s.inRing} letter /></div>
-        <div>MIC<br /><Score value={s.promo} letter /></div>
-        <div>STAR<br /><Score value={s.starPower} letter /></div>
-        <div>DRAW<br /><Score value={s.draw} letter /></div>
-      </div>
-      {group('In-ring', ['technical', 'brawling', 'aerial', 'psychology', 'selling', 'safety'])}
-      {group('Physical', ['stamina', 'strength', 'agility', 'toughness'])}
-      {group('Entertainment', ['charisma', 'mic', 'acting', 'starQuality'])}
-      <h4>Popularity by region</h4>
-      {Object.entries(w.popularity).map(([r, v]) => (
-        <div key={r} className="attr"><span>{regionName(r as never)}</span><Bar value={v} /><Score value={v} /></div>
-      ))}
-      <div className="small muted">Momentum {w.momentum > 0 ? '+' : ''}{Math.round(w.momentum)}, condition {Math.round(w.condition)}%</div>
-    </Panel>
   );
 }

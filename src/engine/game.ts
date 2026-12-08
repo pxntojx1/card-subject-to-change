@@ -10,6 +10,7 @@ import { weekday, formatDate } from './calendar';
 import { askingSalary, formatMoney } from './economy';
 import { clamp, round1 } from './util';
 import { REGION_IDS } from './regions';
+import { ensurePeople, wantsToLeave, weeklyPeople } from './people';
 
 export function createGame(opts: NewWorldOptions = {}): World {
   const world = generateWorld(opts);
@@ -18,6 +19,7 @@ export function createGame(opts: NewWorldOptions = {}): World {
 
 /** Finish setting up a generated or imported world. */
 export function startWorld(world: World): World {
+  ensurePeople(world);
   initTvTargets(world);
   ensureSchedule(world);
   const p = world.promotions[world.playerPromotionId];
@@ -106,6 +108,13 @@ function weekly(world: World) {
     // Contract expiry: AI promotions and (for now) the player auto-renew at the new asking price.
     if (c.endDay <= world.day) {
       const p = world.promotions[c.promotionId];
+      // Unhappy, disloyal wrestlers walk out when their deal ends.
+      if (p.id === world.playerPromotionId && wantsToLeave(w)) {
+        delete w.contract;
+        for (const t of Object.values(world.titles)) if (t.holderIds.includes(w.id)) t.holderIds = t.holderIds.filter((id) => id !== w.id);
+        addInbox(world, { category: 'contract', title: `${w.name} has left`, body: `${w.name}'s contract ran out and they refused to re-sign. They were ${Math.round(w.morale)}/100 happy here.`, ref: { type: 'wrestler', id: w.id } });
+        continue;
+      }
       c.amount = askingSalary(w, p.size, p.homeRegion) * (c.type === 'per_appearance' ? 0.6 : 1);
       c.startDay = world.day;
       c.endDay = world.day + 364;
@@ -125,6 +134,7 @@ function weekly(world: World) {
     const erosion = seen ? 0.999 : w.contract ? 0.994 : 0.99;
     for (const r of REGION_IDS) w.popularity[r] = round1(w.popularity[r] * erosion);
   }
+  weeklyPeople(world);
   for (const [k, d] of Object.entries(world.recentMatchups ?? {})) if (world.day - d > 60) delete world.recentMatchups![k];
   for (const f of Object.values(world.feuds)) {
     if (f.endedDay) continue;
@@ -142,5 +152,6 @@ export function migrateWorld(world: World): World {
   }
   world.recentMatchups ??= {};
   world.feed ??= [];
+  ensurePeople(world);
   return world;
 }

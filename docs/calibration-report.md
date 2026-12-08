@@ -56,42 +56,42 @@ Top 10 by OVR:
 | Andrej "Midnight" Rossi | allrounder | 39 | 81.6 | 81.7 | 80.3 | 82.5 | 19.9 | Free agent |
 | El Místico Negro | brawler | 27 | 79.4 | 81.0 | 80.9 | 74.5 | 40.2 | GCW |
 
-## 3. One simulated year (692 shows, 3203 matches, 810 ms)
+## 3. One simulated year (692 shows, 3215 matches, 1432 ms)
 
 ### Match rating distribution
 
 | Stars | Share of all matches | Share of main events |
 |---|---|---|
-| 0★ – 1★ | 0.1% | 0.0% |
-| 1★ – 2★ | 7.1% | 1.4% |
-| 2★ – 3★ | 32.8% | 28.3% |
-| 3★ – 4★ | 50.6% | 53.3% |
-| 4★ – 4.5★ | 8.8% | 16.2% |
-| 4.5★ – 5★ | 0.5% | 0.7% |
+| 0★ – 1★ | 0.0% | 0.0% |
+| 1★ – 2★ | 5.8% | 0.6% |
+| 2★ – 3★ | 31.4% | 25.9% |
+| 3★ – 4★ | 52.2% | 56.8% |
+| 4★ – 4.5★ | 9.7% | 15.6% |
+| 4.5★ – 5★ | 0.9% | 1.2% |
 
-5★ matches in the whole year: **0**.
+5★ matches in the whole year: **1**.
 
 ### Promotions after one year
 
 | Promotion | Avg show rating | Avg TV rating | Avg viewers | Avg attendance | PPV buys (avg) | Money start → end | Home popularity |
 |---|---|---|---|---|---|---|---|
-| GCW | 73.5 | 4.75 | 4976K | 9,121 | 758,468 | $60.00M → $161.61M | 82.0 → 82.1 |
-| AWF | 64.1 | 2.41 | 2141K | 7,214 | 127,215 | $12.00M → $44.56M | 55.0 → 56.1 |
-| LUI | 67.2 | 1.99 | 1520K | 8,062 | 108,604 | $6.00M → $24.00M | 70.0 → 70.5 |
-| RSP | 69.1 | 3.71 | 1667K | 3,349 | 131,457 | $9.00M → $27.72M | 68.0 → 68.9 |
-| BPW | 59.1 | 1.34 | 499K | 1,149 | 12,355 | $900.0K → $6.71M | 45.0 → 47.4 |
-| ECU | 55.3 | 1.18 | 877K | 992 | 18,089 | $600.0K → $6.78M | 35.0 → 36.5 |
-| STW (player) | 49.3 | 0.62 | 89K | 770 | 2,348 | $400.0K → $861.7K | 22.0 → 22.2 |
-| ALL | 54.9 | 1.24 | 532K | 1,050 | 12,288 | $300.0K → $3.41M | 38.0 → 38.7 |
-| SCW | 45.3 | – | – | 316 | – | $80.0K → $367.7K | 30.0 → 30.0 |
-| NLW | 45.3 | 0.73 | 33K | 297 | – | $60.0K → $220.6K | 25.0 → 25.0 |
+| GCW | 74.7 | 4.80 | 5032K | 9,121 | 781,547 | $60.00M → $164.41M | 82.0 → 82.5 |
+| AWF | 64.3 | 2.37 | 2107K | 7,173 | 126,770 | $12.00M → $43.78M | 55.0 → 56.1 |
+| LUI | 68.5 | 1.99 | 1526K | 8,104 | 110,083 | $6.00M → $24.16M | 70.0 → 70.7 |
+| RSP | 70.3 | 3.73 | 1679K | 3,358 | 134,223 | $9.00M → $28.37M | 68.0 → 69.6 |
+| BPW | 58.0 | 1.31 | 489K | 1,147 | 11,961 | $900.0K → $6.58M | 45.0 → 46.8 |
+| ECU | 56.5 | 1.21 | 903K | 993 | 18,801 | $600.0K → $6.93M | 35.0 → 37.3 |
+| STW (player) | 50.4 | 0.61 | 88K | 771 | 2,325 | $400.0K → $870.2K | 22.0 → 22.0 |
+| ALL | 56.4 | 1.25 | 539K | 1,069 | 12,819 | $300.0K → $3.53M | 38.0 → 39.5 |
+| SCW | 48.1 | – | – | 318 | – | $80.0K → $370.5K | 30.0 → 30.0 |
+| NLW | 46.1 | 0.74 | 33K | 300 | – | $60.0K → $222.1K | 25.0 → 25.0 |
 
-Title changes in the year: 98 across 30 titles. Wrestlers injured right now: 10. TV deals renewed: 9.
+Title changes in the year: 113 across 30 titles. Wrestlers injured right now: 12. TV deals renewed: 9.
 ## 4. Top of the scale: 10 simulated worlds, one year each
 
 Design target: every quarter star above 4★ is clearly rarer than the one below; 5★ happens about once or twice a year worldwide.
 
-**workrate**: ★★★★ 148.5/yr · ★★★★¼ 47.3/yr · ★★★★½ 16.1/yr · ★★★★¾ 2.7/yr · ★★★★★ 1.6/yr · instant classics 2.5/yr
+**workrate**: ★★★★ 187.3/yr · ★★★★¼ 66.8/yr · ★★★★½ 19.2/yr · ★★★★¾ 5.8/yr · ★★★★★ 1.3/yr · instant classics 2.8/yr
 
-**entertainment**: ★★★★ 93.2/yr · ★★★★¼ 27.4/yr · ★★★★½ 7.3/yr · ★★★★¾ 2.2/yr · ★★★★★ 1.6/yr · instant classics 2.6/yr
+**entertainment**: ★★★★ 124.7/yr · ★★★★¼ 40.7/yr · ★★★★½ 10.3/yr · ★★★★¾ 3.7/yr · ★★★★★ 0.7/yr · instant classics 2.8/yr
 
