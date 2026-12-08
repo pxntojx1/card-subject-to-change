@@ -1,0 +1,302 @@
+// Core data model. Everything here is plain JSON so a world can be saved,
+// exported and imported (custom databases) without transformation.
+
+export type RegionId =
+  | 'usa'
+  | 'canada'
+  | 'mexico'
+  | 'latam'
+  | 'uk'
+  | 'europe'
+  | 'japan'
+  | 'oceania';
+
+export type Gender = 'male' | 'female';
+export type Alignment = 'face' | 'heel' | 'tweener';
+export type Style =
+  | 'technician'
+  | 'brawler'
+  | 'highflyer'
+  | 'powerhouse'
+  | 'allrounder'
+  | 'entertainer'
+  | 'hardcore';
+
+export type CardPosition =
+  | 'main'
+  | 'upper'
+  | 'mid'
+  | 'lower'
+  | 'opener'
+  | 'jobber';
+
+/** Visible skills, all 0-100. */
+export interface Attributes {
+  // In-ring
+  technical: number;
+  brawling: number;
+  aerial: number;
+  psychology: number;
+  selling: number;
+  safety: number;
+  // Physical
+  stamina: number;
+  strength: number;
+  agility: number;
+  toughness: number;
+  // Entertainment
+  charisma: number;
+  mic: number;
+  acting: number;
+  starQuality: number;
+}
+
+/** Hidden traits, 0-100. Revealed gradually / never shown exactly. */
+export interface HiddenAttributes {
+  potential: number;
+  consistency: number;
+  professionalism: number;
+  ego: number;
+  injuryProneness: number;
+}
+
+export interface WrestlerContract {
+  promotionId: string;
+  /** Paid every week (written deal) or per show worked (per-appearance). */
+  type: 'written' | 'per_appearance';
+  amount: number;
+  startDay: number;
+  endDay: number;
+  exclusive: boolean;
+}
+
+export interface Wrestler {
+  id: string;
+  name: string;
+  gender: Gender;
+  birthDay: number; // game day number (negative = before start)
+  nationality: RegionId;
+  style: Style;
+  alignment: Alignment;
+  cardPosition: CardPosition;
+  attrs: Attributes;
+  hidden: HiddenAttributes;
+  /** Popularity ("overness") 0-100 per region. */
+  popularity: Record<RegionId, number>;
+  /** -100..100, short-term heat from recent results. */
+  momentum: number;
+  /** 0-100, physical condition (fatigue/injury wear). */
+  condition: number;
+  morale: number;
+  injuredUntil?: number;
+  contract?: WrestlerContract;
+  retired?: boolean;
+}
+
+export type PromotionSize = 'local' | 'regional' | 'national' | 'global';
+
+export interface Promotion {
+  id: string;
+  name: string;
+  abbr: string;
+  size: PromotionSize;
+  homeRegion: RegionId;
+  /** Brand popularity per region, 0-100. */
+  popularity: Record<RegionId, number>;
+  prestige: number;
+  money: number;
+  ticketPrice: number;
+  /** Recurring shows this promotion runs. */
+  shows: ShowTemplate[];
+  aiControlled: boolean;
+}
+
+export type EventKind = 'weekly_tv' | 'special' | 'house_show';
+
+export interface ShowTemplate {
+  id: string;
+  name: string;
+  kind: EventKind;
+  /** 0 = Sunday ... 6 = Saturday */
+  dayOfWeek: number;
+  /** weekly, or monthly on the Nth (1-4, -1 = last) given weekday. */
+  frequency: 'weekly' | 'monthly' | 'yearly';
+  weekOfMonth?: number;
+  /** 0-11, used by yearly events. */
+  month?: number;
+  durationMinutes: number;
+  venueSize: VenueSize;
+  /** Special events: the biggest show of the year gets a hype multiplier. */
+  flagship?: boolean;
+}
+
+export type VenueSize = 'bar' | 'hall' | 'arena' | 'big_arena' | 'stadium';
+
+export type NetworkType = 'broadcast' | 'cable' | 'streaming' | 'local' | 'ppv';
+
+export interface TvNetwork {
+  id: string;
+  name: string;
+  type: NetworkType;
+  /** Share of each region's households that can watch, 0-100. */
+  reach: Partial<Record<RegionId, number>>;
+  prestige: number;
+}
+
+export interface TvContract {
+  id: string;
+  promotionId: string;
+  networkId: string;
+  showTemplateId: string;
+  feePerEpisode: number;
+  startDay: number;
+  endDay: number;
+  /** Network expectation: average TV rating below this hurts renewal. */
+  targetRating: number;
+  history: { day: number; rating: number; viewers: number }[];
+}
+
+export interface TvOffer {
+  id: string;
+  promotionId: string;
+  networkId: string;
+  showTemplateId: string;
+  feePerEpisode: number;
+  lengthWeeks: number;
+  targetRating: number;
+  expiresDay: number;
+  status: 'pending' | 'accepted' | 'declined' | 'expired';
+}
+
+export interface Title {
+  id: string;
+  promotionId: string;
+  name: string;
+  division: 'world' | 'secondary' | 'tag' | 'women' | 'cruiser' | 'trios';
+  prestige: number;
+  holderIds: string[];
+  history: { holderIds: string[]; wonDay: number; lostDay?: number; defenses: number }[];
+}
+
+export interface Feud {
+  id: string;
+  promotionId: string;
+  sideA: string[];
+  sideB: string[];
+  heat: number; // 0-100
+  startDay: number;
+  endedDay?: number;
+  lastMatchDay?: number;
+}
+
+// ---------- Booking ----------
+
+export type MatchType =
+  | 'singles'
+  | 'tag'
+  | 'triple_threat'
+  | 'fatal_four_way'
+  | 'no_dq'
+  | 'ladder'
+  | 'cage'
+  | 'submission'
+  | 'battle_royal';
+
+export type Finish =
+  | 'clean'
+  | 'cheating'
+  | 'dq'
+  | 'countout'
+  | 'no_contest'
+  | 'interference'
+  | 'squash';
+
+export interface MatchSegment {
+  kind: 'match';
+  id: string;
+  sides: string[][];
+  matchType: MatchType;
+  minutes: number;
+  /** Index into sides; null = no winner (draw / no contest). */
+  winner: number | null;
+  finish: Finish;
+  titleId?: string;
+  feudId?: string;
+}
+
+export interface TalkSegment {
+  kind: 'promo' | 'angle';
+  id: string;
+  participants: string[];
+  minutes: number;
+  feudId?: string;
+}
+
+export type Segment = MatchSegment | TalkSegment;
+
+export interface ScheduledEvent {
+  id: string;
+  promotionId: string;
+  templateId: string;
+  name: string;
+  kind: EventKind;
+  day: number;
+  durationMinutes: number;
+  venueSize: VenueSize;
+  region: RegionId;
+  flagship?: boolean;
+  card?: Segment[];
+  result?: EventResult;
+}
+
+export interface SegmentResult {
+  segmentId: string;
+  rating: number; // 0-100
+  breakdown: Record<string, number>;
+  popularityChanges: Record<string, number>;
+  notes: string[];
+}
+
+export interface EventResult {
+  rating: number;
+  segments: SegmentResult[];
+  attendance: number;
+  gate: number;
+  tvRating?: number;
+  viewers?: number;
+  tvRevenue: number;
+  ppvBuys?: number;
+  ppvRevenue: number;
+  expenses: number;
+}
+
+export interface InboxMessage {
+  id: string;
+  day: number;
+  title: string;
+  body: string;
+  category: 'show' | 'finance' | 'tv' | 'contract' | 'news' | 'injury' | 'system';
+  read: boolean;
+  /** Link to something actionable, e.g. a TV offer id. */
+  ref?: { type: 'tv_offer' | 'event'; id: string };
+}
+
+export interface World {
+  version: 1;
+  seed: number;
+  rngState: number;
+  /** Real calendar date of day 0 (ISO yyyy-mm-dd). */
+  startDate: string;
+  day: number;
+  playerPromotionId: string;
+  wrestlers: Record<string, Wrestler>;
+  promotions: Record<string, Promotion>;
+  networks: Record<string, TvNetwork>;
+  tvContracts: Record<string, TvContract>;
+  tvOffers: Record<string, TvOffer>;
+  titles: Record<string, Title>;
+  feuds: Record<string, Feud>;
+  events: Record<string, ScheduledEvent>;
+  inbox: InboxMessage[];
+  nextId: number;
+}

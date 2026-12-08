@@ -1,0 +1,53 @@
+{
+  "name": "Example: a tiny custom universe",
+  "startDate": "2027-01-04",
+  "playerPromotion": "IWL",
+  "generateFreeAgents": 30,
+  "networks": [
+    { "name": "Thunder Network", "type": "cable", "reach": { "usa": 55, "canada": 30 }, "prestige": 60 }
+  ],
+  "promotions": [
+    {
+      "name": "Iron Will Wrestling",
+      "abbr": "IWL",
+      "size": "regional",
+      "homeRegion": "usa",
+      "popularity": 30,
+      "money": 500000,
+      "shows": [
+        { "name": "IWL Ironclad", "kind": "weekly_tv", "day": "thursday", "minutes": 60, "network": "Thunder Network", "feePerEpisode": 15000 },
+        { "name": "IWL Breaking Point", "kind": "special", "day": "sunday", "minutes": 180, "venue": "hall" },
+        { "name": "IWL Iron Legacy", "kind": "special", "frequency": "yearly", "month": 6, "day": "sunday", "minutes": 240, "venue": "arena", "flagship": true }
+      ],
+      "titles": [
+        { "name": "IWL World Championship", "division": "world", "holder": "Max Ruger" },
+        { "name": "IWL Women's Championship", "division": "women", "holder": "Vera Knox" }
+      ]
+    },
+    {
+      "name": "Dragón de Oro",
+      "abbr": "DDO",
+      "size": "national",
+      "homeRegion": "mexico",
+      "popularity": 60,
+      "shows": [
+        { "name": "Viernes de Oro", "day": "friday", "network": "Canal Estrella", "feePerEpisode": 120000 },
+        { "name": "Gran Noche de Oro", "kind": "special", "day": "sunday" }
+      ]
+    }
+  ],
+  "wrestlers": [
+    { "name": "Max Ruger", "promotion": "IWL", "level": 72, "popularity": 45, "style": "brawler", "alignment": "face", "age": 31 },
+    { "name": "Vera Knox", "gender": "female", "promotion": "IWL", "level": 68, "popularity": 38, "style": "technician", "alignment": "heel" },
+    { "name": "The Lighthouse", "promotion": "IWL", "level": 55, "popularity": 30, "style": "powerhouse",
+      "attrs": { "charisma": 85, "mic": 80, "starQuality": 82 } },
+    { "name": "Johnny Static", "promotion": "IWL" },
+    { "name": "Paco Centella", "promotion": "IWL", "nationality": "mexico", "style": "highflyer", "level": 64 },
+    { "name": "Sid Marlowe", "promotion": "IWL" },
+    { "name": "Kenji Arata", "promotion": "IWL", "nationality": "japan" },
+    { "name": "Dusty Graves", "promotion": "IWL", "style": "hardcore" },
+    { "name": "Holly Banner", "gender": "female", "promotion": "IWL" },
+    { "name": "Rae Dalton", "gender": "female", "promotion": "IWL" },
+    { "name": "El Sol Dorado", "promotion": "DDO", "nationality": "mexico", "level": 80, "popularity": { "mexico": 85, "latam": 50, "usa": 25 } }
+  ]
+}

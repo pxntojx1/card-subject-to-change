@@ -1,0 +1,204 @@
+import type { Alignment, Finish, MatchType, Style, Wrestler, RegionId } from '../types';
+import type { Rng } from '../rng';
+import { hashString } from '../rng';
+import { clamp, mean, round1 } from '../util';
+import { inRingRating, popularityIn, starPowerRating } from './wrestler';
+
+/**
+ * MATCH RATING (0-100, shown as 0-5 stars)
+ * ========================================
+ *   raw = 0.70·Performance + 0.30·Crowd + Chemistry + StyleClash + Finish + Noise
+ *   rating = min(raw, DurationCap(minutes))
+ *
+ * Performance: how well the match is *worked* (in-ring skill, the better
+ *   worker carrying the weaker one, psychology for long matches, stamina vs length).
+ * Crowd: how much the audience *cares* (popularity, feud heat, face/heel dynamic).
+ * DurationCap: a 3-minute match can't be a classic; length must be earned.
+ */
+
+export interface MatchInput {
+  sides: Wrestler[][];
+  matchType: MatchType;
+  minutes: number;
+  finish: Finish;
+  feudHeat?: number; // 0-100
+  titlePrestige?: number; // 0-100
+  region?: RegionId;
+  seed?: string; // used for deterministic chemistry
+  /** Chemistry overrides (pair key -> -10..10), e.g. from a custom DB. */
+  chemistry?: (a: Wrestler, b: Wrestler) => number;
+}
+
+export interface MatchRating {
+  rating: number;
+  breakdown: {
+    performance: number;
+    crowd: number;
+    chemistry: number;
+    styleClash: number;
+    finish: number;
+    noise: number;
+    raw: number;
+    cap: number;
+  };
+  notes: string[];
+}
+
+/** Extra weight a match type puts on specific skills (blended with in-ring). */
+const TYPE_SKILL: Record<MatchType, { weight: number; skill: (w: Wrestler) => number; riskBonus: number }> = {
+  singles: { weight: 0, skill: () => 0, riskBonus: 0 },
+  tag: { weight: 0.1, skill: (w) => (w.attrs.psychology + w.attrs.selling) / 2, riskBonus: 0 },
+  triple_threat: { weight: 0.1, skill: (w) => (w.attrs.agility + w.attrs.aerial) / 2, riskBonus: 1 },
+  fatal_four_way: { weight: 0.15, skill: (w) => (w.attrs.agility + w.attrs.aerial) / 2, riskBonus: 1 },
+  no_dq: { weight: 0.25, skill: (w) => (w.attrs.brawling + w.attrs.toughness) / 2, riskBonus: 2 },
+  ladder: { weight: 0.3, skill: (w) => (w.attrs.aerial + w.attrs.toughness + w.attrs.agility) / 3, riskBonus: 4 },
+  cage: { weight: 0.2, skill: (w) => (w.attrs.brawling + w.attrs.psychology) / 2, riskBonus: 3 },
+  submission: { weight: 0.3, skill: (w) => (w.attrs.technical + w.attrs.selling) / 2, riskBonus: 0 },
+  battle_royal: { weight: 0.1, skill: (w) => (w.attrs.charisma + w.attrs.brawling) / 2, riskBonus: -3 },
+};
+
+/** Style clash bonus, symmetric. Classic pairings (big vs small, flyer vs flyer) work. */
+const STYLE_CLASH: Partial<Record<`${Style}|${Style}`, number>> = {
+  'highflyer|powerhouse': 4,
+  'highflyer|highflyer': 3,
+  'technician|technician': 3,
+  'brawler|brawler': 2,
+  'hardcore|hardcore': 2,
+  'brawler|hardcore': 2,
+  'technician|highflyer': 1,
+  'technician|brawler': 1,
+  'entertainer|technician': -2,
+  'entertainer|highflyer': -1,
+  'powerhouse|powerhouse': -2,
+  'hardcore|technician': -2,
+};
+
+export function styleClash(a: Style, b: Style): number {
+  return STYLE_CLASH[`${a}|${b}`] ?? STYLE_CLASH[`${b}|${a}`] ?? 0;
+}
+
+const FINISH_MOD: Record<Finish, number> = {
+  clean: 0,
+  squash: 0,
+  cheating: -1.5,
+  interference: -3,
+  dq: -6,
+  countout: -6,
+  no_contest: -8,
+};
+
+/** Soft ceiling by match length: 3 min → 48, 10 → 79, 20 → 94, 30 → 98. */
+export function durationCap(minutes: number): number {
+  return 25 + 75 * (1 - Math.exp(-minutes / 8));
+}
+
+/** Minutes a worker can go before the match drags (stamina-driven). */
+export function goodLength(w: Wrestler): number {
+  return 6 + w.attrs.stamina * 0.25;
+}
+
+/** Hidden pair chemistry in -10..10, deterministic per pair. */
+export function defaultChemistry(a: Wrestler, b: Wrestler, seed = ''): number {
+  const key = [a.id, b.id].sort().join('|') + seed;
+  const h = hashString(key);
+  // Sum of two uniforms → triangular distribution centred on 0: most pairs are neutral.
+  const u1 = (h & 0xffff) / 0xffff;
+  const u2 = ((h >>> 16) & 0xffff) / 0xffff;
+  return round1((u1 + u2 - 1) * 10);
+}
+
+function alignmentDynamic(sides: Wrestler[][]): number {
+  const sideAlign = sides.map((s) => s[0]?.alignment ?? 'face') as Alignment[];
+  const hasFace = sideAlign.includes('face');
+  const hasHeel = sideAlign.includes('heel');
+  if (hasFace && hasHeel) return 75;
+  if (sideAlign.includes('tweener')) return 62;
+  return 50;
+}
+
+export function rateMatch(input: MatchInput, rng: Rng): MatchRating {
+  const { sides, matchType, minutes, finish } = input;
+  const all = sides.flat();
+  const notes: string[] = [];
+  const type = TYPE_SKILL[matchType];
+
+  // --- Performance -------------------------------------------------------
+  const perf = all.map((w) => {
+    const base = inRingRating(w.attrs) * (1 - type.weight) + type.skill(w) * type.weight;
+    return base * (0.7 + 0.3 * (w.condition / 100));
+  });
+  const avg = mean(perf);
+  const best = Math.max(...perf);
+  const worst = Math.min(...perf);
+  // The best worker carries the others part of the way.
+  let performance = avg + 0.3 * (best - avg);
+  // ...but a very weak link drags everyone down (botches, can't keep pace).
+  if (worst < 45) {
+    performance -= (45 - worst) * 0.6;
+    notes.push('One participant struggled to keep up.');
+  }
+  // Ring psychology matters more the longer the match goes.
+  const bestPsych = Math.max(...all.map((w) => w.attrs.psychology));
+  performance += (bestPsych - 60) * 0.12 * Math.min(1, minutes / 15);
+  // Going longer than the workers can handle.
+  const avgGood = mean(all.map(goodLength));
+  if (minutes > avgGood) {
+    const over = minutes - avgGood;
+    performance -= over * 1.2;
+    notes.push(`The match went ${Math.round(over)} min longer than the workers could carry.`);
+  }
+  performance += type.riskBonus;
+
+  // --- Crowd ------------------------------------------------------------
+  const pops = all.map((w) => popularityIn(w, input.region)).sort((a, b) => b - a);
+  // The two biggest names drive interest.
+  const popTerm = pops.length > 1 ? 0.65 * pops[0] + 0.35 * pops[1] : pops[0];
+  const star = Math.max(...all.map((w) => starPowerRating(w.attrs)));
+  const heat = input.feudHeat ?? 25;
+  const title = input.titlePrestige ?? 0;
+  const crowd = clamp(
+    0.45 * popTerm + 0.15 * star + 0.2 * heat + 0.1 * alignmentDynamic(sides) + 0.1 * title,
+  );
+
+  // --- Chemistry (opponents only) ---------------------------------------
+  const chemFn = input.chemistry ?? ((a: Wrestler, b: Wrestler) => defaultChemistry(a, b, input.seed));
+  const chems: number[] = [];
+  for (let i = 0; i < sides.length; i++)
+    for (let j = i + 1; j < sides.length; j++)
+      for (const a of sides[i]) for (const b of sides[j]) chems.push(chemFn(a, b));
+  const chemistry = mean(chems) * 0.8;
+  if (chemistry >= 4) notes.push('Great chemistry between the opponents.');
+  if (chemistry <= -4) notes.push('They never clicked; poor chemistry.');
+
+  // --- Style clash (between lead wrestlers of first two sides) ----------
+  const clash = sides.length >= 2 ? styleClash(sides[0][0].style, sides[1][0].style) : 0;
+
+  // --- Finish -----------------------------------------------------------
+  const finishMod = FINISH_MOD[finish];
+  if (finishMod <= -6) notes.push('The crowd hated the non-finish.');
+
+  // --- Noise: inconsistent workers are less predictable ------------------
+  const consistency = mean(all.map((w) => w.hidden.consistency));
+  const sd = 1.5 + (100 - consistency) / 20;
+  const noise = rng.normal(0, sd);
+
+  const raw = 0.7 * performance + 0.3 * crowd + chemistry + clash + finishMod + noise;
+  const cap = durationCap(minutes);
+  if (raw > cap + 3) notes.push('Not enough time to build to something special.');
+  const rating = clamp(Math.min(raw, cap));
+
+  return {
+    rating: round1(rating),
+    breakdown: {
+      performance: round1(performance),
+      crowd: round1(crowd),
+      chemistry: round1(chemistry),
+      styleClash: clash,
+      finish: finishMod,
+      noise: round1(noise),
+      raw: round1(raw),
+      cap: round1(cap),
+    },
+    notes,
+  };
+}
