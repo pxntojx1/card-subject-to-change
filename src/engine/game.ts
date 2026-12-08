@@ -1,4 +1,7 @@
 import { weeklyIncidents } from './incidents';
+import { checkMediaPromises } from './media';
+import { weeklyAcademy } from './academy';
+import { dailyProgression, ensureBoard, weeklyProgression } from './progression';
 import { dailyPosts, postsForShow } from './social';
 import type { World } from './types';
 import { Rng } from './rng';
@@ -48,6 +51,7 @@ export type AdvanceResult =
  * player's shows today has no card (unless autoBookPlayer).
  */
 export function advanceDay(world: World, opts: AdvanceOptions = {}): AdvanceResult {
+  if (world.gameOver) return { status: 'advanced', simulated: [] };
   const today = eventsOn(world, world.day).filter((e) => !e.result);
   if (!opts.autoBookPlayer) {
     const unbooked = today.find((e) => e.promotionId === world.playerPromotionId && !e.card?.length);
@@ -76,6 +80,7 @@ export function advanceDays(world: World, days: number, opts: AdvanceOptions = {
   for (let i = 0; i < days; i++) {
     last = advanceDay(world, opts);
     if (last.status === 'needs_booking') return last;
+    if (world.gameOver) break;
     simulated.push(...last.simulated);
   }
   return { status: 'advanced', simulated };
@@ -83,6 +88,8 @@ export function advanceDays(world: World, days: number, opts: AdvanceOptions = {
 
 function endOfDay(world: World, rng: Rng) {
   dailyPosts(world);
+  checkMediaPromises(world);
+  dailyProgression(world);
   // Daily recovery.
   for (const w of Object.values(world.wrestlers)) {
     w.condition = clamp(w.condition + 4);
@@ -126,6 +133,8 @@ function weekly(world: World) {
   }
   weeklyPeople(world);
   weeklyIncidents(world);
+  weeklyAcademy(world);
+  weeklyProgression(world);
   for (const [k, d] of Object.entries(world.recentMatchups ?? {})) if (world.day - d > 60) delete world.recentMatchups![k];
   for (const f of Object.values(world.feuds)) {
     if (f.endedDay) continue;
@@ -161,5 +170,6 @@ export function migrateWorld(world: World): World {
     world.settings.stylesVersion = 2;
   }
   ensurePeople(world);
+  ensureBoard(world);
   return world;
 }

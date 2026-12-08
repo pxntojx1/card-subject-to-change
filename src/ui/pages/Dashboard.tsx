@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import type { GameCtx } from '../App';
+import { ScrumDialog } from '../ScrumDialog';
+import { confidenceLabel } from './Company';
 import {
   type ScheduledEvent, type World, contractForTemplate, formatDate, formatMoney, upcomingEvents, popularityIn,
-  overallRating, regionName, participantsOf, starsLabel, mean,
+  overallRating, regionName, participantsOf, starsLabel, mean, canHoldScrum,
 } from '../../engine';
 import { Score } from '../components';
 import { Avatar, Icon, ShowTile, StatBlob } from '../art';
@@ -38,7 +41,8 @@ function Ring({ value, label, display }: { value: number; label: string; display
   );
 }
 
-export function Dashboard({ world, go }: GameCtx) {
+export function Dashboard({ world, go, refresh }: GameCtx) {
+  const [scrum, setScrum] = useState(false);
   const me = world.promotions[world.playerPromotionId];
   const upcoming = upcomingEvents(world, me.id, 35).filter((e) => !e.result);
   const next = upcoming[0];
@@ -133,7 +137,7 @@ export function Dashboard({ world, go }: GameCtx) {
       </section>
 
       <section className="card-panel buzz">
-        <div className="panel-head"><h3>What people are saying</h3><button className="linkish" onClick={() => go({ name: 'social' })}>Social</button></div>
+        <div className="panel-head"><h3>What people are saying</h3><span className="row tight">{canHoldScrum(world) && <button className="pill small-pill" onClick={() => setScrum(true)}>Face the press</button>}<button className="linkish" onClick={() => go({ name: 'social' })}>Social</button></span></div>
         {buzz.length === 0 && <p className="muted">Quiet so far. Fans start talking once your first show airs.</p>}
         <div className="feed">{buzz.map((p) => <PostCard key={p.id} world={world} post={p} onOpenEvent={(id) => go({ name: 'event', id })} onOpenWrestler={(wid) => go({ name: 'wrestler', id: wid })} />)}</div>
       </section>
@@ -152,6 +156,7 @@ export function Dashboard({ world, go }: GameCtx) {
           <div><dt>Bank</dt><dd className={me.money < 0 ? 'neg' : ''}>{formatMoney(me.money)}</dd></div>
           <div><dt>Weekly payroll</dt><dd>{formatMoney(payroll)}</dd></div>
           <div><dt>Roster</dt><dd>{roster.length}</dd></div>
+          {world.board && <div><dt>Owner</dt><dd><button className="linkish" onClick={() => go({ name: 'company' })}>{confidenceLabel(world.board.confidence)} ({Math.round(world.board.confidence)})</button></dd></div>}
         </dl>
       </section>
 
@@ -194,6 +199,7 @@ export function Dashboard({ world, go }: GameCtx) {
           ))}
         </ul>
       </section>
+      {scrum && <ScrumDialog world={world} onClose={() => setScrum(false)} onDone={refresh} />}
     </div>
   );
 }

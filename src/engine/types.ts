@@ -145,6 +145,76 @@ export interface Personality {
   wildness: number;
 }
 
+export type ObjectiveKind = 'popularity' | 'profit' | 'great_show' | 'great_match' | 'morale' | 'tv' | 'expand' | 'media';
+
+export interface Objective {
+  id: string;
+  kind: ObjectiveKind;
+  text: string;
+  target: number;
+  /** Starting value, for "grow by" objectives. */
+  base?: number;
+  region?: RegionId;
+  startDay: number;
+  dueDay: number;
+  status: 'active' | 'met' | 'failed';
+  /** Money the owner adds when it's met. */
+  reward: number;
+}
+
+export interface BoardState {
+  /** 0-100. At 10 or below you're fired. */
+  confidence: number;
+  objectives: Objective[];
+  lastSetDay: number;
+  log: { day: number; text: string; delta: number }[];
+}
+
+export interface Award {
+  category: string;
+  winner: string;
+  detail: string;
+  wrestlerIds?: string[];
+  promotionId?: string;
+  eventId?: string;
+}
+
+export interface AwardYear {
+  year: number;
+  awards: Award[];
+}
+
+export interface MediaPromise {
+  id: string;
+  kind: 'dream_match' | 'great_show' | 'title_shot' | 'keep';
+  /** Rating the show has to reach (great_show). */
+  target?: number;
+  text: string;
+  wrestlerIds: string[];
+  madeDay: number;
+  dueDay: number;
+  eventId?: string;
+  status: 'open' | 'kept' | 'broken';
+}
+
+export type RecruitStructure = 'school_basic' | 'school_mid' | 'school_adv' | 'indie' | 'athlete';
+export type DevelopStructure = 'school' | 'dojo' | 'pc';
+
+export interface Trainee {
+  w: Wrestler;
+  joinedDay: number;
+  source: RecruitStructure;
+}
+
+export interface Academy {
+  recruit?: RecruitStructure;
+  develop?: DevelopStructure;
+  trainees: Trainee[];
+  lastIntakeDay?: number;
+  /** Graduates, for the record. */
+  graduated: number;
+}
+
 export type OutReason = 'injury' | 'suspension' | 'personal' | 'media' | 'rest';
 
 export interface IncidentRecord {
@@ -214,6 +284,12 @@ export interface Promotion {
   lastDevReportDay?: number;
   /** Roster size the AI tries to keep by signing free agents. */
   rosterTarget?: number;
+  /** Home popularity on Jan 1, for the promotion of the year. */
+  yearStartPop?: number;
+  /** Day the promotion last grew a size. */
+  grewDay?: number;
+  /** Player's recruiting and development set-up. */
+  academy?: Academy;
   /** Days on which an off-screen event hit this promotion (last ~2 months). */
   incidentDays?: number[];
 }
@@ -296,6 +372,8 @@ export interface Feud {
   startDay: number;
   endedDay?: number;
   lastMatchDay?: number;
+  /** Highest heat the feud reached. */
+  peakHeat?: number;
 }
 
 // ---------- Booking ----------
@@ -427,6 +505,16 @@ export interface World {
   saved?: Post[];
   /** Pop-up notifications, newest last. */
   alerts?: Alert[];
+  /** The owner's view of the player: objectives and confidence. */
+  board?: BoardState;
+  /** Year-end awards, oldest first. */
+  awards?: AwardYear[];
+  /** Set when the player has been fired. */
+  gameOver?: { day: number; reason: string };
+  /** Things said to the press that the media will hold the player to. */
+  mediaPromises?: MediaPromise[];
+  /** Last day the player held a media scrum. */
+  lastScrumDay?: number;
   /** Chemistry discovered through events, pair key -> bonus. */
   chemistryBoost?: Record<string, number>;
 }

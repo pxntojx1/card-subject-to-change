@@ -1,0 +1,196 @@
+import { useState } from 'react';
+import type { GameCtx } from '../App';
+import {
+  type Objective, type World, FIRED_AT, SCRUM_COOLDOWN, canHoldScrum, formatDate, formatMoney, growthStatus,
+  objectiveProgress, sizeLabel,
+} from '../../engine';
+import { Bar, Panel, Stars } from '../components';
+import { Avatar, Icon } from '../art';
+import { ScrumDialog } from '../ScrumDialog';
+
+export function confidenceLabel(c: number) {
+  return c >= 75 ? 'Thrilled' : c >= 55 ? 'Happy' : c >= 40 ? 'Watching closely' : c >= 25 ? 'Losing patience' : 'Your job is on the line';
+}
+
+function progressText(world: World, o: Objective) {
+  const { value } = objectiveProgress(world, o);
+  switch (o.kind) {
+    case 'profit': return `${formatMoney(value)} of ${formatMoney(o.target)}`;
+    case 'tv': return value ? 'Done' : 'No deal yet';
+    case 'media': return value ? 'No broken promises' : 'A promise was broken';
+    case 'morale': return `Average ${value} (need ${o.target})`;
+    case 'great_show': case 'great_match': return value ? `Best so far ${Math.round(value)} (need ${o.target})` : `Nothing yet (need ${o.target})`;
+    default: return `${value.toFixed(1)} of ${o.target}`;
+  }
+}
+
+function progressPct(world: World, o: Objective) {
+  const { value, met } = objectiveProgress(world, o);
+  if (met) return 100;
+  if (o.kind === 'tv' || o.kind === 'media') return value * 100;
+  const from = o.base ?? 0;
+  return Math.max(0, Math.min(100, ((value - from) / Math.max(1, o.target - from)) * 100));
+}
+
+export function CompanyPage({ world, refresh, go }: GameCtx) {
+  const me = world.promotions[world.playerPromotionId];
+  const board = world.board!;
+  const [scrum, setScrum] = useState(false);
+  const active = board.objectives.filter((o) => o.status === 'active');
+  const past = board.objectives.filter((o) => o.status !== 'active').slice(-6).reverse();
+  const growth = growthStatus(world);
+  const promises = [...(world.mediaPromises ?? [])].reverse();
+  const open = promises.filter((m) => m.status === 'open');
+  const closed = promises.filter((m) => m.status !== 'open').slice(0, 5);
+  const scrumReady = canHoldScrum(world);
+  const nextScrum = world.lastScrumDay !== undefined ? world.lastScrumDay + SCRUM_COOLDOWN - world.day : 0;
+
+  const titles = Object.values(world.titles).filter((t) => t.promotionId === me.id);
+  const best = Object.values(world.events)
+    .filter((e) => e.promotionId === me.id && e.result)
+    .flatMap((e) => e.result!.segments.map((s) => ({ e, s, seg: e.card?.find((c) => c.id === s.segmentId) })))
+    .flatMap((x) => (x.seg?.kind === 'match' ? [{ ...x, seg: x.seg }] : []))
+    .sort((a, b) => b.s.rating - a.s.rating)
+    .slice(0, 8);
+  const name = (ids: string[]) => ids.map((id) => world.wrestlers[id]?.name ?? '?').join(' & ');
+
+  return (
+    <div className="grid company">
+      <Panel title="The owner">
+        <div className="confidence">
+          <div className="confidence-num"><strong>{Math.round(board.confidence)}</strong><span className="small muted">confidence</span></div>
+          <div className="confidence-body">
+            <p className={board.confidence <= 25 ? 'neg' : board.confidence >= 55 ? 'pos' : ''}>{confidenceLabel(board.confidence)}</p>
+            <div className="confidence-bar"><Bar value={board.confidence} /><span className="confidence-fire" style={{ left: `${FIRED_AT}%` }} title={`Fired at ${FIRED_AT}`} /></div>
+            <p className="small muted">Meet objectives to raise it. If it drops to {FIRED_AT}, you're fired.</p>
+          </div>
+        </div>
+        <ul className="board-log">
+          {board.log.slice(-6).reverse().map((l, i) => (
+            <li key={i}><span className={l.delta >= 0 ? 'pos' : 'neg'}>{l.delta >= 0 ? '+' : ''}{Math.round(l.delta)}</span> {l.text} <span className="small muted">{formatDate(world.startDate, l.day, false)}</span></li>
+          ))}
+          {board.log.length === 0 && <li className="muted small">Nothing yet. The owner is watching.</li>}
+        </ul>
+      </Panel>
+
+      <Panel title="This quarter's objectives">
+        <ul className="objectives">
+          {active.map((o) => {
+            const met = objectiveProgress(world, o).met;
+            return (
+              <li key={o.id} className={met ? 'met' : ''}>
+                <div className="objective-head"><strong>{o.text}</strong>{met && <span className="tag gold">On track</span>}</div>
+                <Bar value={progressPct(world, o)} />
+                <div className="small muted">{progressText(world, o)}. Due {formatDate(world.startDate, o.dueDay, false)}, reward {formatMoney(o.reward)}</div>
+              </li>
+            );
+          })}
+        </ul>
+        {past.length > 0 && (
+          <>
+            <h4 className="sub">Earlier</h4>
+            <ul className="objectives past">
+              {past.map((o) => <li key={o.id}><span className={`tag ${o.status === 'met' ? 'gold' : 'bad'}`}>{o.status === 'met' ? 'Met' : 'Missed'}</span> {o.text}</li>)}
+            </ul>
+          </>
+        )}
+      </Panel>
+
+      <Panel title="Growing the company">
+        <p>{me.name} is a <strong>{sizeLabel(me.size).toLowerCase()}</strong> promotion.</p>
+        {growth ? (
+          <>
+            <p className="small muted">To become {sizeLabel(growth.next).toLowerCase()} (bigger venues, bigger names, bigger costs):</p>
+            <ul className="checklist">
+              {growth.checks.map((c) => (
+                <li key={c.label} className={c.ok ? 'ok' : ''}>
+                  <span className="check" aria-hidden="true">{c.ok ? '✓' : ''}</span>
+                  {c.label}
+                  {!c.ok && <span className="small muted"> (now {c.label.includes('bank') ? formatMoney(c.value) : Math.round(c.value * 10) / 10})</span>}
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : <p className="muted">You're at the top. Stay there.</p>}
+      </Panel>
+
+      <Panel title="The press" actions={
+        <button className="pill primary small-pill" disabled={!scrumReady} onClick={() => setScrum(true)}>
+          <Icon name="mic" size={15} /> {scrumReady ? 'Face the press' : `Next scrum in ${nextScrum} day${nextScrum === 1 ? '' : 's'}`}
+        </button>
+      }>
+        <p className="small muted">Once a week you can take questions. Hype a show, defend your wrestlers, promise fans what they want. Keep your word and the owner notices; break it and everyone does.</p>
+        {open.length > 0 && <h4 className="sub">Open promises</h4>}
+        <ul className="promises">
+          {open.map((m) => (
+            <li key={m.id}><strong>{m.text}</strong> <span className="small muted">by {formatDate(world.startDate, m.dueDay, false)}</span></li>
+          ))}
+          {closed.map((m) => (
+            <li key={m.id}><span className={`tag ${m.status === 'kept' ? 'gold' : 'bad'}`}>{m.status === 'kept' ? 'Kept' : 'Broken'}</span> {m.text}</li>
+          ))}
+          {promises.length === 0 && <li className="muted small">No promises made yet.</li>}
+        </ul>
+      </Panel>
+
+      <Panel title="Year-end awards" wide>
+        {!(world.awards ?? []).length && <p className="muted">Ringside Monthly hands out its awards at the end of every year.</p>}
+        {[...(world.awards ?? [])].reverse().map((y) => (
+          <div key={y.year} className="award-year">
+            <h4>{y.year}</h4>
+            <ul className="awards">
+              {y.awards.map((a) => {
+                const mine = a.promotionId === me.id;
+                const face = a.wrestlerIds?.[0] ? world.wrestlers[a.wrestlerIds[0]] : undefined;
+                return (
+                  <li key={a.category} className={mine ? 'mine' : ''}>
+                    {face ? <Avatar w={face} size={40} /> : <span className="award-icon"><Icon name="trophy" size={20} /></span>}
+                    <span className="show-row-text">
+                      <span className="small muted">{a.category}</span>
+                      <strong>{a.winner}</strong>
+                      <span className="small muted">{a.detail}</span>
+                    </span>
+                    {mine && <span className="tag gold">Ours</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </Panel>
+
+      <Panel title="Best matches in company history">
+        {best.length === 0 && <p className="muted">Run some shows first.</p>}
+        <ol className="best-matches">
+          {best.map(({ e, s, seg }) => (
+            <li key={e.id + s.segmentId}>
+              <button className="linkish" onClick={() => go({ name: 'event', id: e.id })}>
+                <strong>{seg.sides.map(name).join(' vs ')}</strong>
+              </button>
+              <span className="small muted"> {e.name}, {formatDate(world.startDate, e.day, false)}</span>
+              <Stars rating={s.rating} />
+            </li>
+          ))}
+        </ol>
+      </Panel>
+
+      <Panel title="Title history">
+        {titles.map((t) => (
+          <div key={t.id} className="lineage">
+            <h4>{t.name}</h4>
+            <ul>
+              {[...t.history].reverse().slice(0, 6).map((h, i) => (
+                <li key={i}>
+                  <strong>{name(h.holderIds)}</strong>
+                  <span className="small muted"> won {formatDate(world.startDate, h.wonDay, false)}, {(h.lostDay ?? world.day) - h.wonDay} days, {h.defenses} defense{h.defenses === 1 ? '' : 's'}{h.lostDay === undefined ? ' (current)' : ''}</span>
+                </li>
+              ))}
+              {t.history.length === 0 && <li className="muted small">No champions yet.</li>}
+            </ul>
+          </div>
+        ))}
+      </Panel>
+
+      {scrum && <ScrumDialog world={world} onClose={() => setScrum(false)} onDone={refresh} />}
+    </div>
+  );
+}

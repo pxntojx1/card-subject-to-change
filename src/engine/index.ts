@@ -22,4 +22,7 @@ export * from './people';
 export * from './contracts';
 export * from './incidents';
 export * from './talk';
+export * from './progression';
 export { addAlert, unseenAlerts, dismissAlert } from './inbox';
+export * from './media';
+export * from './academy';

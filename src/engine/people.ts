@@ -69,7 +69,7 @@ const TALK: (keyof Attributes)[] = ['mic', 'charisma', 'acting'];
 const PHYSICAL: (keyof Attributes)[] = ['stamina', 'agility', 'aerial', 'strength', 'toughness'];
 
 /** How fast someone learns at a given age. */
-function youth(age: number) {
+export function youth(age: number) {
   return age <= 23 ? 1.5 : age <= 27 ? 1.2 : age <= 31 ? 0.85 : age <= 35 ? 0.5 : 0.25;
 }
 
@@ -78,7 +78,7 @@ export function attributeCeiling(w: Wrestler, k: keyof Attributes) {
   return clamp(w.hidden.potential + (STYLE_BIAS[w.style][k] ?? 0), 10, 99);
 }
 
-function grow(w: Wrestler, k: keyof Attributes, amount: number) {
+export function grow(w: Wrestler, k: keyof Attributes, amount: number) {
   w.growth ??= {};
   let g = (w.growth[k] ?? 0) + amount;
   while (g >= 1) {

@@ -17,12 +17,15 @@ import { BookingPage } from './pages/Booking';
 import { LiveShow } from './pages/LiveShow';
 import { SocialPage } from './pages/Social';
 import { ProfilePage } from './pages/Profile';
+import { CompanyPage } from './pages/Company';
+import { AcademyPage } from './pages/Academy';
 import { Avatar, Icon } from './art';
 import { AlertStack, TalkDialog, type TalkAbout } from './TalkDialog';
+import { GameOver } from './GameOver';
 
 export type Page =
   | { name: 'dashboard' } | { name: 'inbox' } | { name: 'calendar' } | { name: 'roster' } | { name: 'tv' }
-  | { name: 'event'; id: string } | { name: 'booking'; id: string; fromIdea?: { seg: Segment; postId: string } } | { name: 'live'; id: string } | { name: 'lab' } | { name: 'world' } | { name: 'social' } | { name: 'wrestler'; id: string; negotiate?: boolean };
+  | { name: 'event'; id: string } | { name: 'booking'; id: string; fromIdea?: { seg: Segment; postId: string } } | { name: 'live'; id: string } | { name: 'lab' } | { name: 'world' } | { name: 'company' } | { name: 'academy' } | { name: 'social' } | { name: 'wrestler'; id: string; negotiate?: boolean };
 
 export interface GameCtx {
   world: World;
@@ -33,7 +36,7 @@ export interface GameCtx {
 }
 
 const NAV: [Page['name'], string, string][] = [
-  ['dashboard', 'Office', 'home'], ['inbox', 'Inbox', 'inbox'], ['social', 'Social', 'chat'], ['calendar', 'Calendar', 'calendar'], ['roster', 'Roster', 'roster'],
+  ['dashboard', 'Office', 'home'], ['inbox', 'Inbox', 'inbox'], ['social', 'Social', 'chat'], ['calendar', 'Calendar', 'calendar'], ['roster', 'Roster', 'roster'], ['academy', 'Academy', 'school'], ['company', 'Company', 'trophy'],
   ['tv', 'Television', 'tv'], ['world', 'World', 'world'], ['lab', 'Ratings Lab', 'lab'],
 ];
 
@@ -151,9 +154,9 @@ export function App() {
           </div>
           <div className={`money-pill ${me.money < 0 ? 'neg' : ''}`} title="Bank balance">{formatMoney(me.money)}</div>
           <div className="advance">
-            <button className="pill" disabled={busy} onClick={() => advance(1)}>Next day</button>
-            <button className="pill" disabled={busy} onClick={() => advance(7)}>+1 week</button>
-            <button className="pill primary" disabled={busy} onClick={() => advance(60, true)}>
+            <button className="pill" disabled={busy || !!world.gameOver} onClick={() => advance(1)}>Next day</button>
+            <button className="pill" disabled={busy || !!world.gameOver} onClick={() => advance(7)}>+1 week</button>
+            <button className="pill primary" disabled={busy || !!world.gameOver} onClick={() => advance(60, true)}>
               {busy ? 'Simulating…' : 'Go to next show'} <Icon name="next" size={16} />
             </button>
           </div>
@@ -171,6 +174,8 @@ export function App() {
           {page.name === 'wrestler' && <ProfilePage {...ctx} id={page.id} negotiate={page.negotiate} key={page.id + String(page.negotiate)} />}
           {page.name === 'lab' && <RatingsLab {...ctx} />}
           {page.name === 'world' && <WorldPage {...ctx} />}
+          {page.name === 'company' && <CompanyPage {...ctx} />}
+          {page.name === 'academy' && <AcademyPage {...ctx} />}
         </main>
       </div>
 
@@ -178,6 +183,7 @@ export function App() {
         onTalk={(a) => { dismissAlert(world, a.id); setTalking({ id: a.wrestlerIds[0], about: { kind: a.kind, source: a.source, text: a.text } }); refresh(); }}
         onDismiss={(a) => { dismissAlert(world, a.id); refresh(); }}
         onDismissAll={() => { for (const a of unseenAlerts(world)) dismissAlert(world, a.id); refresh(); }} />
+      {world.gameOver && <GameOver world={world} onMenu={() => void toMenu()} onStay={() => setPage({ name: 'company' })} />}
       {talking && world.wrestlers[talking.id] && (
         <TalkDialog world={world} w={world.wrestlers[talking.id]} about={talking.about} onClose={() => setTalking(null)} onDone={refresh} />
       )}

@@ -142,6 +142,7 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
   if (feud) {
     // A quick rematch still builds the feud, just less.
     feud.heat = clamp(feud.heat + (4 + Math.max(0, r.rating - 50) / 8 + (decisive ? 0 : 4)) * (tooSoon ? 0.5 : 1));
+    feud.peakHeat = Math.max(feud.peakHeat ?? 0, feud.heat);
     feud.lastMatchDay = world.day;
     // A decisive match on a special is the blow-off; a screwy finish demands a rematch.
     if (ev.kind === 'special' && decisive) feud.endedDay = world.day;
@@ -199,7 +200,11 @@ function simulateTalk(world: World, ev: ScheduledEvent, seg: TalkSegment, rng: R
     afterTalk(world, w, r.rating);
   }
   // Talking builds rivalries: a good promo heats a feud up fast.
-  if (seg.feudId && world.feuds[seg.feudId]) world.feuds[seg.feudId].heat = clamp(world.feuds[seg.feudId].heat + 4 + Math.max(0, r.rating - 45) / 8);
+  if (seg.feudId && world.feuds[seg.feudId]) {
+    const f = world.feuds[seg.feudId];
+    f.heat = clamp(f.heat + 4 + Math.max(0, r.rating - 45) / 8);
+    f.peakHeat = Math.max(f.peakHeat ?? 0, f.heat);
+  }
   return { segmentId: seg.id, rating: r.rating, breakdown: r.breakdown, popularityChanges: changes, notes: r.notes };
 }
 
