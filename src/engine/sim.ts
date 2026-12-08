@@ -2,7 +2,7 @@ import type {
   EventResult, MatchSegment, RegionId, ScheduledEvent, SegmentResult, TalkSegment, World, Wrestler,
 } from './types';
 import type { Rng } from './rng';
-import { MATCH_STYLES, atmosphereFor, rateMatch } from './ratings/match';
+import { MATCH_STYLES, atmosphereFor, rateMatch, repeatWeight } from './ratings/match';
 import { rateShow, rateTalkSegment } from './ratings/show';
 import { drawRating, popularityIn, starsLabel } from './ratings/wrestler';
 import { autoBook, findFeud } from './booking';
@@ -78,13 +78,14 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
   const key = matchupKey(seg.sides);
   const last = world.recentMatchups[key];
   const tooSoon = last !== undefined && world.day - last < 21;
+  const repeat = repeatWeight(last === undefined ? undefined : world.day - last, Boolean(seg.feudId || seg.titleId));
   world.recentMatchups[key] = world.day;
   const r = rateMatch(
     {
       sides, matchType: seg.matchType, minutes: seg.minutes, finish: seg.finish,
       feudHeat: getHeat(world, seg.feudId), titlePrestige: title?.prestige, region: ev.region, seed: String(world.seed),
       atmosphere: atmosphereFor(ev.kind, ev.flagship, isMain),
-      repeat: tooSoon,
+      repeat,
       crowdWeight: MATCH_STYLES[world.settings?.matchStyle ?? 'workrate'].crowdWeight,
     },
     rng,
@@ -136,7 +137,8 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
   // Feud heat: matches build the rivalry (good ones more, non-finishes demand a rematch).
   const feud = seg.feudId ? world.feuds[seg.feudId] : undefined;
   if (feud) {
-    feud.heat = clamp(feud.heat + (tooSoon ? -6 : 4 + Math.max(0, r.rating - 50) / 8 + (decisive ? 0 : 4)));
+    // A quick rematch still builds the feud, just less.
+    feud.heat = clamp(feud.heat + (4 + Math.max(0, r.rating - 50) / 8 + (decisive ? 0 : 4)) * (tooSoon ? 0.5 : 1));
     feud.lastMatchDay = world.day;
     // A decisive match on a special is the blow-off; a screwy finish demands a rematch.
     if (ev.kind === 'special' && decisive) feud.endedDay = world.day;

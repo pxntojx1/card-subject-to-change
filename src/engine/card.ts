@@ -1,8 +1,9 @@
 import type { Feud, MatchSegment, MatchType, ScheduledEvent, Segment, TalkSegment, World } from './types';
 import { Rng, hashString } from './rng';
-import { MATCH_STYLES, atmosphereFor, rateMatch } from './ratings/match';
+import { MATCH_STYLES, atmosphereFor, rateMatch, repeatWeight } from './ratings/match';
 import { rateShow, rateTalkSegment } from './ratings/show';
 import { findFeud, seenRecently } from './booking';
+import { matchupKey } from './matchups';
 import { mean, newId, round1 } from './util';
 
 /**
@@ -70,7 +71,7 @@ export function estimateSegment(world: World, ev: ScheduledEvent, seg: Segment, 
         sides, matchType: seg.matchType, minutes: seg.minutes, finish: seg.finish, feudHeat: feud?.heat,
         titlePrestige: title?.prestige, region, chemistry: () => 0, atmosphere: atmosphereFor(ev.kind, ev.flagship, isMain),
         crowdWeight: MATCH_STYLES[world.settings?.matchStyle ?? 'workrate'].crowdWeight,
-        repeat: seenRecently(world, seg.sides),
+        repeat: repeatWeight(daysSinceMatch(world, seg.sides), Boolean(feud || title)),
       }, rng));
     const r = runs.map((x) => x.rating).sort((a, b) => a - b);
     const notes = [...new Set(runs.flatMap((x) => x.notes).filter((n) => !n.startsWith('An instant') && !n.includes('chemistry')))];
@@ -127,7 +128,10 @@ export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): C
         const t = world.titles[seg.titleId];
         if (t.holderIds.length && !t.holderIds.some((id) => ids.includes(id))) add('error', `The ${t.name} holder (${t.holderIds.map(name).join(' & ')}) is not in this match.`);
       }
-      if (seg.sides.length >= 2 && seg.sides.every((s) => s.length) && seenRecently(world, seg.sides)) add('warning', 'This exact match happened in the last 3 weeks; the crowd will be less interested.');
+      if (seg.sides.length >= 2 && seg.sides.every((s) => s.length) && seenRecently(world, seg.sides)) {
+        const days = daysSinceMatch(world, seg.sides)!;
+        add('warning', `This exact match happened ${days === 7 ? 'last week' : `${days} days ago`}; ${repeatWeight(days, Boolean(seg.feudId || seg.titleId || findFeud(world, seg.sides[0], seg.sides.slice(1).flat()))) >= 0.5 ? 'the crowd will be a bit less into it' : 'the crowd will barely mind'}.`);
+      }
       if (seg.winner === null && seg.finish !== 'no_contest') add('warning', 'No winner set: use "No contest" as the finish, or pick a winner.');
     } else if (seg.minutes > 10) {
       add('warning', 'Talking segments over 10 minutes usually drag.');
@@ -161,4 +165,10 @@ export function endFeud(world: World, feudId: string) {
 
 export function activeFeuds(world: World, promotionId: string): Feud[] {
   return Object.values(world.feuds).filter((f) => f.promotionId === promotionId && !f.endedDay).sort((a, b) => b.heat - a.heat);
+}
+
+/** Days since this exact match last happened, if it has. */
+function daysSinceMatch(world: World, sides: string[][]): number | undefined {
+  const last = world.recentMatchups?.[matchupKey(sides)];
+  return last === undefined ? undefined : world.day - last;
 }

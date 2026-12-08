@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Avatar, Icon } from '../art';
 import type { GameCtx } from '../App';
 import {
@@ -307,6 +307,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
   const empty = participantsOf(seg).length === 0;
   const isNew = draft.index === null;
   const noun = seg.kind === 'match' ? 'match' : 'segment';
+  const maxMinutes = seg.kind === 'match' ? 60 : 20;
   const name = (wid: string) => world.wrestlers[wid]?.name ?? '?';
   const shown = peek ? world.wrestlers[peek] : undefined;
   const champOf = (wid: string) => titles.find((t) => t.holderIds.includes(wid));
@@ -329,7 +330,12 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
           </div>
         )}
         <label className="ss-mins">
-          <input type="number" min={1} max={60} aria-label="Minutes" value={seg.minutes} onChange={(x) => set({ minutes: Math.max(1, Math.min(60, Number(x.target.value) || 1)) })} /> min
+          <span className="sr-only">Minutes</span>
+          <input type="range" min={1} max={maxMinutes} step={1} list="minute-marks" value={Math.min(seg.minutes, maxMinutes)}
+            style={{ '--p': `${((Math.min(seg.minutes, maxMinutes) - 1) / (maxMinutes - 1)) * 100}%` } as CSSProperties}
+            onChange={(x) => set({ minutes: Number(x.target.value) })} />
+          <datalist id="minute-marks">{(seg.kind === 'match' ? [5, 10, 15, 20, 30, 45] : [3, 5, 8, 10]).map((m) => <option key={m} value={m} />)}</datalist>
+          <output className="ss-mins-val">{seg.minutes} min</output>
         </label>
         <span className="spacer" />
         <button className="rail-btn ss-close" aria-label="Close" onClick={onCancel}><span aria-hidden="true">✕</span></button>

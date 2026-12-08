@@ -109,3 +109,15 @@ describe('show rating', () => {
     expect(talky.notes).toContain('Too many talking segments in a row.');
   });
 });
+
+describe('rematches', () => {
+  it('hurt less as time passes and less when there is a story', async () => {
+    const { repeatWeight } = await import('../src/engine');
+    expect(repeatWeight(7, false)).toBe(1);
+    expect(repeatWeight(14, false)).toBeCloseTo(0.5);
+    expect(repeatWeight(20, false)).toBeLessThan(0.1);
+    expect(repeatWeight(21, false)).toBe(0);
+    expect(repeatWeight(7, true)).toBe(0.5);
+    expect(repeatWeight(undefined, false)).toBe(0);
+  });
+});

@@ -27,16 +27,29 @@ export interface MatchInput {
   seed?: string; // used for deterministic chemistry
   /** Chemistry overrides (pair key -> -10..10), e.g. from a custom DB. */
   chemistry?: (a: Wrestler, b: Wrestler) => number;
-  /** Same match shown within the last 3 weeks: the crowd has seen it. */
-  repeat?: boolean;
+  /**
+   * Same match shown within the last 3 weeks: the crowd has seen it.
+   * true = full penalty; a number 0-1 scales it (fresher repeats hurt less).
+   */
+  repeat?: boolean | number;
   /** Big-show atmosphere added to the crowd score (0 on TV, up to ~12 for a flagship main event). */
   atmosphere?: number;
   /** Share of the rating that comes from the crowd. 0.30 = "workrate", 0.40 = "sports entertainment". */
   crowdWeight?: number;
 }
 
-/** Rating points lost when the same match ran in the last 3 weeks. */
-export const REPEAT_PENALTY = 5;
+/** Most rating points lost when the same match runs again a week later. */
+export const REPEAT_PENALTY = 3;
+
+/**
+ * How much a rematch is held against a match, 0-1: full a week later, fading
+ * to nothing at three weeks; halved when a feud or a title gives it a reason.
+ */
+export function repeatWeight(daysSince: number | undefined, hasStory: boolean): number {
+  if (daysSince === undefined || daysSince >= 21) return 0;
+  const w = Math.min(1, (21 - daysSince) / 14);
+  return w * (hasStory ? 0.5 : 1);
+}
 
 export const CLASSIC_CHANCE = 0.2;
 export const CLASSIC_BONUS = 7;
@@ -215,8 +228,9 @@ export function rateMatch(input: MatchInput, rng: Rng): MatchRating {
   const clash = sides.length >= 2 ? styleClash(sides[0][0].style, sides[1][0].style) : 0;
 
   // --- Finish -----------------------------------------------------------
-  const finishMod = FINISH_MOD[finish] - (input.repeat ? REPEAT_PENALTY : 0);
-  if (input.repeat) notes.push('The crowd has seen this match too recently.');
+  const repeat = input.repeat === true ? 1 : input.repeat || 0;
+  const finishMod = FINISH_MOD[finish] - REPEAT_PENALTY * repeat;
+  if (repeat >= 0.35) notes.push('The crowd has seen this match too recently.');
   if (finishMod <= -6) notes.push('The crowd hated the non-finish.');
 
   // --- Noise: inconsistent workers are less predictable ------------------
