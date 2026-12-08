@@ -1,4 +1,5 @@
 import { useMemo, useState, type DragEvent } from 'react';
+import { Avatar } from '../art';
 import type { GameCtx } from '../App';
 import {
   type Finish, type MatchSegment, type MatchType, type Segment, type TalkSegment, type Wrestler,
@@ -154,7 +155,7 @@ export function BookingPage({ world, refresh, go, id, onRun }: GameCtx & { id: s
                   return (
                     <tr key={w.id} className={`${hurt ? 'hurt' : 'link'} ${onCard.has(w.id) ? 'booked' : ''}`} draggable={!hurt}
                       onDragStart={(d) => d.dataTransfer.setData('text/wrestler', w.id)} onClick={() => !hurt && clickWrestler(w)}>
-                      <td><span className={`side-${w.alignment}`}>●</span> {w.name}{hurt && <span className="neg small"> injured</span>}{titles.some((t) => t.holderIds.includes(w.id)) && <span className="gold"> ★</span>}</td>
+                      <td><span className="who tight"><Avatar w={w} size={24} /><span title={w.alignment}><span className={`side-dot side-bg-${w.alignment}`} />{w.name}{titles.some((t) => t.holderIds.includes(w.id)) && <span className="gold"> ★</span>}{hurt && <span className="neg small"> injured</span>}</span></span></td>
                       <td><Score value={inRingRating(w.attrs)} /></td>
                       <td><Score value={promoRating(w.attrs)} /></td>
                       <td><Score value={popularityIn(w, ev.region)} /></td>

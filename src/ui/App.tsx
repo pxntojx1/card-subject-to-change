@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  type World, advanceDay, createGame, formatDate, formatMoney, eventsOn, startWorld, migrateWorld,
+  type World, advanceDay, createGame, formatDate, formatMoney, eventsOn, startWorld, migrateWorld, popularityIn,
 } from '../engine';
 import { loadWorld, saveWorld } from './storage';
 import { NewGame } from './NewGame';
@@ -13,6 +13,7 @@ import { RatingsLab } from './pages/RatingsLab';
 import { WorldPage } from './pages/WorldPage';
 import { InboxPage } from './pages/Inbox';
 import { BookingPage } from './pages/Booking';
+import { Avatar, Icon } from './art';
 
 export type Page =
   | { name: 'dashboard' } | { name: 'inbox' } | { name: 'calendar' } | { name: 'roster' } | { name: 'tv' }
@@ -24,9 +25,9 @@ export interface GameCtx {
   go: (p: Page) => void;
 }
 
-const NAV: [Page['name'], string][] = [
-  ['dashboard', 'Office'], ['inbox', 'Inbox'], ['calendar', 'Calendar'], ['roster', 'Roster'],
-  ['tv', 'Television'], ['world', 'World'], ['lab', 'Ratings Lab'],
+const NAV: [Page['name'], string, string][] = [
+  ['dashboard', 'Office', 'home'], ['inbox', 'Inbox', 'inbox'], ['calendar', 'Calendar', 'calendar'], ['roster', 'Roster', 'roster'],
+  ['tv', 'Television', 'tv'], ['world', 'World', 'world'], ['lab', 'Ratings Lab', 'lab'],
 ];
 
 export function App() {
@@ -85,49 +86,86 @@ export function App() {
   const unread = world.inbox.filter((m) => !m.read).length;
   const todayOurs = eventsOn(world, world.day).find((e) => e.promotionId === me.id && !e.result);
 
+  const roster = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === me.id && !w.retired);
+  const champs = new Set(Object.values(world.titles).filter((t) => t.promotionId === me.id).flatMap((t) => t.holderIds));
+  const rail = [...roster].sort((a, b) => popularityIn(b, me.homeRegion) - popularityIn(a, me.homeRegion)).slice(0, 9);
+
   return (
     <div className="app">
-      <header className="topbar">
-        <div className="brand">
-          <span className="brand-mark">{me.abbr}</span>
-          <div>
-            <div className="brand-name">{me.name}</div>
-            <div className="muted small">Card Subject To Change</div>
-          </div>
-        </div>
-        <div className="today">
-          <div className="date">{formatDate(world.startDate, world.day)}</div>
-          <div className="muted small">{todayOurs ? <button className="linkish" onClick={() => setPage({ name: 'booking', id: todayOurs.id })}>Show day: book {todayOurs.name} ▸</button> : 'No show today'}</div>
-        </div>
-        <div className={`money ${me.money < 0 ? 'neg' : ''}`}>{formatMoney(me.money)}</div>
-        <div className="advance">
-          <button disabled={busy} onClick={() => advance(1)}>Next day</button>
-          <button disabled={busy} onClick={() => advance(7)}>+1 week</button>
-          <button className="primary" disabled={busy} onClick={() => advance(60, true)}>Continue to our next show ▸</button>
-        </div>
-      </header>
-      <nav className="tabs">
-        {NAV.map(([name, label]) => (
-          <button key={name} className={page.name === name ? 'active' : ''} onClick={() => setPage({ name } as Page)}>
-            {label}{name === 'inbox' && unread > 0 && <span className="badge">{unread}</span>}
+      <nav className="rail" aria-label="Sections">
+        <div className="rail-logo" title={me.name}>{me.abbr}</div>
+        {NAV.map(([name, label, icon]) => (
+          <button key={name} className={`rail-btn ${page.name === name ? 'active' : ''}`} onClick={() => setPage({ name } as Page)}
+            aria-label={label} aria-current={page.name === name ? 'page' : undefined}>
+            <Icon name={icon} size={21} />
+            <span className="rail-tip">{label}</span>
+            {name === 'inbox' && unread > 0 && <span className="rail-badge">{unread > 99 ? '99+' : unread}</span>}
           </button>
         ))}
         <span className="spacer" />
-        {confirmNew
-          ? <><span className="small muted">Abandon this save?</span><button className="primary" onClick={() => { setConfirmNew(false); setWorld(null); }}>Yes, new game</button><button className="ghost" onClick={() => setConfirmNew(false)}>Cancel</button></>
-          : <button className="ghost" onClick={() => setConfirmNew(true)}>New game</button>}
+        <button className="rail-btn" aria-label="New game" onClick={() => setConfirmNew(true)}>
+          <Icon name="plus" size={21} /><span className="rail-tip">New game</span>
+        </button>
       </nav>
-      <main>
-        {page.name === 'dashboard' && <Dashboard {...ctx} />}
-        {page.name === 'inbox' && <InboxPage {...ctx} />}
-        {page.name === 'calendar' && <CalendarPage {...ctx} />}
-        {page.name === 'roster' && <RosterPage {...ctx} />}
-        {page.name === 'tv' && <TelevisionPage {...ctx} />}
-        {page.name === 'event' && <EventPage {...ctx} id={page.id} />}
-        {page.name === 'booking' && <BookingPage {...ctx} id={page.id} onRun={(id) => { advanceDay(world); setPage({ name: 'event', id }); refresh(); }} />}
-        {page.name === 'lab' && <RatingsLab {...ctx} />}
-        {page.name === 'world' && <WorldPage {...ctx} />}
-      </main>
+
+      <div className="stage">
+        <header className="topbar">
+          <div className="greeting">
+            <h1 className="promo-title">{me.name}</h1>
+            <div className="today-line">
+              <span className="muted">{formatDate(world.startDate, world.day)}</span>
+              {todayOurs && <button className="tag hot" onClick={() => setPage({ name: 'booking', id: todayOurs.id })}>{todayOurs.name} is tonight</button>}
+            </div>
+          </div>
+          <div className={`money-pill ${me.money < 0 ? 'neg' : ''}`} title="Bank balance">{formatMoney(me.money)}</div>
+          <div className="advance">
+            <button className="pill" disabled={busy} onClick={() => advance(1)}>Next day</button>
+            <button className="pill" disabled={busy} onClick={() => advance(7)}>+1 week</button>
+            <button className="pill primary" disabled={busy} onClick={() => advance(60, true)}>
+              {busy ? 'Simulating…' : 'Go to next show'} <Icon name="next" size={16} />
+            </button>
+          </div>
+        </header>
+        {confirmNew && (
+          <div className="confirm-bar" role="alert">
+            <span>Start a new game? This save will be replaced.</span>
+            <span className="spacer" />
+            <button className="pill primary" onClick={() => { setConfirmNew(false); setWorld(null); }}>Start new game</button>
+            <button className="pill ghost" onClick={() => setConfirmNew(false)}>Keep playing</button>
+          </div>
+        )}
+        <main>
+          {page.name === 'dashboard' && <Dashboard {...ctx} />}
+          {page.name === 'inbox' && <InboxPage {...ctx} />}
+          {page.name === 'calendar' && <CalendarPage {...ctx} />}
+          {page.name === 'roster' && <RosterPage {...ctx} />}
+          {page.name === 'tv' && <TelevisionPage {...ctx} />}
+          {page.name === 'event' && <EventPage {...ctx} id={page.id} />}
+          {page.name === 'booking' && <BookingPage {...ctx} id={page.id} onRun={(id) => { advanceDay(world); setPage({ name: 'event', id }); refresh(); }} />}
+          {page.name === 'lab' && <RatingsLab {...ctx} />}
+          {page.name === 'world' && <WorldPage {...ctx} />}
+        </main>
+      </div>
+
+      <aside className="people" aria-label="Top stars">
+        <button className="people-btn" aria-label="Inbox" onClick={() => setPage({ name: 'inbox' })}>
+          <Icon name="bell" size={20} />{unread > 0 && <span className="dot-new" />}
+        </button>
+        <div className="people-list">
+          {rail.map((w) => {
+            const hurt = (w.injuredUntil ?? -1) > world.day;
+            const status = hurt ? 'injured' : champs.has(w.id) ? 'champion' : 'available';
+            return (
+              <button key={w.id} className="person" onClick={() => setPage({ name: 'roster' })}
+                aria-label={`${w.name}, ${hurt ? 'injured' : champs.has(w.id) ? 'champion' : 'available'}`}>
+                <Avatar w={w} size={44} />
+                <span className={`status status-${status}`} />
+                <span className="rail-tip left">{w.name}{hurt ? ' (injured)' : champs.has(w.id) ? ' (champion)' : ''}</span>
+              </button>
+            );
+          })}
+        </div>
+      </aside>
     </div>
   );
 }

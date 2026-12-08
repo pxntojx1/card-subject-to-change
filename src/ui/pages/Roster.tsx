@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Avatar } from '../art';
 import type { GameCtx } from '../App';
 import { type Wrestler, summarize, formatMoney, regionName } from '../../engine';
 import { Score, Panel, Bar } from '../components';
@@ -48,7 +49,7 @@ export function RosterPage({ world }: GameCtx) {
           <tbody>
             {rows.map(({ w, s }) => (
               <tr key={w.id} className={`link ${selected?.id === w.id ? 'selected' : ''}`} onClick={() => setSelected(w)}>
-                <td>{w.name}</td>
+                <td><span className="who"><Avatar w={w} size={30} />{w.name}</span></td>
                 <td className="small">{w.style}</td>
                 <td className={`small side-${w.alignment}`}>{w.alignment}</td>
                 <td className="small">{Math.floor((world.day - w.birthDay) / 365.25)}</td>
