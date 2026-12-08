@@ -1,6 +1,23 @@
+import type React from 'react';
 import type { GameCtx } from '../App';
 import { formatDate, formatMoney, type Segment } from '../../engine';
 import { Panel, Score, Stars } from '../components';
+
+const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
+
+/** The rating breakdown as labelled factors; tone marks the ones that hurt or helped most. */
+function factors(b: Record<string, number>, match: boolean): [string, string, string][] {
+  if (!match) return [['Talk', String(b.talk), ''], ['Crowd', String(b.crowd), ''], ...(b.length ? [['Length', String(b.length), b.length < 0 ? 'neg' : ''] as [string, string, string]] : [])];
+  const out: [string, string, string][] = [
+    ['Performance', String(b.performance), ''], ['Crowd', String(b.crowd), ''], ['Heat', String(Math.round(b.heat ?? 0)), ''],
+    ['Chemistry', signed(b.chemistry), b.chemistry <= -4 ? 'neg' : b.chemistry >= 4 ? 'pos' : ''],
+    ['Styles', signed(b.styleClash), b.styleClash <= -4 ? 'neg' : ''], ['Finish', signed(b.finish), b.finish < 0 ? 'neg' : ''],
+    ['Luck', signed(b.noise), ''],
+  ];
+  if (b.classic) out.push(['Instant classic', `+${b.classic}`, 'gold']);
+  if (b.raw > b.cap - 8) out.push(['Time limit', String(Math.round(b.cap)), 'neg']);
+  return out;
+}
 
 export function segmentLabel(world: GameCtx['world'], s: Segment): string {
   const name = (id: string) => world.wrestlers[id]?.name ?? '?';
@@ -19,9 +36,9 @@ export function EventPage({ world, id }: GameCtx & { id: string }) {
       <div className="event-head">
         <div>
           <h2>{ev.name}</h2>
-          <div className="muted">{world.promotions[ev.promotionId].name} · {formatDate(world.startDate, ev.day)}</div>
+          <div className="muted">{world.promotions[ev.promotionId].name}, {formatDate(world.startDate, ev.day)}</div>
         </div>
-        <div className="event-score"><Score value={r.rating} /><Stars rating={r.rating} /></div>
+        <div className="event-score reveal-pop"><Score value={r.rating} /><Stars rating={r.rating} /></div>
       </div>
       <div className="grid">
         <Panel title="Card" wide>
@@ -32,16 +49,16 @@ export function EventPage({ world, id }: GameCtx & { id: string }) {
                 const sr = r.segments[i];
                 const b = sr.breakdown;
                 return (
-                  <tr key={s.id}>
+                  <tr key={s.id} className="reveal-row" style={{ '--i': i } as React.CSSProperties}>
                     <td>{i + 1}</td>
                     <td>{segmentLabel(world, s)}{s.kind === 'match' && s.titleId && <div className="small gold">{world.titles[s.titleId].name}</div>}</td>
                     <td className="small">{s.kind === 'match' ? (s.winner !== null ? `${s.sides[s.winner].map(name).join(' & ')} (${s.finish.replace('_', ' ')})` : 'No winner') : ''}</td>
                     <td>{s.minutes}</td>
                     <td className="nowrap"><Score value={sr.rating} /> {s.kind === 'match' && <Stars rating={sr.rating} />}</td>
                     <td className="small muted">
-                      {s.kind === 'match'
-                        ? `Perf ${b.performance} · Crowd ${b.crowd} · Heat ${Math.round(b.heat ?? 0)} · Chem ${b.chemistry > 0 ? '+' : ''}${b.chemistry} · Style ${b.styleClash} · Finish ${b.finish} · Luck ${b.noise > 0 ? '+' : ''}${b.noise}${b.classic ? ` · CLASSIC +${b.classic}` : ''}${b.raw > b.cap - 8 ? ` · time cap ${Math.round(b.cap)}` : ''}`
-                        : `Talk ${b.talk} · Crowd ${b.crowd}${b.length ? ` · Length ${b.length}` : ''}`}
+                      <span className="factors">
+                        {factors(b, s.kind === 'match').map(([k, v, tone]) => <span key={k} className={`factor ${tone}`}>{k} <b>{v}</b></span>)}
+                      </span>
                       {sr.notes.map((n) => <div key={n}>• {n}</div>)}
                     </td>
                   </tr>

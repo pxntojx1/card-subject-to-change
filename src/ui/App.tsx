@@ -127,7 +127,7 @@ export function App() {
           </div>
         </header>
         {confirmNew && (
-          <div className="confirm-bar" role="alert">
+          <div className="confirm-bar reveal-rise" role="alert">
             <span>Start a new game? This save will be replaced.</span>
             <span className="spacer" />
             <button className="pill primary" onClick={() => { setConfirmNew(false); setWorld(null); }}>Start new game</button>

@@ -40,8 +40,8 @@ export function NewGame({ onStart, createDefault, startImported }: Props) {
           <button key={p.id} className={`promo-card ${choice === p.id ? 'selected' : ''}`} onClick={() => setChoice(p.id)}>
             <div className="promo-abbr">{p.abbr}</div>
             <div className="promo-name">{p.name}</div>
-            <div className="muted small">{p.size} · {regionName(p.home)}</div>
-            <div className="small">Popularity {p.homePop} · {formatMoney(p.money)}</div>
+            <div className="muted small">{p.size}, {regionName(p.home)}</div>
+            <div className="small">Popularity {p.homePop}, {formatMoney(p.money)}</div>
             <div className="small muted">Difficulty: {p.size === 'global' ? 'Sandbox' : p.size === 'national' ? 'Normal' : p.size === 'regional' ? 'Hard' : 'Very hard'}</div>
           </button>
         ))}

@@ -16,11 +16,11 @@ export function TelevisionPage({ world, refresh }: GameCtx) {
           const future = mine.filter((x) => x.showTemplateId === s.id && x.startDay > world.day);
           return (
             <div key={s.id} className="tv-deal">
-              <h4>{s.name} <span className="muted small">· {weekdayName(s.dayOfWeek)}s · {s.durationMinutes} min</span></h4>
+              <h4>{s.name} <span className="muted small">{weekdayName(s.dayOfWeek)}s, {s.durationMinutes} minutes</span></h4>
               {c ? (
                 <>
-                  <div>{world.networks[c.networkId].name} · {formatMoney(c.feePerEpisode)} per episode · ends {formatDate(world.startDate, c.endDay, false)} ({Math.ceil((c.endDay - world.day) / 7)} weeks)</div>
-                  <div className="small muted">Network target rating {c.targetRating.toFixed(2)} · last 8 avg {c.history.length ? (c.history.slice(-8).reduce((a, h) => a + h.rating, 0) / Math.min(8, c.history.length)).toFixed(2) : '–'}</div>
+                  <div>{world.networks[c.networkId].name}, {formatMoney(c.feePerEpisode)} per episode, ends {formatDate(world.startDate, c.endDay, false)} ({Math.ceil((c.endDay - world.day) / 7)} weeks)</div>
+                  <div className="small muted">Network target {c.targetRating.toFixed(2)}, average of the last 8 shows {c.history.length ? (c.history.slice(-8).reduce((a, h) => a + h.rating, 0) / Math.min(8, c.history.length)).toFixed(2) : '–'}</div>
                   <Sparkline values={c.history.slice(-26).map((h) => h.rating)} target={c.targetRating} />
                 </>
               ) : <div className="neg">No TV deal: live event only.</div>}
@@ -33,8 +33,8 @@ export function TelevisionPage({ world, refresh }: GameCtx) {
         {offers.length === 0 && <p className="muted">No pending offers. Networks make renewal offers 4 weeks before a deal ends, and may approach you on the 1st of each month about untelevised shows.</p>}
         {offers.map((o) => (
           <div key={o.id} className="tv-deal">
-            <h4>{world.networks[o.networkId].name} → {me.shows.find((s) => s.id === o.showTemplateId)?.name}</h4>
-            <div>{formatMoney(o.feePerEpisode)} per episode · {o.lengthWeeks} weeks · target {o.targetRating.toFixed(2)} · expires {formatDate(world.startDate, o.expiresDay, false)}</div>
+            <h4>{world.networks[o.networkId].name} wants {me.shows.find((s) => s.id === o.showTemplateId)?.name}</h4>
+            <div>{formatMoney(o.feePerEpisode)} per episode for {o.lengthWeeks} weeks, target {o.targetRating.toFixed(2)}, expires {formatDate(world.startDate, o.expiresDay, false)}</div>
             <div className="row">
               <button className="primary" onClick={() => { acceptTvOffer(world, o.id); refresh(); }}>Accept</button>
               <button onClick={() => { declineTvOffer(world, o.id); refresh(); }}>Decline</button>

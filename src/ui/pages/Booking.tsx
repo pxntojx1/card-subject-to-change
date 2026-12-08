@@ -72,7 +72,7 @@ export function BookingPage({ world, refresh, go, id, onRun }: GameCtx & { id: s
         <div>
           <h2>{ev.name}</h2>
           <div className="muted">
-            {formatDate(world.startDate, ev.day)} · {ev.durationMinutes} min · {ev.flagship ? 'Flagship event' : ev.kind === 'special' ? 'Monthly special (PPV)' : tv ? `TV on ${world.networks[tv.networkId].name}` : 'Live event, no TV'}
+            {formatDate(world.startDate, ev.day)}, {ev.durationMinutes} minutes. {ev.flagship ? 'Flagship event' : ev.kind === 'special' ? 'Monthly special (PPV)' : tv ? `TV on ${world.networks[tv.networkId].name}` : 'Live event, no TV'}
           </div>
         </div>
         <div className="booking-estimate">
@@ -85,7 +85,7 @@ export function BookingPage({ world, refresh, go, id, onRun }: GameCtx & { id: s
         <div className="row">
           <button onClick={() => { const rng = new Rng(world.rngState); ev.card = autoBook(world, ev, rng); world.rngState = rng.state; refresh(); }}>Assistant: book it for me</button>
           <button className="ghost" onClick={() => update(() => [])}>Clear card</button>
-          {isToday && <button className="primary" disabled={errors.length > 0} title={errors.length ? 'Fix the errors first' : ''} onClick={() => onRun(ev.id)}>Run the show ▸</button>}
+          {isToday && <button className="primary" disabled={errors.length > 0} title={errors.length ? 'Fix the errors first' : ''} onClick={() => onRun(ev.id)}>Run the show</button>}
         </div>
       </div>
 
@@ -102,7 +102,7 @@ export function BookingPage({ world, refresh, go, id, onRun }: GameCtx & { id: s
                 onDrop={(d) => { const from = d.dataTransfer.getData('text/segment'); if (from !== '') { d.preventDefault(); move(Number(from), i); } }}>
                 <div className="seg-head">
                   <span className="grip" title="Drag to reorder">⋮⋮</span>
-                  <span className="seg-no">{i === card.length - 1 ? 'MAIN EVENT' : i === 0 ? 'OPENER' : `#${i + 1}`}</span>
+                  <span className="seg-no">{i === card.length - 1 ? 'Main event' : i === 0 ? 'Opener' : `Segment ${i + 1}`}</span>
                   {seg.kind === 'match' ? (
                     <select value={seg.matchType} onChange={(x) => updateSeg(seg.id, (s) => retypeMatch(s as MatchSegment, x.target.value as MatchType))}>
                       {Object.entries(MATCH_TYPES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
@@ -132,9 +132,9 @@ export function BookingPage({ world, refresh, go, id, onRun }: GameCtx & { id: s
             );
           })}
           <div className="row">
-            <button onClick={() => update((c) => [...c, newMatch(world)])}>+ Match</button>
-            <button onClick={() => update((c) => [...c, newTalk(world, 'promo')])}>+ Promo</button>
-            <button onClick={() => update((c) => [...c, newTalk(world, 'angle')])}>+ Angle</button>
+            <button onClick={() => update((c) => [...c, newMatch(world)])}>Add match</button>
+            <button onClick={() => update((c) => [...c, newTalk(world, 'promo')])}>Add promo</button>
+            <button onClick={() => update((c) => [...c, newTalk(world, 'angle')])}>Add angle</button>
           </div>
           {issues.filter((x) => !x.segmentId).map((x) => <div key={x.text} className={`small ${x.level === 'error' ? 'neg' : 'warn'}`}>{x.level === 'error' ? '✕' : '!'} {x.text}</div>)}
           {est.show?.notes.map((n) => <div key={n} className="small warn">! {n}</div>)}
@@ -171,7 +171,7 @@ export function BookingPage({ world, refresh, go, id, onRun }: GameCtx & { id: s
             {feuds.length === 0 && <p className="small muted">No active feuds. Feuds build heat with promos and matches, and pay off on specials.</p>}
             {feuds.map((f) => (
               <div key={f.id} className="feud">
-                <div>{f.sideA.map(name).join(' & ')} <span className="muted">vs</span> {f.sideB.map(name).join(' & ')}{f.titleId && <span className="gold small"> · {world.titles[f.titleId].name}</span>}</div>
+                <div>{f.sideA.map(name).join(' & ')} <span className="muted">vs</span> {f.sideB.map(name).join(' & ')}{f.titleId && <div className="gold small">{world.titles[f.titleId].name}</div>}</div>
                 <div className="feud-heat"><Bar value={f.heat} /><span className="small">heat {Math.round(f.heat)}</span><button className="ghost small" onClick={() => { endFeud(world, f.id); refresh(); }}>End</button></div>
               </div>
             ))}
@@ -221,7 +221,7 @@ function MatchEditor({ seg, slot, setSlot, name, onDrop, remove, set, titles, fe
             </div>
           </div>
         ))}
-        {seg.matchType === 'battle_royal' && <button className="ghost small" onClick={() => set({ sides: [...seg.sides, []] })}>+ entrant</button>}
+        {seg.matchType === 'battle_royal' && <button className="ghost small" onClick={() => set({ sides: [...seg.sides, []] })}>Add entrant</button>}
       </div>
       <div className="row small">
         <label>Finish <select value={seg.finish} onChange={(e) => { const finish = e.target.value as Finish; set({ finish, winner: finish === 'no_contest' ? null : seg.winner ?? 0 }); }}>

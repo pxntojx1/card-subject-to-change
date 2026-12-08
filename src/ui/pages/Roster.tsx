@@ -30,7 +30,7 @@ export function RosterPage({ world }: GameCtx) {
           {(['mine', 'free', 'all'] as const).map((s) => (
             <button key={s} className={scope === s ? 'active' : ''} onClick={() => setScope(s)}>{s === 'mine' ? 'My roster' : s === 'free' ? 'Free agents' : 'Everyone'}</button>
           ))}
-          <span className="muted small">{rows.length} wrestlers · ratings for {regionName(me.homeRegion)}</span>
+          <span className="muted small">{rows.length} wrestlers, ratings for {regionName(me.homeRegion)}</span>
         </div>
         <table className="roster">
           <thead>
@@ -83,7 +83,7 @@ function WrestlerCard({ w, world }: { w: Wrestler; world: GameCtx['world'] }) {
   );
   return (
     <Panel title={w.name}>
-      <div className="small muted">{w.gender} · {w.style} · {w.alignment} · from {regionName(w.nationality)} · {w.contract ? `${world.promotions[w.contract.promotionId].abbr}, ${formatMoney(w.contract.amount)} ${w.contract.type === 'written' ? '/wk' : '/show'}` : 'free agent'}</div>
+      <div className="small muted">{w.gender}, {w.style}, {w.alignment}, from {regionName(w.nationality)}. {w.contract ? `${world.promotions[w.contract.promotionId].abbr}, ${formatMoney(w.contract.amount)} ${w.contract.type === 'written' ? '/wk' : '/show'}` : 'free agent'}</div>
       <div className="summary-row">
         <div>OVR<br /><Score value={s.ovr} letter /></div>
         <div>RING<br /><Score value={s.inRing} letter /></div>
@@ -98,7 +98,7 @@ function WrestlerCard({ w, world }: { w: Wrestler; world: GameCtx['world'] }) {
       {Object.entries(w.popularity).map(([r, v]) => (
         <div key={r} className="attr"><span>{regionName(r as never)}</span><Bar value={v} /><Score value={v} /></div>
       ))}
-      <div className="small muted">Momentum {w.momentum > 0 ? '+' : ''}{Math.round(w.momentum)} · Condition {Math.round(w.condition)}%</div>
+      <div className="small muted">Momentum {w.momentum > 0 ? '+' : ''}{Math.round(w.momentum)}, condition {Math.round(w.condition)}%</div>
     </Panel>
   );
 }
