@@ -40,7 +40,7 @@ function wrestlerAuthor(w: Wrestler): PostAuthor {
 
 function promotionAuthor(world: World, pid: string): PostAuthor {
   const p = world.promotions[pid];
-  return { kind: 'promotion', name: p.name, handle: `@${p.abbr}_Official`, promotionId: pid };
+  return { kind: 'promotion', name: p.name, handle: `@${p.abbr.replace(/[^A-Za-z0-9]/g, '')}_Official`, promotionId: pid };
 }
 
 // ---------- Template banks ----------

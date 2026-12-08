@@ -3,7 +3,7 @@ import { advanceDays, createGame } from '../src/engine';
 
 describe('social feed', () => {
   const run = () => {
-    const w = createGame({ seed: 777, playerPromotionId: 'p_stw' });
+    const w = createGame({ seed: 777, playerPromotionId: 'p_anw' });
     advanceDays(w, 45, { autoBookPlayer: true });
     return w;
   };
@@ -26,7 +26,7 @@ describe('social feed', () => {
 
   it('does not change simulation results', () => {
     const a = run();
-    const b = createGame({ seed: 777, playerPromotionId: 'p_stw' });
+    const b = createGame({ seed: 777, playerPromotionId: 'p_anw' });
     b.feed = undefined;
     advanceDays(b, 45, { autoBookPlayer: true });
     const ratings = (w: typeof a) => Object.values(w.events).filter((e) => e.result).map((e) => e.result!.rating);

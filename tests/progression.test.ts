@@ -6,7 +6,7 @@ import {
 
 describe('owner objectives', () => {
   it('sets three objectives and tracks confidence', () => {
-    const w = createGame({ seed: 3, playerPromotionId: 'p_stw' });
+    const w = createGame({ seed: 3, playerPromotionId: 'p_anw' });
     advanceDays(w, 8, { autoBookPlayer: true });
     const active = w.board!.objectives.filter((o) => o.status === 'active');
     expect(active.length).toBe(3);
@@ -32,7 +32,7 @@ function play(w: World, days: number, onPress?: (id: string) => void) {
 
 describe('press conferences', () => {
   it('stops the calendar for conferences you chose to attend, and answers matter', () => {
-    const w = createGame({ seed: 5, playerPromotionId: 'p_stw' });
+    const w = createGame({ seed: 5, playerPromotionId: 'p_anw' });
     w.onboarded = true;
     setPressFrequency(w, 'every_show');
     let held = 0;
@@ -52,7 +52,7 @@ describe('press conferences', () => {
   });
 
   it('quick questions have one question and never block', () => {
-    const w = createGame({ seed: 6, playerPromotionId: 'p_stw' });
+    const w = createGame({ seed: 6, playerPromotionId: 'p_anw' });
     setPressFrequency(w, 'assistant');
     advanceDays(w, 120, { autoBookPlayer: true });
     const quick = w.press!.queue.filter((c) => c.kind === 'quick');
@@ -62,7 +62,7 @@ describe('press conferences', () => {
   });
 
   it('the assistant handles conferences when the calendar is automated', () => {
-    const w = createGame({ seed: 7, playerPromotionId: 'p_stw' });
+    const w = createGame({ seed: 7, playerPromotionId: 'p_anw' });
     setPressFrequency(w, 'specials');
     advanceDays(w, 120, { autoBookPlayer: true });
     const big = w.press!.queue.filter((c) => c.kind !== 'quick');
@@ -73,29 +73,29 @@ describe('press conferences', () => {
 
 describe('academy', () => {
   it('recruits, develops and graduates trainees', () => {
-    const w = createGame({ seed: 7, playerPromotionId: 'p_stw' });
+    const w = createGame({ seed: 7, playerPromotionId: 'p_anw' });
     setRecruit(w, 'indie');
     setDevelop(w, 'dojo');
-    const money = w.promotions.p_stw.money;
+    const money = w.promotions.p_anw.money;
     advanceDays(w, 21, { autoBookPlayer: true });
-    const a = w.promotions.p_stw.academy!;
+    const a = w.promotions.p_anw.academy!;
     expect(a.trainees.length).toBeGreaterThan(0);
     const t = a.trainees[0];
     const before = readiness(t.w);
     advanceDays(w, 84, { autoBookPlayer: true });
     expect(readiness(t.w)).toBeGreaterThan(before);
-    expect(w.promotions.p_stw.money).not.toBe(money);
+    expect(w.promotions.p_anw.money).not.toBe(money);
     const g = promoteTrainee(w, t.w.id)!;
-    expect(w.wrestlers[g.id].contract?.promotionId).toBe('p_stw');
+    expect(w.wrestlers[g.id].contract?.promotionId).toBe('p_anw');
   });
 
   it('a dojo builds better workers than a school, a performance center better talkers', () => {
     const run = (d: 'school' | 'dojo' | 'pc') => {
-      const w = createGame({ seed: 9, playerPromotionId: 'p_stw' });
+      const w = createGame({ seed: 9, playerPromotionId: 'p_anw' });
       setRecruit(w, 'school_mid');
       setDevelop(w, d);
       advanceDays(w, 300, { autoBookPlayer: true });
-      const ts = w.promotions.p_stw.academy!.trainees.filter((t) => w.day - t.joinedDay > 200);
+      const ts = w.promotions.p_anw.academy!.trainees.filter((t) => w.day - t.joinedDay > 200);
       const avg = (f: (x: typeof ts[number]) => number) => ts.reduce((s, x) => s + f(x), 0) / ts.length;
       return { ring: avg((t) => t.w.attrs.technical + t.w.attrs.selling), talk: avg((t) => t.w.attrs.mic + t.w.attrs.charisma) };
     };
@@ -110,7 +110,7 @@ import { knowledgeOf, overallRating, potentialEstimate, potentialRating } from '
 
 describe('ability and potential', () => {
   it('potential is never below current ability, and the estimate brackets it', () => {
-    const w = createGame({ seed: 2, playerPromotionId: 'p_stw' });
+    const w = createGame({ seed: 2, playerPromotionId: 'p_anw' });
     for (const x of Object.values(w.wrestlers)) {
       const pa = potentialRating(x), ca = overallRating(x.attrs);
       expect(pa).toBeGreaterThanOrEqual(ca);
@@ -121,12 +121,12 @@ describe('ability and potential', () => {
   });
 
   it('scouts get sharper the longer a wrestler works for you', () => {
-    const w = createGame({ seed: 2, playerPromotionId: 'p_stw' });
-    const young = Object.values(w.wrestlers).find((x) => x.contract?.promotionId === 'p_stw' && (w.day - x.birthDay) / 365.25 < 26)!;
+    const w = createGame({ seed: 2, playerPromotionId: 'p_anw' });
+    const young = Object.values(w.wrestlers).find((x) => x.contract?.promotionId === 'p_anw' && (w.day - x.birthDay) / 365.25 < 26)!;
     young.contract!.startDay = w.day;
     const before = potentialEstimate(w, young), kb = knowledgeOf(w, young);
     advanceDays(w, 280, { autoBookPlayer: true });
-    if (young.contract?.promotionId !== 'p_stw') return;
+    if (young.contract?.promotionId !== 'p_anw') return;
     young.contract.startDay = Math.min(young.contract.startDay, w.day - 280);
     const after = potentialEstimate(w, young);
     expect(knowledgeOf(w, young)).toBeGreaterThan(kb);

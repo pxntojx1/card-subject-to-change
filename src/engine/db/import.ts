@@ -88,6 +88,8 @@ const promotionSchema = z.object({
   prestige: score.optional(),
   money: z.number().optional(),
   ticketPrice: z.number().min(0).optional(),
+  /** Women's promotion: only women can sign. */
+  womenOnly: z.boolean().optional(),
   matchStyle: z.enum(['workrate', 'strong_style', 'lucha', 'entertainment', 'comedy', 'hardcore', 'technical', 'old_school', 'spotfest']).optional(),
   shows: z.array(showSchema).optional(),
   titles: z.array(z.object({
@@ -240,7 +242,7 @@ export function importDatabase(json: unknown, seed = 12345): ImportResult {
       id, name: pd.name, abbr: pd.abbr, size: pd.size, homeRegion: pd.homeRegion, popularity,
       prestige: pd.prestige ?? popularity[pd.homeRegion], money: pd.money ?? { local: 80_000, regional: 500_000, national: 8_000_000, global: 50_000_000 }[pd.size],
       ticketPrice: pd.ticketPrice ?? { local: 15, regional: 25, national: 40, global: 60 }[pd.size], shows, aiControlled: true,
-      matchStyle: pd.matchStyle ?? 'workrate',
+      matchStyle: pd.matchStyle ?? 'workrate', ...(pd.womenOnly ? { womenOnly: true } : {}),
     };
     world.promotions[id] = p;
     promoByRef.set(id.toLowerCase(), p);
@@ -329,7 +331,7 @@ export function importDatabase(json: unknown, seed = 12345): ImportResult {
       const level = { local: 40, regional: 46, national: 55, global: 62 }[p.size];
       for (; rosterCount < minimum; rosterCount++) {
         const w = generateWrestler(rng, {
-          id: `w${world.nextId++}`, nationality: rng.chance(0.7) ? p.homeRegion : undefined,
+          id: `w${world.nextId++}`, nationality: rng.chance(0.7) ? p.homeRegion : undefined, ...(p.womenOnly ? { gender: 'female' as const } : {}),
           level: clamp(rng.normal(level, 9), 20, 90), homePopularity: clamp(p.popularity[p.homeRegion] * rng.range(0.3, 1), 3, 95),
         });
         signWrestler(w, p, 0, rng);

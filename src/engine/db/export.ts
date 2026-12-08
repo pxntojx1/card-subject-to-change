@@ -39,6 +39,7 @@ export function exportDatabase(world: World, name = 'Card Subject To Change'): R
     });
     return {
       id: p.id, name: p.name, abbr: p.abbr, size: p.size, homeRegion: p.homeRegion, matchStyle: p.matchStyle ?? 'workrate',
+      ...(p.womenOnly ? { womenOnly: true } : {}),
       popularity: p.popularity, prestige: p.prestige, money: p.money, ticketPrice: p.ticketPrice, shows, titles,
     };
   });

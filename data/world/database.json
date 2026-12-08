@@ -1,7 +1,7 @@
 {
   "name": "Card Subject To Change",
   "startDate": "2027-01-04",
-  "playerPromotion": "p_stw",
+  "playerPromotion": "p_anw",
   "includeDefaultNetworks": false,
   "fillRosters": false,
   "generateFreeAgents": 0

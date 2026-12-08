@@ -327,6 +327,8 @@ export interface Promotion {
   aiControlled: boolean;
   /** How this company's crowds judge a match (see ratings/styles.ts). Each promotion has its own. */
   matchStyle?: MatchStyle;
+  /** Women's promotion: only women can sign. */
+  womenOnly?: boolean;
   /** Last day the monthly roster report was sent. */
   lastDevReportDay?: number;
   /** Roster size the AI tries to keep by signing free agents. */

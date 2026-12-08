@@ -85,6 +85,7 @@ export function negotiate(world: World, wid: string, pid: string, offer: Contrac
   const w = world.wrestlers[wid];
   const renewing = w.contract?.promotionId === pid;
   if (w.contract && !renewing) return { status: 'refused', message: `${w.name} is under contract with ${world.promotions[w.contract.promotionId].name}.` };
+  if (!canWorkFor(world.promotions[pid], w)) return { status: 'refused', message: `${world.promotions[pid].name} is a women's promotion.` };
   const t = (w.talks ??= { rounds: 0, lastDay: world.day });
   if (world.day - t.lastDay > 14) t.rounds = 0;
   t.lastDay = world.day;
@@ -218,7 +219,7 @@ export function weeklyContracts(world: World) {
 function pickSuitor(world: World, w: Wrestler, rng: Rng): Promotion | undefined {
   const pop = Math.max(...Object.values(w.popularity));
   const options = Object.values(world.promotions).filter((p) => {
-    if (p.id === world.playerPromotionId || p.id === w.contract?.promotionId) return false;
+    if (p.id === world.playerPromotionId || p.id === w.contract?.promotionId || !canWorkFor(p, w)) return false;
     const ask = askingSalary(w, p.size, p.homeRegion);
     // They want people roughly at or above their level, and only spend what they have.
     return p.money > ask * 60 && pop >= p.popularity[p.homeRegion] * 0.4 && interestIn(world, w, p.id) >= 35;
@@ -270,6 +271,11 @@ function leaveTitles(world: World, w: Wrestler) {
   for (const f of Object.values(world.feuds)) if (!f.endedDay && (f.sideA.includes(w.id) || f.sideB.includes(w.id))) f.endedDay = world.day;
 }
 
+/** Women's promotions only sign women. */
+export function canWorkFor(p: Promotion, w: Wrestler) {
+  return !p.womenOnly || w.gender === 'female';
+}
+
 /** AI promotions sign free agents to stay at their usual roster size. */
 function aiSignings(world: World, rng: Rng) {
   const free = Object.values(world.wrestlers).filter((w) => !w.contract && !w.retired);
@@ -279,7 +285,7 @@ function aiSignings(world: World, rng: Rng) {
     const size = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === p.id).length;
     if (size >= (p.rosterTarget ?? size) || !rng.chance(0.5)) continue;
     const pick = free
-      .filter((w) => !w.contract && interestIn(world, w, p.id) >= 30 && askingSalary(w, p.size, p.homeRegion) * 40 < p.money)
+      .filter((w) => !w.contract && canWorkFor(p, w) && interestIn(world, w, p.id) >= 30 && askingSalary(w, p.size, p.homeRegion) * 40 < p.money)
       .sort((a, b) => b.popularity[p.homeRegion] - a.popularity[p.homeRegion])[0];
     if (!pick) continue;
     const talkedToUs = pick.talks && world.day - pick.talks.lastDay < 30;

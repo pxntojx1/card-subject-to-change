@@ -82,5 +82,19 @@
     "type": "local",
     "reach": { "canada": 30 },
     "prestige": 30
+  },
+  {
+    "id": "net_axis",
+    "name": "Axis TV",
+    "type": "cable",
+    "reach": { "usa": 35, "canada": 15 },
+    "prestige": 45
+  },
+  {
+    "id": "net_soltv",
+    "name": "Sol TV",
+    "type": "cable",
+    "reach": { "mexico": 60, "latam": 15, "usa": 8 },
+    "prestige": 60
   }
 ]

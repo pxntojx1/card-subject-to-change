@@ -12,11 +12,11 @@ interface Props {
 const PROMOTIONS = defaultPromotions();
 
 export function NewGame({ onBack, onStart, createDefault, startImported }: Props) {
-  const [choice, setChoice] = useState('p_stw');
+  const [choice, setChoice] = useState('p_anw');
   // Luck of this save; the roster itself is always the same.
   const [seed] = useState(() => Math.floor(Math.random() * 2 ** 31));
   const houseStyle = (id: string): MatchStyle => PROMOTIONS.find((p) => p.id === id)?.matchStyle ?? 'workrate';
-  const [style, setStyle] = useState<MatchStyle>(houseStyle('p_stw'));
+  const [style, setStyle] = useState<MatchStyle>(houseStyle('p_anw'));
   const [errors, setErrors] = useState<string[]>([]);
   const [warnings, setWarnings] = useState<string[]>([]);
 

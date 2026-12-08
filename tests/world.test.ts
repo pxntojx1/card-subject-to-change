@@ -7,15 +7,15 @@ describe('calendar and schedule', () => {
   const world = createGame({ seed: 11 });
 
   it('schedules weekly TV on its weekday', () => {
-    const p = world.promotions.p_gcw;
-    const monday = p.shows.find((s) => s.name === 'GCW Monday Mayhem')!;
+    const p = world.promotions.p_wes;
+    const monday = p.shows.find((s) => s.name === 'WES Monday Mayhem')!;
     const evs = Object.values(world.events).filter((e) => e.templateId === monday.id);
     expect(evs.length).toBeGreaterThanOrEqual(7);
     for (const e of evs) expect(weekday(world.startDate, e.day)).toBe(1);
   });
 
   it('puts monthly specials on the last chosen weekday of the month', () => {
-    const specials = Object.values(world.events).filter((e) => e.templateId === 'p_gcw_special');
+    const specials = Object.values(world.events).filter((e) => e.templateId === 'p_wes_special');
     expect(specials.length).toBeGreaterThan(0);
     for (const e of specials) {
       expect(weekday(world.startDate, e.day)).toBe(0);
@@ -28,9 +28,9 @@ describe('calendar and schedule', () => {
   it('flagship replaces the monthly special that month', () => {
     const w = createGame({ seed: 12 });
     advanceDays(w, 120, { autoBookPlayer: true });
-    const flag = Object.values(w.events).find((e) => e.templateId === 'p_gcw_flagship')!;
+    const flag = Object.values(w.events).find((e) => e.templateId === 'p_wes_flagship')!;
     expect(flag).toBeDefined();
-    expect(eventsOn(w, flag.day).filter((e) => e.promotionId === 'p_gcw')).toHaveLength(1);
+    expect(eventsOn(w, flag.day).filter((e) => e.promotionId === 'p_wes')).toHaveLength(1);
   });
 });
 
@@ -72,10 +72,10 @@ describe('storylines', () => {
   it('feuds come from the storyline planner, build on TV and end on specials', () => {
     const w = createGame({ seed: 8 });
     advanceDays(w, 40, { autoBookPlayer: true });
-    const feuds = Object.values(w.feuds).filter((f) => f.promotionId === 'p_gcw');
+    const feuds = Object.values(w.feuds).filter((f) => f.promotionId === 'p_wes');
     // No feud explosion: a handful per month, not one per match.
     expect(feuds.length).toBeLessThan(20);
-    const special = Object.values(w.events).find((e) => e.templateId === 'p_gcw_special' && e.result)!;
+    const special = Object.values(w.events).find((e) => e.templateId === 'p_wes_special' && e.result)!;
     const blowoffs = feuds.filter((f) => f.endedDay === special.day);
     expect(blowoffs.length).toBeGreaterThan(0);
     expect(Math.max(...blowoffs.map((f) => f.heat))).toBeGreaterThan(50);

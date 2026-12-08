@@ -21,11 +21,11 @@ Add `"extends": "default"` and the file is laid over the built-in world instead 
 ```json
 {
   "extends": "default",
-  "remove": { "promotions": ["NLW"], "wrestlers": ["w40"] },
-  "promotions": [{ "abbr": "STW", "money": 2000000 }],
+  "remove": { "promotions": ["PRWW"], "wrestlers": ["w40"] },
+  "promotions": [{ "abbr": "ANW", "money": 2000000 }],
   "wrestlers": [
     { "id": "w1", "name": "New Ring Name", "attrs": { "mic": 95 } },
-    { "name": "My Own Wrestler", "promotion": "STW", "level": 65 }
+    { "name": "My Own Wrestler", "promotion": "ANW", "level": 65 }
   ]
 }
 ```

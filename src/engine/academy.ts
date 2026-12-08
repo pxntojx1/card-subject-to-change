@@ -74,7 +74,7 @@ function prospect(world: World, rng: Rng, source: RecruitStructure): Wrestler {
     athlete: { level: [24, 34], age: [21, 27], pot: [35, 55] },
   }[source];
   const level = rng.range(spec.level[0], spec.level[1]);
-  const w = generateWrestler(rng, { id: newId(world, 'w'), nationality: home, level, age: rng.int(spec.age[0], spec.age[1]), homePopularity: source === 'indie' ? rng.range(4, 12) : rng.range(1, 4) }, world.day);
+  const w = generateWrestler(rng, { id: newId(world, 'w'), nationality: home, level, ...(p.womenOnly ? { gender: 'female' as const } : {}), age: rng.int(spec.age[0], spec.age[1]), homePopularity: source === 'indie' ? rng.range(4, 12) : rng.range(1, 4) }, world.day);
   w.hidden.potential = Math.round(clamp(level + rng.range(spec.pot[0], spec.pot[1]), 30, 97));
   if (source === 'athlete') {
     for (const k of PHYS) w.attrs[k] = Math.round(clamp(rng.range(65, 86)));
