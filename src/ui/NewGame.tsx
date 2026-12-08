@@ -1,15 +1,16 @@
 import { useState } from 'react';
-import { DEFAULT_PROMOTIONS, formatMoney, importDatabase, regionName, type World } from '../engine';
+import { DEFAULT_PROMOTIONS, MATCH_STYLES, formatMoney, importDatabase, regionName, type MatchStyle, type World } from '../engine';
 
 interface Props {
   onStart: (w: World) => void;
-  createDefault: (seed: number, promotionId: string) => World;
+  createDefault: (seed: number, promotionId: string, matchStyle: MatchStyle) => World;
   startImported: (w: World) => World;
 }
 
 export function NewGame({ onStart, createDefault, startImported }: Props) {
   const [choice, setChoice] = useState('p_stw');
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e6));
+  const [style, setStyle] = useState<MatchStyle>('workrate');
   const [errors, setErrors] = useState<string[]>([]);
   const [warnings, setWarnings] = useState<string[]>([]);
 
@@ -26,6 +27,7 @@ export function NewGame({ onStart, createDefault, startImported }: Props) {
     const res = importDatabase(json, seed);
     setWarnings(res.warnings);
     if (res.errors.length || !res.world) { setErrors(res.errors); return; }
+    res.world.settings = { matchStyle: style };
     onStart(startImported(res.world));
   };
 
@@ -46,7 +48,10 @@ export function NewGame({ onStart, createDefault, startImported }: Props) {
       </div>
       <div className="row">
         <label>World seed <input type="number" value={seed} onChange={(e) => setSeed(Number(e.target.value))} /></label>
-        <button className="primary" onClick={() => onStart(createDefault(seed, choice))}>Start new game</button>
+        <label>Match ratings <select value={style} onChange={(e) => setStyle(e.target.value as MatchStyle)}>
+          {Object.entries(MATCH_STYLES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+        </select></label>
+        <button className="primary" onClick={() => onStart(createDefault(seed, choice, style))}>Start new game</button>
       </div>
       <div className="panel">
         <h3>Or load a custom database</h3>

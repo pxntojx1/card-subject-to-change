@@ -56,7 +56,7 @@ Top 10 by OVR:
 | Andrej "Midnight" Rossi | allrounder | 39 | 81.6 | 81.7 | 80.3 | 82.5 | 19.9 | Free agent |
 | El Místico Negro | brawler | 27 | 79.4 | 81.0 | 80.9 | 74.5 | 40.2 | GCW |
 
-## 3. One simulated year (692 shows, 3203 matches, 1114 ms)
+## 3. One simulated year (692 shows, 3203 matches, 810 ms)
 
 ### Match rating distribution
 

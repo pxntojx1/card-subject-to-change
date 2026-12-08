@@ -19,10 +19,11 @@ export function Dashboard({ world, go }: GameCtx) {
             {upcoming.map((e) => {
               const tv = contractForTemplate(world, e.templateId);
               return (
-                <tr key={e.id}>
+                <tr key={e.id} className="link" onClick={() => go({ name: 'booking', id: e.id })}>
                   <td className="nowrap">{formatDate(world.startDate, e.day)}</td>
                   <td><span className={`kind kind-${e.kind}`}>{e.flagship ? 'FLAGSHIP' : e.kind === 'special' ? 'SPECIAL' : 'TV'}</span> {e.name}</td>
                   <td className="muted small">{tv ? world.networks[tv.networkId].name : e.kind === 'special' ? 'PPV / streaming' : 'Live only'}</td>
+                  <td className="small">{e.card?.length ? <span className="pos">Booked</span> : <span className="warn">Book ▸</span>}</td>
                 </tr>
               );
             })}

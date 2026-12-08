@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { GameCtx } from '../App';
 import {
   type Finish, type MatchType, type Wrestler, Rng, rateMatch, summarize, toStars, starsLabel, durationCap, goodLength,
-  IN_RING_WEIGHTS,
+  IN_RING_WEIGHTS, MATCH_STYLES, atmosphereFor, CLASSIC_CHANCE, CLASSIC_BONUS, type MatchStyle,
 } from '../../engine';
 import { archetype, SCENARIOS } from '../../engine/archetypes';
 import { mean } from '../../engine/util';
@@ -27,6 +27,9 @@ export function RatingsLab({ world }: GameCtx) {
   const [heat, setHeat] = useState(30);
   const [title, setTitle] = useState(0);
   const [useChem, setUseChem] = useState(false);
+  const [stage, setStage] = useState<'tv' | 'special' | 'flagship'>('tv');
+  const [style, setStyle] = useState<MatchStyle>(world.settings?.matchStyle ?? 'workrate');
+  const atmosphere = stage === 'tv' ? 0 : atmosphereFor('special', stage === 'flagship', true);
 
   const toWrestler = (s: SideState, tag: string): Wrestler =>
     s.mode === 'roster' && world.wrestlers[s.id] ? world.wrestlers[s.id] : archetype(tag, s.level, { pop: s.pop, alignment: s.alignment });
@@ -36,14 +39,15 @@ export function RatingsLab({ world }: GameCtx) {
   const sim = useMemo(() => {
     const rng = new Rng(1234);
     const runs = Array.from({ length: 500 }, () =>
-      rateMatch({ sides: [[wa], [wb]], matchType: type, minutes, finish, feudHeat: heat, titlePrestige: title, seed: String(world.seed), ...(useChem ? {} : { chemistry: () => 0 }) }, rng));
+      rateMatch({ sides: [[wa], [wb]], matchType: type, minutes, finish, feudHeat: heat, titlePrestige: title, seed: String(world.seed), atmosphere, crowdWeight: MATCH_STYLES[style].crowdWeight, ...(useChem ? {} : { chemistry: () => 0 }) }, rng));
     const ratings = runs.map((r) => r.rating).sort((x, y) => x - y);
     const keys = Object.keys(runs[0].breakdown) as (keyof typeof runs[0]['breakdown'])[];
     const avgBreakdown = Object.fromEntries(keys.map((k) => [k, mean(runs.map((r) => r.breakdown[k]))])) as Record<string, number>;
     const hist = new Map<number, number>();
     for (const r of ratings) hist.set(toStars(r), (hist.get(toStars(r)) ?? 0) + 1);
-    return { avg: mean(ratings), p10: ratings[50], p90: ratings[449], avgBreakdown, notes: runs[0].notes, hist };
-  }, [wa, wb, type, minutes, finish, heat, title, useChem, world.seed]);
+    const classics = runs.filter((r) => r.breakdown.classic > 0).length;
+    return { avg: mean(ratings), p10: ratings[50], p90: ratings[449], avgBreakdown, notes: runs[0].notes.filter((n) => !n.startsWith('An instant')), hist, classics };
+  }, [wa, wb, type, minutes, finish, heat, title, useChem, world.seed, atmosphere, style]);
 
   const side = (s: SideState, set: (s: SideState) => void, w: Wrestler, label: string) => {
     const sum = summarize(w);
@@ -90,6 +94,12 @@ export function RatingsLab({ world }: GameCtx) {
         <label>Finish <select value={finish} onChange={(e) => setFinish(e.target.value as Finish)}>{FINISHES.map((t) => <option key={t}>{t}</option>)}</select></label>
         <label>Feud heat <input type="range" min={0} max={100} value={heat} onChange={(e) => setHeat(+e.target.value)} /> {heat}</label>
         <label>Title prestige <input type="range" min={0} max={100} value={title} onChange={(e) => setTitle(+e.target.value)} /> {title || 'no title'}</label>
+        <label>Stage <select value={stage} onChange={(e) => setStage(e.target.value as typeof stage)}>
+          <option value="tv">Weekly TV</option><option value="special">Monthly special, main event</option><option value="flagship">Flagship event, main event</option>
+        </select></label>
+        <label>Rating style <select value={style} onChange={(e) => setStyle(e.target.value as MatchStyle)}>
+          {Object.entries(MATCH_STYLES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+        </select></label>
         <label><input type="checkbox" checked={useChem} onChange={(e) => setUseChem(e.target.checked)} /> Include hidden chemistry (−8…+8)</label>
       </Panel>
 
@@ -100,13 +110,14 @@ export function RatingsLab({ world }: GameCtx) {
         </div>
         <table className="breakdown">
           <tbody>
-            <tr><td>Performance</td><td>{bd.performance.toFixed(1)}</td><td className="muted small">× 0.70 = {(0.7 * bd.performance).toFixed(1)}</td></tr>
-            <tr><td>Crowd</td><td>{bd.crowd.toFixed(1)}</td><td className="muted small">× 0.30 = {(0.3 * bd.crowd).toFixed(1)}</td></tr>
+            <tr><td>Performance</td><td>{bd.performance.toFixed(1)}</td><td className="muted small">× {(1 - MATCH_STYLES[style].crowdWeight).toFixed(2)} = {((1 - MATCH_STYLES[style].crowdWeight) * bd.performance).toFixed(1)}</td></tr>
+            <tr><td>Crowd</td><td>{bd.crowd.toFixed(1)}</td><td className="muted small">× {MATCH_STYLES[style].crowdWeight.toFixed(2)} = {(MATCH_STYLES[style].crowdWeight * bd.crowd).toFixed(1)}</td></tr>
             <tr><td>Chemistry</td><td>{bd.chemistry.toFixed(1)}</td><td /></tr>
             <tr><td>Style clash</td><td>{bd.styleClash.toFixed(1)}</td><td /></tr>
             <tr><td>Finish</td><td>{bd.finish.toFixed(1)}</td><td /></tr>
             <tr><td>Luck (avg)</td><td>{bd.noise.toFixed(1)}</td><td /></tr>
-            <tr className="total"><td>Raw</td><td>{bd.raw.toFixed(1)}</td><td className="muted small">Time cap {bd.cap.toFixed(1)}</td></tr>
+            <tr><td>Instant classic</td><td>{sim.classics ? `${(sim.classics / 5).toFixed(0)}% of runs` : '–'}</td><td className="muted small">{sim.classics ? `+${CLASSIC_BONUS} when it happens` : 'needs a big stage, elite workers, heat 40+, 20+ min'}</td></tr>
+            <tr className="total"><td>Raw</td><td>{bd.raw.toFixed(1)}</td><td className="muted small">Time cap {bd.cap.toFixed(1)} (soft)</td></tr>
           </tbody>
         </table>
         {sim.notes.map((n) => <div key={n} className="small">• {n}</div>)}
@@ -123,7 +134,8 @@ export function RatingsLab({ world }: GameCtx) {
           <p><b>Wrestler In-Ring</b> = {IN_RING_WEIGHTS.skill * 100}% best skills (technical / brawling / aerial / power, the best one counts most) + {IN_RING_WEIGHTS.psychology * 100}% psychology + {IN_RING_WEIGHTS.selling * 100}% selling + {IN_RING_WEIGHTS.safety * 100}% safety + {IN_RING_WEIGHTS.conditioning * 100}% conditioning.</p>
           <p><b>Performance</b> = average worker + 30% of the gap to the best worker (the better one carries the match), minus a penalty if someone is below 45, plus psychology for long matches, minus 1.2 per minute past the workers' stamina.</p>
           <p><b>Crowd</b> = 45% popularity of the top two names + 15% star power + 20% feud heat + 10% face-vs-heel dynamic + 10% title prestige.</p>
-          <p><b>Match</b> = 0.70 × Performance + 0.30 × Crowd + chemistry + style clash + finish + luck (inconsistent workers vary more), capped by match length.</p>
+          <p><b>Big stage</b>: special and flagship main events add atmosphere to the crowd and lift the performance. With elite workers (avg RING 72+, nobody under 60), feud heat 40+ and 20+ minutes there is a {Math.round(CLASSIC_CHANCE * 100)}% chance of an <i>instant classic</i> (+{CLASSIC_BONUS}).</p>
+          <p><b>Match</b> = Performance × (1 − crowd share) + Crowd × crowd share + chemistry + style clash + finish + luck. Crowd share is 30% (workrate) or 40% (sports entertainment). Repeating a match within 3 weeks costs 5. The result bends softly toward a ceiling set by match length.</p>
           <p><b>Stars</b> = rating ÷ 20, rounded to ¼.</p>
         </div>
         <h4>Design targets</h4>

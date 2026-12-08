@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  type World, type ScheduledEvent, advanceDay, autoBook, createGame, formatDate, formatMoney, Rng, eventsOn, startWorld,
+  type World, advanceDay, createGame, formatDate, formatMoney, eventsOn, startWorld,
 } from '../engine';
 import { loadWorld, saveWorld } from './storage';
 import { NewGame } from './NewGame';
@@ -12,11 +12,11 @@ import { EventPage } from './pages/EventPage';
 import { RatingsLab } from './pages/RatingsLab';
 import { WorldPage } from './pages/WorldPage';
 import { InboxPage } from './pages/Inbox';
-import { BookingPreview } from './pages/BookingPreview';
+import { BookingPage } from './pages/Booking';
 
 export type Page =
   | { name: 'dashboard' } | { name: 'inbox' } | { name: 'calendar' } | { name: 'roster' } | { name: 'tv' }
-  | { name: 'event'; id: string } | { name: 'lab' } | { name: 'world' };
+  | { name: 'event'; id: string } | { name: 'booking'; id: string } | { name: 'lab' } | { name: 'world' };
 
 export interface GameCtx {
   world: World;
@@ -34,7 +34,6 @@ export function App() {
   const [loading, setLoading] = useState(true);
   const [, setVersion] = useState(0);
   const [page, setPage] = useState<Page>({ name: 'dashboard' });
-  const [pendingBooking, setPendingBooking] = useState<ScheduledEvent | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmNew, setConfirmNew] = useState(false);
 
@@ -56,7 +55,7 @@ export function App() {
       for (let i = 0; i < days; i++) {
         const res = advanceDay(world);
         if (res.status === 'needs_booking') {
-          setPendingBooking(world.events[res.eventId]);
+          setPage({ name: 'booking', id: res.eventId });
           break;
         }
         if (untilOurShow && res.simulated.some((id) => world.events[id].promotionId === world.playerPromotionId)) {
@@ -75,7 +74,7 @@ export function App() {
     return (
       <NewGame
         onStart={(w) => { setWorld(w); setPage({ name: 'dashboard' }); void saveWorld(w); }}
-        createDefault={(seed, promotionId) => createGame({ seed, playerPromotionId: promotionId })}
+        createDefault={(seed, promotionId, matchStyle) => createGame({ seed, playerPromotionId: promotionId, matchStyle })}
         startImported={startWorld}
       />
     );
@@ -98,7 +97,7 @@ export function App() {
         </div>
         <div className="today">
           <div className="date">{formatDate(world.startDate, world.day)}</div>
-          <div className="muted small">{todayOurs ? `Show day: ${todayOurs.name}` : 'No show today'}</div>
+          <div className="muted small">{todayOurs ? <button className="linkish" onClick={() => setPage({ name: 'booking', id: todayOurs.id })}>Show day: book {todayOurs.name} ▸</button> : 'No show today'}</div>
         </div>
         <div className={`money ${me.money < 0 ? 'neg' : ''}`}>{formatMoney(me.money)}</div>
         <div className="advance">
@@ -125,29 +124,10 @@ export function App() {
         {page.name === 'roster' && <RosterPage {...ctx} />}
         {page.name === 'tv' && <TelevisionPage {...ctx} />}
         {page.name === 'event' && <EventPage {...ctx} id={page.id} />}
+        {page.name === 'booking' && <BookingPage {...ctx} id={page.id} onRun={(id) => { advanceDay(world); setPage({ name: 'event', id }); refresh(); }} />}
         {page.name === 'lab' && <RatingsLab {...ctx} />}
         {page.name === 'world' && <WorldPage {...ctx} />}
       </main>
-      {pendingBooking && (
-        <BookingPreview
-          world={world}
-          event={pendingBooking}
-          onGenerate={() => {
-            const rng = new Rng(world.rngState);
-            pendingBooking.card = autoBook(world, pendingBooking, rng);
-            world.rngState = rng.state;
-            refresh();
-          }}
-          onRun={() => {
-            const id = pendingBooking.id;
-            setPendingBooking(null);
-            advanceDay(world);
-            setPage({ name: 'event', id });
-            refresh();
-          }}
-          onClose={() => setPendingBooking(null)}
-        />
-      )}
     </div>
   );
 }

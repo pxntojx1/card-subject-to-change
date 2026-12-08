@@ -40,7 +40,7 @@ export function EventPage({ world, id }: GameCtx & { id: string }) {
                     <td className="nowrap"><Score value={sr.rating} /> {s.kind === 'match' && <Stars rating={sr.rating} />}</td>
                     <td className="small muted">
                       {s.kind === 'match'
-                        ? `Perf ${b.performance} · Crowd ${b.crowd} · Chem ${b.chemistry > 0 ? '+' : ''}${b.chemistry} · Style ${b.styleClash} · Finish ${b.finish} · Luck ${b.noise > 0 ? '+' : ''}${b.noise}${b.raw > b.cap ? ` · capped at ${b.cap}` : ''}`
+                        ? `Perf ${b.performance} · Crowd ${b.crowd} · Heat ${Math.round(b.heat ?? 0)} · Chem ${b.chemistry > 0 ? '+' : ''}${b.chemistry} · Style ${b.styleClash} · Finish ${b.finish} · Luck ${b.noise > 0 ? '+' : ''}${b.noise}${b.classic ? ` · CLASSIC +${b.classic}` : ''}${b.raw > b.cap - 8 ? ` · time cap ${Math.round(b.cap)}` : ''}`
                         : `Talk ${b.talk} · Crowd ${b.crowd}${b.length ? ` · Length ${b.length}` : ''}`}
                       {sr.notes.map((n) => <div key={n}>• {n}</div>)}
                     </td>

@@ -26,7 +26,7 @@ export function CalendarPage({ world, go }: GameCtx) {
               {evs.map((e) => (
                 <div key={e.id} className={`cal-ev kind-${e.kind} ${e.flagship ? 'flagship' : ''} ${e.promotionId === world.playerPromotionId ? 'mine' : ''}`}
                   title={`${e.name} — ${formatDate(world.startDate, e.day)}`}
-                  onClick={() => e.result && go({ name: 'event', id: e.id })}>
+                  onClick={() => e.result ? go({ name: 'event', id: e.id }) : e.promotionId === world.playerPromotionId && go({ name: 'booking', id: e.id })}>
                   {onlyMine ? '' : `${world.promotions[e.promotionId].abbr} · `}{e.name.replace(world.promotions[e.promotionId].abbr + ' ', '')}
                   {e.result && <span className="cal-rating">{Math.round(e.result.rating)}</span>}
                 </div>
