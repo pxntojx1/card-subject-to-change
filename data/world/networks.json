@@ -1,0 +1,86 @@
+[
+  {
+    "id": "net_liberty",
+    "name": "Liberty Broadcasting",
+    "type": "broadcast",
+    "reach": { "usa": 95, "canada": 40 },
+    "prestige": 90
+  },
+  {
+    "id": "net_starcable",
+    "name": "StarCable Sports",
+    "type": "cable",
+    "reach": { "usa": 65, "canada": 50, "mexico": 10 },
+    "prestige": 70
+  },
+  {
+    "id": "net_ringside",
+    "name": "Ringside+",
+    "type": "streaming",
+    "reach": { "usa": 20, "canada": 20, "mexico": 15, "latam": 15, "uk": 20, "europe": 15, "japan": 10, "oceania": 20 },
+    "prestige": 55
+  },
+  {
+    "id": "net_estrella",
+    "name": "Canal Estrella",
+    "type": "broadcast",
+    "reach": { "mexico": 90, "latam": 45, "usa": 15 },
+    "prestige": 80
+  },
+  {
+    "id": "net_condor",
+    "name": "Cóndor TV",
+    "type": "cable",
+    "reach": { "latam": 60, "mexico": 20 },
+    "prestige": 55
+  },
+  {
+    "id": "net_albion",
+    "name": "Albion One",
+    "type": "broadcast",
+    "reach": { "uk": 90, "europe": 10 },
+    "prestige": 80
+  },
+  {
+    "id": "net_eurosport",
+    "name": "EuroArena",
+    "type": "cable",
+    "reach": { "europe": 55, "uk": 30 },
+    "prestige": 60
+  },
+  {
+    "id": "net_hoshi",
+    "name": "Hoshi Television",
+    "type": "broadcast",
+    "reach": { "japan": 90 },
+    "prestige": 85
+  },
+  {
+    "id": "net_samurai",
+    "name": "Samurai Sports Channel",
+    "type": "cable",
+    "reach": { "japan": 45 },
+    "prestige": 55
+  },
+  {
+    "id": "net_southern",
+    "name": "Southern Cross Network",
+    "type": "cable",
+    "reach": { "oceania": 70 },
+    "prestige": 55
+  },
+  {
+    "id": "net_dixie",
+    "name": "Dixie Local 12",
+    "type": "local",
+    "reach": { "usa": 12 },
+    "prestige": 30
+  },
+  {
+    "id": "net_maple",
+    "name": "Maple Community TV",
+    "type": "local",
+    "reach": { "canada": 30 },
+    "prestige": 30
+  }
+]

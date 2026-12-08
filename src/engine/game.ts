@@ -6,7 +6,9 @@ import { dailyProgression, ensureBoard, weeklyProgression } from './progression'
 import { dailyPosts, postsForShow } from './social';
 import type { World } from './types';
 import { Rng } from './rng';
-import { DEFAULT_PROMOTIONS, generateWorld, type NewWorldOptions } from './generate/world';
+import { ROSTER_SEED, generateWorld, type NewWorldOptions } from './generate/world';
+import { defaultDatabase, defaultPromotions } from './db/defaults';
+import { importDatabase } from './db/import';
 import { ensureSchedule, eventsOn } from './schedule';
 import { runEvent } from './sim';
 import { initTvTargets, processTv } from './tv';
@@ -19,8 +21,28 @@ import { ensurePeople, weeklyPeople } from './people';
 import { weeklyContracts } from './contracts';
 
 export function createGame(opts: NewWorldOptions = {}): World {
-  const world = generateWorld(opts);
+  // A different roster seed (calibration runs) still means a generated world.
+  const generated = opts.rosterSeed !== undefined && opts.rosterSeed !== ROSTER_SEED;
+  const world = generated || opts.freeAgents !== undefined ? generateWorld(opts) : defaultWorld(opts);
   return startWorld(world);
+}
+
+/** The world from data/world/*.json, set up for one save. */
+export function defaultWorld(opts: NewWorldOptions = {}): World {
+  const seed = opts.seed ?? Math.floor(Math.random() * 2 ** 31);
+  const db = defaultDatabase();
+  if (opts.playerPromotionId) db.playerPromotion = opts.playerPromotionId;
+  const res = importDatabase(db, seed);
+  if (!res.world) throw new Error(`data/world is broken:\n${res.errors.join('\n')}`);
+  const world = res.world;
+  world.rosterSeed = ROSTER_SEED;
+  if (opts.matchStyleAll) for (const p of Object.values(world.promotions)) p.matchStyle = opts.matchStyleAll;
+  const mine = world.promotions[world.playerPromotionId];
+  if (opts.matchStyle) mine.matchStyle = opts.matchStyle;
+  world.settings = { matchStyle: mine.matchStyle ?? 'workrate', stylesVersion: 2 };
+  // The roster is fixed; the luck of this save comes from its own seed.
+  world.rngState = new Rng(seed).state;
+  return world;
 }
 
 /** Finish setting up a generated or imported world. */
@@ -170,14 +192,14 @@ export function migrateWorld(world: World): World {
     if (p.matchStyle) continue;
     p.matchStyle = p.id === world.playerPromotionId
       ? world.settings?.matchStyle ?? 'workrate'
-      : DEFAULT_PROMOTIONS.find((d) => d.id === p.id)?.style ?? 'workrate';
+      : defaultPromotions().find((d) => d.id === p.id)?.matchStyle ?? 'workrate';
   }
   // v2 styles (strong style, lucha, hardcore...): AI promotions take their new house style.
   if (world.settings && (world.settings.stylesVersion ?? 1) < 2) {
     for (const p of Object.values(world.promotions)) {
       if (p.id === world.playerPromotionId) continue;
-      const def = DEFAULT_PROMOTIONS.find((d) => d.id === p.id);
-      if (def) p.matchStyle = def.style;
+      const def = defaultPromotions().find((d) => d.id === p.id);
+      if (def) p.matchStyle = def.matchStyle;
     }
     world.settings.stylesVersion = 2;
   }

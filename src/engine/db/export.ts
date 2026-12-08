@@ -1,0 +1,86 @@
+import type { Title, World, Wrestler } from '../types';
+import { dateOf } from '../calendar';
+import type { CustomDatabase } from './import';
+
+// ---------------------------------------------------------------------------
+// Turns a world back into the editable database format (data/world/*.json).
+// Days become real dates, so the files read like a calendar.
+// ---------------------------------------------------------------------------
+
+const DOW = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const;
+
+export function exportDatabase(world: World, name = 'Card Subject To Change'): Required<Pick<CustomDatabase, 'networks' | 'promotions' | 'wrestlers'>> & CustomDatabase {
+  const iso = (day: number) => dateOf(world.startDate, day).toISOString().slice(0, 10);
+
+  const networks = Object.values(world.networks).map((n) => ({ id: n.id, name: n.name, type: n.type, reach: n.reach, prestige: n.prestige }));
+
+  const promotions = Object.values(world.promotions).map((p) => {
+    const shows = p.shows.map((s) => {
+      const deal = Object.values(world.tvContracts)
+        .filter((c) => c.showTemplateId === s.id && c.endDay >= world.day && !c.cancelledDay)
+        .sort((a, b) => a.startDay - b.startDay)[0];
+      return {
+        id: s.id, name: s.name, kind: s.kind, day: DOW[s.dayOfWeek], frequency: s.frequency,
+        ...(s.weekOfMonth !== undefined && s.weekOfMonth !== -1 ? { weekOfMonth: s.weekOfMonth } : {}),
+        ...(s.month !== undefined ? { month: s.month + 1 } : {}),
+        minutes: s.durationMinutes, venue: s.venueSize,
+        ...(s.flagship ? { flagship: true } : {}),
+        ...(deal ? { network: deal.networkId, feePerEpisode: deal.feePerEpisode, contractStart: iso(deal.startDay), contractEnds: iso(deal.endDay) } : {}),
+      };
+    });
+    const titles = Object.values(world.titles).filter((t) => t.promotionId === p.id).map((t: Title) => {
+      const reign = t.history[t.history.length - 1];
+      return {
+        id: t.id, name: t.name, division: t.division,
+        ...(t.holderIds.length ? { holder: t.holderIds.length === 1 ? t.holderIds[0] : t.holderIds } : {}),
+        ...(t.holderIds.length && reign ? { since: iso(reign.wonDay) } : {}),
+        prestige: t.prestige,
+      };
+    });
+    return {
+      id: p.id, name: p.name, abbr: p.abbr, size: p.size, homeRegion: p.homeRegion, matchStyle: p.matchStyle ?? 'workrate',
+      popularity: p.popularity, prestige: p.prestige, money: p.money, ticketPrice: p.ticketPrice, shows, titles,
+    };
+  });
+
+  const wrestlers = Object.values(world.wrestlers).filter((w) => !w.retired).map((w: Wrestler) => ({
+    id: w.id, name: w.name, gender: w.gender, birthDate: iso(w.birthDay), nationality: w.nationality,
+    style: w.style, alignment: w.alignment, cardPosition: w.cardPosition,
+    ...(w.contract ? {
+      promotion: w.contract.promotionId,
+      contract: { type: w.contract.type, salary: Math.round(w.contract.amount), start: iso(w.contract.startDay), ends: iso(w.contract.endDay), exclusive: w.contract.exclusive },
+    } : {}),
+    popularity: w.popularity, attrs: w.attrs, hidden: w.hidden,
+    ...(w.personality ? { personality: w.personality } : {}),
+    morale: Math.round(w.morale), momentum: Math.round(w.momentum),
+  }));
+
+  return {
+    name, startDate: iso(world.day), playerPromotion: world.playerPromotionId,
+    includeDefaultNetworks: false, fillRosters: false, generateFreeAgents: 0,
+    networks, promotions, wrestlers,
+  };
+}
+
+/** JSON that stays readable: one line per small object, lists of objects one item per line. */
+export function formatJson(value: unknown): string {
+  const inline = (v: unknown): string => {
+    if (Array.isArray(v)) return `[${v.map(inline).join(', ')}]`;
+    if (v && typeof v === 'object') {
+      const e = Object.entries(v).filter(([, x]) => x !== undefined);
+      return e.length ? `{ ${e.map(([k, x]) => `${JSON.stringify(k)}: ${inline(x)}`).join(', ')} }` : '{}';
+    }
+    return JSON.stringify(v);
+  };
+  const block = (v: unknown, ind: string, depth: number): string => {
+    if (Array.isArray(v) && v.some((x) => x && typeof x === 'object')) {
+      return `[\n${v.map((x) => ind + '  ' + block(x, ind + '  ', depth + 1)).join(',\n')}\n${ind}]`;
+    }
+    if (v && typeof v === 'object' && !Array.isArray(v) && depth <= 1) {
+      const e = Object.entries(v).filter(([, x]) => x !== undefined);
+      return `{\n${e.map(([k, x]) => `${ind}  ${JSON.stringify(k)}: ${block(x, ind + '  ', depth + 1)}`).join(',\n')}\n${ind}}`;
+    }
+    return inline(v);
+  };
+  return block(value, '', 0) + '\n';
+}

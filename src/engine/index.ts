@@ -14,6 +14,8 @@ export * from './ratings/show';
 export { generateWorld, ROSTER_SEED, DEFAULT_PROMOTIONS, DEFAULT_NETWORKS } from './generate/world';
 export { generateWrestler } from './generate/wrestler';
 export { importDatabase, exportWorld, databaseSchema } from './db/import';
+export { exportDatabase, formatJson } from './db/export';
+export { defaultDatabase, defaultPromotions, type PromotionSummary } from './db/defaults';
 export { Rng, hashString } from './rng';
 export { mean, clamp } from './util';
 export * from './card';

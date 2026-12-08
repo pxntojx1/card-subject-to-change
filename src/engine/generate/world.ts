@@ -11,8 +11,9 @@ import { ringName } from './names';
 import { drawRating } from '../ratings/wrestler';
 
 // ---------------------------------------------------------------------------
-// Fictional default universe. Custom databases (see db/import.ts) can replace
-// any part of it.
+// Procedural world generator. The game itself starts from data/world/*.json
+// (exported once from this generator with ROSTER_SEED); this is kept for
+// calibration runs that need many different random rosters.
 // ---------------------------------------------------------------------------
 
 export const DEFAULT_NETWORKS: TvNetwork[] = [
