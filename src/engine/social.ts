@@ -119,9 +119,12 @@ const T = {
     'Dead crowd, sloppy work. {a} vs {b} was not it.',
     'If {a} vs {b} happens again I am changing the channel.',
     "I truly think {a} vs {b} is one of the worst matches I've ever watched live. Bro, the things they do are ridiculous.",
-    "I was ready to confess to crimes if they'd end {a} vs {b} eight minutes ago.",
     "Show me one sequence from {a} vs {b} that doesn't look like a rehearsed circus act and I'll give you my house. This isn't wrestling.",
     "{a} v {b}\n{show}\n{stars}\nNever clicked. All spots, no story.",
+  ],
+  /** Only for bad matches that went past 25 minutes. Kept word for word. */
+  longBad: [
+    "I was ready to confess to crimes if they'd end this Chinese water torture match eight minutes ago.",
   ],
   classic: [
     'MATCH OF THE YEAR. {a} and {b} tore the house down at {show}.',
@@ -738,6 +741,7 @@ function segmentPosts(world: World, rng: Rng, ev: ScheduledEvent, seg: Segment, 
       else if (r >= 45) say(T.matchMeh, 'neutral', v);
       else say(T.matchBad, 'negative', v);
     }
+    if (r < 45 && seg.minutes > 25) say(T.longBad, 'negative', v, rng.pick(INSIDERS.slice(0, 3)));
     if (!mine) return;
     if (res.notes.some((n) => n.includes('too recently'))) say(T.repeat, 'negative', v);
     if (res.notes.some((n) => n.includes('Not enough time'))) say(T.tooShort, 'negative', v);
