@@ -33,9 +33,11 @@ interface AvatarProps {
   belt?: boolean;
   ring?: 'available' | 'injured' | 'champion' | null;
   className?: string;
+  /** circle (default) or a 4:5 portrait card crop, for select screens. */
+  shape?: 'circle' | 'portrait';
 }
 
-export function Avatar({ w, size = 40, belt = false, ring = null, className = '' }: AvatarProps) {
+export function Avatar({ w, size = 40, belt = false, ring = null, className = '', shape = 'circle' }: AvatarProps) {
   const h = hash(w.id);
   const skin = SKIN[pick(SKIN_BY_REGION[w.nationality] ?? [0, 1, 2, 3], h)];
   const hair = pick(HAIR, h >>> 3);
@@ -48,12 +50,14 @@ export function Avatar({ w, size = 40, belt = false, ring = null, className = ''
   const masked = isMasked(w);
   const heel = w.alignment === 'heel';
   const paint = !masked && (w.style === 'hardcore' || w.style === 'entertainer') && (h >>> 20) % 2 === 0;
-  const id = `a${w.id}`;
+  const id = `a${w.id}${shape === "portrait" ? "p" : "c"}`;
 
   return (
-    <svg className={`avatar ${ring ? `ring-${ring}` : ''} ${className}`} width={size} height={size} viewBox="0 0 64 64" role="img" aria-label={w.name}>
+    <svg className={`avatar ${shape === 'portrait' ? 'portrait' : ''} ${ring ? `ring-${ring}` : ''} ${className}`}
+      width={size} height={shape === 'portrait' ? size * 1.25 : size} viewBox={shape === 'portrait' ? '6.4 0 51.2 64' : '0 0 64 64'}
+      preserveAspectRatio="xMidYMid slice" role="img" aria-label={w.name}>
       <defs>
-        <clipPath id={`${id}c`}><circle cx="32" cy="32" r="32" /></clipPath>
+        <clipPath id={`${id}c`}>{shape === 'portrait' ? <rect width="64" height="64" /> : <circle cx="32" cy="32" r="32" />}</clipPath>
         <radialGradient id={`${id}g`} cx="0.35" cy="0.25" r="0.9">
           <stop offset="0" stopColor="#fff" stopOpacity="0.18" /><stop offset="1" stopColor="#000" stopOpacity="0.12" />
         </radialGradient>
