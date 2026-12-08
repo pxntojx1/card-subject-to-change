@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { type Segment, outLabel, duePress, quickPress, pressQuestions, delegatePress, unseenAlerts, dismissAlert,
-  type World, type Post, needsAnswer, advanceDay, createGame, formatDate, formatMoney, eventsOn, startWorld, migrateWorld, popularityIn,
+  type World, type Post, needsAnswer, cardIssues, advanceDay, createGame, formatDate, formatMoney, eventsOn, startWorld, migrateWorld, popularityIn,
 } from '../engine';
 import { type SaveMeta, deleteSave, listSaves, loadWorld, newSlot, saveWorld } from './storage';
 import { TitleScreen } from './TitleScreen';
@@ -138,6 +138,17 @@ export function App() {
   const quick = quickPress(world);
   const pressConf = pressId ? world.press?.queue.find((c) => c.id === pressId) : undefined;
   const todayOurs = eventsOn(world, world.day).find((e) => e.promotionId === me.id && !e.result);
+  const showReady = Boolean(todayOurs?.card?.length) && !cardIssues(world, todayOurs!, todayOurs!.card!).some((i) => i.level === 'error');
+  /** Play today with our show on it, then watch it live. */
+  const runShow = (id: string) => {
+    const seen = new Set(world.inbox.map((m) => m.id));
+    const r = advanceDay(world);
+    if (r.status === 'press') { setPressId(r.pressId); refresh(); return; }
+    if (r.status === 'needs_booking') { setPage({ name: 'booking', id: r.eventId }); refresh(); return; }
+    const waiting = world.inbox.find((m) => !seen.has(m.id) && needsAnswer(m));
+    if (waiting) setPendingMsg(waiting.id);
+    setPage({ name: 'live', id }); refresh();
+  };
 
   const roster = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === me.id && !w.retired);
   const champs = new Set(Object.values(world.titles).filter((t) => t.promotionId === me.id).flatMap((t) => t.holderIds));
@@ -172,9 +183,18 @@ export function App() {
             </div>
           </div>
           <div className="advance">
-            <button className="pill primary" disabled={busy || !!dayFx || !!world.gameOver} onClick={advance}>
-              Advance <Icon name="next" size={16} />
-            </button>
+            {todayOurs ? (
+              // Show day: the calendar only moves by running the show.
+              <button className="pill primary" disabled={busy || !!dayFx || !!world.gameOver}
+                title={showReady ? `Run ${todayOurs.name}` : 'Book the card first'}
+                onClick={() => (showReady ? runShow(todayOurs.id) : setPage({ name: 'booking', id: todayOurs.id }))}>
+                {showReady ? 'Run show' : 'Book the show'} <Icon name="next" size={16} />
+              </button>
+            ) : (
+              <button className="pill primary" disabled={busy || !!dayFx || !!world.gameOver} onClick={advance}>
+                Advance <Icon name="next" size={16} />
+              </button>
+            )}
           </div>
         </header>
         <main>
@@ -184,14 +204,7 @@ export function App() {
           {page.name === 'roster' && <RosterPage {...ctx} />}
           {page.name === 'tv' && <TelevisionPage {...ctx} />}
           {page.name === 'event' && <EventPage {...ctx} id={page.id} />}
-          {page.name === 'booking' && <BookingPage {...ctx} id={page.id} fromIdea={page.fromIdea} key={page.id + (page.fromIdea?.postId ?? '')} onRun={(id) => {
-            const seen = new Set(world.inbox.map((m) => m.id));
-            const r = advanceDay(world);
-            if (r.status === 'press') { setPressId(r.pressId); refresh(); return; }
-            const waiting = world.inbox.find((m) => !seen.has(m.id) && needsAnswer(m));
-            if (waiting) setPendingMsg(waiting.id);
-            setPage({ name: 'live', id }); refresh();
-          }} />}
+          {page.name === 'booking' && <BookingPage {...ctx} id={page.id} fromIdea={page.fromIdea} key={page.id + (page.fromIdea?.postId ?? '')} onRun={runShow} />}
           {page.name === 'live' && <LiveShow {...ctx} id={page.id} />}
           {page.name === 'social' && <SocialPage {...ctx} />}
           {page.name === 'wrestler' && <ProfilePage {...ctx} id={page.id} negotiate={page.negotiate} key={page.id + String(page.negotiate)} />}
