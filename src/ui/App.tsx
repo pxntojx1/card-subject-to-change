@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { type Segment, outLabel, duePress, quickPress, pressQuestions, delegatePress, unseenAlerts, dismissAlert,
-  type World, advanceDay, createGame, formatDate, formatMoney, eventsOn, startWorld, migrateWorld, popularityIn,
+  type World, type Post, needsAnswer, advanceDay, createGame, formatDate, formatMoney, eventsOn, startWorld, migrateWorld, popularityIn,
 } from '../engine';
 import { type SaveMeta, deleteSave, listSaves, loadWorld, newSlot, saveWorld } from './storage';
 import { TitleScreen } from './TitleScreen';
@@ -24,9 +24,10 @@ import { AlertStack, TalkDialog, type TalkAbout } from './TalkDialog';
 import { GameOver } from './GameOver';
 import { PressDialog } from './PressDialog';
 import { Onboarding } from './Onboarding';
+import { DayTicker, dayPosts } from './DayTicker';
 
 export type Page =
-  | { name: 'dashboard' } | { name: 'inbox' } | { name: 'calendar' } | { name: 'roster' } | { name: 'tv' }
+  | { name: 'dashboard' } | { name: 'inbox'; id?: string } | { name: 'calendar' } | { name: 'roster' } | { name: 'tv' }
   | { name: 'event'; id: string } | { name: 'booking'; id: string; fromIdea?: { seg: Segment; postId: string } } | { name: 'live'; id: string } | { name: 'lab' } | { name: 'world' } | { name: 'company' } | { name: 'academy' } | { name: 'social' } | { name: 'wrestler'; id: string; negotiate?: boolean };
 
 export interface GameCtx {
@@ -53,6 +54,9 @@ export function App() {
   const [busy, setBusy] = useState(false);
   const [talking, setTalking] = useState<{ id: string; about?: TalkAbout } | null>(null);
   const [pressId, setPressId] = useState<string | null>(null);
+  const [dayFx, setDayFx] = useState<{ day: number; posts: Post[] } | null>(null);
+  /** A message someone is waiting on that arrived while our show was on: opened on the next Advance. */
+  const [pendingMsg, setPendingMsg] = useState<string | null>(null);
 
   useEffect(() => {
     listSaves().then((s) => { setSaves(s); setLoading(false); });
@@ -77,29 +81,34 @@ export function App() {
     setSaves(await listSaves());
   };
 
-  /** Advance until `days` have passed or a show of ours needs booking. */
-  const advance = useCallback((days: number, untilOurShow = false) => {
+  /**
+   * Play out one day. Stops for a card to book or the press; otherwise shows
+   * our show if it ran, or opens the inbox when someone is waiting on an answer.
+   */
+  const advance = useCallback(() => {
     if (!world) return;
+    const pending = pendingMsg && world.inbox.find((m) => m.id === pendingMsg && needsAnswer(m));
+    setPendingMsg(null);
+    if (pending) { setPage({ name: 'inbox', id: pending.id }); return; }
     setBusy(true);
-    // Let the button repaint before a long simulation.
+    // Let the button repaint before the simulation.
     setTimeout(() => {
-      for (let i = 0; i < days; i++) {
-        const res = advanceDay(world);
-        if (res.status === 'needs_booking') {
-          setPage({ name: 'booking', id: res.eventId });
-          break;
-        }
-        if (res.status === 'press') { setPressId(res.pressId); break; }
-        if (untilOurShow && res.simulated.some((id) => world.events[id].promotionId === world.playerPromotionId)) {
-          const ours = res.simulated.find((id) => world.events[id].promotionId === world.playerPromotionId)!;
-          setPage({ name: 'live', id: ours });
-          break;
-        }
+      const seen = new Set(world.inbox.map((m) => m.id));
+      const playedDay = world.day;
+      const res = advanceDay(world);
+      if (res.status === 'needs_booking') setPage({ name: 'booking', id: res.eventId });
+      else if (res.status === 'press') setPressId(res.pressId);
+      else {
+        const waiting = world.inbox.find((m) => !seen.has(m.id) && needsAnswer(m));
+        const ours = res.simulated.find((id) => world.events[id].promotionId === world.playerPromotionId);
+        if (ours) { setPage({ name: 'live', id: ours }); if (waiting) setPendingMsg(waiting.id); }
+        else if (waiting) setPage({ name: 'inbox', id: waiting.id });
+        if (world.day > playedDay) setDayFx({ day: world.day, posts: dayPosts(world, playedDay) });
       }
       setBusy(false);
       refresh();
     }, 10);
-  }, [world, refresh]);
+  }, [world, refresh, pendingMsg]);
 
   if (loading) return <div className="splash">Loading…</div>;
   if (!world && !creating) {
@@ -155,25 +164,33 @@ export function App() {
           <div className="greeting">
             <h1 className="promo-title">{me.name}</h1>
             <div className="today-line">
-              <span className="muted">{formatDate(world.startDate, world.day)}</span>
+              <span key={world.day} className="muted date-tick">{formatDate(world.startDate, world.day)}</span>
               {due && <button className="tag hot" onClick={() => setPressId(due.id)}><Icon name="mic" size={14} /> Press conference</button>}
               {todayOurs && <button className="tag hot" onClick={() => setPage({ name: 'booking', id: todayOurs.id })}>{todayOurs.name} is tonight</button>}
             </div>
           </div>
           <div className="advance">
-            <button className="pill primary" disabled={busy || !!world.gameOver} onClick={() => advance(1, true)}>
-              {busy ? 'Simulating…' : 'Next day'} <Icon name="next" size={16} />
+            <button className="pill primary" disabled={busy || !!world.gameOver} onClick={advance}>
+              Advance <Icon name="next" size={16} />
             </button>
+            {dayFx && <DayTicker key={dayFx.day} world={world} day={dayFx.day} posts={dayFx.posts} onDone={() => setDayFx(null)} onOpen={() => { setDayFx(null); setPage({ name: 'social' }); }} />}
           </div>
         </header>
         <main>
           {page.name === 'dashboard' && <Dashboard {...ctx} />}
-          {page.name === 'inbox' && <InboxPage {...ctx} />}
+          {page.name === 'inbox' && <InboxPage {...ctx} openId={page.id} key={page.id ?? 'inbox'} />}
           {page.name === 'calendar' && <CalendarPage {...ctx} />}
           {page.name === 'roster' && <RosterPage {...ctx} />}
           {page.name === 'tv' && <TelevisionPage {...ctx} />}
           {page.name === 'event' && <EventPage {...ctx} id={page.id} />}
-          {page.name === 'booking' && <BookingPage {...ctx} id={page.id} fromIdea={page.fromIdea} key={page.id + (page.fromIdea?.postId ?? '')} onRun={(id) => { const r = advanceDay(world); if (r.status === 'press') { setPressId(r.pressId); refresh(); return; } setPage({ name: 'live', id }); refresh(); }} />}
+          {page.name === 'booking' && <BookingPage {...ctx} id={page.id} fromIdea={page.fromIdea} key={page.id + (page.fromIdea?.postId ?? '')} onRun={(id) => {
+            const seen = new Set(world.inbox.map((m) => m.id));
+            const r = advanceDay(world);
+            if (r.status === 'press') { setPressId(r.pressId); refresh(); return; }
+            const waiting = world.inbox.find((m) => !seen.has(m.id) && needsAnswer(m));
+            if (waiting) setPendingMsg(waiting.id);
+            setPage({ name: 'live', id }); refresh();
+          }} />}
           {page.name === 'live' && <LiveShow {...ctx} id={page.id} />}
           {page.name === 'social' && <SocialPage {...ctx} />}
           {page.name === 'wrestler' && <ProfilePage {...ctx} id={page.id} negotiate={page.negotiate} key={page.id + String(page.negotiate)} />}

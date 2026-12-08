@@ -16,11 +16,15 @@ const FILTERS: [Filter, string, (m: InboxMessage) => boolean][] = [
   ['money', 'Money', (m) => m.category === 'finance'],
 ];
 
-export function InboxPage({ world, refresh, go }: GameCtx) {
+export function InboxPage({ world, refresh, go, openId }: GameCtx & { openId?: string }) {
   const [filter, setFilter] = useState<Filter>(() => (world.inbox.some(needsAnswer) ? 'reply' : 'all'));
   const test = FILTERS.find(([k]) => k === filter)![2];
   const list = world.inbox.filter(test);
-  const [open, setOpen] = useState<string | null>(list[0]?.id ?? world.inbox[0]?.id ?? null);
+  const [open, setOpen] = useState<string | null>(() => {
+    const target = openId && world.inbox.find((m) => m.id === openId);
+    if (target) target.read = true;
+    return target ? target.id : list[0]?.id ?? world.inbox[0]?.id ?? null;
+  });
   const msg = world.inbox.find((m) => m.id === open);
   const offer = msg?.ref?.type === 'tv_offer' ? world.tvOffers[msg.ref.id] : undefined;
   const who = msg?.ref?.type === 'wrestler' ? world.wrestlers[msg.ref.id] : undefined;

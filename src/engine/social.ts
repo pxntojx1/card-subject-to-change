@@ -1,7 +1,7 @@
 // Social media: fans, wrestlers, insiders and promotions posting about what happens.
 // Posts use their own seeded RNG so they never change simulation outcomes.
 
-import type {
+import type { Promotion,
   MatchSegment, Post, PostAuthor, PostIdea, PostMood, ScheduledEvent, Segment, SegmentResult, TalkSegment, World, Wrestler,
 } from './types';
 import { Rng, hashString } from './rng';
@@ -553,6 +553,19 @@ const T = {
     'Doctors say go. So I am going.',
     'Every day of rehab was for this moment. I am back.',
   ],
+  /** Everyday talk about any promotion: {promo}, {n} one of its stars, {show} its next show. */
+  worldChatter: [
+    'Watching {promo} this week. {n} is on another level right now.',
+    'Is anyone else sleeping on {promo}? {show} looks stacked.',
+    '{n} has been carrying {promo} lately. Somebody had to say it.',
+    'Ranking promotions right now and {promo} keeps climbing.',
+    'Quietly, {n} has been the best thing in {promo} for months.',
+    '{show} this week. Who is watching?',
+    'Give {n} the ball, {promo}. The crowd is already there.',
+    'Not sure what {promo} is doing with {n}, but I am curious.',
+    'Caught up on {promo}. Solid stuff, {n} stood out.',
+    'Which {promo} show is the must-watch this month? Asking for a friend.',
+  ],
   rivalGreat: [
     '{promo} put on a great show tonight with {show}. Competition is good for everyone.',
     'Say what you want about {promo}, {show} was excellent.',
@@ -824,6 +837,7 @@ const REIGN_MILESTONES = new Set([100, 200, 300, 365, 500, 730, 1000]);
 /** Day-to-day chatter about the player's promotion: hype, rivalries, hot streaks, the locker room. */
 export function dailyPosts(world: World) {
   const rng = new Rng(hashString(`${world.seed}:day:${world.day}`));
+  const before = world.feed?.length ?? 0;
   const me = world.promotions[world.playerPromotionId];
   const region = me.homeRegion;
   const base = { promo: me.name, region: regionName(region), tag: hashtag(me.abbr) };
@@ -937,7 +951,25 @@ export function dailyPosts(world: World) {
   for (const w of roster) {
     if (w.injuredUntil !== undefined && w.injuredUntil <= world.day && (w.outReason ?? 'injury') === 'injury') say(T.backFromInjury, 'positive', {}, wrestlerAuthor(w));
   }
+
+  // The wrestling world never goes quiet: one or two posts about any promotion on slow days.
+  const extra = Math.max(0, (rng.chance(0.5) ? 2 : 1) - ((world.feed?.length ?? 0) - before));
+  for (let i = 0; i < extra; i++) chatter(world, rng);
   trim(world);
+}
+
+function chatter(world: World, rng: Rng) {
+  const promos = Object.values(world.promotions);
+  const p = rng.chance(0.4) ? world.promotions[world.playerPromotionId] : rng.weighted(promos.map((x) => [x, 5 + x.prestige] as [Promotion, number]));
+  const stars = Object.values(world.wrestlers)
+    .filter((w) => w.contract?.promotionId === p.id && !w.retired)
+    .sort((a, b) => popularityIn(b, p.homeRegion) - popularityIn(a, p.homeRegion))
+    .slice(0, 8);
+  if (!stars.length) return;
+  const show = Object.values(world.events).filter((e) => e.promotionId === p.id && !e.result && e.day > world.day).sort((a, b) => a.day - b.day)[0];
+  const author = rng.chance(0.2) ? rng.pick(INSIDERS.slice(0, 3)) : fan(rng);
+  post(world, rng, p.homeRegion, author, T.worldChatter, rng.chance(0.7) ? 'positive' : 'neutral',
+    { promo: p.name, n: rng.pick(stars).name, show: show?.name ?? `${p.abbr} TV`, region: regionName(p.homeRegion), tag: hashtag(p.abbr) }, { promotionId: p.id });
 }
 
 export function postsForSegment(world: World, segmentId: string): Post[] {
