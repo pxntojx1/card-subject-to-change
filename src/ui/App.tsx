@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { outLabel,
+import { outLabel, unseenAlerts, dismissAlert,
   type World, advanceDay, createGame, formatDate, formatMoney, eventsOn, startWorld, migrateWorld, popularityIn,
 } from '../engine';
 import { type SaveMeta, deleteSave, listSaves, loadWorld, newSlot, saveWorld } from './storage';
@@ -18,6 +18,7 @@ import { LiveShow } from './pages/LiveShow';
 import { SocialPage } from './pages/Social';
 import { ProfilePage } from './pages/Profile';
 import { Avatar, Icon } from './art';
+import { AlertStack, TalkDialog, type TalkAbout } from './TalkDialog';
 
 export type Page =
   | { name: 'dashboard' } | { name: 'inbox' } | { name: 'calendar' } | { name: 'roster' } | { name: 'tv' }
@@ -27,6 +28,8 @@ export interface GameCtx {
   world: World;
   refresh: () => void;
   go: (p: Page) => void;
+  /** Open a one-to-one talk with a wrestler, optionally about a report. */
+  talk: (wrestlerId: string, about?: TalkAbout) => void;
 }
 
 const NAV: [Page['name'], string, string][] = [
@@ -43,6 +46,7 @@ export function App() {
   const [, setVersion] = useState(0);
   const [page, setPage] = useState<Page>({ name: 'dashboard' });
   const [busy, setBusy] = useState(false);
+  const [talking, setTalking] = useState<{ id: string; about?: TalkAbout } | null>(null);
 
   useEffect(() => {
     listSaves().then((s) => { setSaves(s); setLoading(false); });
@@ -108,7 +112,8 @@ export function App() {
     );
   }
 
-  const ctx: GameCtx = { world, refresh, go: setPage };
+  const ctx: GameCtx = { world, refresh, go: setPage, talk: (id, about) => setTalking({ id, about }) };
+  const alerts = unseenAlerts(world).filter((a) => a.day >= world.day - 14);
   const me = world.promotions[world.playerPromotionId];
   const unread = world.inbox.filter((m) => !m.read || (m.actions?.length && !m.answered)).length;
   const todayOurs = eventsOn(world, world.day).find((e) => e.promotionId === me.id && !e.result);
@@ -168,6 +173,14 @@ export function App() {
           {page.name === 'world' && <WorldPage {...ctx} />}
         </main>
       </div>
+
+      <AlertStack world={world} alerts={alerts}
+        onTalk={(a) => { dismissAlert(world, a.id); setTalking({ id: a.wrestlerIds[0], about: { kind: a.kind, source: a.source, text: a.text } }); refresh(); }}
+        onDismiss={(a) => { dismissAlert(world, a.id); refresh(); }}
+        onDismissAll={() => { for (const a of unseenAlerts(world)) dismissAlert(world, a.id); refresh(); }} />
+      {talking && world.wrestlers[talking.id] && (
+        <TalkDialog world={world} w={world.wrestlers[talking.id]} about={talking.about} onClose={() => setTalking(null)} onDone={refresh} />
+      )}
 
       <aside className="people" aria-label="Top stars">
         <button className="people-btn" aria-label="Inbox" onClick={() => setPage({ name: 'inbox' })}>

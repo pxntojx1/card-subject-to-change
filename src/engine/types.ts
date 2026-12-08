@@ -105,6 +105,8 @@ export interface Wrestler {
   outReason?: OutReason;
   /** Working hurt: injury risk is higher until this day. */
   wornDownUntil?: number;
+  /** Last time the player talked to them one-to-one, and how. */
+  lastTalk?: { day: number; tone: 'praise' | 'warn' };
   /** Learning faster thanks to a mentor until this day. */
   mentoredUntil?: number;
   /** Things that happened outside the ring, newest last (capped). */
@@ -421,6 +423,10 @@ export interface World {
   recentMatchups?: Record<string, number>;
   /** Social media posts, oldest first (capped). */
   feed?: Post[];
+  /** Posts the player saved (copies, so they survive the feed being trimmed). */
+  saved?: Post[];
+  /** Pop-up notifications, newest last. */
+  alerts?: Alert[];
   /** Chemistry discovered through events, pair key -> bonus. */
   chemistryBoost?: Record<string, number>;
 }
@@ -447,6 +453,28 @@ export interface Post {
   eventId?: string;
   segmentId?: string;
   promotionId?: string;
+  /** A fan's booking idea (dream match, title pick...), which the player can save. */
+  idea?: PostIdea;
+  /** A dirt-sheet report about something backstage, with who it involves. */
+  report?: { kind: string; wrestlerIds: string[] };
+}
+
+export interface PostIdea {
+  kind: 'dream_match' | 'title' | 'push' | 'turn';
+  wrestlerIds: string[];
+  titleId?: string;
+}
+
+/** A pop-up notification, e.g. a dirt sheet reporting on one of your wrestlers. */
+export interface Alert {
+  id: string;
+  day: number;
+  source: string;
+  text: string;
+  postId?: string;
+  kind: string;
+  wrestlerIds: string[];
+  seen: boolean;
 }
 
 export interface WorldSettings {

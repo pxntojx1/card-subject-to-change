@@ -37,3 +37,32 @@ describe('off-screen events', () => {
     if (ask) expect(answerInbox(w, ask.id, ask.actions![0].id)).not.toBe('');
   });
 });
+
+import { talkTo, toggleSavedPost, isSaved } from '../src/engine';
+
+describe('talks, reports and saved ideas', () => {
+  it('praise and warn land differently by personality, and repeat praise means less', () => {
+    const w = createGame({ seed: 2, playerPromotionId: 'p_stw' });
+    const roster = Object.values(w.wrestlers).filter((x) => x.contract?.promotionId === 'p_stw');
+    const pro = roster.sort((a, b) => b.hidden.professionalism - a.hidden.professionalism)[0];
+    pro.morale = 50;
+    const first = talkTo(w, pro, 'praise');
+    expect(pro.morale).toBeGreaterThan(50);
+    const again = talkTo(w, pro, 'praise');
+    expect(again.them).not.toBe(first.them);
+    const before = pro.personality!.wildness;
+    talkTo(w, pro, 'warn', 'arrest');
+    expect(pro.personality!.wildness).toBeLessThan(before);
+  });
+
+  it('fans post ideas that can be saved, and dirt sheets raise alerts', () => {
+    const w = createGame({ seed: 8, playerPromotionId: 'p_stw' });
+    advanceDays(w, 90, { autoBookPlayer: true });
+    const ideas = (w.feed ?? []).filter((p) => p.idea);
+    expect(ideas.length).toBeGreaterThan(5);
+    expect(toggleSavedPost(w, ideas[0])).toBe(true);
+    expect(isSaved(w, ideas[0].id)).toBe(true);
+    expect(toggleSavedPost(w, ideas[0])).toBe(false);
+    expect((w.alerts ?? []).length).toBeGreaterThan(0);
+  });
+});

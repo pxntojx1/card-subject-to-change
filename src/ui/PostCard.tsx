@@ -46,9 +46,19 @@ function linkify(world: World, text: string, open: (id: string) => void): ReactN
   return out;
 }
 
-export function PostCard({ world, post, onOpenEvent, onOpenWrestler, style }: { world: World; post: Post; onOpenEvent?: (id: string) => void; onOpenWrestler?: (id: string) => void; style?: CSSProperties }) {
+const IDEA_LABEL: Record<NonNullable<Post['idea']>['kind'], string> = { dream_match: 'Dream match', title: 'Title pick', push: 'Push', turn: 'Turn' };
+
+export function PostCard({ world, post, onOpenEvent, onOpenWrestler, onTalk, saved, onToggleSave, style }: {
+  world: World; post: Post; onOpenEvent?: (id: string) => void; onOpenWrestler?: (id: string) => void;
+  /** Talk to someone named in a dirt-sheet report. */
+  onTalk?: (wrestlerId: string, post: Post) => void;
+  saved?: boolean; onToggleSave?: (post: Post) => void; style?: CSSProperties;
+}) {
   const ev = post.eventId ? world.events[post.eventId] : undefined;
   const label = KIND_LABEL[post.author.kind];
+  const talkable = post.report && onTalk
+    ? post.report.wrestlerIds.map((id) => world.wrestlers[id]).filter((w) => w && w.contract?.promotionId === world.playerPromotionId)
+    : [];
   return (
     <article className={`post mood-${post.mood}`} style={style}>
       <AuthorPic world={world} post={post} />
@@ -58,6 +68,7 @@ export function PostCard({ world, post, onOpenEvent, onOpenWrestler, style }: { 
             ? <button className="linkish author-link" onClick={() => onOpenWrestler(post.author.wrestlerId!)}>{post.author.name}</button>
             : <strong>{post.author.name}</strong>}
           {label && <span className={`post-badge ${post.author.kind}`}>{label}</span>}
+          {post.idea && <span className="post-badge idea">{IDEA_LABEL[post.idea.kind]}</span>}
           <span className="small muted">{post.author.handle}</span>
           <span className="spacer" />
           <span className="small muted">{formatDate(world.startDate, post.day, false)}</span>
@@ -67,6 +78,12 @@ export function PostCard({ world, post, onOpenEvent, onOpenWrestler, style }: { 
           <span title="Likes"><Icon name="heart" size={15} /> {compact(post.likes)}</span>
           <span title="Reposts"><Icon name="repost" size={15} /> {compact(post.reposts)}</span>
           {ev && onOpenEvent && ev.result && <button className="linkish" onClick={() => onOpenEvent(ev.id)}>{ev.name}</button>}
+          {talkable.map((w) => <button key={w.id} className="linkish" onClick={() => onTalk!(w.id, post)}><Icon name="chat" size={15} /> Talk to {w.name}</button>)}
+          {post.idea && onToggleSave && (
+            <button className={`linkish save-btn ${saved ? 'on' : ''}`} aria-pressed={saved} onClick={() => onToggleSave(post)}>
+              <Icon name="bookmark" size={15} /> {saved ? 'Saved' : 'Save idea'}
+            </button>
+          )}
         </footer>
       </div>
     </article>

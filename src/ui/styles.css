@@ -801,3 +801,33 @@ button.linkish.author-link { font-weight: 700; text-decoration: none; }
 .incident-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted, #b98f8a); align-self: center; }
 .incident-good .incident-dot { background: var(--pos); }
 .incident-bad .incident-dot { background: var(--neg); }
+
+/* Talks */
+.talk-btn { margin-top: 10px; }
+.talk-report { margin: 0 0 12px; padding: 10px 14px; border-radius: 14px; background: var(--bg2); font-size: 14px; border-left: 3px solid var(--gold); }
+.talk-report-src { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--gold); margin-bottom: 4px; }
+.talk-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; max-height: 300px; overflow: auto; }
+.talk-turn { display: flex; flex-direction: column; gap: 6px; animation: rise 240ms var(--ease-out); }
+.talk-you { align-self: flex-end; max-width: 80%; margin: 0; padding: 8px 12px; border-radius: 16px 16px 4px 16px; background: rgba(255, 107, 87, 0.16); font-size: 14px; }
+.talk-them { display: flex; gap: 8px; align-items: flex-end; max-width: 85%; margin: 0; font-size: 14px; }
+.talk-them span { padding: 8px 12px; border-radius: 16px 16px 16px 4px; background: var(--bg2); }
+.talk-them.good span { box-shadow: inset 0 0 0 1px rgba(111, 220, 154, 0.35); }
+.talk-them.bad span { box-shadow: inset 0 0 0 1px rgba(255, 138, 122, 0.4); }
+.talk-fx { margin: 0 0 0 36px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .talk-turn { animation-name: fade; } }
+
+/* Notifications */
+.alert-stack { position: fixed; right: 92px; bottom: 20px; z-index: 40; display: flex; flex-direction: column; gap: 10px; width: min(380px, calc(100vw - 32px)); }
+.alert-card { background: var(--panel); border-radius: 20px; padding: 12px 14px; box-shadow: 0 12px 30px rgba(0,0,0,.45); border: 1px solid rgba(242, 184, 75, 0.25); animation: rise 260ms var(--ease-out); }
+.alert-card header { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.alert-card header .post-pic { width: 28px; height: 28px; }
+.alert-card p { margin: 8px 0 10px; font-size: 14px; line-height: 1.4; }
+.alert-card .row { gap: 8px; flex-wrap: wrap; }
+.small-pill { padding: 6px 12px; font-size: 13px; }
+.alert-more { align-self: flex-end; background: var(--panel); }
+@media (prefers-reduced-motion: reduce) { .alert-card { animation-name: fade; } }
+@media (max-width: 760px) { .alert-stack { right: 16px; bottom: 76px; } }
+
+/* Saved ideas */
+.post-badge.idea { background: rgba(142, 108, 255, 0.18); color: #c3b2ff; }
+.save-btn.on { color: var(--gold); }

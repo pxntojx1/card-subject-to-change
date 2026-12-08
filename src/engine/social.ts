@@ -2,9 +2,10 @@
 // Posts use their own seeded RNG so they never change simulation outcomes.
 
 import type {
-  MatchSegment, Post, PostAuthor, PostMood, ScheduledEvent, Segment, SegmentResult, TalkSegment, World, Wrestler,
+  MatchSegment, Post, PostAuthor, PostIdea, PostMood, ScheduledEvent, Segment, SegmentResult, TalkSegment, World, Wrestler,
 } from './types';
 import { Rng, hashString } from './rng';
+import { addAlert } from './inbox';
 import { popularityIn, starsLabel } from './ratings/wrestler';
 import { regionName } from './regions';
 
@@ -479,6 +480,40 @@ const T = {
     '{days} days as champ. {n} is having an all-time {title} reign.',
     'Who is going to stop {n}? {days} days with the {title} already.',
   ],
+  ideaDream: [
+    'I need {n} vs {x} before I die. {promo}, please.',
+    '{n} vs {x} has never happened and that is a crime.',
+    'Dream match: {n} vs {x}. 25 minutes. No interference. Thank me later.',
+    'Somebody at {promo} book {n} vs {x} already.',
+    '{n} and {x} in the main event would sell out any building.',
+    'Have {n} and {x} ever wrestled one-on-one? Because I need it. Now.',
+    'Fantasy booking: {n} vs {x}, big show, title on the line. Perfect night.',
+  ],
+  ideaTitle: [
+    '{n} as {title} champion. Who says no?',
+    'Put the {title} on {n}. The fans are ready.',
+    '{n} is the most deserving {title} champion nobody is talking about.',
+    'Book it: {n} wins the {title} and never looks back.',
+    'If {n} isn\'t holding the {title} by the end of the year, what are we doing?',
+    '{x} has had a good run. Time for {n} to take the {title}.',
+  ],
+  ideaPush: [
+    '{n} deserves to be in the main event. Simple as that.',
+    'Give {n} a mic and twenty minutes. Trust me.',
+    'Nobody on {promo} is more underused than {n}.',
+    'Push {n} to the moon. I\'ll buy every shirt.',
+    '{n} is one good storyline away from being a huge star.',
+  ],
+  ideaTurnFace: [
+    'I\'m cheering for {n} whether they\'re a bad guy or not. Turn them.',
+    '{n} would be the biggest good guy in {promo} if they turned.',
+    'Hear me out: {n} face turn. The crowd is already there.',
+  ],
+  ideaTurnHeel: [
+    '{n} as a heel would be incredible. That smile is hiding something.',
+    'Turn {n} heel. The nice act is getting stale.',
+    'Hot take: {n} needs a heel turn to reach the next level.',
+  ],
   generalFan: [
     'Who is your favorite on {promo} right now? Mine is {n}.',
     'Underrated pick: {n}. Just watch a few matches.',
@@ -846,7 +881,10 @@ export function dailyPosts(world: World) {
   // The mood in the locker room leaks out.
   for (const w of roster) {
     if (w.morale < 35 && rng.chance(0.045)) say(T.unhappyVague, 'negative', {}, wrestlerAuthor(w));
-    else if (w.morale < 30 && rng.chance(0.02)) say(T.unhappyInsider, 'neutral', { n: w.name }, rng.pick(INSIDERS.slice(0, 3)));
+    else if (w.morale < 30 && rng.chance(0.02)) {
+      const rp = say(T.unhappyInsider, 'neutral', { n: w.name }, rng.pick(INSIDERS.slice(0, 3)));
+      reportOn(world, rp, 'unhappy', [w]);
+    }
     else if (w.morale >= 80 && rng.chance(0.012)) say(T.happyWrestler, 'positive', {}, wrestlerAuthor(w));
     if (w.brokenPromiseDay === world.day - 1 && rng.chance(0.6)) say(T.brokenPromise, 'neutral', { n: w.name }, rng.pick(INSIDERS.slice(0, 3)));
     // Birthdays.
@@ -867,6 +905,9 @@ export function dailyPosts(world: World) {
       if (rng.chance(0.7)) say(T.reignFan, 'hype', v);
     }
   }
+
+  // Fans fantasy-book: dream matches, title picks, pushes, turns.
+  if (roster.length >= 4 && rng.chance(0.4)) ideaPost(world, rng, roster, me.id, region, say);
 
   // Everyday chatter.
   if (roster.length >= 2 && rng.chance(0.3)) {
@@ -907,13 +948,67 @@ export function postsForSegment(world: World, segmentId: string): Post[] {
 export function incidentPost(
   world: World, key: string, promotionId: string, who: 'insider' | 'fan' | 'wrestler' | 'promotion',
   lines: string[], mood: PostMood, vars: Record<string, string | number | undefined>, w?: Wrestler,
-) {
+): Post {
   const rng = new Rng(hashString(`${world.seed}:incident:${key}:${who}`));
   const p = world.promotions[promotionId];
   const author = who === 'insider' ? rng.pick(INSIDERS.slice(0, 3))
     : who === 'wrestler' && w ? wrestlerAuthor(w)
       : who === 'promotion' ? promotionAuthor(world, promotionId)
         : fan(rng);
-  post(world, rng, p.homeRegion, author, lines, mood, { promo: p.name, region: regionName(p.homeRegion), tag: hashtag(p.abbr), ...vars }, { promotionId });
+  const made = post(world, rng, p.homeRegion, author, lines, mood, { promo: p.name, region: regionName(p.homeRegion), tag: hashtag(p.abbr), ...vars }, { promotionId });
   trim(world);
+  return made;
+}
+
+/** Flag a post as a dirt-sheet report and pop up a notification about it. */
+export function reportOn(world: World, p: Post, kind: string, ws: Wrestler[]) {
+  p.report = { kind, wrestlerIds: ws.map((w) => w.id) };
+  addAlert(world, { source: p.author.name, text: p.text, postId: p.id, kind, wrestlerIds: p.report.wrestlerIds });
+}
+
+type IdeaSay = (bank: Bank, mood: PostMood, vars?: Record<string, string | number | undefined>, author?: PostAuthor, extra?: Partial<Post>) => Post;
+
+function ideaPost(world: World, rng: Rng, roster: Wrestler[], pid: string, region: ScheduledEvent["region"], say: IdeaSay) {
+  const pop = (w: Wrestler) => 5 + popularityIn(w, region);
+  const pick = (ws: Wrestler[], weight = pop) => (ws.length ? rng.weighted(ws.map((w) => [w, Math.max(1, weight(w))] as [Wrestler, number])) : undefined);
+  const healthy = roster.filter((w) => !w.injuredUntil);
+  const kind = rng.weighted([['dream_match', 4], ['title', 2], ['push', 2], ['turn', 1]] as [PostIdea['kind'], number][]);
+  if (kind === 'dream_match') {
+    const a = pick(healthy);
+    const b = a && pick(healthy.filter((w) => w !== a && w.gender === a.gender));
+    if (!a || !b) return;
+    say(T.ideaDream, 'hype', { n: a.name, x: b.name }, fan(rng), { idea: { kind, wrestlerIds: [a.id, b.id] } });
+  } else if (kind === 'title') {
+    const titles = Object.values(world.titles).filter((t) => t.promotionId === pid && t.holderIds.length === 1 && t.division !== 'tag' && t.division !== 'trios');
+    if (!titles.length) return;
+    const t = rng.pick(titles);
+    const champ = world.wrestlers[t.holderIds[0]];
+    if (!champ) return;
+    const n = pick(healthy.filter((w) => w !== champ && w.gender === champ.gender), (w) => pop(w) + Math.max(0, w.momentum));
+    if (!n) return;
+    say(T.ideaTitle, 'hype', { n: n.name, x: champ.name, title: t.name }, fan(rng), { idea: { kind, wrestlerIds: [n.id], titleId: t.id } });
+  } else if (kind === 'push') {
+    const n = pick(healthy.filter((w) => w.cardPosition !== 'main'), (w) => pop(w) * 2 + w.attrs.charisma - 60);
+    if (!n) return;
+    say(T.ideaPush, 'positive', { n: n.name }, fan(rng), { idea: { kind, wrestlerIds: [n.id] } });
+  } else {
+    const heel = pick(healthy.filter((w) => w.alignment === 'heel' && w.attrs.charisma >= 55));
+    const face = pick(healthy.filter((w) => w.alignment === 'face' && w.momentum <= 0));
+    const n = rng.chance(0.5) ? heel ?? face : face ?? heel;
+    if (!n) return;
+    say(n.alignment === 'heel' ? T.ideaTurnFace : T.ideaTurnHeel, 'neutral', { n: n.name }, fan(rng), { idea: { kind, wrestlerIds: [n.id] } });
+  }
+}
+
+/** Save a post (a copy, so it outlives the feed). Returns true if it is now saved. */
+export function toggleSavedPost(world: World, p: Post): boolean {
+  const list = (world.saved ??= []);
+  const at = list.findIndex((x) => x.id === p.id);
+  if (at >= 0) { list.splice(at, 1); return false; }
+  list.push(structuredClone(p));
+  return true;
+}
+
+export function isSaved(world: World, postId: string): boolean {
+  return Boolean(world.saved?.some((x) => x.id === postId));
 }

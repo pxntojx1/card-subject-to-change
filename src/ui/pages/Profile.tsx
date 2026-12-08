@@ -7,7 +7,7 @@ import { NegotiationDialog } from '../Negotiation';
 import {
   type Attributes, type MatchSegment, type Wrestler, type World,
   ageOf, attributeCeiling, drawRating, formatDate, formatMoney, inRingRating, moraleLabel, overallRating,
-  outLabel, personalityOf, popularityIn, promiseProgress, promiseText, promoRating, regionName, starPowerRating, starsLabel, stats, REGION_IDS, homeRegionOf, release, termsText, owed,
+  outLabel, isSaved, toggleSavedPost, personalityOf, popularityIn, promiseProgress, promiseText, promoRating, regionName, starPowerRating, starsLabel, stats, REGION_IDS, homeRegionOf, release, termsText, owed,
 } from '../../engine';
 
 const OVR_COLOR = '#f25a47';
@@ -82,7 +82,7 @@ export function ProfilePage(props: GameCtx & { id: string; negotiate?: boolean }
   return <Profile {...props} w={w} key={w.id} />;
 }
 
-function Profile({ world, go, refresh, w, negotiate: openTalks }: GameCtx & { w: Wrestler; negotiate?: boolean }) {
+function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx & { w: Wrestler; negotiate?: boolean }) {
   const [talking, setTalking] = useState(Boolean(openTalks));
   const [confirmRelease, setConfirmRelease] = useState(false);
   const me = world.promotions[world.playerPromotionId];
@@ -131,6 +131,9 @@ function Profile({ world, go, refresh, w, negotiate: openTalks }: GameCtx & { w:
               ? <>{promo.abbr}: {formatMoney(w.contract.amount)} {w.contract.type === 'written' ? 'a week' : 'per show'}, until {formatDate(world.startDate, w.contract.endDay, false)}.</>
               : 'Free agent.'}
           </p>
+          {w.contract?.promotionId === world.playerPromotionId && (
+            <button className="pill talk-btn" onClick={() => talk(w.id)}><Icon name="chat" size={16} /> Talk to {w.name.split(' ')[0]}</button>
+          )}
           <div className="profile-headline">
             {headline.map((h) => (
               <div key={h.k} className={`hl tier-${tier(h.v)}`} title={h.hint}>
@@ -318,7 +321,9 @@ function Profile({ world, go, refresh, w, negotiate: openTalks }: GameCtx & { w:
             <section className="panel">
               <div className="panel-head"><h3>On social</h3></div>
               <div className="feed compact">
-                {posts.map((p) => <PostCard key={p.id} world={world} post={p} onOpenEvent={(eid) => go({ name: 'event', id: eid })} onOpenWrestler={(wid) => go({ name: 'wrestler', id: wid })} />)}
+                {posts.map((p) => <PostCard key={p.id} world={world} post={p} onOpenEvent={(eid) => go({ name: 'event', id: eid })} onOpenWrestler={(wid) => go({ name: 'wrestler', id: wid })}
+                  onTalk={(wid, post) => talk(wid, { kind: post.report!.kind, source: post.author.name, text: post.text })}
+                  saved={isSaved(world, p.id)} onToggleSave={(post) => { toggleSavedPost(world, post); refresh(); }} />)}
               </div>
             </section>
           )}

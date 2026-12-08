@@ -9,7 +9,7 @@ import { Rng, hashString } from './rng';
 import { addInbox } from './inbox';
 import { ageOf, attributeCeiling, personalityOf, stats } from './people';
 import { release } from './contracts';
-import { incidentPost } from './social';
+import { incidentPost, reportOn } from './social';
 import { formatMoney } from './economy';
 import { matchStyleOf } from './ratings/match';
 import { popularityIn } from './ratings/wrestler';
@@ -671,7 +671,9 @@ function fire(world: World, ctx: Ctx, def: IncidentDef, ws: Wrestler[]) {
   const loud = ctx.mine || popularityIn(ws[0]) >= 25 || def.type === 'controversy';
   if (loud) for (const [i, n] of (o.news ?? []).entries()) {
     if (!ctx.mine && n.who === 'fan' && i > 0) continue;
-    incidentPost(world, `${def.kind}:${ws[0]?.id ?? ''}:${world.day}:${i}`, ctx.p.id, n.who ?? 'fan', n.lines, n.mood, vars, ws[0]);
+    const made = incidentPost(world, `${def.kind}:${ws[0]?.id ?? ''}:${world.day}:${i}`, ctx.p.id, n.who ?? 'fan', n.lines, n.mood, vars, ws[0]);
+    // The dirt sheets broke the story: tell the player, who can go and talk to the people involved.
+    if (ctx.mine && n.who === 'insider' && def.type !== 'company') reportOn(world, made, def.kind, ws);
   }
 
   if (ctx.mine) {
