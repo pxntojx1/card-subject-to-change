@@ -1,5 +1,5 @@
 import { weeklyIncidents } from './incidents';
-import { checkMediaPromises } from './media';
+import { afterShowPress, checkMediaPromises, dailyPress, delegatePress, duePress, ensurePress } from './media';
 import { weeklyAcademy } from './academy';
 import { dailyProgression, ensureBoard, weeklyProgression } from './progression';
 import { dailyPosts, postsForShow } from './social';
@@ -27,6 +27,8 @@ export function startWorld(world: World): World {
   ensurePeople(world);
   initTvTargets(world);
   ensureSchedule(world);
+  ensurePress(world);
+  world.onboarded = false;
   const p = world.promotions[world.playerPromotionId];
   addInbox(world, {
     category: 'system',
@@ -43,7 +45,8 @@ export interface AdvanceOptions {
 
 export type AdvanceResult =
   | { status: 'advanced'; simulated: string[] }
-  | { status: 'needs_booking'; eventId: string };
+  | { status: 'needs_booking'; eventId: string }
+  | { status: 'press'; pressId: string };
 
 /**
  * Plays out "today": runs every event scheduled today, then does end-of-day
@@ -52,6 +55,11 @@ export type AdvanceResult =
  */
 export function advanceDay(world: World, opts: AdvanceOptions = {}): AdvanceResult {
   if (world.gameOver) return { status: 'advanced', simulated: [] };
+  // Press conferences come first: face them or send the assistant.
+  for (let c = duePress(world); c; c = duePress(world)) {
+    if (!opts.autoBookPlayer) return { status: 'press', pressId: c.id };
+    delegatePress(world, c.id);
+  }
   const today = eventsOn(world, world.day).filter((e) => !e.result);
   if (!opts.autoBookPlayer) {
     const unbooked = today.find((e) => e.promotionId === world.playerPromotionId && !e.card?.length);
@@ -63,6 +71,7 @@ export function advanceDay(world: World, opts: AdvanceOptions = {}): AdvanceResu
   for (const ev of today) {
     runEvent(world, ev, rng);
     postsForShow(world, ev);
+    afterShowPress(world, ev);
     simulated.push(ev.id);
   }
 
@@ -79,7 +88,7 @@ export function advanceDays(world: World, days: number, opts: AdvanceOptions = {
   const simulated: string[] = [];
   for (let i = 0; i < days; i++) {
     last = advanceDay(world, opts);
-    if (last.status === 'needs_booking') return last;
+    if (last.status !== 'advanced') return last;
     if (world.gameOver) break;
     simulated.push(...last.simulated);
   }
@@ -89,6 +98,7 @@ export function advanceDays(world: World, days: number, opts: AdvanceOptions = {
 function endOfDay(world: World, rng: Rng) {
   dailyPosts(world);
   checkMediaPromises(world);
+  dailyPress(world);
   dailyProgression(world);
   // Daily recovery.
   for (const w of Object.values(world.wrestlers)) {
@@ -170,6 +180,7 @@ export function migrateWorld(world: World): World {
     world.settings.stylesVersion = 2;
   }
   ensurePeople(world);
+  if (!world.press) { ensurePress(world); world.onboarded ??= true; }
   ensureBoard(world);
   return world;
 }

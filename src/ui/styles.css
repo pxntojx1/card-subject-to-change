@@ -902,3 +902,33 @@ h4.sub { margin: 16px 0 8px; color: var(--muted); font-weight: 600; }
 
 .game-over h2 { margin: 0 0 8px; color: var(--neg); }
 .game-over .facts { grid-template-columns: repeat(4, 1fr); }
+
+/* Press conferences */
+.press-dialog { width: min(660px, calc(100vw - 32px)); }
+.press-log { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 12px; max-height: 34vh; overflow: auto; }
+.press-log:has(> .press-turn) { padding-bottom: 4px; border-bottom: 1px solid rgba(255, 214, 200, 0.08); }
+.press-turn { display: flex; flex-direction: column; gap: 6px; animation: rise 240ms var(--ease-out); }
+.press-q { margin: 0; color: var(--muted); }
+.press-current { display: flex; flex-direction: column; gap: 10px; animation: rise 240ms var(--ease-out); }
+.tag.tiny { font-size: 11px; padding: 1px 8px; margin-left: 8px; }
+.tone-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.tone-chip { border: 1.5px solid rgba(255, 214, 200, 0.14); background: transparent; color: var(--text); border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 600; cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease, transform 120ms var(--ease-out); }
+.tone-chip:active { transform: scale(0.96); }
+.tone-chip.on.tone-calm { background: rgba(111, 220, 154, 0.16); border-color: var(--pos); }
+.tone-chip.on.tone-confident { background: rgba(242, 184, 75, 0.16); border-color: var(--gold); }
+.tone-chip.on.tone-fiery { background: rgba(255, 107, 87, 0.18); border-color: var(--coral); }
+.tone-chip.on.tone-reserved { background: rgba(255, 214, 200, 0.1); border-color: var(--muted); }
+.tone-hint { margin: -4px 0 0; }
+.tone-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: middle; }
+.tone-dot.tone-calm { background: var(--pos); } .tone-dot.tone-confident { background: var(--gold); }
+.tone-dot.tone-fiery { background: var(--coral); } .tone-dot.tone-reserved { background: var(--muted); }
+.pill.danger { color: var(--neg); }
+.quick-stack { position: fixed; left: 92px; bottom: 20px; z-index: 40; width: min(380px, calc(100vw - 32px)); }
+.quick-card { border-color: rgba(255, 107, 87, 0.35); }
+.press-freq { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 6px; }
+.onboarding { width: min(560px, calc(100vw - 32px)); }
+.onboarding-body { animation: rise 240ms var(--ease-out); }
+.onboarding-body p { line-height: 1.5; }
+.onboarding .choice-list { margin-top: 12px; }
+@media (prefers-reduced-motion: reduce) { .press-turn, .press-current, .onboarding-body { animation-name: fade; } }
+@media (max-width: 760px) { .quick-stack { left: 16px; bottom: 76px; } }

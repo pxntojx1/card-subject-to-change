@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { type Segment, outLabel, unseenAlerts, dismissAlert,
+import { type Segment, outLabel, duePress, quickPress, pressQuestions, delegatePress, unseenAlerts, dismissAlert,
   type World, advanceDay, createGame, formatDate, formatMoney, eventsOn, startWorld, migrateWorld, popularityIn,
 } from '../engine';
 import { type SaveMeta, deleteSave, listSaves, loadWorld, newSlot, saveWorld } from './storage';
@@ -22,6 +22,8 @@ import { AcademyPage } from './pages/Academy';
 import { Avatar, Icon } from './art';
 import { AlertStack, TalkDialog, type TalkAbout } from './TalkDialog';
 import { GameOver } from './GameOver';
+import { PressDialog } from './PressDialog';
+import { Onboarding } from './Onboarding';
 
 export type Page =
   | { name: 'dashboard' } | { name: 'inbox' } | { name: 'calendar' } | { name: 'roster' } | { name: 'tv' }
@@ -50,6 +52,7 @@ export function App() {
   const [page, setPage] = useState<Page>({ name: 'dashboard' });
   const [busy, setBusy] = useState(false);
   const [talking, setTalking] = useState<{ id: string; about?: TalkAbout } | null>(null);
+  const [pressId, setPressId] = useState<string | null>(null);
 
   useEffect(() => {
     listSaves().then((s) => { setSaves(s); setLoading(false); });
@@ -86,6 +89,7 @@ export function App() {
           setPage({ name: 'booking', id: res.eventId });
           break;
         }
+        if (res.status === 'press') { setPressId(res.pressId); break; }
         if (untilOurShow && res.simulated.some((id) => world.events[id].promotionId === world.playerPromotionId)) {
           const ours = res.simulated.find((id) => world.events[id].promotionId === world.playerPromotionId)!;
           setPage({ name: 'live', id: ours });
@@ -119,6 +123,9 @@ export function App() {
   const alerts = unseenAlerts(world).filter((a) => a.day >= world.day - 14);
   const me = world.promotions[world.playerPromotionId];
   const unread = world.inbox.filter((m) => !m.read || (m.actions?.length && !m.answered)).length;
+  const due = duePress(world);
+  const quick = quickPress(world);
+  const pressConf = pressId ? world.press?.queue.find((c) => c.id === pressId) : undefined;
   const todayOurs = eventsOn(world, world.day).find((e) => e.promotionId === me.id && !e.result);
 
   const roster = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === me.id && !w.retired);
@@ -149,6 +156,7 @@ export function App() {
             <h1 className="promo-title">{me.name}</h1>
             <div className="today-line">
               <span className="muted">{formatDate(world.startDate, world.day)}</span>
+              {due && <button className="tag hot" onClick={() => setPressId(due.id)}><Icon name="mic" size={14} /> Press conference</button>}
               {todayOurs && <button className="tag hot" onClick={() => setPage({ name: 'booking', id: todayOurs.id })}>{todayOurs.name} is tonight</button>}
             </div>
           </div>
@@ -168,7 +176,7 @@ export function App() {
           {page.name === 'roster' && <RosterPage {...ctx} />}
           {page.name === 'tv' && <TelevisionPage {...ctx} />}
           {page.name === 'event' && <EventPage {...ctx} id={page.id} />}
-          {page.name === 'booking' && <BookingPage {...ctx} id={page.id} fromIdea={page.fromIdea} key={page.id + (page.fromIdea?.postId ?? '')} onRun={(id) => { advanceDay(world); setPage({ name: 'live', id }); refresh(); }} />}
+          {page.name === 'booking' && <BookingPage {...ctx} id={page.id} fromIdea={page.fromIdea} key={page.id + (page.fromIdea?.postId ?? '')} onRun={(id) => { const r = advanceDay(world); if (r.status === 'press') { setPressId(r.pressId); refresh(); return; } setPage({ name: 'live', id }); refresh(); }} />}
           {page.name === 'live' && <LiveShow {...ctx} id={page.id} />}
           {page.name === 'social' && <SocialPage {...ctx} />}
           {page.name === 'wrestler' && <ProfilePage {...ctx} id={page.id} negotiate={page.negotiate} key={page.id + String(page.negotiate)} />}
@@ -183,6 +191,26 @@ export function App() {
         onTalk={(a) => { dismissAlert(world, a.id); setTalking({ id: a.wrestlerIds[0], about: { kind: a.kind, source: a.source, text: a.text } }); refresh(); }}
         onDismiss={(a) => { dismissAlert(world, a.id); refresh(); }}
         onDismissAll={() => { for (const a of unseenAlerts(world)) dismissAlert(world, a.id); refresh(); }} />
+      {quick.length > 0 && !pressConf && (
+        <section className="quick-stack" aria-label="Quick questions">
+          {quick.slice(0, 1).map((c) => {
+            const q = pressQuestions(world, c)[0];
+            if (!q) return null;
+            return (
+              <article key={c.id} className="alert-card quick-card">
+                <header><span className="post-pic insider" aria-hidden="true"><Icon name="mic" size={16} /></span><strong>{q.reporter}, {q.outlet}</strong><span className="post-badge insider">Quick question</span></header>
+                <p>{q.text}</p>
+                <div className="row">
+                  <button className="pill primary small-pill" onClick={() => setPressId(c.id)}>Answer</button>
+                  <button className="pill ghost small-pill" onClick={() => { delegatePress(world, c.id); refresh(); }}>No comment</button>
+                </div>
+              </article>
+            );
+          })}
+        </section>
+      )}
+      {pressConf && <PressDialog key={pressConf.id} world={world} conf={pressConf} onClose={() => setPressId(null)} onDone={refresh} />}
+      {world.onboarded === false && <Onboarding world={world} onDone={refresh} />}
       {world.gameOver && <GameOver world={world} onMenu={() => void toMenu()} onStay={() => setPage({ name: 'company' })} />}
       {talking && world.wrestlers[talking.id] && (
         <TalkDialog world={world} w={world.wrestlers[talking.id]} about={talking.about} onClose={() => setTalking(null)} onDone={refresh} />

@@ -186,7 +186,7 @@ export interface AwardYear {
 
 export interface MediaPromise {
   id: string;
-  kind: 'dream_match' | 'great_show' | 'title_shot' | 'keep';
+  kind: 'dream_match' | 'great_show' | 'title_shot' | 'keep' | 'main_event';
   /** Rating the show has to reach (great_show). */
   target?: number;
   text: string;
@@ -195,6 +195,53 @@ export interface MediaPromise {
   dueDay: number;
   eventId?: string;
   status: 'open' | 'kept' | 'broken';
+}
+
+/** Which press conferences the player attends in person. */
+export type PressFrequency = 'every_show' | 'specials' | 'monthly' | 'assistant';
+export type PressTone = 'calm' | 'confident' | 'fiery' | 'reserved';
+export type PressKind = 'pre' | 'post' | 'monthly' | 'quick';
+
+export interface PressAnswerOption {
+  id: string;
+  label: string;
+  hint: string;
+  /** What the assistant would say. */
+  safe?: boolean;
+}
+
+export interface PressQuestion {
+  id: string;
+  topic: string;
+  reporter: string;
+  outlet: string;
+  text: string;
+  wrestlerIds: string[];
+  eventId?: string;
+  /** Extra data for the answer (incident kind, title id...). */
+  data?: string;
+  hostile?: boolean;
+  answers: PressAnswerOption[];
+}
+
+export interface PressConference {
+  id: string;
+  kind: PressKind;
+  /** Day it takes place (blocking kinds stop the calendar until handled). */
+  day: number;
+  eventId?: string;
+  /** Filled in when the conference opens. */
+  questions?: PressQuestion[];
+  answers: Record<string, { answerId: string; tone: PressTone; you: string; result: string; reaction: string; byAssistant?: boolean }>;
+  status: 'pending' | 'done' | 'delegated' | 'walked' | 'missed';
+}
+
+export interface PressState {
+  frequency: PressFrequency;
+  /** 0-100: how the media sees you. Low = hostile questions, less hype. */
+  relation: number;
+  queue: PressConference[];
+  lastQuickDay?: number;
 }
 
 export type RecruitStructure = 'school_basic' | 'school_mid' | 'school_adv' | 'indie' | 'athlete';
@@ -513,8 +560,10 @@ export interface World {
   gameOver?: { day: number; reason: string };
   /** Things said to the press that the media will hold the player to. */
   mediaPromises?: MediaPromise[];
-  /** Last day the player held a media scrum. */
-  lastScrumDay?: number;
+  /** Press conferences, quick questions and how the media sees you. */
+  press?: PressState;
+  /** False until the player has finished the opening tutorial. */
+  onboarded?: boolean;
   /** Chemistry discovered through events, pair key -> bonus. */
   chemistryBoost?: Record<string, number>;
 }

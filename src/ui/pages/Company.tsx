@@ -1,12 +1,10 @@
-import { useState } from 'react';
 import type { GameCtx } from '../App';
 import {
-  type Objective, type World, FIRED_AT, SCRUM_COOLDOWN, canHoldScrum, formatDate, formatMoney, growthStatus,
+  type Objective, type World, type PressFrequency, FIRED_AT, FREQUENCY, formatDate, pressRelationLabel, pressTitle, setPressFrequency, formatMoney, growthStatus,
   objectiveProgress, sizeLabel,
 } from '../../engine';
 import { Bar, Panel, Stars } from '../components';
 import { Avatar, Icon } from '../art';
-import { ScrumDialog } from '../ScrumDialog';
 
 export function confidenceLabel(c: number) {
   return c >= 75 ? 'Thrilled' : c >= 55 ? 'Happy' : c >= 40 ? 'Watching closely' : c >= 25 ? 'Losing patience' : 'Your job is on the line';
@@ -33,17 +31,16 @@ function progressPct(world: World, o: Objective) {
 }
 
 export function CompanyPage({ world, refresh, go }: GameCtx) {
+  const press = world.press!;
+  const recentPress = press.queue.filter((c) => c.status !== 'pending').slice(-5).reverse();
   const me = world.promotions[world.playerPromotionId];
   const board = world.board!;
-  const [scrum, setScrum] = useState(false);
   const active = board.objectives.filter((o) => o.status === 'active');
   const past = board.objectives.filter((o) => o.status !== 'active').slice(-6).reverse();
   const growth = growthStatus(world);
   const promises = [...(world.mediaPromises ?? [])].reverse();
   const open = promises.filter((m) => m.status === 'open');
   const closed = promises.filter((m) => m.status !== 'open').slice(0, 5);
-  const scrumReady = canHoldScrum(world);
-  const nextScrum = world.lastScrumDay !== undefined ? world.lastScrumDay + SCRUM_COOLDOWN - world.day : 0;
 
   const titles = Object.values(world.titles).filter((t) => t.promotionId === me.id);
   const best = Object.values(world.events)
@@ -114,12 +111,24 @@ export function CompanyPage({ world, refresh, go }: GameCtx) {
         ) : <p className="muted">You're at the top. Stay there.</p>}
       </Panel>
 
-      <Panel title="The press" actions={
-        <button className="pill primary small-pill" disabled={!scrumReady} onClick={() => setScrum(true)}>
-          <Icon name="mic" size={15} /> {scrumReady ? 'Face the press' : `Next scrum in ${nextScrum} day${nextScrum === 1 ? '' : 's'}`}
-        </button>
-      }>
-        <p className="small muted">Once a week you can take questions. Hype a show, defend your wrestlers, promise fans what they want. Keep your word and the owner notices; break it and everyone does.</p>
+      <Panel title="The press" actions={<span className="small muted">{pressRelationLabel(press.relation)} ({Math.round(press.relation)})</span>}>
+        <Bar value={press.relation} />
+        <label className="press-freq">
+          <span className="small muted">Press conferences</span>
+          <select value={press.frequency} onChange={(e) => { setPressFrequency(world, e.target.value as PressFrequency); refresh(); }}>
+            {(Object.keys(FREQUENCY) as PressFrequency[]).map((f) => <option key={f} value={f}>{FREQUENCY[f].label}</option>)}
+          </select>
+        </label>
+        <p className="small muted">{FREQUENCY[press.frequency].blurb} Better media relations mean more hype from every answer and fewer pointed questions.</p>
+        {recentPress.length > 0 && <h4 className="sub">Recently</h4>}
+        <ul className="promises">
+          {recentPress.map((c) => (
+            <li key={c.id}>
+              <span className={`tag ${c.status === 'done' ? 'gold' : c.status === 'walked' || c.status === 'missed' ? 'bad' : ''}`}>{{ done: 'Attended', delegated: 'Assistant', walked: 'Walked out', missed: 'Ignored', pending: '' }[c.status]}</span>
+              {' '}{pressTitle(world, c)} <span className="small muted">{formatDate(world.startDate, c.day, false)}</span>
+            </li>
+          ))}
+        </ul>
         {open.length > 0 && <h4 className="sub">Open promises</h4>}
         <ul className="promises">
           {open.map((m) => (
@@ -190,7 +199,6 @@ export function CompanyPage({ world, refresh, go }: GameCtx) {
         ))}
       </Panel>
 
-      {scrum && <ScrumDialog world={world} onClose={() => setScrum(false)} onDone={refresh} />}
     </div>
   );
 }

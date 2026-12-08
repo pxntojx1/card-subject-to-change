@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceDays, answerScrum, canHoldScrum, createGame, finishScrum, objectiveProgress, promoteTrainee,
-  readiness, scrumQuestions, setDevelop, setRecruit,
+  advanceDay, advanceDays, answerPress, createGame, delegatePress, objectiveProgress, pressQuestions, promoteTrainee,
+  readiness, setDevelop, setPressFrequency, setRecruit, type World,
 } from '../src/engine';
 
 describe('owner objectives', () => {
@@ -17,18 +17,57 @@ describe('owner objectives', () => {
   });
 });
 
-describe('media scrums', () => {
-  it('asks questions and promises are judged', () => {
+/** Play like a human: book with the assistant, answer every press question with the first option. */
+function play(w: World, days: number, onPress?: (id: string) => void) {
+  const stop = w.day + days;
+  while (w.day < stop && !w.gameOver) {
+    const r = advanceDay(w);
+    if (r.status === 'needs_booking') advanceDays(w, 1, { autoBookPlayer: true });
+    if (r.status === 'press') {
+      if (onPress) onPress(r.pressId);
+      else delegatePress(w, r.pressId);
+    }
+  }
+}
+
+describe('press conferences', () => {
+  it('stops the calendar for conferences you chose to attend, and answers matter', () => {
     const w = createGame({ seed: 5, playerPromotionId: 'p_stw' });
-    advanceDays(w, 30, { autoBookPlayer: true });
-    expect(canHoldScrum(w)).toBe(true);
-    const qs = scrumQuestions(w);
-    expect(qs.length).toBeGreaterThan(0);
-    for (const q of qs) expect(answerScrum(w, q, q.answers[0].id)).toBeTypeOf('string');
-    finishScrum(w);
-    expect(canHoldScrum(w)).toBe(false);
+    w.onboarded = true;
+    setPressFrequency(w, 'every_show');
+    let held = 0;
+    const kinds = new Set<string>();
+    play(w, 70, (id) => {
+      const c = w.press!.queue.find((x) => x.id === id)!;
+      kinds.add(c.kind);
+      const qs = pressQuestions(w, c);
+      for (const q of qs) expect(answerPress(w, id, q.id, q.answers[0].id, 'fiery')).toBeDefined();
+      if (!qs.length) delegatePress(w, id);
+      held++;
+    });
+    expect(held).toBeGreaterThan(3);
+    expect(kinds.has('pre')).toBe(true);
+    expect(w.press!.queue.some((c) => c.status === 'done')).toBe(true);
+    expect(w.press!.relation).not.toBe(50);
+  });
+
+  it('quick questions have one question and never block', () => {
+    const w = createGame({ seed: 6, playerPromotionId: 'p_stw' });
+    setPressFrequency(w, 'assistant');
     advanceDays(w, 120, { autoBookPlayer: true });
-    expect((w.mediaPromises ?? []).every((m) => m.status !== 'open' || m.dueDay >= w.day - 1)).toBe(true);
+    const quick = w.press!.queue.filter((c) => c.kind === 'quick');
+    expect(quick.length).toBeGreaterThan(2);
+    for (const c of quick) expect(pressQuestions(w, c).length).toBeLessThanOrEqual(1);
+    expect(w.press!.queue.some((c) => c.kind !== 'quick')).toBe(false);
+  });
+
+  it('the assistant handles conferences when the calendar is automated', () => {
+    const w = createGame({ seed: 7, playerPromotionId: 'p_stw' });
+    setPressFrequency(w, 'specials');
+    advanceDays(w, 120, { autoBookPlayer: true });
+    const big = w.press!.queue.filter((c) => c.kind !== 'quick');
+    expect(big.length).toBeGreaterThan(0);
+    expect(big.every((c) => c.status === 'delegated')).toBe(true);
   });
 });
 
