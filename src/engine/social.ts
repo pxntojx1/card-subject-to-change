@@ -487,6 +487,31 @@ const T = {
     'Rewatching old {promo} shows today. {n} has always been a gem.',
     'Hot take: {n} should be a main eventer.',
   ],
+  rivalInterest: [
+    'Hearing {x} has made a serious offer to {n}. Their {promo} deal is up soon.',
+    'Sources say {n} is fielding an offer from {x}. {promo} will have to pay up.',
+    '{x} is reportedly very interested in {n}. Contract is running out.',
+  ],
+  rivalInterestFan: [
+    'If {promo} lets {n} walk to {x} I am done.',
+    'PAY {n}. Whatever it takes, {promo}.',
+    '{n} to {x}? Please tell me this is not real.',
+  ],
+  welcome: [
+    'Welcome to {promo}, {n}!',
+    'It is official: {n} has signed with {promo}.',
+    'Say hello to the newest member of the {promo} roster: {n}.',
+  ],
+  welcomeFan: [
+    'HUGE signing. {n} to {promo} is a big deal.',
+    '{n} signing with {promo}? Okay, I am paying attention now.',
+    'Cannot wait to see {n} in a {promo} ring.',
+  ],
+  newHome: [
+    'New home. Same hunger.',
+    'Grateful for this chance. Let us get to work.',
+    'Signed. Now watch.',
+  ],
   backFromInjury: [
     'Cleared. Back. Hungry.',
     'Took a while but I am ready to go again.',
@@ -850,6 +875,21 @@ export function dailyPosts(world: World) {
     let x = pick();
     for (let i = 0; i < 4 && x === n; i++) x = pick();
     if (x !== n) say(T.generalFan, 'neutral', { n: n.name, x: x.name });
+  }
+
+  // Contract news.
+  for (const w of Object.values(world.wrestlers)) {
+    const c = w.contract;
+    if (w.rivalOffer && w.rivalOffer.day === world.day - 1 && c?.promotionId === me.id) {
+      const v = { n: w.name, x: world.promotions[w.rivalOffer.promotionId].name };
+      if (rng.chance(0.8)) say(T.rivalInterest, 'neutral', v, rng.pick(INSIDERS.slice(0, 3)));
+      if (popularityIn(w, region) >= 30 && rng.chance(0.6)) say(T.rivalInterestFan, 'negative', v);
+    }
+    if (c?.promotionId === me.id && c.startDay === world.day - 1) {
+      say(T.welcome, 'hype', { n: w.name }, promotionAuthor(world, me.id));
+      if (popularityIn(w, region) >= 25) say(T.welcomeFan, 'hype', { n: w.name });
+      if (rng.chance(0.6)) say(T.newHome, 'positive', {}, wrestlerAuthor(w));
+    }
   }
 
   // Back from injury (runs before the day's recovery clears injuredUntil).

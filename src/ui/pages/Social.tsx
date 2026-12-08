@@ -36,7 +36,7 @@ export function SocialPage({ world, go }: GameCtx) {
         </div>
         {all.length === 0 && <p className="muted">Nobody is talking yet. Run a show and the timeline will fill up.</p>}
         <div className="feed">
-          {all.slice(0, limit).map((p) => <PostCard key={p.id} world={world} post={p} onOpenEvent={(id) => go({ name: 'event', id })} />)}
+          {all.slice(0, limit).map((p) => <PostCard key={p.id} world={world} post={p} onOpenEvent={(id) => go({ name: 'event', id })} onOpenWrestler={(wid) => go({ name: 'wrestler', id: wid })} />)}
         </div>
         {all.length > limit && <button className="pill" onClick={() => setLimit((l) => l + 60)}>Show older posts</button>}
       </div>

@@ -116,3 +116,13 @@ export function starsLabel(rating: number): string {
   if (whole === 0) return 'DUD';
   return `${'★'.repeat(whole)}${fracStr}`;
 }
+
+/**
+ * Mood on the night: unhappy workers hold back a little, delighted ones give a
+ * bit extra. Deliberately small: a few points at the extremes.
+ */
+export function moraleEffect(morale = 65): number {
+  if (morale < 40) return -(40 - morale) * 0.09; // down to -3.6
+  if (morale > 75) return (morale - 75) * 0.06; // up to +1.5
+  return 0;
+}

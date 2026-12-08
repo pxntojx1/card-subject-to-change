@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Avatar } from '../art';
 import type { GameCtx } from '../App';
-import { summarize, regionName, moraleLabel } from '../../engine';
+import { summarize, regionName, moraleLabel, demands, formatMoney } from '../../engine';
 import { Score } from '../components';
 
 type SortKey = 'ovr' | 'inRing' | 'promo' | 'starPower' | 'popularity' | 'draw' | 'name';
@@ -43,6 +43,7 @@ export function RosterPage({ world, go }: GameCtx) {
               {th('popularity', 'POP', 'Popularity in your home region')}
               {th('draw', 'DRAW', 'Drawing power = 70% popularity + 20% star power + 10% momentum')}
               <th title="Morale">Mood</th>
+              <th>{scope === 'free' ? 'Asking' : 'Contract'}</th>
               <th>Status</th>
             </tr>
           </thead>
@@ -60,6 +61,9 @@ export function RosterPage({ world, go }: GameCtx) {
                 <td><Score value={s.popularity} /></td>
                 <td><Score value={s.draw} /></td>
                 <td className="small">{w.contract ? <span className={`mood mood-${w.morale >= 65 ? 'good' : w.morale >= 45 ? 'ok' : 'bad'}`}>{moraleLabel(w.morale)}</span> : ''}</td>
+                <td className="small">{w.contract
+                  ? (() => { const left = Math.ceil((w.contract.endDay - world.day) / 7); return <span className={left <= 8 ? 'warn' : 'muted'}>{left <= 8 ? `${left} wk left` : `${Math.round(left / 4.3)} mo`}{w.rivalOffer && w.contract.promotionId === me.id ? ' · offer' : ''}</span>; })()
+                  : (() => { const d = demands(world, w, me.id); return <span className="muted">{formatMoney(d.amount)}/wk</span>; })()}</td>
                 <td className="small">{w.injuredUntil && w.injuredUntil > world.day ? <span className="neg">Injured</span> : w.condition < 60 ? 'Tired' : ''}</td>
               </tr>
             ))}

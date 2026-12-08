@@ -1,7 +1,7 @@
 import type { RegionId, Wrestler } from '../types';
 import type { Rng } from '../rng';
 import { clamp, mean, round1 } from '../util';
-import { popularityIn, promoRating, starPowerRating } from './wrestler';
+import { moraleEffect, popularityIn, promoRating, starPowerRating } from './wrestler';
 
 /**
  * PROMO / ANGLE RATING (0-100)
@@ -20,7 +20,7 @@ export function rateTalkSegment(input: TalkInput, rng: Rng) {
   const ps = input.participants;
   const notes: string[] = [];
   const talk = ps.map((w) =>
-    input.kind === 'promo' ? promoRating(w.attrs) : clamp(0.5 * w.attrs.acting + 0.3 * w.attrs.charisma + 0.2 * w.attrs.mic),
+    (input.kind === 'promo' ? promoRating(w.attrs) : clamp(0.5 * w.attrs.acting + 0.3 * w.attrs.charisma + 0.2 * w.attrs.mic)) + moraleEffect(w.morale),
   );
   // The best talker leads the segment.
   const talkScore = mean(talk) + 0.4 * (Math.max(...talk) - mean(talk));

@@ -4,7 +4,7 @@ import type { GameCtx } from '../App';
 import {
   type Finish, type MatchSegment, type MatchType, type Segment, type TalkSegment, type World, type ScheduledEvent, type Wrestler,
   MATCH_TYPES, Rng, activeFeuds, autoBook, cardIssues, contractForTemplate, endFeud, estimateCard, findFeud,
-  formatDate, inRingRating, newMatch, newTalk, participantsOf, popularityIn, promoRating, retypeMatch, startFeud,
+  formatDate, inRingRating, owed, promiseProgress, promiseText, newMatch, newTalk, participantsOf, popularityIn, promoRating, retypeMatch, startFeud,
 } from '../../engine';
 import { Bar, Panel, Score } from '../components';
 
@@ -39,6 +39,7 @@ export function BookingPage({ world, refresh, go, id, onRun }: GameCtx & { id: s
   const roster = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === me.id);
   const titles = Object.values(world.titles).filter((t) => t.promotionId === me.id);
   const feuds = activeFeuds(world, me.id);
+  const promised = roster.filter((w) => w.promise && owed(w, w.promise.kind)).sort((a, b) => a.promise!.dueDay - b.promise!.dueDay);
   const tv = contractForTemplate(world, ev.templateId);
   const isToday = ev.day === world.day;
   const errors = issues.filter((i) => i.level === 'error');
@@ -83,7 +84,7 @@ export function BookingPage({ world, refresh, go, id, onRun }: GameCtx & { id: s
             {card.map((seg, i) => (
               <SegmentPanel key={seg.id} world={world} ev={ev} seg={seg} index={i} count={card.length}
                 issues={issues.filter((x) => x.segmentId === seg.id)}
-                open={open.has(seg.id)} onToggle={() => toggle(seg.id)}
+                open={open.has(seg.id)} onToggle={() => toggle(seg.id)} onOpen={(wid) => go({ name: 'wrestler', id: wid })}
                 onEdit={() => setDraft({ seg: structuredClone(seg), index: i })}
                 onMove={(to) => move(i, to)} onRemove={() => update((c) => c.filter((s) => s.id !== seg.id))}
                 onDropSegment={(from) => move(from, i)} />
@@ -97,6 +98,24 @@ export function BookingPage({ world, refresh, go, id, onRun }: GameCtx & { id: s
         </section>
 
         <aside>
+          {promised.length > 0 && (
+            <Panel title="Promises">
+              {promised.map((w) => {
+                const pr = promiseProgress(w)!;
+                const daysLeft = pr.dueDay - world.day;
+                return (
+                  <div key={w.id} className="promise-row">
+                    <Avatar w={w} size={30} />
+                    <div>
+                      <button className="linkish name-link" onClick={() => go({ name: 'wrestler', id: w.id })}>{w.name}</button>
+                      <div className="small muted">{promiseText(w.promise!)}: {Math.min(pr.done, pr.needed)} of {pr.needed}</div>
+                    </div>
+                    <span className={`small ${daysLeft <= 7 ? 'neg' : daysLeft <= 14 ? 'warn' : 'muted'}`}>{daysLeft <= 0 ? 'due' : `${daysLeft}d left`}</span>
+                  </div>
+                );
+              })}
+            </Panel>
+          )}
           <Panel title="Storylines">
             {feuds.length === 0 && <p className="small muted">No active feuds. Feuds build heat with promos and matches, and pay off on specials.</p>}
             {feuds.map((f) => (
@@ -128,10 +147,11 @@ export function BookingPage({ world, refresh, go, id, onRun }: GameCtx & { id: s
 
 // ---------- Collapsible card entry ----------
 
-function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, onEdit, onMove, onRemove, onDropSegment }: {
+function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, onEdit, onMove, onRemove, onDropSegment, onOpen }: {
   world: World; ev: ScheduledEvent; seg: Segment; index: number; count: number;
   issues: { level: string; text: string }[];
   open: boolean; onToggle: () => void; onEdit: () => void; onMove: (to: number) => void; onRemove: () => void; onDropSegment: (from: number) => void;
+  onOpen: (wrestlerId: string) => void;
 }) {
   const main = index === count - 1;
   const label = main ? 'Main event' : index === 0 ? 'Opener' : `Segment ${index + 1}`;
@@ -163,7 +183,7 @@ function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, on
       </button>
       <div className="seg-body" id={bodyId} inert={!open}>
         <div className="seg-body-inner"><div className="seg-body-pad">
-          <SegmentDetails world={world} ev={ev} seg={seg} />
+          <SegmentDetails world={world} ev={ev} seg={seg} onOpen={onOpen} />
           {issues.map((x) => <div key={x.text} className={`small ${x.level === 'error' ? 'neg' : 'warn'}`}>{issueMark(x.level)} {x.text}</div>)}
           <div className="seg-actions">
             <button className="pill primary" onClick={onEdit}>Edit</button>
@@ -178,7 +198,7 @@ function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, on
   );
 }
 
-function SegmentDetails({ world, ev, seg }: { world: World; ev: ScheduledEvent; seg: Segment }) {
+function SegmentDetails({ world, ev, seg, onOpen }: { world: World; ev: ScheduledEvent; seg: Segment; onOpen: (id: string) => void }) {
   const people = (ids: string[]) => ids.map((id) => world.wrestlers[id]).filter(Boolean);
   const feudName = (fid?: string) => {
     const f = fid ? world.feuds[fid] : undefined;
@@ -191,7 +211,7 @@ function SegmentDetails({ world, ev, seg }: { world: World; ev: ScheduledEvent; 
           {seg.sides.map((side, si) => (
             <div key={si} className={`lineup-side ${seg.winner === si ? 'won' : ''}`}>
               {people(side).map((w) => (
-                <span key={w.id} className="who"><Avatar w={w} size={30} /><span>{w.name}<span className="small muted"> pop {Math.round(popularityIn(w, ev.region))}</span></span></span>
+                <span key={w.id} className="who"><Avatar w={w} size={30} /><span><button className="linkish name-link" onClick={() => onOpen(w.id)}>{w.name}</button><span className="small muted"> pop {Math.round(popularityIn(w, ev.region))}</span></span></span>
               ))}
               {side.length === 0 && <span className="muted small">Empty</span>}
               {seg.winner === si && <span className="tag">Wins</span>}
@@ -200,7 +220,7 @@ function SegmentDetails({ world, ev, seg }: { world: World; ev: ScheduledEvent; 
         </div>
       ) : (
         <div className="lineup">
-          <div className="lineup-side">{people(seg.participants).map((w) => <span key={w.id} className="who"><Avatar w={w} size={30} />{w.name}</span>)}</div>
+          <div className="lineup-side">{people(seg.participants).map((w) => <span key={w.id} className="who"><Avatar w={w} size={30} /><button className="linkish name-link" onClick={() => onOpen(w.id)}>{w.name}</button></span>)}</div>
         </div>
       )}
       <dl className="facts compact">
@@ -361,6 +381,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
               <span className={`small ${shown.condition < 50 ? 'neg' : 'muted'}`}>{Math.round(shown.condition)}%</span>
             </span>
             {champOf(shown.id) && <span className="small gold">{champOf(shown.id)!.name}</span>}
+            {shown.promise && owed(shown, shown.promise.kind) && <span className="small gold">Promised {promiseText(shown.promise)}</span>}
           </>
         ) : (
           <span className="small muted">
@@ -390,6 +411,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
               <Avatar w={w} size={84} shape="portrait" />
               <span className="ss-tile-name">{w.name}</span>
               {champOf(w.id) && <span className="ss-belt" title={champOf(w.id)!.name}>★</span>}
+              {w.promise && owed(w, w.promise.kind) && <span className="ss-promise" title={`You promised ${promiseText(w.promise)}`}>Promised</span>}
               {out && <span className="ss-out">Injured</span>}
               {busy && !out && <span className="ss-out soft">In a match</span>}
               {onCard && !out && s < 0 && <span className="ss-out tiny">On card</span>}

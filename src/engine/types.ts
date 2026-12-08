@@ -106,6 +106,10 @@ export interface Wrestler {
   lastComplaintDay?: number;
   /** Last day the office broke a promise to this wrestler. */
   brokenPromiseDay?: number;
+  /** A rival promotion's standing offer, taken when the current deal ends. */
+  rivalOffer?: { promotionId: string; type: WrestlerContract['type']; amount: number; weeks: number; day: number };
+  /** Contract talks with the player's promotion. */
+  talks?: { rounds: number; lastDay: number; walkedUntil?: number; counter?: { type: WrestlerContract['type']; amount: number; weeks: number } };
 }
 
 export interface Personality {
@@ -173,6 +177,8 @@ export interface Promotion {
   aiControlled: boolean;
   /** Last day the monthly roster report was sent. */
   lastDevReportDay?: number;
+  /** Roster size the AI tries to keep by signing free agents. */
+  rosterTarget?: number;
 }
 
 export type EventKind = 'weekly_tv' | 'special' | 'house_show';

@@ -3,10 +3,11 @@ import type { GameCtx } from '../App';
 import { Avatar, Icon } from '../art';
 import { Score, Stars } from '../components';
 import { PostCard } from '../PostCard';
+import { NegotiationDialog } from '../Negotiation';
 import {
   type Attributes, type MatchSegment, type Wrestler, type World,
   ageOf, attributeCeiling, drawRating, formatDate, formatMoney, inRingRating, moraleLabel, overallRating,
-  personalityOf, popularityIn, promiseProgress, promiseText, promoRating, regionName, starPowerRating, starsLabel, stats, REGION_IDS, homeRegionOf,
+  personalityOf, popularityIn, promiseProgress, promiseText, promoRating, regionName, starPowerRating, starsLabel, stats, REGION_IDS, homeRegionOf, release, termsText, owed,
 } from '../../engine';
 
 const OVR_COLOR = '#f25a47';
@@ -67,13 +68,15 @@ function recentMatches(world: World, w: Wrestler, limit = 8): MatchRow[] {
   return rows.sort((a, b) => b.day - a.day).slice(0, limit);
 }
 
-export function ProfilePage(props: GameCtx & { id: string }) {
+export function ProfilePage(props: GameCtx & { id: string; negotiate?: boolean }) {
   const w = props.world.wrestlers[props.id];
   if (!w) return <p className="muted">That wrestler doesn't exist.</p>;
   return <Profile {...props} w={w} key={w.id} />;
 }
 
-function Profile({ world, go, w }: GameCtx & { w: Wrestler }) {
+function Profile({ world, go, refresh, w, negotiate: openTalks }: GameCtx & { w: Wrestler; negotiate?: boolean }) {
+  const [talking, setTalking] = useState(Boolean(openTalks));
+  const [confirmRelease, setConfirmRelease] = useState(false);
   const me = world.promotions[world.playerPromotionId];
   const region = me.homeRegion;
   const s = stats(w);
@@ -130,6 +133,7 @@ function Profile({ world, go, w }: GameCtx & { w: Wrestler }) {
         </div>
       </section>
 
+      {talking && <NegotiationDialog world={world} w={w} onClose={() => setTalking(false)} onDone={refresh} />}
       <div className="profile-grid">
         <div className="profile-main">
           <section className="panel attrs-panel">
@@ -197,6 +201,38 @@ function Profile({ world, go, w }: GameCtx & { w: Wrestler }) {
         </div>
 
         <div className="profile-side">
+          <section className="panel contract-panel">
+            <div className="panel-head"><h3>Contract</h3></div>
+            {w.contract ? (
+              <>
+                <p className="contract-terms">{world.promotions[w.contract.promotionId].name}<br />
+                  <strong>{formatMoney(w.contract.amount)}</strong> {w.contract.type === 'written' ? 'a week' : 'per show'}</p>
+                {(() => {
+                  const left = Math.ceil((w.contract.endDay - world.day) / 7);
+                  return <p className={`small ${left <= 8 ? 'warn' : 'muted'}`}>Ends {formatDate(world.startDate, w.contract.endDay, false)} ({left} week{left === 1 ? '' : 's'} left)</p>;
+                })()}
+              </>
+            ) : <p className="muted small">Free agent. Anyone can sign them.</p>}
+            {w.rivalOffer && w.contract?.promotionId === me.id && (
+              <p className="nego-rival small">{world.promotions[w.rivalOffer.promotionId].name} offered {termsText(w.rivalOffer)}. If the deal runs out, they leave.</p>
+            )}
+            <div className="row">
+              {(!w.contract || w.contract.promotionId === me.id) && (
+                <button className="pill primary" onClick={() => setTalking(true)}>{w.contract ? 'Negotiate' : 'Offer a contract'}</button>
+              )}
+              {w.contract?.promotionId === me.id && !confirmRelease && <button className="pill ghost" onClick={() => setConfirmRelease(true)}>Release</button>}
+            </div>
+            {confirmRelease && w.contract && (
+              <div className="confirm-inline small">
+                <span>Release {w.name}?{w.contract.type === 'written' ? ` You pay four weeks (${formatMoney(w.contract.amount * 4)}).` : ''} Titles and storylines end.</span>
+                <div className="row">
+                  <button className="pill primary" onClick={() => { release(world, w.id); setConfirmRelease(false); refresh(); }}>Release</button>
+                  <button className="pill ghost" onClick={() => setConfirmRelease(false)}>Keep</button>
+                </div>
+              </div>
+            )}
+          </section>
+
           <section className="panel">
             <div className="panel-head"><h3>Happiness</h3><span className={`mood mood-${w.morale >= 65 ? 'good' : w.morale >= 45 ? 'ok' : 'bad'}`}>{moraleLabel(w.morale)}</span></div>
             <div className="meter"><div style={{ width: `${w.morale}%` }} className={w.morale >= 65 ? 'good' : w.morale >= 45 ? 'ok' : 'bad'} /></div>
@@ -208,7 +244,7 @@ function Profile({ world, go, w }: GameCtx & { w: Wrestler }) {
               </ul>
             ) : <p className="muted small">Nothing on their mind yet. Their mood is checked every Saturday.</p>}
             {pr && w.promise && (
-              <p className="promise small">You promised {promiseText(w.promise)}: {Math.min(pr.done, pr.needed)} of {pr.needed} by {formatDate(world.startDate, pr.dueDay, false)}.</p>
+              <p className={`promise small ${owed(w, w.promise.kind) ? '' : 'kept'}`}>You promised {promiseText(w.promise)}: {Math.min(pr.done, pr.needed)} of {pr.needed} by {formatDate(world.startDate, pr.dueDay, false)}.</p>
             )}
           </section>
 
@@ -245,7 +281,7 @@ function Profile({ world, go, w }: GameCtx & { w: Wrestler }) {
             <section className="panel">
               <div className="panel-head"><h3>On social</h3></div>
               <div className="feed compact">
-                {posts.map((p) => <PostCard key={p.id} world={world} post={p} onOpenEvent={(eid) => go({ name: 'event', id: eid })} />)}
+                {posts.map((p) => <PostCard key={p.id} world={world} post={p} onOpenEvent={(eid) => go({ name: 'event', id: eid })} onOpenWrestler={(wid) => go({ name: 'wrestler', id: wid })} />)}
               </div>
             </section>
           )}

@@ -710,3 +710,42 @@ html.modal-open { overflow: hidden; }
 .after-score { display: flex; align-items: center; gap: 14px; margin: 4px 0 16px; }
 .after-score .live-stars { font-size: 34px; }
 .roster-page { min-width: 0; }
+
+/* ---------- Contracts ---------- */
+.nego { width: min(560px, calc(100vw - 32px)); padding: 22px 24px; }
+.nego-head { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
+.nego-head h2 { margin: 0 0 2px; }
+.nego-head p { margin: 0; }
+.nego-read { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.nego-read > div { background: var(--bg2); border-radius: 14px; padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; }
+.nego-read span { font-size: 12px; color: var(--muted); }
+.nego-read strong { font-size: 15px; }
+.nego-rival { margin: 0 0 12px; padding: 8px 12px; border-radius: 12px; background: rgba(255, 138, 122, 0.14); color: var(--neg); }
+.nego-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.nego-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.stepper { display: inline-flex; align-items: center; gap: 6px; }
+.stepper input { width: 110px; text-align: center; font-variant-numeric: tabular-nums; }
+.stepper .pill { padding: 6px 12px; }
+.nego-log { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow: auto; }
+.nego-log li { padding: 7px 12px; border-radius: 12px; background: var(--bg2); font-size: 14px; animation: rise 240ms var(--ease-out); }
+.nego-log li.pos { color: var(--pos); } .nego-log li.neg { color: var(--neg); }
+.nego-actions { display: flex; gap: 10px; align-items: center; margin-top: 16px; }
+.contract-terms { margin: 0 0 4px; }
+.contract-terms strong { font-family: var(--display); font-size: 22px; }
+.contract-panel .row { margin-top: 10px; flex-wrap: wrap; }
+.confirm-inline { margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: var(--bg2); display: flex; flex-direction: column; gap: 8px; }
+.promise.kept { background: rgba(111, 220, 154, 0.12); color: var(--pos); }
+@media (prefers-reduced-motion: reduce) { .nego-log li { animation-name: fade; } }
+
+/* ---------- Promises, links, inbox filters ---------- */
+.ss-promise { position: absolute; top: 6px; left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 800; background: var(--gold); color: #2a0d11; }
+.promise-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+button.linkish.name-link, button.linkish.author-link { color: inherit; font-size: inherit; font-weight: inherit; text-decoration: underline; text-decoration-color: rgba(255, 214, 200, 0.3); text-underline-offset: 3px; }
+button.linkish.author-link { font-weight: 700; text-decoration: none; }
+@media (hover: hover) and (pointer: fine) {
+  button.linkish.name-link:hover, button.linkish.author-link:hover { color: var(--coral); text-decoration-color: currentColor; }
+}
+.inbox-filters { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+.inbox-chips { flex-wrap: wrap; }
+.inbox-chips .chip-n { margin-left: 6px; font-size: 11px; font-weight: 800; padding: 0 6px; border-radius: 999px; background: var(--coral); color: #fff; }
+.inbox-list li.empty { display: block; cursor: default; padding: 16px 10px; }

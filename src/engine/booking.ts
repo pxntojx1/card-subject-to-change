@@ -39,10 +39,21 @@ function pickFinish(rng: Rng, winner: Wrestler | undefined): Finish {
  * AI booker: builds a sensible card for any event. Used by AI promotions and as
  * the player's "auto-book" option until the booking screen exists.
  */
+/** An open promise of this kind that still needs delivering. */
+export function owed(w: Wrestler, kind: NonNullable<Wrestler['promise']>['kind']): boolean {
+  const p = w.promise;
+  if (!p || p.kind !== kind) return false;
+  const s = w.stats;
+  const count = !s ? 0 : kind === 'usage' ? s.matches + s.talks : kind === 'push' ? s.mainEvents : kind === 'title_shot' ? s.titleMatches : s.wins;
+  return count - p.base < p.needed;
+}
+
 export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] {
   const region = ev.region;
   // Jitter the pecking order a little so the AI doesn't book the same matches every week.
-  const jitter = new Map(availableRoster(world, ev.promotionId).map((w) => [w, drawRating(w, region) + rng.normal(0, 6)]));
+  // Promised wrestlers jump the queue so they get on the show.
+  const boost = (w: Wrestler) => (owed(w, 'usage') || owed(w, 'wins') ? 40 : owed(w, 'push') || owed(w, 'title_shot') ? 25 : 0);
+  const jitter = new Map(availableRoster(world, ev.promotionId).map((w) => [w, drawRating(w, region) + rng.normal(0, 6) + boost(w)]));
   const roster = [...jitter.keys()].sort((a, b) => jitter.get(b)! - jitter.get(a)!);
   const special = ev.kind === 'special';
   const budget = ev.durationMinutes * 0.75;
@@ -116,10 +127,9 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
     for (const t of titles) {
       const champ = world.wrestlers[t.holderIds[0]];
       if (!champ || used.has(champ.id) || !roster.includes(champ)) continue;
-      const contender = roster.find(
-        (w) => w.id !== champ.id && !used.has(w.id) && w.gender === champ.gender &&
-          (t.division !== 'secondary' || !titles.some((o) => o.division === 'world' && o.holderIds.includes(w.id))),
-      );
+      const eligible = (w: Wrestler) => w.id !== champ.id && !used.has(w.id) && w.gender === champ.gender &&
+        (t.division !== 'secondary' || !titles.some((o) => o.division === 'world' && o.holderIds.includes(w.id)));
+      const contender = roster.find((w) => eligible(w) && owed(w, 'title_shot')) ?? roster.find(eligible);
       if (!contender) continue;
       used.add(champ.id);
       used.add(contender.id);
@@ -138,7 +148,8 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
   for (const [a, b] of pairs) {
     const gap = drawRating(a, region) - drawRating(b, region);
     const favWins = rng.chance(0.62 + Math.min(0.3, Math.abs(gap) / 100));
-    const winner = (gap >= 0) === favWins ? 0 : 1;
+    let winner = (gap >= 0) === favWins ? 0 : 1;
+    if (owed(a, 'wins') !== owed(b, 'wins')) winner = owed(a, 'wins') ? 0 : 1;
     const squash = Math.abs(gap) > 30 && favWins;
     matches.push(makeMatch(world, [[a], [b]], winner, squash ? 'squash' : pickFinish(rng, winner === 0 ? a : b)));
   }
@@ -146,7 +157,8 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
   // Order: biggest match last, second biggest opens, the rest ascending.
   const importance = (m: MatchSegment) =>
     Math.max(...m.sides.flat().map((id) => drawRating(world.wrestlers[id], region))) +
-    (m.titleId ? (world.titles[m.titleId].division === 'world' ? 40 : 15) : 0);
+    (m.titleId ? (world.titles[m.titleId].division === 'world' ? 40 : 15) : 0) +
+    (m.sides.flat().some((id) => owed(world.wrestlers[id], 'push')) ? 120 : 0);
   matches.sort((a, b) => importance(a) - importance(b));
   const main = matches.pop();
   const opener = matches.pop();

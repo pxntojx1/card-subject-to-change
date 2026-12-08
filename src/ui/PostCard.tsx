@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { type Post, type World, formatDate, hashString } from '../engine';
 import { Avatar, Icon, ShowTile } from './art';
 
@@ -22,7 +22,31 @@ function AuthorPic({ world, post }: { world: World; post: Post }) {
 
 const KIND_LABEL: Record<Post['author']['kind'], string | undefined> = { wrestler: 'Wrestler', insider: 'Insider', promotion: 'Official', fan: undefined };
 
-export function PostCard({ world, post, onOpenEvent, style }: { world: World; post: Post; onOpenEvent?: (id: string) => void; style?: CSSProperties }) {
+/** Wrestler names in the text become links to their profiles. */
+function linkify(world: World, text: string, open: (id: string) => void): ReactNode[] {
+  const named = Object.values(world.wrestlers)
+    .filter((w) => text.includes(w.name))
+    .sort((a, b) => b.name.length - a.name.length);
+  if (!named.length) return [text];
+  const out: ReactNode[] = [];
+  let rest = text;
+  let key = 0;
+  while (rest) {
+    let hit: { at: number; w: (typeof named)[number] } | undefined;
+    for (const w of named) {
+      const at = rest.indexOf(w.name);
+      if (at >= 0 && (!hit || at < hit.at || (at === hit.at && w.name.length > hit.w.name.length))) hit = { at, w };
+    }
+    if (!hit) { out.push(rest); break; }
+    if (hit.at) out.push(rest.slice(0, hit.at));
+    const id = hit.w.id;
+    out.push(<button key={key++} className="linkish name-link" onClick={() => open(id)}>{hit.w.name}</button>);
+    rest = rest.slice(hit.at + hit.w.name.length);
+  }
+  return out;
+}
+
+export function PostCard({ world, post, onOpenEvent, onOpenWrestler, style }: { world: World; post: Post; onOpenEvent?: (id: string) => void; onOpenWrestler?: (id: string) => void; style?: CSSProperties }) {
   const ev = post.eventId ? world.events[post.eventId] : undefined;
   const label = KIND_LABEL[post.author.kind];
   return (
@@ -30,13 +54,15 @@ export function PostCard({ world, post, onOpenEvent, style }: { world: World; po
       <AuthorPic world={world} post={post} />
       <div className="post-body">
         <header className="post-head">
-          <strong>{post.author.name}</strong>
+          {post.author.wrestlerId && onOpenWrestler
+            ? <button className="linkish author-link" onClick={() => onOpenWrestler(post.author.wrestlerId!)}>{post.author.name}</button>
+            : <strong>{post.author.name}</strong>}
           {label && <span className={`post-badge ${post.author.kind}`}>{label}</span>}
           <span className="small muted">{post.author.handle}</span>
           <span className="spacer" />
           <span className="small muted">{formatDate(world.startDate, post.day, false)}</span>
         </header>
-        <p className="post-text">{post.text}</p>
+        <p className="post-text">{onOpenWrestler ? linkify(world, post.text, onOpenWrestler) : post.text}</p>
         <footer className="post-foot small muted">
           <span title="Likes"><Icon name="heart" size={15} /> {compact(post.likes)}</span>
           <span title="Reposts"><Icon name="repost" size={15} /> {compact(post.reposts)}</span>

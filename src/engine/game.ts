@@ -7,10 +7,11 @@ import { runEvent } from './sim';
 import { initTvTargets, processTv } from './tv';
 import { addInbox } from './inbox';
 import { weekday, formatDate } from './calendar';
-import { askingSalary, formatMoney } from './economy';
+import { formatMoney } from './economy';
 import { clamp, round1 } from './util';
 import { REGION_IDS } from './regions';
-import { ensurePeople, wantsToLeave, weeklyPeople } from './people';
+import { ensurePeople, weeklyPeople } from './people';
+import { weeklyContracts } from './contracts';
 
 export function createGame(opts: NewWorldOptions = {}): World {
   const world = generateWorld(opts);
@@ -98,29 +99,13 @@ function endOfDay(world: World, rng: Rng) {
 }
 
 function weekly(world: World) {
+  weeklyContracts(world);
   // Payroll for written contracts.
   const payroll: Record<string, number> = {};
   for (const w of Object.values(world.wrestlers)) {
     const c = w.contract;
     if (!c) continue;
     if (c.type === 'written') payroll[c.promotionId] = (payroll[c.promotionId] ?? 0) + c.amount;
-
-    // Contract expiry: AI promotions and (for now) the player auto-renew at the new asking price.
-    if (c.endDay <= world.day) {
-      const p = world.promotions[c.promotionId];
-      // Unhappy, disloyal wrestlers walk out when their deal ends.
-      if (p.id === world.playerPromotionId && wantsToLeave(w)) {
-        delete w.contract;
-        for (const t of Object.values(world.titles)) if (t.holderIds.includes(w.id)) t.holderIds = t.holderIds.filter((id) => id !== w.id);
-        addInbox(world, { category: 'contract', title: `${w.name} has left`, body: `${w.name}'s contract ran out and they refused to re-sign. They were ${Math.round(w.morale)}/100 happy here.`, ref: { type: 'wrestler', id: w.id } });
-        continue;
-      }
-      c.amount = askingSalary(w, p.size, p.homeRegion) * (c.type === 'per_appearance' ? 0.6 : 1);
-      c.startDay = world.day;
-      c.endDay = world.day + 364;
-      if (p.id === world.playerPromotionId)
-        addInbox(world, { category: 'contract', title: `${w.name} re-signed`, body: `New deal: ${formatMoney(c.amount)} ${c.type === 'written' ? 'per week' : 'per appearance'} for one year.` });
-    }
   }
   for (const [pid, amount] of Object.entries(payroll)) world.promotions[pid].money -= amount;
   const mine = payroll[world.playerPromotionId];

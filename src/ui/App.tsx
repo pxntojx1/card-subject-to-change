@@ -20,7 +20,7 @@ import { Avatar, Icon } from './art';
 
 export type Page =
   | { name: 'dashboard' } | { name: 'inbox' } | { name: 'calendar' } | { name: 'roster' } | { name: 'tv' }
-  | { name: 'event'; id: string } | { name: 'booking'; id: string } | { name: 'live'; id: string } | { name: 'lab' } | { name: 'world' } | { name: 'social' } | { name: 'wrestler'; id: string };
+  | { name: 'event'; id: string } | { name: 'booking'; id: string } | { name: 'live'; id: string } | { name: 'lab' } | { name: 'world' } | { name: 'social' } | { name: 'wrestler'; id: string; negotiate?: boolean };
 
 export interface GameCtx {
   world: World;
@@ -147,7 +147,7 @@ export function App() {
           {page.name === 'booking' && <BookingPage {...ctx} id={page.id} onRun={(id) => { advanceDay(world); setPage({ name: 'live', id }); refresh(); }} />}
           {page.name === 'live' && <LiveShow {...ctx} id={page.id} />}
           {page.name === 'social' && <SocialPage {...ctx} />}
-          {page.name === 'wrestler' && <ProfilePage {...ctx} id={page.id} />}
+          {page.name === 'wrestler' && <ProfilePage {...ctx} id={page.id} negotiate={page.negotiate} key={page.id + String(page.negotiate)} />}
           {page.name === 'lab' && <RatingsLab {...ctx} />}
           {page.name === 'world' && <WorldPage {...ctx} />}
         </main>

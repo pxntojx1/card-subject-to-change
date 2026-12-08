@@ -135,7 +135,7 @@ export function Dashboard({ world, go }: GameCtx) {
       <section className="card-panel buzz">
         <div className="panel-head"><h3>What people are saying</h3><button className="linkish" onClick={() => go({ name: 'social' })}>Social</button></div>
         {buzz.length === 0 && <p className="muted">Quiet so far. Fans start talking once your first show airs.</p>}
-        <div className="feed">{buzz.map((p) => <PostCard key={p.id} world={world} post={p} onOpenEvent={(id) => go({ name: 'event', id })} />)}</div>
+        <div className="feed">{buzz.map((p) => <PostCard key={p.id} world={world} post={p} onOpenEvent={(id) => go({ name: 'event', id })} onOpenWrestler={(wid) => go({ name: 'wrestler', id: wid })} />)}</div>
       </section>
 
       <section className="card-panel stats">

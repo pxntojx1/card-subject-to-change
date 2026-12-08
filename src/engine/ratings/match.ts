@@ -2,7 +2,7 @@ import type { Alignment, Finish, MatchType, Style, Wrestler, RegionId } from '..
 import type { Rng } from '../rng';
 import { hashString } from '../rng';
 import { clamp, mean, round1 } from '../util';
-import { inRingRating, popularityIn, starPowerRating } from './wrestler';
+import { inRingRating, moraleEffect, popularityIn, starPowerRating } from './wrestler';
 
 /**
  * MATCH RATING (0-100, shown as 0-5 stars)
@@ -162,8 +162,10 @@ export function rateMatch(input: MatchInput, rng: Rng): MatchRating {
   // --- Performance -------------------------------------------------------
   const perf = all.map((w) => {
     const base = inRingRating(w.attrs) * (1 - type.weight) + type.skill(w) * type.weight;
-    return base * (0.7 + 0.3 * (w.condition / 100));
+    return base * (0.7 + 0.3 * (w.condition / 100)) + moraleEffect(w.morale);
   });
+  const sulking = all.filter((w) => moraleEffect(w.morale) <= -2);
+  if (sulking.length) notes.push(`${sulking.map((w) => w.name).join(' and ')} didn't look motivated.`);
   const avg = mean(perf);
   const best = Math.max(...perf);
   const worst = Math.min(...perf);

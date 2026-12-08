@@ -124,7 +124,7 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
           {!revealed && <p className="small muted">Reactions will roll in after the bell.</p>}
           {revealed && posts.length === 0 && <p className="small muted">Quiet on the timeline for this one.</p>}
           <div className="feed">
-            {posts.map((p, i) => <PostCard key={p.id} world={world} post={p} style={{ '--i': i } as CSSProperties} />)}
+            {posts.map((p, i) => <PostCard key={p.id} world={world} post={p} onOpenWrestler={(wid) => go({ name: 'wrestler', id: wid })} style={{ '--i': i } as CSSProperties} />)}
           </div>
           {idx > 0 && (
             <>
@@ -188,7 +188,7 @@ function AfterShow({ world, go, id, label }: Pick<GameCtx, 'world' | 'go'> & { i
           <h3>After the show</h3>
           {posts.length === 0 && <p className="small muted">The timeline is quiet tonight.</p>}
           <div className="feed">
-            {posts.map((p, i) => <PostCard key={p.id} world={world} post={p} style={{ '--i': i } as CSSProperties} />)}
+            {posts.map((p, i) => <PostCard key={p.id} world={world} post={p} onOpenWrestler={(wid) => go({ name: 'wrestler', id: wid })} style={{ '--i': i } as CSSProperties} />)}
           </div>
         </aside>
       </div>
