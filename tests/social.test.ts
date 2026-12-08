@@ -33,3 +33,25 @@ describe('social feed', () => {
     expect(ratings(b)).toEqual(ratings(a));
   });
 });
+
+describe('long bad matches', () => {
+  it('get the confess-to-crimes post from a fan, word for word', async () => {
+    const { createGame, advanceDay, newMatch, upcomingEvents, availableRoster, overallRating } = await import('../src/engine');
+    const world = createGame({ seed: 31 });
+    world.onboarded = true;
+    const ev = upcomingEvents(world, world.playerPromotionId, 14)[0];
+    // The two worst workers, left out there for half an hour.
+    const worst = availableRoster(world, world.playerPromotionId).sort((a, b) => overallRating(a.attrs) - overallRating(b.attrs));
+    const m = newMatch(world);
+    m.sides = [[worst[0].id], [worst[1].id]];
+    m.minutes = 30;
+    ev.card = [m];
+    for (let i = 0; i < 14 && !ev.result; i++) advanceDay(world, { autoBookPlayer: true });
+    const rating = ev.result!.segments[0].rating;
+    expect(rating).toBeLessThan(45);
+    const posts = (world.feed ?? []).filter((p) => p.text.includes('confess to crimes'));
+    expect(posts).toHaveLength(1);
+    expect(posts[0].author.kind).toBe('fan');
+    expect(posts[0].text).toBe("I was ready to confess to crimes if they'd end this Chinese water torture match eight minutes ago.");
+  });
+});

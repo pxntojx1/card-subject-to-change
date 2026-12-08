@@ -693,9 +693,10 @@ function pickTemplate(world: World, rng: Rng, bank: Bank): string {
 }
 
 function post(world: World, rng: Rng, region: ScheduledEvent['region'], author: PostAuthor, bank: Bank, mood: PostMood,
-  vars: Record<string, string | number | undefined>, refs: Partial<Pick<Post, 'eventId' | 'segmentId' | 'promotionId'>> = {}): Post {
+  vars: Record<string, string | number | undefined>, refs: Partial<Pick<Post, 'eventId' | 'segmentId' | 'promotionId'>> = {}, verbatim = false): Post {
   const [likes, reposts] = engagement(rng, author, world, mood, region);
-  const text = compose(rng, fill(pickTemplate(world, rng, bank), vars), mood, author, vars.tag as string | undefined);
+  const line = fill(pickTemplate(world, rng, bank), vars);
+  const text = verbatim ? line : compose(rng, line, mood, author, vars.tag as string | undefined);
   const p: Post = {
     id: `p${world.day}_${hashString(author.handle + bank[0] + (refs.segmentId ?? '') + (refs.eventId ?? '')).toString(36)}_${world.feed?.length ?? 0}`,
     day: world.day, author, text, mood, likes, reposts, ...refs,
@@ -741,7 +742,8 @@ function segmentPosts(world: World, rng: Rng, ev: ScheduledEvent, seg: Segment, 
       else if (r >= 45) say(T.matchMeh, 'neutral', v);
       else say(T.matchBad, 'negative', v);
     }
-    if (r < 45 && seg.minutes > 25) say(T.longBad, 'negative', v, rng.pick(INSIDERS.slice(0, 3)));
+    // A fan's line, posted exactly as written (no added openers, caps or hashtags).
+    if (r < 45 && seg.minutes > 25) post(world, rng, ev.region, fan(rng), T.longBad, 'negative', {}, { eventId: ev.id, segmentId: seg.id, promotionId: ev.promotionId }, true);
     if (!mine) return;
     if (res.notes.some((n) => n.includes('too recently'))) say(T.repeat, 'negative', v);
     if (res.notes.some((n) => n.includes('Not enough time'))) say(T.tooShort, 'negative', v);
