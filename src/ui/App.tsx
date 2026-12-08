@@ -13,11 +13,13 @@ import { RatingsLab } from './pages/RatingsLab';
 import { WorldPage } from './pages/WorldPage';
 import { InboxPage } from './pages/Inbox';
 import { BookingPage } from './pages/Booking';
+import { LiveShow } from './pages/LiveShow';
+import { SocialPage } from './pages/Social';
 import { Avatar, Icon } from './art';
 
 export type Page =
   | { name: 'dashboard' } | { name: 'inbox' } | { name: 'calendar' } | { name: 'roster' } | { name: 'tv' }
-  | { name: 'event'; id: string } | { name: 'booking'; id: string } | { name: 'lab' } | { name: 'world' };
+  | { name: 'event'; id: string } | { name: 'booking'; id: string } | { name: 'live'; id: string } | { name: 'lab' } | { name: 'world' } | { name: 'social' };
 
 export interface GameCtx {
   world: World;
@@ -26,7 +28,7 @@ export interface GameCtx {
 }
 
 const NAV: [Page['name'], string, string][] = [
-  ['dashboard', 'Office', 'home'], ['inbox', 'Inbox', 'inbox'], ['calendar', 'Calendar', 'calendar'], ['roster', 'Roster', 'roster'],
+  ['dashboard', 'Office', 'home'], ['inbox', 'Inbox', 'inbox'], ['social', 'Social', 'chat'], ['calendar', 'Calendar', 'calendar'], ['roster', 'Roster', 'roster'],
   ['tv', 'Television', 'tv'], ['world', 'World', 'world'], ['lab', 'Ratings Lab', 'lab'],
 ];
 
@@ -61,7 +63,7 @@ export function App() {
         }
         if (untilOurShow && res.simulated.some((id) => world.events[id].promotionId === world.playerPromotionId)) {
           const ours = res.simulated.find((id) => world.events[id].promotionId === world.playerPromotionId)!;
-          setPage({ name: 'event', id: ours });
+          setPage({ name: 'live', id: ours });
           break;
         }
       }
@@ -141,7 +143,9 @@ export function App() {
           {page.name === 'roster' && <RosterPage {...ctx} />}
           {page.name === 'tv' && <TelevisionPage {...ctx} />}
           {page.name === 'event' && <EventPage {...ctx} id={page.id} />}
-          {page.name === 'booking' && <BookingPage {...ctx} id={page.id} onRun={(id) => { advanceDay(world); setPage({ name: 'event', id }); refresh(); }} />}
+          {page.name === 'booking' && <BookingPage {...ctx} id={page.id} onRun={(id) => { advanceDay(world); setPage({ name: 'live', id }); refresh(); }} />}
+          {page.name === 'live' && <LiveShow {...ctx} id={page.id} />}
+          {page.name === 'social' && <SocialPage {...ctx} />}
           {page.name === 'lab' && <RatingsLab {...ctx} />}
           {page.name === 'world' && <WorldPage {...ctx} />}
         </main>

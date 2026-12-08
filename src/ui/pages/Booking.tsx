@@ -6,7 +6,7 @@ import {
   MATCH_TYPES, Rng, activeFeuds, autoBook, cardIssues, contractForTemplate, endFeud, estimateCard, findFeud,
   formatDate, inRingRating, newMatch, newTalk, participantsOf, popularityIn, promoRating, retypeMatch, startFeud,
 } from '../../engine';
-import { Bar, Panel, Score, Stars } from '../components';
+import { Bar, Panel, Score } from '../components';
 
 const FINISHES: [Finish, string][] = [
   ['clean', 'Clean pin or submission'], ['cheating', 'Cheating'], ['interference', 'Interference'],
@@ -82,7 +82,7 @@ export function BookingPage({ world, refresh, go, id, onRun }: GameCtx & { id: s
           <ol className="seg-list">
             {card.map((seg, i) => (
               <SegmentPanel key={seg.id} world={world} ev={ev} seg={seg} index={i} count={card.length}
-                estimate={est.segments[i] ?? undefined} issues={issues.filter((x) => x.segmentId === seg.id)}
+                issues={issues.filter((x) => x.segmentId === seg.id)}
                 open={open.has(seg.id)} onToggle={() => toggle(seg.id)}
                 onEdit={() => setDraft({ seg: structuredClone(seg), index: i })}
                 onMove={(to) => move(i, to)} onRemove={() => update((c) => c.filter((s) => s.id !== seg.id))}
@@ -94,7 +94,6 @@ export function BookingPage({ world, refresh, go, id, onRun }: GameCtx & { id: s
             <button className="pill" onClick={() => setDraft({ seg: newTalk(world, 'promo'), index: null })}><Icon name="plus" size={16} /> Add segment</button>
           </div>
           {issues.filter((x) => !x.segmentId).map((x) => <div key={x.text} className={`small ${x.level === 'error' ? 'neg' : 'warn'}`}>{issueMark(x.level)} {x.text}</div>)}
-          {est.show?.notes.map((n) => <div key={n} className="small warn">! {n}</div>)}
         </section>
 
         <aside>
@@ -129,9 +128,9 @@ export function BookingPage({ world, refresh, go, id, onRun }: GameCtx & { id: s
 
 // ---------- Collapsible card entry ----------
 
-function SegmentPanel({ world, ev, seg, index, count, estimate, issues, open, onToggle, onEdit, onMove, onRemove, onDropSegment }: {
+function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, onEdit, onMove, onRemove, onDropSegment }: {
   world: World; ev: ScheduledEvent; seg: Segment; index: number; count: number;
-  estimate?: { rating: number; low: number; high: number; notes: string[] }; issues: { level: string; text: string }[];
+  issues: { level: string; text: string }[];
   open: boolean; onToggle: () => void; onEdit: () => void; onMove: (to: number) => void; onRemove: () => void; onDropSegment: (from: number) => void;
 }) {
   const main = index === count - 1;
@@ -160,12 +159,11 @@ function SegmentPanel({ world, ev, seg, index, count, estimate, issues, open, on
           <strong>{headline}</strong>
         </span>
         {worst && <span className={`seg-flag ${worst.level === 'error' ? 'neg' : 'warn'}`} title={worst.text}>{issueMark(worst.level)}</span>}
-        {estimate && <span className="seg-est"><Score value={estimate.rating} />{seg.kind === 'match' && <Stars rating={estimate.rating} />}</span>}
         <span className="chev" aria-hidden="true"><Icon name="next" size={18} /></span>
       </button>
       <div className="seg-body" id={bodyId} inert={!open}>
         <div className="seg-body-inner"><div className="seg-body-pad">
-          <SegmentDetails world={world} ev={ev} seg={seg} estimate={estimate} />
+          <SegmentDetails world={world} ev={ev} seg={seg} />
           {issues.map((x) => <div key={x.text} className={`small ${x.level === 'error' ? 'neg' : 'warn'}`}>{issueMark(x.level)} {x.text}</div>)}
           <div className="seg-actions">
             <button className="pill primary" onClick={onEdit}>Edit</button>
@@ -180,7 +178,7 @@ function SegmentPanel({ world, ev, seg, index, count, estimate, issues, open, on
   );
 }
 
-function SegmentDetails({ world, ev, seg, estimate }: { world: World; ev: ScheduledEvent; seg: Segment; estimate?: { rating: number; low: number; high: number; notes: string[] } }) {
+function SegmentDetails({ world, ev, seg }: { world: World; ev: ScheduledEvent; seg: Segment }) {
   const people = (ids: string[]) => ids.map((id) => world.wrestlers[id]).filter(Boolean);
   const feudName = (fid?: string) => {
     const f = fid ? world.feuds[fid] : undefined;
@@ -209,9 +207,7 @@ function SegmentDetails({ world, ev, seg, estimate }: { world: World; ev: Schedu
         {seg.kind === 'match' && <div><dt>Finish</dt><dd>{FINISHES.find(([k]) => k === seg.finish)?.[1]}</dd></div>}
         {seg.kind === 'match' && <div><dt>Title</dt><dd>{seg.titleId ? world.titles[seg.titleId]?.name : 'Non-title'}</dd></div>}
         {seg.kind !== 'match' && <div><dt>About</dt><dd>{feudName(seg.feudId) ?? 'No feud'}</dd></div>}
-        {estimate && <div><dt>Likely range</dt><dd>{Math.round(estimate.low)} to {Math.round(estimate.high)}</dd></div>}
       </dl>
-      {estimate?.notes.map((n) => <div key={n} className="small muted">• {n}</div>)}
     </div>
   );
 }
@@ -246,8 +242,6 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
     if (draft.index === null) c.push(seg); else c[draft.index] = seg;
     return c;
   }, [card, seg, draft.index]);
-  const at = draft.index ?? hypothetical.length - 1;
-  const est = useMemo(() => estimateCard(world, ev, hypothetical).segments[at], [world, ev, hypothetical, at]);
   const issues = useMemo(() => cardIssues(world, ev, hypothetical).filter((x) => x.segmentId === seg.id), [world, ev, hypothetical, seg.id]);
 
   const elsewhere = new Set(card.filter((s) => s.id !== seg.id).flatMap(participantsOf));
@@ -422,19 +416,15 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
             </select>
           </label>
         )}
-        <div className="ss-est">
-          {est && !empty ? <><span className="small muted">Expected</span><Score value={est.rating} />{seg.kind === 'match' && <Stars rating={est.rating} />}</> : null}
-        </div>
         <span className="spacer" />
         <button className="pill ghost" onClick={onCancel}>Cancel</button>
         <button className="pill primary" disabled={empty} title={empty ? 'Pick at least one wrestler' : ''} onClick={() => onSave({ seg, index: draft.index })}>
           {isNew ? `Add ${noun} to the card` : 'Save changes'}
         </button>
       </div>
-      {!empty && (issues.length > 0 || (est?.notes.length ?? 0) > 0) && (
+      {!empty && issues.length > 0 && (
         <div className="ss-notes">
           {issues.map((x) => <span key={x.text} className={`small ${x.level === 'error' ? 'neg' : 'warn'}`}>{issueMark(x.level)} {x.text}</span>)}
-          {est?.notes.map((n) => <span key={n} className="small muted">• {n}</span>)}
         </div>
       )}
     </dialog>

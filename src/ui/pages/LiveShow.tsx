@@ -1,0 +1,147 @@
+import { useEffect, useState, type CSSProperties } from 'react';
+import type { GameCtx } from '../App';
+import { MATCH_TYPES, formatDate, participantsOf, starsLabel, postsForSegment, type Segment } from '../../engine';
+import { Avatar } from '../art';
+import { Score } from '../components';
+import { PostCard } from '../PostCard';
+
+const FINISH_TEXT: Record<string, string> = {
+  clean: 'clean', cheating: 'by cheating', interference: 'after interference', dq: 'by disqualification',
+  countout: 'by count-out', squash: 'in a squash', no_contest: 'no contest',
+};
+
+const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * Plays a finished show back one segment at a time. The show is already
+ * simulated; this only controls what the player has seen so far.
+ */
+export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
+  const ev = world.events[id];
+  const [idx, setIdx] = useState(0);
+  const [revealed, setRevealed] = useState(false);
+  const card = ev?.card ?? [];
+  const res = ev?.result;
+
+  // Each segment "plays" briefly before its result comes in.
+  useEffect(() => {
+    setRevealed(false);
+    const t = setTimeout(() => setRevealed(true), reducedMotion() ? 300 : 1500);
+    return () => clearTimeout(t);
+  }, [idx]);
+
+  if (!ev || !res) return <p className="muted">Show not found.</p>;
+
+  const seg = card[idx];
+  const sr = res.segments[idx];
+  const last = idx === card.length - 1;
+  const label = (i: number) => (i === card.length - 1 ? 'Main event' : i === 0 ? 'Opener' : `Segment ${i + 1}`);
+  const groups = seg.kind === 'match' ? seg.sides : [seg.participants];
+  const posts = revealed ? postsForSegment(world, seg.id) : [];
+  const winner = seg.kind === 'match' && seg.winner !== null ? seg.winner : -1;
+  const special = sr.notes.filter((n) => n.startsWith('NEW CHAMPION') || n.includes('injured') || n.includes('instant classic'));
+
+  return (
+    <div className="live">
+      <div className="live-head">
+        <div>
+          <span className="live-dot" aria-hidden="true" /> <span className="small">Live</span>
+          <h2>{ev.name}</h2>
+          <div className="muted small">{formatDate(world.startDate, ev.day)}</div>
+        </div>
+        <ol className="live-progress" aria-label="Running order">
+          {card.map((s, i) => (
+            <li key={s.id} className={i < idx || (i === idx && revealed) ? 'done' : i === idx ? 'now' : ''} title={label(i)} />
+          ))}
+        </ol>
+        <button className="pill ghost" onClick={() => go({ name: 'event', id })}>Skip to the report</button>
+      </div>
+
+      <div className="live-grid">
+        <section className="live-stage" key={seg.id}>
+          <div className="live-label">
+            <span className={idx === card.length - 1 ? 'gold' : 'muted'}>{label(idx)}</span>
+            <span className="muted">{kindText(seg)}, {seg.minutes} min</span>
+            {seg.kind === 'match' && seg.titleId && <span className="gold">{world.titles[seg.titleId]?.name}</span>}
+          </div>
+
+          <div className="live-sides">
+            {groups.map((g, gi) => (
+              <div key={gi} className="live-side-wrap">
+                {gi > 0 && <span className="ss-vs" aria-hidden="true">{seg.kind === 'match' ? 'VS' : '&'}</span>}
+                <div className={`live-side ${revealed && winner === gi ? 'won' : ''} ${revealed && winner >= 0 && winner !== gi ? 'lost' : ''}`}>
+                  {g.map((wid) => world.wrestlers[wid]).filter(Boolean).map((w) => (
+                    <div key={w.id} className="ss-fighter">
+                      <Avatar w={w} size={g.length > 2 ? 64 : 96} shape="portrait" />
+                      <span className="ss-banner">{w.name}</span>
+                      {revealed && sr.popularityChanges[w.id] !== undefined && (
+                        <span className={`small ${sr.popularityChanges[w.id] > 0 ? 'pos' : sr.popularityChanges[w.id] < 0 ? 'neg' : 'muted'}`}>
+                          pop {sr.popularityChanges[w.id] > 0 ? '+' : ''}{sr.popularityChanges[w.id].toFixed(1)}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {!revealed ? (
+            <div className="live-wait" role="status">
+              <span className="live-bar" aria-hidden="true"><span /></span>
+              <span className="muted">{seg.kind === 'match' ? 'The match is under way…' : 'The segment is on…'}</span>
+              <button className="linkish" onClick={() => setRevealed(true)}>Show the result</button>
+            </div>
+          ) : (
+            <div className="live-result" role="status">
+              {seg.kind === 'match' && (
+                <p className="live-call">
+                  {winner >= 0
+                    ? <>{seg.sides[winner].map((x) => world.wrestlers[x]?.name).join(' & ')} win{seg.sides[winner].length === 1 ? 's' : ''} {FINISH_TEXT[seg.finish] ?? ''}</>
+                    : 'No winner'}
+                </p>
+              )}
+              <div className="live-rating">{seg.kind === 'match' && <span className="live-stars">{starsLabel(sr.rating)}</span>}<Score value={sr.rating} /></div>
+              {special.map((n) => <p key={n} className={n.startsWith('NEW') ? 'gold live-note' : 'neg live-note'}>{n}</p>)}
+            </div>
+          )}
+
+          <div className="live-actions">
+            {revealed && (last
+              ? <button className="pill primary" onClick={() => go({ name: 'event', id })}>See the full report</button>
+              : <button className="pill primary" onClick={() => setIdx((i) => i + 1)}>Next: {label(idx + 1).toLowerCase()}</button>)}
+          </div>
+        </section>
+
+        <aside className="live-feed">
+          <h3>Reactions</h3>
+          {!revealed && <p className="small muted">Reactions will roll in after the bell.</p>}
+          {revealed && posts.length === 0 && <p className="small muted">Quiet on the timeline for this one.</p>}
+          <div className="feed">
+            {posts.map((p, i) => <PostCard key={p.id} world={world} post={p} style={{ '--i': i } as CSSProperties} />)}
+          </div>
+          {idx > 0 && (
+            <>
+              <h3 className="live-so-far">So far</h3>
+              <ul className="live-past">
+                {card.slice(0, idx).map((s, i) => (
+                  <li key={s.id}><span className="small muted">{label(i)}</span><span className="live-past-name">{headline(world, s)}</span>{s.kind === 'match' ? <span className="stars small">{starsLabel(res.segments[i].rating)}</span> : <Score value={res.segments[i].rating} />}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function kindText(seg: Segment) {
+  return seg.kind === 'match' ? MATCH_TYPES[seg.matchType].label : seg.kind === 'promo' ? 'Promo' : 'Angle';
+}
+
+function headline(world: GameCtx['world'], seg: Segment) {
+  return seg.kind === 'match'
+    ? seg.sides.map((s) => s.map((x) => world.wrestlers[x]?.name).join(' & ')).join(' vs ')
+    : participantsOf(seg).map((x) => world.wrestlers[x]?.name).join(', ');
+}

@@ -1,3 +1,4 @@
+import { dailyPosts, postsForShow } from './social';
 import type { World } from './types';
 import { Rng } from './rng';
 import { generateWorld, type NewWorldOptions } from './generate/world';
@@ -53,6 +54,7 @@ export function advanceDay(world: World, opts: AdvanceOptions = {}): AdvanceResu
   const simulated: string[] = [];
   for (const ev of today) {
     runEvent(world, ev, rng);
+    postsForShow(world, ev);
     simulated.push(ev.id);
   }
 
@@ -76,6 +78,7 @@ export function advanceDays(world: World, days: number, opts: AdvanceOptions = {
 }
 
 function endOfDay(world: World, rng: Rng) {
+  dailyPosts(world);
   // Daily recovery.
   for (const w of Object.values(world.wrestlers)) {
     w.condition = clamp(w.condition + 4);
@@ -138,5 +141,6 @@ export function migrateWorld(world: World): World {
     for (const f of Object.values(world.feuds)) if (!f.endedDay && f.heat < 30) f.endedDay = world.day;
   }
   world.recentMatchups ??= {};
+  world.feed ??= [];
   return world;
 }

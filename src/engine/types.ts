@@ -306,6 +306,32 @@ export interface World {
   settings?: WorldSettings;
   /** matchupKey -> last day that exact match happened (pruned weekly). */
   recentMatchups?: Record<string, number>;
+  /** Social media posts, oldest first (capped). */
+  feed?: Post[];
+}
+
+export type PostMood = 'positive' | 'negative' | 'neutral' | 'hype';
+
+export interface PostAuthor {
+  kind: 'fan' | 'wrestler' | 'insider' | 'promotion';
+  name: string;
+  handle: string;
+  wrestlerId?: string;
+  promotionId?: string;
+}
+
+export interface Post {
+  id: string;
+  day: number;
+  author: PostAuthor;
+  text: string;
+  mood: PostMood;
+  likes: number;
+  reposts: number;
+  /** What the post is about, for linking and for the live show view. */
+  eventId?: string;
+  segmentId?: string;
+  promotionId?: string;
 }
 
 export interface WorldSettings {

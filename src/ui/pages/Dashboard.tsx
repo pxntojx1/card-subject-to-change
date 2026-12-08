@@ -5,6 +5,7 @@ import {
 } from '../../engine';
 import { Score } from '../components';
 import { Avatar, Icon, ShowTile, StatBlob } from '../art';
+import { PostCard } from '../PostCard';
 
 const VENUE: Record<string, string> = { bar: 'Bar', hall: 'Hall', arena: 'Arena', big_arena: 'Big arena', stadium: 'Stadium' };
 
@@ -51,6 +52,7 @@ export function Dashboard({ world, go }: GameCtx) {
   const avgShow = recent.length ? mean(recent.map((e) => e.result!.rating)) : 0;
   const morale = roster.length ? mean(roster.map((w) => w.morale)) : 0;
 
+  const buzz = (world.feed ?? []).filter((p) => p.promotionId === me.id).slice(-3).reverse();
   const mainSeg = next?.card?.length ? next.card[next.card.length - 1] : undefined;
   const heroFaces = mainSeg ? participantsOf(mainSeg).map((id) => world.wrestlers[id]).filter(Boolean).slice(0, 4) : [];
   const heroStar = heroFaces[0] ?? byPop[0];
@@ -128,6 +130,12 @@ export function Dashboard({ world, go }: GameCtx) {
             </button>
           ))}
         </div>
+      </section>
+
+      <section className="card-panel buzz">
+        <div className="panel-head"><h3>What people are saying</h3><button className="linkish" onClick={() => go({ name: 'social' })}>Social</button></div>
+        {buzz.length === 0 && <p className="muted">Quiet so far. Fans start talking once your first show airs.</p>}
+        <div className="feed">{buzz.map((p) => <PostCard key={p.id} world={world} post={p} onOpenEvent={(id) => go({ name: 'event', id })} />)}</div>
       </section>
 
       <section className="card-panel stats">

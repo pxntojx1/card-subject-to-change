@@ -122,6 +122,10 @@ const P: Record<string, ReactNode> = {
   bell: <><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" /><path d="M10 20.5a2 2 0 0 0 4 0" /></>,
   play: <path d="M8 5.5v13l10.5-6.5z" />,
   next: <path d="M9 5l7 7-7 7" />,
+  mic: <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" /></>,
+  chat: <><path d="M4 5.5h16a1 1 0 0 1 1 1V16a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1z" /><path d="M8 10h8M8 13h5" /></>,
+  heart: <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />,
+  repost: <><path d="M4 9V7.5A2.5 2.5 0 0 1 6.5 5H18l-3-3M20 15v1.5a2.5 2.5 0 0 1-2.5 2.5H6l3 3" /></>,
   belt: <><ellipse cx="12" cy="12" rx="5" ry="4" /><path d="M2 10.5h5M17 10.5h5M2 13.5h5M17 13.5h5" /></>,
 };
 
