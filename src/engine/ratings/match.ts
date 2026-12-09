@@ -26,6 +26,8 @@ export interface MatchInput {
   titlePrestige?: number; // 0-100
   region?: RegionId;
   seed?: string; // used for deterministic chemistry
+  /** How well each side works as a unit (tag teams), added to the rating. */
+  teamwork?: number;
   /** Chemistry overrides (pair key -> -10..10), e.g. from a custom DB. */
   chemistry?: (a: Wrestler, b: Wrestler) => number;
   /**
@@ -264,7 +266,10 @@ export function rateMatch(input: MatchInput, rng: Rng): MatchRating {
   }
 
   const cw = input.crowdWeight ?? prof.crowdWeight;
-  const raw = (1 - cw) * performance + cw * crowd + chemistry + clash + fit + prof.offset + finishMod + noise + classic;
+  const teamwork = input.teamwork ?? 0;
+  if (teamwork >= 3) notes.push('The teams worked like they had done it a hundred times.');
+  else if (teamwork <= -1) notes.push('Thrown-together teams never quite got in sync.');
+  const raw = (1 - cw) * performance + cw * crowd + chemistry + teamwork + clash + fit + prof.offset + finishMod + noise + classic;
   const cap = durationCap(minutes);
   if (raw > cap) notes.push('Not enough time to build to something special.');
   const rating = clamp(softCap(raw, cap));

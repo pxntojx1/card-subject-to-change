@@ -8,7 +8,7 @@ import {
   type Attributes, type MatchSegment, type Wrestler, type World,
   ageOf, attributeCeiling, potentialEstimate, abilityStars, drawRating, formatDate, formatMoney, inRingRating, moraleLabel, overallRating,
   outLabel, isSaved, toggleSavedPost, personalityOf, popularityIn, promiseProgress, promiseText, promoRating, regionName, starPowerRating, starsLabel, stats, REGION_IDS, homeRegionOf, release, termsText, owed,
-  reignsOf,
+  reignsOf, teamsOf,
 } from '../../engine';
 
 const OVR_COLOR = '#f25a47';
@@ -92,6 +92,7 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
   const age = ageOf(w, world.day);
   const titles = Object.values(world.titles).filter((t) => t.holderIds.includes(w.id));
   const reigns = reignsOf(world, w.id);
+  const groups = teamsOf(world, w.id);
   const hurt = (w.injuredUntil ?? -1) > world.day;
   const promo = w.contract ? world.promotions[w.contract.promotionId] : undefined;
   const matches = useMemo(() => recentMatches(world, w), [world, w, world.day]);
@@ -207,6 +208,20 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
                   <li key={`${title.id}-${reign.wonDay}-${i}`}>
                     <span><span className="gold">{title.name}</span>{reign.holderIds.length > 1 ? <span className="small muted"> with {reign.holderIds.filter((id) => id !== w.id).map((id) => world.wrestlers[id]?.name ?? '?').join(' & ')}</span> : null}</span>
                     <span className="small muted">{formatDate(world.startDate, reign.wonDay, false)}{reign.wonAt ? ` at ${reign.wonAt.eventName}` : ''}, {days} days, {reign.defenses} def.{reign.lostDay === undefined ? ' (current)' : ''}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {groups.length > 0 && (
+            <section className="panel">
+              <div className="panel-head"><h3>Teams</h3>{w.contract?.promotionId === world.playerPromotionId && <button className="linkish small" onClick={() => go({ name: 'teams' })}>All teams</button>}</div>
+              <ul className="title-reigns">
+                {groups.map((t) => (
+                  <li key={t.id}>
+                    <span><strong>{t.name}</strong><span className="small muted"> {t.kind === 'tag' ? 'tag team' : t.leaderId === w.id ? 'faction, leader' : 'faction'} with {t.memberIds.filter((id) => id !== w.id).map((id) => world.wrestlers[id]?.name ?? '?').join(', ')}</span></span>
+                    <span className="small muted">{t.wins}-{t.losses}, chemistry {Math.round(t.chemistry)}</span>
                   </li>
                 ))}
               </ul>

@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import type { GameCtx } from '../App';
-import { MATCH_TYPES, formatDate, participantsOf, starsLabel, postsForSegment, postsAfterShow, type Segment } from '../../engine';
+import { MATCH_TYPES, formatDate, sideName, participantsOf, starsLabel, postsForSegment, postsAfterShow, type Segment } from '../../engine';
 import { Avatar } from '../art';
 import { Score } from '../components';
 import { PostCard } from '../PostCard';
@@ -100,7 +100,7 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
               {seg.kind === 'match' && (
                 <p className="live-call">
                   {winner >= 0
-                    ? <>{seg.sides[winner].map((x) => world.wrestlers[x]?.name).join(' & ')} win{seg.sides[winner].length === 1 ? 's' : ''} {FINISH_TEXT[seg.finish] ?? ''}</>
+                    ? <>{sideName(world, seg.sides[winner])} win{seg.sides[winner].length === 1 ? 's' : ''} {FINISH_TEXT[seg.finish] ?? ''}</>
                     : 'No winner'}
                 </p>
               )}
@@ -148,7 +148,7 @@ function kindText(seg: Segment) {
 
 function headline(world: GameCtx['world'], seg: Segment) {
   return seg.kind === 'match'
-    ? seg.sides.map((s) => s.map((x) => world.wrestlers[x]?.name).join(' & ')).join(' vs ')
+    ? seg.sides.map((s) => sideName(world, s)).join(' vs ')
     : participantsOf(seg).map((x) => world.wrestlers[x]?.name).join(', ');
 }
 

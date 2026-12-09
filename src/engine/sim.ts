@@ -8,6 +8,7 @@ import { rateShow, rateTalkSegment } from './ratings/show';
 import { drawRating, popularityIn, starsLabel } from './ratings/wrestler';
 import { autoBook, findFeud } from './booking';
 import { endReign, startReign, unifyAfterMatch } from './titles';
+import { afterTeamMatch, sideTeamwork } from './teams';
 import { contractForTemplate, estimateViewers, tvRating } from './tv';
 import { EVENT_OPERATIONS, PPV_PRICE, PPV_PROMOTION_SHARE, TV_PRODUCTION_PER_HOUR, VENUES, formatMoney, ppvBuysFor } from './economy';
 import { REGION_IDS } from './regions';
@@ -87,6 +88,7 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
       sides, matchType: seg.matchType, minutes: seg.minutes, finish: seg.finish,
       feudHeat: getHeat(world, seg.feudId), titlePrestige: title?.prestige, region: ev.region, seed: String(world.rosterSeed ?? world.seed),
       atmosphere: atmosphereFor(ev.kind, ev.flagship, isMain),
+      teamwork: sideTeamwork(world, seg.sides),
       repeat,
       style: matchStyleOf(world, ev.promotionId),
       ...(world.chemistryBoost ? { chemistry: (a: Wrestler, b: Wrestler) => defaultChemistry(a, b, String(world.rosterSeed ?? world.seed)) + chemistryBoost(world, a, b) } : {}),
@@ -170,6 +172,7 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
     // Great title matches raise prestige, bad ones lower it.
     title.prestige = round1(clamp(title.prestige + (r.rating - 55) / 40));
   }
+  afterTeamMatch(world, seg, r.rating, decisive);
   const unified = unifyAfterMatch(world, seg, ev.id);
   if (unified) notes.push(unified);
 

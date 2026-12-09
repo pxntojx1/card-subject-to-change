@@ -1,6 +1,6 @@
 import type React from 'react';
 import type { GameCtx } from '../App';
-import { formatDate, formatMoney, type Segment } from '../../engine';
+import { formatDate, formatMoney, sideName, type Segment } from '../../engine';
 import { Panel, Score, Stars } from '../components';
 
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
@@ -21,7 +21,7 @@ function factors(b: Record<string, number>, match: boolean): [string, string, st
 
 export function segmentLabel(world: GameCtx['world'], s: Segment): string {
   const name = (id: string) => world.wrestlers[id]?.name ?? '?';
-  if (s.kind === 'match') return s.sides.map((side) => side.map(name).join(' & ')).join(' vs. ');
+  if (s.kind === 'match') return s.sides.map((side) => sideName(world, side)).join(' vs. ');
   return `${s.kind === 'promo' ? 'Promo' : 'Angle'}: ${s.participants.map(name).join(', ')}`;
 }
 
@@ -52,7 +52,7 @@ export function EventPage({ world, id }: GameCtx & { id: string }) {
                   <tr key={s.id} className="reveal-row" style={{ '--i': i } as React.CSSProperties}>
                     <td>{i + 1}</td>
                     <td>{segmentLabel(world, s)}{s.kind === 'match' && s.titleId && <div className="small gold">{world.titles[s.titleId].name}</div>}</td>
-                    <td className="small">{s.kind === 'match' ? (s.winner !== null ? `${s.sides[s.winner].map(name).join(' & ')} (${s.finish.replace('_', ' ')})` : 'No winner') : ''}</td>
+                    <td className="small">{s.kind === 'match' ? (s.winner !== null ? `${sideName(world, s.sides[s.winner])} (${s.finish.replace('_', ' ')})` : 'No winner') : ''}</td>
                     <td>{s.minutes}</td>
                     <td className="nowrap"><Score value={sr.rating} /> {s.kind === 'match' && <Stars rating={sr.rating} />}</td>
                     <td className="small muted">

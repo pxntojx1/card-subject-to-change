@@ -6,6 +6,7 @@ import { rateShow, rateTalkSegment } from './ratings/show';
 import { findFeud, seenRecently } from './booking';
 import { matchupKey } from './matchups';
 import { canHoldTitle, titleGender } from './titles';
+import { sideTeamwork } from './teams';
 import { mean, newId, round1 } from './util';
 
 /**
@@ -71,7 +72,7 @@ export function estimateSegment(world: World, ev: ScheduledEvent, seg: Segment, 
     const runs = Array.from({ length: RUNS }, () =>
       rateMatch({
         sides, matchType: seg.matchType, minutes: seg.minutes, finish: seg.finish, feudHeat: feud?.heat,
-        titlePrestige: title?.prestige, region, chemistry: () => 0, atmosphere: atmosphereFor(ev.kind, ev.flagship, isMain),
+        titlePrestige: title?.prestige, region, chemistry: () => 0, teamwork: sideTeamwork(world, seg.sides), atmosphere: atmosphereFor(ev.kind, ev.flagship, isMain),
         style: matchStyleOf(world, ev.promotionId),
         repeat: repeatWeight(daysSinceMatch(world, seg.sides), Boolean(feud || title)),
       }, rng));

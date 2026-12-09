@@ -3,6 +3,7 @@ import {
   type Objective, type World, type PressFrequency, FIRED_AT, FREQUENCY, formatDate, pressRelationLabel, pressTitle, setPressFrequency, formatMoney, growthStatus,
   objectiveProgress, sizeLabel, academyCost, contractForTemplate,
   promotionTitles,
+  sideName,
 } from '../../engine';
 import { Bar, Panel, Stars } from '../components';
 import { Avatar, Icon } from '../art';
@@ -50,7 +51,7 @@ export function CompanyPage({ world, refresh, go }: GameCtx) {
     .flatMap((x) => (x.seg?.kind === 'match' ? [{ ...x, seg: x.seg }] : []))
     .sort((a, b) => b.s.rating - a.s.rating)
     .slice(0, 8);
-  const name = (ids: string[]) => ids.map((id) => world.wrestlers[id]?.name ?? '?').join(' & ');
+  const name = (ids: string[]) => sideName(world, ids);
 
   return (
     <div className="grid company">

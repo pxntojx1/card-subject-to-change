@@ -478,6 +478,26 @@ export interface Title {
   createdDay?: number;
 }
 
+/** A tag team (2-3 wrestlers who team up) or a faction (3-6 under a leader). */
+export interface Team {
+  id: string;
+  promotionId: string;
+  name: string;
+  kind: 'tag' | 'stable';
+  memberIds: string[];
+  /** Factions have a leader; their popularity rubs off on the others. */
+  leaderId?: string;
+  /** 0-100: how well they work together. Grows with every match as a unit. */
+  chemistry: number;
+  formedDay: number;
+  disbandedDay?: number;
+  lastMatchDay?: number;
+  wins: number;
+  losses: number;
+  /** What happened to the group: formed, joined, left, turned on them. */
+  log: { day: number; text: string }[];
+}
+
 export interface Feud {
   id: string;
   promotionId: string;
@@ -612,6 +632,8 @@ export interface World {
   /** Networks that won't take the player's calls until a day. */
   tvCooldown?: Record<string, number>;
   titles: Record<string, Title>;
+  /** Tag teams and factions. Unset on old saves until they're generated. */
+  teams?: Record<string, Team>;
   feuds: Record<string, Feud>;
   events: Record<string, ScheduledEvent>;
   inbox: InboxMessage[];

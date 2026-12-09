@@ -132,7 +132,7 @@ export const databaseSchema = z.object({
   extends: z.literal('default').optional(),
   /** With extends: ids or names to take out of the default world. */
   remove: z.object({
-    networks: z.array(z.string()), promotions: z.array(z.string()), wrestlers: z.array(z.string()),
+    networks: z.array(z.string()), promotions: z.array(z.string()), wrestlers: z.array(z.string()), teams: z.array(z.string()),
   }).partial().optional(),
   startDate: date.optional(),
   /** Keep the default TV networks in addition to the ones listed. */
@@ -145,6 +145,22 @@ export const databaseSchema = z.object({
   networks: z.array(networkSchema).default([]),
   promotions: z.array(promotionSchema).min(1),
   wrestlers: z.array(wrestlerSchema).default([]),
+  /** Tag teams and factions. Leave out to have the game form some; [] for none. */
+  teams: z.array(z.object({
+    id: z.string().optional(),
+    name: z.string(),
+    /** Promotion abbreviation, name or id. */
+    promotion: z.string(),
+    kind: z.enum(['tag', 'stable']).default('tag'),
+    /** Wrestler names or ids. */
+    members: z.array(z.string()).min(2),
+    /** Factions: the leader's name or id (defaults to the first member). */
+    leader: z.string().optional(),
+    chemistry: score.optional(),
+    formed: date.optional(),
+    wins: z.number().int().min(0).default(0),
+    losses: z.number().int().min(0).default(0),
+  })).optional(),
 });
 
 export type CustomDatabase = z.input<typeof databaseSchema>;
@@ -199,10 +215,11 @@ function applyMod(mod: Item): Item {
   const base = defaultDatabase() as Item;
   const remove = isObj(mod.remove) ? (mod.remove as Record<string, string[]>) : {};
   const out: Item = { ...base };
-  for (const [k, v] of Object.entries(mod)) if (!['networks', 'promotions', 'wrestlers', 'extends', 'remove'].includes(k)) out[k] = v;
+  for (const [k, v] of Object.entries(mod)) if (!['networks', 'promotions', 'wrestlers', 'teams', 'extends', 'remove'].includes(k)) out[k] = v;
   out.networks = mergeList(base.networks as unknown[], (mod.networks as unknown[]) ?? [], remove.networks, ['name']);
   out.promotions = mergeList(base.promotions as unknown[], (mod.promotions as unknown[]) ?? [], remove.promotions, ['abbr', 'name']);
   out.wrestlers = mergeList(base.wrestlers as unknown[], (mod.wrestlers as unknown[]) ?? [], remove.wrestlers, ['name']);
+  out.teams = mergeList((base.teams as unknown[]) ?? [], (mod.teams as unknown[]) ?? [], remove.teams, ['name']);
   return out;
 }
 
@@ -375,6 +392,27 @@ export function importDatabase(json: unknown, seed = 12345): ImportResult {
       }
     }
     if (rosterCount < 8) warnings.push(`${p.name} has only ${rosterCount} wrestlers; shows will be thin.`);
+  }
+
+  if (db.teams) {
+    world.teams = {};
+    const skipped: string[] = [];
+    for (const td of db.teams) {
+      const p = promoByRef.get(td.promotion.toLowerCase());
+      const members = td.members.map(findWrestler);
+      if (!p || members.some((m) => !m || m.contract?.promotionId !== p.id)) { skipped.push(td.name); continue; }
+      const ids = members.map((m) => m!.id);
+      const leader = td.leader ? findWrestler(td.leader)?.id : undefined;
+      const formedDay = td.formed ? toDay(td.formed) : -60;
+      const id = td.id ?? `g_${slug(td.name)}`;
+      world.teams[id] = {
+        id, promotionId: p.id, name: td.name, kind: td.kind, memberIds: ids,
+        ...(td.kind === 'stable' ? { leaderId: leader && ids.includes(leader) ? leader : ids[0] } : {}),
+        chemistry: td.chemistry ?? 40, formedDay, wins: td.wins, losses: td.losses,
+        log: [{ day: formedDay, text: `Formed by ${members.map((m) => m!.name).join(' & ')}.` }],
+      };
+    }
+    if (skipped.length) warnings.push(`Teams left out (a member or the promotion wasn't found, or a member works elsewhere): ${skipped.join(', ')}.`);
   }
 
   const player = db.playerPromotion ? promoByRef.get(db.playerPromotion.toLowerCase()) : Object.values(world.promotions)[0];

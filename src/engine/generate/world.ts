@@ -1,3 +1,4 @@
+import { generateTeams } from '../teams';
 import type {
   MatchStyle,
   Promotion, PromotionSize, RegionId, ShowTemplate, Title, TvContract, TvNetwork, World, Wrestler,
@@ -299,6 +300,8 @@ export function generateWorld(opts: NewWorldOptions = {}): World {
     }
     createTitles(world, p);
   }
+
+  generateTeams(world);
 
   for (let i = 0; i < (opts.freeAgents ?? 80); i++) {
     const w = uniqueWrestler(world, rng, { id: `w${world.nextId++}` });

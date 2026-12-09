@@ -2,6 +2,7 @@ import { weeklyIncidents } from './incidents';
 import { afterShowPress, checkMediaPromises, dailyPress, delegatePress, duePress, ensurePress } from './media';
 import { dailyAcademy, weeklyAcademy } from './academy';
 import { dailyTitles } from './titles';
+import { generateTeams, weeklyTeams } from './teams';
 import { afterTvShow } from './tvdeals';
 import { dailyProgression, ensureBoard, weeklyProgression } from './progression';
 import { dailyPosts, postsForShow } from './social';
@@ -49,6 +50,7 @@ export function defaultWorld(opts: NewWorldOptions = {}): World {
 /** Finish setting up a generated or imported world. */
 export function startWorld(world: World): World {
   ensurePeople(world);
+  if (!world.teams) generateTeams(world);
   initTvTargets(world);
   ensureSchedule(world);
   ensurePress(world);
@@ -151,6 +153,7 @@ function endOfDay(world: World, rng: Rng) {
 
 function weekly(world: World) {
   weeklyContracts(world);
+  weeklyTeams(world);
   // Payroll for written contracts.
   const payroll: Record<string, number> = {};
   for (const w of Object.values(world.wrestlers)) {
@@ -190,6 +193,8 @@ export function migrateWorld(world: World): World {
     for (const f of Object.values(world.feuds)) if (!f.endedDay && f.heat < 30) f.endedDay = world.day;
   }
   world.recentMatchups ??= {};
+  // Saves from before tag teams and factions get a starting set.
+  if (!world.teams) generateTeams(world);
   // Older saves vacated titles (releases, departures) without closing the reign.
   for (const t of Object.values(world.titles)) {
     const last = t.history[t.history.length - 1];

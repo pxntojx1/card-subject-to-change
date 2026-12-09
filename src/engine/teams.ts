@@ -1,0 +1,365 @@
+// Tag teams and factions.
+//
+// A tag team is 2-3 wrestlers who team up; a faction is 3-6 under a leader. Teams build
+// chemistry every time they work together, which makes their tag matches better than a
+// makeshift pairing. Factions share the leader's popularity. Groups fall apart: a star
+// outgrows a partner, or an unhappy member turns on the group.
+
+import { addInbox } from './inbox';
+import { personalityOf } from './people';
+import { popularityIn } from './ratings/wrestler';
+import { Rng, hashString } from './rng';
+import type { Feud, MatchSegment, Team, Title, World, Wrestler } from './types';
+import { clamp, newId, round1 } from './util';
+
+export const TAG_SIZE = { min: 2, max: 3 };
+export const STABLE_SIZE = { min: 3, max: 6 };
+
+const all = (world: World) => Object.values(world.teams ?? {});
+const active = (t: Team) => t.disbandedDay === undefined;
+const names = (world: World, ids: string[]) => ids.map((id) => world.wrestlers[id]?.name ?? '?').join(' & ');
+const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
+
+/** A promotion's active teams, of one kind or both. */
+export function teamsIn(world: World, pid: string, kind?: Team['kind']): Team[] {
+  return all(world).filter((t) => active(t) && t.promotionId === pid && (!kind || t.kind === kind));
+}
+
+/** The last day a group worked together; groups formed before the game count from its start. */
+export const lastTeamed = (t: Team) => t.lastMatchDay ?? Math.max(0, t.formedDay);
+
+/** The active groups a wrestler belongs to. */
+export function teamsOf(world: World, wid: string): Team[] {
+  return all(world).filter((t) => active(t) && t.memberIds.includes(wid));
+}
+
+export const tagTeamOf = (world: World, wid: string) => teamsOf(world, wid).find((t) => t.kind === 'tag');
+export const stableOf = (world: World, wid: string) => teamsOf(world, wid).find((t) => t.kind === 'stable');
+
+/** The team a side of a match is: an exact tag team, or members of one faction. */
+export function teamForSide(world: World, ids: string[]): Team | undefined {
+  if (ids.length < 2) return undefined;
+  return all(world).find((t) => active(t) && t.kind === 'tag' && sameSet(t.memberIds, ids))
+    ?? all(world).find((t) => active(t) && t.kind === 'stable' && ids.every((id) => t.memberIds.includes(id)));
+}
+
+/** How a side reads on a card: "The Iron Wolves" for a team, names otherwise. */
+export function sideName(world: World, ids: string[]): string {
+  const t = teamForSide(world, ids);
+  return t?.kind === 'tag' ? t.name : names(world, ids) || 'TBD';
+}
+
+/**
+ * Rating bonus for a side that works as a unit (0..+6), or a small penalty for a
+ * pairing thrown together for the night.
+ */
+export function teamwork(world: World, ids: string[]): number {
+  if (ids.length < 2) return 0;
+  const t = teamForSide(world, ids);
+  if (!t) return -1.5;
+  return round1((t.chemistry / 100) * 6 * (t.kind === 'stable' ? 0.6 : 1));
+}
+
+/** Average teamwork of the multi-person sides of a match. */
+export function sideTeamwork(world: World, sides: string[][]): number {
+  const multi = sides.filter((s) => s.length >= 2);
+  return multi.length ? round1(multi.reduce((t, s) => t + teamwork(world, s), 0) / multi.length) : 0;
+}
+
+/** Why these wrestlers can't form this group (undefined = they can). */
+export function teamProblem(world: World, pid: string, kind: Team['kind'], memberIds: string[], ignore?: string): string | undefined {
+  const size = kind === 'tag' ? TAG_SIZE : STABLE_SIZE;
+  if (memberIds.length < size.min || memberIds.length > size.max)
+    return kind === 'tag' ? 'A tag team has 2 or 3 members.' : 'A faction has 3 to 6 members.';
+  for (const id of memberIds) {
+    const w = world.wrestlers[id];
+    if (!w || w.contract?.promotionId !== pid) return `${w?.name ?? 'Someone'} isn't on your roster.`;
+    const other = teamsOf(world, id).find((t) => t.kind === kind && t.id !== ignore);
+    if (other) return `${w.name} is already in ${other.name}.`;
+  }
+  return undefined;
+}
+
+function log(world: World, t: Team, text: string) {
+  t.log.push({ day: world.day, text });
+}
+
+export function createTeam(world: World, pid: string, o: { name: string; kind: Team['kind']; memberIds: string[]; leaderId?: string; chemistry?: number }): Team {
+  const t: Team = {
+    id: newId(world, 'g'), promotionId: pid, name: o.name.trim(), kind: o.kind, memberIds: [...o.memberIds],
+    ...(o.kind === 'stable' ? { leaderId: o.leaderId && o.memberIds.includes(o.leaderId) ? o.leaderId : o.memberIds[0] } : {}),
+    chemistry: o.chemistry ?? 20, formedDay: world.day, wins: 0, losses: 0, log: [],
+  };
+  log(world, t, `${o.kind === 'tag' ? 'Formed' : 'Founded'} by ${names(world, t.memberIds)}.`);
+  (world.teams ??= {})[t.id] = t;
+  return t;
+}
+
+export function renameTeam(t: Team, name: string) {
+  if (name.trim()) t.name = name.trim();
+}
+
+export function disbandTeam(world: World, t: Team, why = 'Disbanded.') {
+  if (!active(t)) return;
+  t.disbandedDay = world.day;
+  log(world, t, why);
+}
+
+export function addToTeam(world: World, t: Team, wid: string) {
+  if (t.memberIds.includes(wid)) return;
+  t.memberIds.push(wid);
+  // A new face resets some of the group's rhythm.
+  t.chemistry = round1(t.chemistry * 0.85);
+  log(world, t, `${world.wrestlers[wid]?.name} joined.`);
+}
+
+export function removeFromTeam(world: World, t: Team, wid: string, why?: string) {
+  if (!t.memberIds.includes(wid)) return;
+  t.memberIds = t.memberIds.filter((id) => id !== wid);
+  log(world, t, why ?? `${world.wrestlers[wid]?.name} left.`);
+  if (t.leaderId === wid) t.leaderId = t.memberIds[0];
+  const min = t.kind === 'tag' ? TAG_SIZE.min : STABLE_SIZE.min - 1;
+  if (t.memberIds.length < min) disbandTeam(world, t, 'Broke up.');
+}
+
+export function setLeader(world: World, t: Team, wid: string) {
+  if (t.kind !== 'stable' || !t.memberIds.includes(wid) || t.leaderId === wid) return;
+  t.leaderId = wid;
+  log(world, t, `${world.wrestlers[wid]?.name} took over as leader.`);
+}
+
+/**
+ * A member turns on the group: they leave, switch sides, get a burst of momentum, and
+ * start a heated feud with the leader (or their former partner).
+ */
+export function turnOnTeam(world: World, t: Team, wid: string): string {
+  const w = world.wrestlers[wid];
+  if (!w || !t.memberIds.includes(wid)) return '';
+  const target = world.wrestlers[(t.kind === 'stable' && t.leaderId !== wid ? t.leaderId : undefined) ?? t.memberIds.find((id) => id !== wid)!];
+  const groupSide = target?.alignment ?? 'face';
+  const before = w.alignment;
+  w.alignment = groupSide === 'heel' ? 'face' : 'heel';
+  w.momentum = clamp(w.momentum + 15, -100, 100);
+  const home = world.promotions[t.promotionId]?.homeRegion ?? w.nationality;
+  w.popularity[home] = round1(clamp(w.popularity[home] + 2));
+  removeFromTeam(world, t, wid, `${w.name} turned on ${t.name}.`);
+  if (target) {
+    const f: Feud = { id: newId(world, 'f'), promotionId: t.promotionId, sideA: [wid], sideB: [target.id], heat: 50, startDay: world.day, peakHeat: 50 };
+    world.feuds[f.id] = f;
+  }
+  const turn = before === w.alignment ? '' : w.alignment === 'heel' ? ' and turned heel' : ' and turned face';
+  return `${w.name} turned on ${t.name}${turn}.${target ? ` The feud with ${target.name} starts hot.` : ''}`;
+}
+
+/** After a match: teams that worked together grow closer, and their record updates. */
+export function afterTeamMatch(world: World, seg: MatchSegment, rating: number, decisive: boolean) {
+  seg.sides.forEach((ids, i) => {
+    const t = teamForSide(world, ids);
+    if (!t) return;
+    t.chemistry = round1(clamp(t.chemistry + (t.kind === 'tag' ? 2 : 1) + (rating >= 60 ? 1 : 0)));
+    t.lastMatchDay = world.day;
+    if (decisive && seg.winner !== null) { if (seg.winner === i) t.wins++; else t.losses++; }
+  });
+}
+
+/** Weekly: factions share the spotlight, idle teams drift apart, and groups fall out. */
+export function weeklyTeams(world: World) {
+  const rng = new Rng(hashString(`${world.seed}:teams:${world.day}`));
+  for (const t of all(world).filter(active)) {
+    // Members who left the promotion leave the group.
+    for (const id of [...t.memberIds]) {
+      const w = world.wrestlers[id];
+      if (!w || w.contract?.promotionId !== t.promotionId || w.retired) removeFromTeam(world, t, id, `${w?.name ?? 'A member'} left the promotion.`);
+    }
+    if (!active(t)) continue;
+    if (world.day - lastTeamed(t) > 42) t.chemistry = round1(Math.max(0, t.chemistry - 0.5));
+
+    const region = world.promotions[t.promotionId]?.homeRegion;
+    if (t.kind === 'stable' && t.leaderId && region) {
+      const leader = world.wrestlers[t.leaderId];
+      for (const id of t.memberIds) {
+        const w = world.wrestlers[id];
+        if (!w || w === leader) continue;
+        const gap = leader.popularity[region] - w.popularity[region];
+        if (gap > 0) w.popularity[region] = round1(clamp(w.popularity[region] + Math.min(0.3, gap / 100)));
+      }
+    }
+    fallingOut(world, t, rng);
+  }
+}
+
+function fallingOut(world: World, t: Team, rng: Rng) {
+  const mine = t.promotionId === world.playerPromotionId;
+  if (mine && world.inbox.some((m) => m.topic?.startsWith(`team:${t.id}:`) && !m.answered)) return;
+  const region = world.promotions[t.promotionId]?.homeRegion;
+  const ms = t.memberIds.map((id) => world.wrestlers[id]).filter(Boolean);
+  if (t.kind === 'tag' && ms.length === 2) {
+    // One of them has outgrown the team.
+    const [a, b] = [...ms].sort((x, y) => popularityIn(y, region) - popularityIn(x, region));
+    if (popularityIn(a, region) - popularityIn(b, region) < 20 || personalityOf(a).ambition < 65 || t.chemistry >= 70 || !rng.chance(0.04)) return;
+    if (!mine) { disbandTeam(world, t, `${a.name} went solo.`); return; }
+    addInbox(world, {
+      category: 'roster', title: `${a.name} wants to go solo`,
+      body: `${a.name} thinks they've outgrown ${t.name} and wants a singles run. ${b.name} isn't happy about it.`,
+      ref: { type: 'wrestler', id: a.id }, topic: `team:${t.id}:solo:${a.id}`,
+      actions: [{ id: 'team_split', label: 'Let them go solo' }, { id: 'team_betray', label: `Book it: ${a.name} turns on ${b.name}` }, { id: 'team_keep', label: 'Keep the team together' }],
+    });
+  } else if (t.kind === 'stable') {
+    const unhappy = ms.find((w) => w.id !== t.leaderId && w.morale < 30 && personalityOf(w).ambition >= 60);
+    if (!unhappy || !rng.chance(0.05)) return;
+    const leader = t.leaderId ? world.wrestlers[t.leaderId] : undefined;
+    if (!mine) { turnOnTeam(world, t, unhappy.id); return; }
+    addInbox(world, {
+      category: 'roster', title: `Trouble in ${t.name}`,
+      body: `${unhappy.name} is tired of standing in ${leader?.name ?? 'the leader'}'s shadow. The locker room thinks they're ready to snap.`,
+      ref: { type: 'wrestler', id: unhappy.id }, topic: `team:${t.id}:rebel:${unhappy.id}`,
+      actions: [{ id: 'team_betray', label: `Book it: ${unhappy.name} turns on the group` }, { id: 'team_leave', label: 'Let them leave quietly' }, { id: 'team_keep', label: 'Talk them down' }],
+    });
+  }
+}
+
+/** The player's reply to a team message. */
+export function answerTeam(world: World, topic: string, action: string): string {
+  const [, teamId, , wid] = topic.split(':');
+  const t = world.teams?.[teamId];
+  const w = world.wrestlers[wid];
+  if (!t || !w || !active(t) || !t.memberIds.includes(wid)) return 'Too late: things already changed.';
+  switch (action) {
+    case 'team_split': disbandTeam(world, t, `${w.name} went solo.`); w.morale = clamp(w.morale + 8); return `${t.name} is done. ${w.name} gets a singles run.`;
+    case 'team_leave': removeFromTeam(world, t, wid); w.morale = clamp(w.morale + 6); return `${w.name} left ${t.name} quietly.`;
+    case 'team_betray': return turnOnTeam(world, t, wid);
+    default: {
+      const ok = personalityOf(w).loyalty >= 45 || w.hidden.professionalism >= 65;
+      w.morale = clamp(w.morale + (ok ? 5 : -8));
+      return ok ? `${w.name} will stick with ${t.name} for now.` : `${w.name} agreed, but isn't happy about it.`;
+    }
+  }
+}
+
+// ------------------------------------------------------------------ generation
+
+const ADJ = ['Iron', 'Velvet', 'Crimson', 'Savage', 'Golden', 'Rebel', 'Neon', 'Thunder', 'Wild', 'Silent', 'Rusty', 'Atomic', 'Lucky', 'Electric', 'Stone', 'Midnight', 'Desert', 'Brutal', 'Scarlet', 'Copper'];
+const TAG = ['Wolves', 'Kings', 'Outlaws', 'Hammers', 'Saints', 'Riders', 'Bandits', 'Vipers', 'Hounds', 'Crowns', 'Engines', 'Ghosts', 'Rockets', 'Jackals', 'Comets'];
+const TAG_W = ['Sirens', 'Queens', 'Furies', 'Roses', 'Valkyries', 'Comets', 'Vipers', 'Crowns', 'Saints', 'Rebels', 'Starlets', 'Ghosts'];
+const LAS = ['Reinas', 'Panteras', 'Gatas', 'Diablas', 'Sirenas', 'Guerreras', 'Fieras'];
+const LAS_ADJ = ['Rojas', 'de Oro', 'del Norte', 'Salvajes', 'Negras', 'de Plata', 'Infernales'];
+const STABLE = ['Order', 'Syndicate', 'Council', 'Union', 'Circle', 'Covenant', 'Regime', 'Cartel', 'Clan', 'Legion', 'Society', 'Assembly'];
+const LOS = ['Lobos', 'Reyes', 'Bandidos', 'Toros', 'Diablos', 'Halcones', 'Hermanos', 'Fantasmas', 'Guerreros', 'Jaguares'];
+const LOS_ADJ = ['Rojos', 'de Oro', 'del Norte', 'Salvajes', 'Negros', 'de Plata', 'Infernales', 'del Ring'];
+const LA = ['Familia', 'Orden', 'Legión', 'Hermandad', 'Dinastía', 'Cofradía', 'Tribu'];
+const LA_ADJ = ['Real', 'Negra', 'Salvaje', 'del Sur', 'Dorada', 'Eterna', 'Maldita'];
+
+/** A team name nobody in the world is using yet, without repeating a word inside the promotion. */
+export function teamName(world: World, rng: Rng, kind: Team['kind'], pid: string, gender: 'male' | 'female' = 'male'): string {
+  const spanish = world.promotions[pid]?.homeRegion === 'mexico' || world.promotions[pid]?.homeRegion === 'latam';
+  const taken = new Set(all(world).map((t) => t.name));
+  const words = new Set(all(world).filter((t) => t.promotionId === pid).flatMap((t) => t.name.split(' ')));
+  const fresh = (n: string) => !taken.has(n) && n.split(' ').filter((x) => !['The', 'Los', 'Las', 'La', 'de', 'del'].includes(x)).every((x) => !words.has(x));
+  let n = '';
+  for (let i = 0; i < 60; i++) {
+    n = spanish
+      ? kind === 'stable' ? `La ${rng.pick(LA)} ${rng.pick(LA_ADJ)}`
+        : gender === 'female' ? `Las ${rng.pick(LAS)} ${rng.pick(LAS_ADJ)}` : `Los ${rng.pick(LOS)} ${rng.pick(LOS_ADJ)}`
+      : `The ${rng.pick(ADJ)} ${rng.pick(kind === 'stable' ? STABLE : gender === 'female' ? TAG_W : TAG)}`;
+    if (fresh(n)) return n;
+  }
+  return taken.has(n) ? `${kind === 'tag' ? 'Team' : 'Faction'} ${all(world).length + 1}` : n;
+}
+
+/** Starting tag teams and factions for every promotion that has none, plus their tag titles. */
+export function generateTeams(world: World) {
+  world.teams ??= {};
+  const rng = new Rng(hashString(`${world.rosterSeed ?? world.seed}:teams`));
+  for (const p of Object.values(world.promotions)) {
+    if (teamsIn(world, p.id).length) continue;
+    const region = p.homeRegion;
+    const champs = new Set(Object.values(world.titles).filter((t) => t.promotionId === p.id).flatMap((t) => t.holderIds));
+    const roster = Object.values(world.wrestlers)
+      .filter((w) => w.contract?.promotionId === p.id && !w.retired)
+      .sort((a, b) => popularityIn(b, region) - popularityIn(a, region));
+    const used = new Set<string>();
+    const free = (w: Wrestler) => !used.has(w.id) && !champs.has(w.id);
+
+    // Factions first: a top heel leads two or three others.
+    const stables = { local: 0, regional: 1, national: 1, global: 2 }[p.size];
+    for (let s = 0; s < stables; s++) {
+      const leader = roster.find((w) => free(w) && w.alignment === 'heel' && w.cardPosition !== 'jobber');
+      if (!leader) break;
+      used.add(leader.id);
+      const crew = roster.filter((w) => free(w) && w.alignment === leader.alignment && w.gender === leader.gender).slice(2, 5);
+      if (crew.length < 2) break;
+      crew.slice(0, rng.int(2, 3)).forEach((w) => used.add(w.id));
+      const members = [leader.id, ...crew.filter((w) => used.has(w.id)).map((w) => w.id)];
+      const t = createTeam(world, p.id, { name: teamName(world, rng, 'stable', p.id), kind: 'stable', memberIds: members, leaderId: leader.id, chemistry: rng.int(35, 70) });
+      backstory(t, rng.int(60, 400), rng);
+    }
+
+    // Tag teams from the mid-card, mostly same alignment.
+    const pairs = { local: 2, regional: 3, national: 4, global: 5 }[p.size];
+    for (const gender of ['male', 'female'] as const) {
+      const want = gender === 'female' ? (p.womenOnly ? pairs : p.size === 'local' ? 0 : 1) : (p.womenOnly ? 0 : pairs);
+      const pool = roster.filter((w) => w.gender === gender && w.cardPosition !== 'main').slice(2);
+      for (let n = 0; n < want; n++) {
+        const a = pool.find(free);
+        if (!a) break;
+        used.add(a.id);
+        const b = pool.find((w) => free(w) && w.alignment === a.alignment) ?? pool.find(free);
+        if (!b) { used.delete(a.id); break; }
+        used.add(b.id);
+        const t = createTeam(world, p.id, { name: teamName(world, rng, 'tag', p.id, gender), kind: 'tag', memberIds: [a.id, b.id], chemistry: rng.int(30, 80) });
+        backstory(t, rng.int(30, 500), rng);
+      }
+    }
+    ensureTagTitle(world, p.id);
+  }
+}
+
+/** A starting group has been around for a while: a formation date and a record to show for it. */
+function backstory(t: Team, age: number, rng: Rng) {
+  t.formedDay = -age;
+  t.log[0].day = t.formedDay;
+  const matches = Math.round(age / rng.int(12, 25));
+  t.wins = Math.round(matches * (0.3 + (t.chemistry / 100) * 0.5));
+  t.losses = matches - t.wins;
+}
+
+/** Promotions with at least two tag teams get tag titles, held by their best team. */
+export function ensureTagTitle(world: World, pid: string) {
+  const p = world.promotions[pid];
+  if (Object.values(world.titles).some((t) => t.promotionId === pid && t.division === 'tag')) return;
+  const teams = teamsIn(world, pid, 'tag').filter((t) => t.memberIds.length === 2);
+  if (teams.length < 2) return;
+  const region = p.homeRegion;
+  const best = [...teams].sort((a, b) => b.memberIds.reduce((s, id) => s + popularityIn(world.wrestlers[id], region), 0) - a.memberIds.reduce((s, id) => s + popularityIn(world.wrestlers[id], region), 0))[0];
+  const title: Title = {
+    id: `t_${pid}_tag`, promotionId: pid, name: `${p.abbr} Tag Team Championship`, division: 'tag',
+    prestige: Math.round(clamp(p.prestige * 0.7)), holderIds: [...best.memberIds],
+    history: [{ holderIds: [...best.memberIds], holderNames: best.memberIds.map((id) => world.wrestlers[id].name), wonDay: -45, defenses: 0 }],
+    ...(p.womenOnly ? { gender: 'female' as const } : {}),
+  };
+  world.titles[title.id] = title;
+}
+
+/** A name suggestion for the "form a team" form; changes with `n`. */
+export function suggestTeamName(world: World, kind: Team['kind'], pid: string, gender: 'male' | 'female', n = 0): string {
+  return teamName(world, new Rng(hashString(`${world.seed}:name:${world.day}:${kind}:${n}`)), kind, pid, gender);
+}
+
+/** A tag match for this team against the strongest other team on the roster (or TBD). */
+export function teamMatchDraft(world: World, t: Team): MatchSegment {
+  const region = world.promotions[t.promotionId]?.homeRegion;
+  const busy = (ids: string[]) => ids.some((id) => (world.wrestlers[id]?.injuredUntil ?? -1) > world.day);
+  const size = Math.min(t.memberIds.length, 3);
+  const mine = t.kind === 'tag' ? [...t.memberIds] : [...t.memberIds].slice(0, size);
+  const rivals = teamsIn(world, t.promotionId, 'tag')
+    .filter((o) => o.id !== t.id && o.memberIds.length === mine.length && !o.memberIds.some((id) => mine.includes(id)) && !busy(o.memberIds))
+    .sort((a, b) => b.memberIds.reduce((s, id) => s + popularityIn(world.wrestlers[id], region), 0) - a.memberIds.reduce((s, id) => s + popularityIn(world.wrestlers[id], region), 0));
+  // Champions defend; anyone else gets the best team that isn't holding the belts.
+  const tag = Object.values(world.titles).find((x) => x.promotionId === t.promotionId && x.division === 'tag' && !x.retired && !x.interimOf);
+  const champs = Boolean(tag && sameSet(tag.holderIds, mine));
+  const opp = champs ? rivals[0] : rivals.find((o) => !(tag && sameSet(tag.holderIds, o.memberIds)));
+  return {
+    kind: 'match', id: newId(world, 's'), matchType: 'tag',
+    sides: [mine, opp ? [...opp.memberIds] : []], minutes: 12, winner: 0, finish: 'clean', ...(champs ? { titleId: tag!.id } : {}),
+  };
+}

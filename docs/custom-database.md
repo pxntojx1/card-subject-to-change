@@ -8,6 +8,7 @@ The game's own world is a database too: it lives in [`data/world/`](../data/worl
 | `data/world/networks.json` | TV networks: reach per region and prestige |
 | `data/world/promotions.json` | Promotions, their shows, current TV deals and titles with their champions |
 | `data/world/wrestlers.json` | Every wrestler: attributes, hidden traits (potential...), personality, popularity, contract |
+| `data/world/teams.json` | Tag teams and factions: members, leader, chemistry and record |
 
 Edit those files and rebuild to change the default world. The same data can be downloaded from the **New game** screen ("Download the built-in world") as one file.
 
@@ -52,13 +53,13 @@ This creates a regional US promotion with a weekly show and a monthly special, y
 |---|---|---|
 | `name` | "Custom database" | Label |
 | `extends` | | `"default"` to make the file a mod of the built-in world |
-| `remove` | | With `extends`: `{ "networks": [], "promotions": [], "wrestlers": [] }` ids or names to take out |
+| `remove` | | With `extends`: `{ "networks": [], "promotions": [], "wrestlers": [], "teams": [] }` ids or names to take out |
 | `startDate` | `2027-01-04` | First day of the game (YYYY-MM-DD) |
 | `playerPromotion` | first promotion | id, abbreviation or name of the promotion you run |
 | `includeDefaultNetworks` | `true` | Keep the built-in TV networks |
 | `fillRosters` | `true` | Top up thin rosters with generated wrestlers (local 12, regional 18, national 30, global 45) |
 | `generateFreeAgents` | `40` | Extra random free agents |
-| `networks`, `promotions`, `wrestlers` | | Lists, described below |
+| `networks`, `promotions`, `wrestlers`, `teams` | | Lists, described below. Leave `teams` out and the game forms some; `[]` for none |
 
 Regions: `usa`, `canada`, `mexico`, `latam`, `uk`, `europe`, `japan`, `oceania`.
 
@@ -119,5 +120,21 @@ Regions: `usa`, `canada`, `mexico`, `latam`, `uk`, `europe`, `japan`, `oceania`.
 | `attrs` | rolled | Any subset of the 14 attributes, for example `{ "mic": 90 }` |
 | `salary` | asking price | Weekly salary, or the fee per appearance for small promotions |
 | `contract` | generated | `{ "type": "written" \| "per_appearance", "salary", "start", "ends", "exclusive" }`, dates as `YYYY-MM-DD` |
+
+## Teams
+
+| Field | Default | Notes |
+|---|---|---|
+| `id` | from the name | |
+| `name` | required | |
+| `promotion` | required | id, abbreviation or name |
+| `kind` | `tag` | `tag` (2-3 members) or `stable` (a faction, 3-6 members) |
+| `members` | required | Wrestler ids or names. All of them must work for that promotion |
+| `leader` | first member | Factions only |
+| `chemistry` | 40 | 0-100. Higher chemistry makes their tag matches better |
+| `formed` | 60 days before the start | `YYYY-MM-DD` |
+| `wins`, `losses` | 0 | Record as a unit |
+
+A team with a member who isn't found, or who works elsewhere, is left out with a warning.
 
 Errors (wrong types, unknown regions) are listed with their path, for example `wrestlers.3.style`. Unknown references (a wrestler pointing to a promotion that doesn't exist) become warnings, and the game still loads.

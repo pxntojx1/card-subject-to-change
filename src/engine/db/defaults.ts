@@ -5,10 +5,11 @@ import settings from '../../../data/world/database.json';
 import networks from '../../../data/world/networks.json';
 import promotions from '../../../data/world/promotions.json';
 import wrestlers from '../../../data/world/wrestlers.json';
+import teams from '../../../data/world/teams.json';
 
 /** The default database, in the same format as a custom one (a fresh copy every call). */
 export function defaultDatabase(): Record<string, unknown> & { networks: unknown[]; promotions: unknown[]; wrestlers: unknown[] } {
-  return structuredClone({ ...settings, networks, promotions, wrestlers }) as never;
+  return structuredClone({ ...settings, networks, promotions, wrestlers, teams }) as never;
 }
 
 export interface PromotionSummary {

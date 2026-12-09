@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { GameCtx } from '../App';
 import {
   type Title, DIVISION_LABEL, createTitle, formatDate, interimOf, nextPlayerShow, promotionTitles, renameTitle, retireTitle,
-  titleGender, titleMatchDraft, titleRecords, unificationDraft, vacateTitle, reignHolders, REIGN_END_LABEL,
+  titleGender, titleMatchDraft, titleRecords, sideName, unificationDraft, vacateTitle, reignHolders, REIGN_END_LABEL,
 } from '../../engine';
 import { Avatar, Icon } from '../art';
 import { Bar } from '../components';
@@ -124,7 +124,7 @@ function TitleHistoryDialog({ world, t, onClose, onOpen }: { world: GameCtx['wor
 }
 
 const order = (t: Title) => (t.interimOf ? 0.5 : 0) + ['world', 'women', 'secondary', 'cruiser', 'tag', 'trios'].indexOf(t.division);
-const names = (world: GameCtx['world'], ids: string[]) => ids.map((id) => world.wrestlers[id]?.name ?? '?').join(' & ');
+const names = (world: GameCtx['world'], ids: string[]) => sideName(world, ids);
 
 function TitleCard({ world, t, canBook, onBook, onChange, onOpen }: {
   world: GameCtx['world']; t: Title; canBook: boolean; onBook: () => void; onChange: () => void; onOpen: (id: string) => void;

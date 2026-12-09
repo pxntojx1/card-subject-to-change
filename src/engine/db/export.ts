@@ -71,10 +71,16 @@ export function exportDatabase(world: World, name = 'Card Subject To Change'): R
     morale: Math.round(w.morale), momentum: Math.round(w.momentum),
   }));
 
+  const teams = Object.values(world.teams ?? {}).filter((t) => t.disbandedDay === undefined).map((t) => ({
+    id: t.id, name: t.name, promotion: world.promotions[t.promotionId]?.abbr ?? t.promotionId, kind: t.kind,
+    members: t.memberIds.map(nameOf), ...(t.leaderId ? { leader: nameOf(t.leaderId) } : {}),
+    chemistry: Math.round(t.chemistry), formed: iso(t.formedDay), wins: t.wins, losses: t.losses,
+  }));
+
   return {
     name, startDate: iso(world.day), playerPromotion: world.playerPromotionId,
     includeDefaultNetworks: false, fillRosters: false, generateFreeAgents: 0,
-    networks, promotions, wrestlers,
+    networks, promotions, wrestlers, teams,
   };
 }
 

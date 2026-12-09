@@ -1038,3 +1038,31 @@ h4.sub { margin: 16px 0 8px; color: var(--muted); font-weight: 600; }
 .reign-defenses li { display: grid; grid-template-columns: 1.4fr 1fr 32px; gap: 10px; }
 .title-reigns { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .title-reigns li { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+
+/* Teams */
+.teams-page { display: flex; flex-direction: column; gap: 18px; }
+.teams-page .titles-head p { max-width: 62ch; }
+.teams-new { display: flex; gap: 8px; flex-wrap: wrap; }
+.teams-section { margin: 0 0 10px; font-size: 19px; display: flex; gap: 8px; align-items: baseline; }
+.team-status:empty { display: none; }
+.team-card .title-card-head h3 { margin: 0 0 4px; font-size: 21px; line-height: 1.2; font-family: var(--display); }
+.team-card .title-card-head p { margin: 0; }
+.team-members { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.team-members li { display: flex; align-items: center; gap: 10px; background: var(--bg2); border-radius: 16px; padding: 6px 10px 6px 6px; }
+.team-members li > div { flex: 1; min-width: 0; }
+.team-member-name { font-weight: 700; text-align: left; }
+.small-x { width: 28px; height: 28px; font-size: 12px; }
+.team-card .reign-defenses li { display: grid; grid-template-columns: 110px 1fr; gap: 10px; }
+.form-team { width: min(620px, calc(100vw - 32px)); }
+.form-team .name-row { display: flex; gap: 8px; align-items: center; }
+.form-team .name-row input { flex: 1; min-width: 0; }
+.team-picker { list-style: none; margin: 0; padding: 4px; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px; max-height: 280px; overflow: auto; background: var(--bg2); border-radius: 16px; }
+.team-picker button { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; border: 2px solid transparent; background: var(--panel); color: var(--text); border-radius: 12px; padding: 4px 8px 4px 4px; font-size: 14px; }
+.team-picker button.on { border-color: var(--coral); background: var(--panel2); }
+.team-picker button:disabled { opacity: 0.45; }
+.ss-team { display: block; text-align: center; max-width: 240px; font-weight: 600; line-height: 1.35; }
+.ss-teams { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 0 18px 8px; }
+.team-chip { border: none; background: var(--panel2); color: var(--text); border-radius: 999px; padding: 4px 12px; font-size: 13px; }
+.team-chip.on { background: var(--coral); color: #fff; }
+.team-chip:disabled { opacity: 0.45; }
+@media (hover: hover) and (pointer: fine) { .team-chip:not(:disabled):not(.on):hover { background: var(--bg2); } .team-picker button:not(:disabled):not(.on):hover { background: var(--panel2); } }

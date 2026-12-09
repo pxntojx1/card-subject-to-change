@@ -7452,7 +7452,7 @@
     "momentum": 0
   },
   {
-    "id": "w415",
+    "id": "w481",
     "name": "Bruno Pereyra",
     "gender": "male",
     "birthDate": "1999-03-10",
@@ -7463,12 +7463,12 @@
     "popularity": { "usa": 7, "canada": 4, "mexico": 13, "latam": 23, "uk": 7, "europe": 7, "japan": 5, "oceania": 4 },
     "attrs": { "technical": 60, "brawling": 68, "aerial": 56, "psychology": 66, "selling": 59, "safety": 50, "stamina": 63, "strength": 58, "agility": 55, "toughness": 60, "charisma": 52, "mic": 60, "acting": 64, "starQuality": 57 },
     "hidden": { "potential": 60, "consistency": 41, "professionalism": 38, "ego": 90, "injuryProneness": 53 },
-    "personality": { "ambition": 85, "loyalty": 19, "temperament": 96, "wildness": 61 },
+    "personality": { "ambition": 67, "loyalty": 72, "temperament": 51, "wildness": 5 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w416",
+    "id": "w482",
     "name": "The Grim Bulldog",
     "gender": "female",
     "birthDate": "2004-10-30",
@@ -7479,12 +7479,12 @@
     "popularity": { "usa": 7, "canada": 20, "mexico": 5, "latam": 6, "uk": 4, "europe": 6, "japan": 2, "oceania": 2 },
     "attrs": { "technical": 51, "brawling": 75, "aerial": 50, "psychology": 36, "selling": 48, "safety": 55, "stamina": 68, "strength": 64, "agility": 55, "toughness": 73, "charisma": 61, "mic": 58, "acting": 43, "starQuality": 71 },
     "hidden": { "potential": 72, "consistency": 63, "professionalism": 56, "ego": 60, "injuryProneness": 76 },
-    "personality": { "ambition": 77, "loyalty": 65, "temperament": 57, "wildness": 29 },
+    "personality": { "ambition": 44, "loyalty": 54, "temperament": 99, "wildness": 53 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w417",
+    "id": "w483",
     "name": "Oni Morimoto",
     "gender": "male",
     "birthDate": "2000-01-28",
@@ -7495,12 +7495,12 @@
     "popularity": { "usa": 6, "canada": 7, "mexico": 4, "latam": 4, "uk": 6, "europe": 2, "japan": 30, "oceania": 7 },
     "attrs": { "technical": 50, "brawling": 56, "aerial": 81, "psychology": 47, "selling": 52, "safety": 67, "stamina": 63, "strength": 31, "agility": 55, "toughness": 54, "charisma": 80, "mic": 58, "acting": 47, "starQuality": 61 },
     "hidden": { "potential": 76, "consistency": 30, "professionalism": 64, "ego": 50, "injuryProneness": 47 },
-    "personality": { "ambition": 45, "loyalty": 47, "temperament": 40, "wildness": 8 },
+    "personality": { "ambition": 26, "loyalty": 94, "temperament": 32, "wildness": 49 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w418",
+    "id": "w484",
     "name": "Niamh \"Silent\" Pemberton",
     "gender": "female",
     "birthDate": "1998-08-07",
@@ -7511,12 +7511,12 @@
     "popularity": { "usa": 0, "canada": 1, "mexico": 2, "latam": 3, "uk": 12, "europe": 4, "japan": 0, "oceania": 3 },
     "attrs": { "technical": 68, "brawling": 71, "aerial": 57, "psychology": 87, "selling": 60, "safety": 78, "stamina": 53, "strength": 61, "agility": 61, "toughness": 67, "charisma": 48, "mic": 77, "acting": 50, "starQuality": 62 },
     "hidden": { "potential": 64, "consistency": 54, "professionalism": 57, "ego": 52, "injuryProneness": 1 },
-    "personality": { "ambition": 40, "loyalty": 43, "temperament": 44, "wildness": 57 },
+    "personality": { "ambition": 79, "loyalty": 80, "temperament": 79, "wildness": 31 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w419",
+    "id": "w485",
     "name": "Masato \"Lucky\" Ishida",
     "gender": "male",
     "birthDate": "1997-04-14",
@@ -7527,12 +7527,12 @@
     "popularity": { "usa": 3, "canada": 9, "mexico": 7, "latam": 10, "uk": 9, "europe": 2, "japan": 33, "oceania": 10 },
     "attrs": { "technical": 78, "brawling": 54, "aerial": 50, "psychology": 99, "selling": 73, "safety": 82, "stamina": 66, "strength": 65, "agility": 47, "toughness": 67, "charisma": 57, "mic": 66, "acting": 74, "starQuality": 60 },
     "hidden": { "potential": 59, "consistency": 31, "professionalism": 24, "ego": 45, "injuryProneness": 50 },
-    "personality": { "ambition": 42, "loyalty": 43, "temperament": 13, "wildness": 31 },
+    "personality": { "ambition": 41, "loyalty": 38, "temperament": 49, "wildness": 5 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w420",
+    "id": "w486",
     "name": "Marcus Carver",
     "gender": "male",
     "birthDate": "2007-03-29",
@@ -7543,12 +7543,12 @@
     "popularity": { "usa": 5, "canada": 3, "mexico": 5, "latam": 2, "uk": 3, "europe": 0, "japan": 0, "oceania": 1 },
     "attrs": { "technical": 68, "brawling": 80, "aerial": 43, "psychology": 49, "selling": 60, "safety": 70, "stamina": 49, "strength": 84, "agility": 35, "toughness": 80, "charisma": 57, "mic": 64, "acting": 60, "starQuality": 78 },
     "hidden": { "potential": 76, "consistency": 41, "professionalism": 78, "ego": 38, "injuryProneness": 21 },
-    "personality": { "ambition": 80, "loyalty": 50, "temperament": 14, "wildness": 12 },
+    "personality": { "ambition": 51, "loyalty": 99, "temperament": 31, "wildness": 24 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w421",
+    "id": "w487",
     "name": "El Jaguar Jr.",
     "gender": "male",
     "birthDate": "1994-11-15",
@@ -7559,12 +7559,12 @@
     "popularity": { "usa": 19, "canada": 12, "mexico": 45, "latam": 20, "uk": 9, "europe": 10, "japan": 7, "oceania": 5 },
     "attrs": { "technical": 22, "brawling": 50, "aerial": 37, "psychology": 46, "selling": 39, "safety": 50, "stamina": 51, "strength": 30, "agility": 39, "toughness": 34, "charisma": 30, "mic": 50, "acting": 40, "starQuality": 34 },
     "hidden": { "potential": 41, "consistency": 61, "professionalism": 57, "ego": 78, "injuryProneness": 39 },
-    "personality": { "ambition": 99, "loyalty": 44, "temperament": 13, "wildness": 12 },
+    "personality": { "ambition": 57, "loyalty": 25, "temperament": 73, "wildness": 10 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w422",
+    "id": "w488",
     "name": "Alfie Pemberton",
     "gender": "male",
     "birthDate": "2000-02-09",
@@ -7575,12 +7575,12 @@
     "popularity": { "usa": 6, "canada": 9, "mexico": 9, "latam": 14, "uk": 41, "europe": 17, "japan": 9, "oceania": 22 },
     "attrs": { "technical": 55, "brawling": 33, "aerial": 28, "psychology": 51, "selling": 29, "safety": 54, "stamina": 36, "strength": 30, "agility": 40, "toughness": 55, "charisma": 30, "mic": 53, "acting": 37, "starQuality": 39 },
     "hidden": { "potential": 60, "consistency": 20, "professionalism": 72, "ego": 60, "injuryProneness": 35 },
-    "personality": { "ambition": 92, "loyalty": 98, "temperament": 46, "wildness": 37 },
+    "personality": { "ambition": 57, "loyalty": 99, "temperament": 5, "wildness": 16 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w423",
+    "id": "w489",
     "name": "El Cometa Jr.",
     "gender": "male",
     "birthDate": "1982-01-16",
@@ -7591,12 +7591,12 @@
     "popularity": { "usa": 28, "canada": 14, "mexico": 52, "latam": 23, "uk": 8, "europe": 10, "japan": 8, "oceania": 9 },
     "attrs": { "technical": 39, "brawling": 67, "aerial": 23, "psychology": 64, "selling": 75, "safety": 92, "stamina": 48, "strength": 42, "agility": 61, "toughness": 79, "charisma": 45, "mic": 57, "acting": 64, "starQuality": 61 },
     "hidden": { "potential": 63, "consistency": 41, "professionalism": 77, "ego": 59, "injuryProneness": 22 },
-    "personality": { "ambition": 51, "loyalty": 24, "temperament": 21, "wildness": 11 },
+    "personality": { "ambition": 87, "loyalty": 56, "temperament": 78, "wildness": 32 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w424",
+    "id": "w490",
     "name": "Declan Ashworth",
     "gender": "male",
     "birthDate": "2002-10-07",
@@ -7607,12 +7607,12 @@
     "popularity": { "usa": 4, "canada": 0, "mexico": 7, "latam": 0, "uk": 6, "europe": 2, "japan": 2, "oceania": 4 },
     "attrs": { "technical": 64, "brawling": 58, "aerial": 48, "psychology": 58, "selling": 52, "safety": 51, "stamina": 38, "strength": 35, "agility": 55, "toughness": 31, "charisma": 45, "mic": 60, "acting": 51, "starQuality": 54 },
     "hidden": { "potential": 68, "consistency": 74, "professionalism": 52, "ego": 14, "injuryProneness": 37 },
-    "personality": { "ambition": 49, "loyalty": 87, "temperament": 28, "wildness": 21 },
+    "personality": { "ambition": 31, "loyalty": 94, "temperament": 40, "wildness": 55 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w425",
+    "id": "w491",
     "name": "Kazuki \"Iron\" Tanaka",
     "gender": "male",
     "birthDate": "1993-01-27",
@@ -7623,12 +7623,12 @@
     "popularity": { "usa": 7, "canada": 4, "mexico": 4, "latam": 5, "uk": 7, "europe": 7, "japan": 27, "oceania": 8 },
     "attrs": { "technical": 73, "brawling": 67, "aerial": 39, "psychology": 83, "selling": 61, "safety": 69, "stamina": 50, "strength": 36, "agility": 61, "toughness": 55, "charisma": 57, "mic": 60, "acting": 47, "starQuality": 50 },
     "hidden": { "potential": 55, "consistency": 58, "professionalism": 89, "ego": 42, "injuryProneness": 23 },
-    "personality": { "ambition": 45, "loyalty": 99, "temperament": 39, "wildness": 29 },
+    "personality": { "ambition": 46, "loyalty": 69, "temperament": 91, "wildness": 57 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w426",
+    "id": "w492",
     "name": "The Midnight Brute",
     "gender": "male",
     "birthDate": "1997-04-30",
@@ -7639,12 +7639,12 @@
     "popularity": { "usa": 4, "canada": 1, "mexico": 5, "latam": 4, "uk": 3, "europe": 0, "japan": 24, "oceania": 5 },
     "attrs": { "technical": 18, "brawling": 43, "aerial": 4, "psychology": 31, "selling": 34, "safety": 38, "stamina": 29, "strength": 29, "agility": 45, "toughness": 38, "charisma": 39, "mic": 34, "acting": 29, "starQuality": 32 },
     "hidden": { "potential": 31, "consistency": 34, "professionalism": 71, "ego": 75, "injuryProneness": 53 },
-    "personality": { "ambition": 74, "loyalty": 53, "temperament": 45, "wildness": 18 },
+    "personality": { "ambition": 89, "loyalty": 30, "temperament": 37, "wildness": 5 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w427",
+    "id": "w493",
     "name": "The Silent Phoenix",
     "gender": "male",
     "birthDate": "1985-01-25",
@@ -7655,12 +7655,12 @@
     "popularity": { "usa": 16, "canada": 15, "mexico": 15, "latam": 17, "uk": 72, "europe": 37, "japan": 12, "oceania": 34 },
     "attrs": { "technical": 72, "brawling": 78, "aerial": 35, "psychology": 76, "selling": 80, "safety": 70, "stamina": 36, "strength": 39, "agility": 57, "toughness": 59, "charisma": 61, "mic": 67, "acting": 57, "starQuality": 53 },
     "hidden": { "potential": 58, "consistency": 73, "professionalism": 61, "ego": 73, "injuryProneness": 42 },
-    "personality": { "ambition": 26, "loyalty": 68, "temperament": 19, "wildness": 37 },
+    "personality": { "ambition": 58, "loyalty": 46, "temperament": 27, "wildness": 28 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w428",
+    "id": "w494",
     "name": "Austin Banks",
     "gender": "male",
     "birthDate": "1985-11-16",
@@ -7671,12 +7671,12 @@
     "popularity": { "usa": 37, "canada": 20, "mexico": 21, "latam": 8, "uk": 10, "europe": 5, "japan": 8, "oceania": 6 },
     "attrs": { "technical": 51, "brawling": 65, "aerial": 55, "psychology": 87, "selling": 78, "safety": 61, "stamina": 32, "strength": 47, "agility": 51, "toughness": 69, "charisma": 45, "mic": 83, "acting": 71, "starQuality": 45 },
     "hidden": { "potential": 60, "consistency": 90, "professionalism": 43, "ego": 30, "injuryProneness": 53 },
-    "personality": { "ambition": 18, "loyalty": 99, "temperament": 34, "wildness": 41 },
+    "personality": { "ambition": 46, "loyalty": 53, "temperament": 13, "wildness": 29 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w429",
+    "id": "w495",
     "name": "Wade \"Iron\" Price",
     "gender": "male",
     "birthDate": "2003-02-22",
@@ -7687,12 +7687,12 @@
     "popularity": { "usa": 25, "canada": 12, "mexico": 9, "latam": 8, "uk": 3, "europe": 3, "japan": 6, "oceania": 6 },
     "attrs": { "technical": 42, "brawling": 36, "aerial": 33, "psychology": 39, "selling": 32, "safety": 51, "stamina": 26, "strength": 52, "agility": 37, "toughness": 42, "charisma": 47, "mic": 40, "acting": 35, "starQuality": 48 },
     "hidden": { "potential": 65, "consistency": 58, "professionalism": 36, "ego": 75, "injuryProneness": 37 },
-    "personality": { "ambition": 30, "loyalty": 84, "temperament": 62, "wildness": 13 },
+    "personality": { "ambition": 39, "loyalty": 34, "temperament": 88, "wildness": 29 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w430",
+    "id": "w496",
     "name": "Mauricio \"Venomous\" Cárdenas",
     "gender": "male",
     "birthDate": "1999-08-12",
@@ -7703,12 +7703,12 @@
     "popularity": { "usa": 25, "canada": 12, "mexico": 59, "latam": 27, "uk": 11, "europe": 10, "japan": 11, "oceania": 14 },
     "attrs": { "technical": 56, "brawling": 66, "aerial": 38, "psychology": 69, "selling": 63, "safety": 62, "stamina": 59, "strength": 67, "agility": 71, "toughness": 78, "charisma": 71, "mic": 73, "acting": 64, "starQuality": 65 },
     "hidden": { "potential": 70, "consistency": 50, "professionalism": 25, "ego": 61, "injuryProneness": 35 },
-    "personality": { "ambition": 66, "loyalty": 38, "temperament": 63, "wildness": 5 },
+    "personality": { "ambition": 24, "loyalty": 44, "temperament": 14, "wildness": 81 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w431",
+    "id": "w497",
     "name": "The Wild Phoenix",
     "gender": "male",
     "birthDate": "1999-01-19",
@@ -7719,12 +7719,12 @@
     "popularity": { "usa": 25, "canada": 11, "mexico": 12, "latam": 6, "uk": 3, "europe": 5, "japan": 6, "oceania": 6 },
     "attrs": { "technical": 63, "brawling": 65, "aerial": 63, "psychology": 67, "selling": 57, "safety": 64, "stamina": 64, "strength": 40, "agility": 57, "toughness": 50, "charisma": 62, "mic": 49, "acting": 45, "starQuality": 46 },
     "hidden": { "potential": 53, "consistency": 34, "professionalism": 47, "ego": 71, "injuryProneness": 36 },
-    "personality": { "ambition": 65, "loyalty": 86, "temperament": 35, "wildness": 53 },
+    "personality": { "ambition": 62, "loyalty": 23, "temperament": 33, "wildness": 33 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w432",
+    "id": "w498",
     "name": "Wade Carver",
     "gender": "male",
     "birthDate": "1989-09-01",
@@ -7735,12 +7735,12 @@
     "popularity": { "usa": 44, "canada": 23, "mexico": 21, "latam": 8, "uk": 8, "europe": 12, "japan": 10, "oceania": 10 },
     "attrs": { "technical": 50, "brawling": 48, "aerial": 15, "psychology": 63, "selling": 49, "safety": 44, "stamina": 41, "strength": 46, "agility": 47, "toughness": 68, "charisma": 66, "mic": 76, "acting": 46, "starQuality": 55 },
     "hidden": { "potential": 43, "consistency": 58, "professionalism": 90, "ego": 75, "injuryProneness": 16 },
-    "personality": { "ambition": 39, "loyalty": 52, "temperament": 57, "wildness": 26 },
+    "personality": { "ambition": 41, "loyalty": 99, "temperament": 65, "wildness": 5 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w433",
+    "id": "w499",
     "name": "Brody Ngata",
     "gender": "male",
     "birthDate": "1989-03-21",
@@ -7751,12 +7751,12 @@
     "popularity": { "usa": 7, "canada": 7, "mexico": 4, "latam": 8, "uk": 16, "europe": 6, "japan": 5, "oceania": 30 },
     "attrs": { "technical": 34, "brawling": 46, "aerial": 9, "psychology": 37, "selling": 58, "safety": 55, "stamina": 25, "strength": 58, "agility": 38, "toughness": 60, "charisma": 21, "mic": 45, "acting": 18, "starQuality": 47 },
     "hidden": { "potential": 44, "consistency": 69, "professionalism": 46, "ego": 76, "injuryProneness": 2 },
-    "personality": { "ambition": 69, "loyalty": 81, "temperament": 99, "wildness": 8 },
+    "personality": { "ambition": 26, "loyalty": 58, "temperament": 5, "wildness": 5 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w434",
+    "id": "w500",
     "name": "Marcus Rhodes",
     "gender": "male",
     "birthDate": "1999-01-08",
@@ -7767,12 +7767,12 @@
     "popularity": { "usa": 33, "canada": 17, "mexico": 15, "latam": 4, "uk": 7, "europe": 7, "japan": 6, "oceania": 7 },
     "attrs": { "technical": 60, "brawling": 73, "aerial": 28, "psychology": 73, "selling": 62, "safety": 74, "stamina": 54, "strength": 54, "agility": 49, "toughness": 62, "charisma": 59, "mic": 54, "acting": 29, "starQuality": 49 },
     "hidden": { "potential": 57, "consistency": 59, "professionalism": 63, "ego": 55, "injuryProneness": 30 },
-    "personality": { "ambition": 40, "loyalty": 85, "temperament": 30, "wildness": 28 },
+    "personality": { "ambition": 29, "loyalty": 41, "temperament": 20, "wildness": 32 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w435",
+    "id": "w501",
     "name": "Hayato \"Golden\" Morimoto",
     "gender": "male",
     "birthDate": "1981-03-25",
@@ -7783,12 +7783,12 @@
     "popularity": { "usa": 9, "canada": 6, "mexico": 7, "latam": 5, "uk": 4, "europe": 3, "japan": 31, "oceania": 7 },
     "attrs": { "technical": 73, "brawling": 56, "aerial": 18, "psychology": 68, "selling": 67, "safety": 64, "stamina": 28, "strength": 20, "agility": 24, "toughness": 61, "charisma": 42, "mic": 74, "acting": 52, "starQuality": 63 },
     "hidden": { "potential": 48, "consistency": 33, "professionalism": 46, "ego": 51, "injuryProneness": 24 },
-    "personality": { "ambition": 65, "loyalty": 92, "temperament": 51, "wildness": 32 },
+    "personality": { "ambition": 67, "loyalty": 99, "temperament": 33, "wildness": 60 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w436",
+    "id": "w502",
     "name": "Javier \"Wild\" Navarro",
     "gender": "male",
     "birthDate": "1993-03-21",
@@ -7799,12 +7799,12 @@
     "popularity": { "usa": 11, "canada": 1, "mexico": 11, "latam": 3, "uk": 2, "europe": 5, "japan": 3, "oceania": 2 },
     "attrs": { "technical": 28, "brawling": 19, "aerial": 49, "psychology": 41, "selling": 43, "safety": 44, "stamina": 42, "strength": 17, "agility": 46, "toughness": 30, "charisma": 30, "mic": 46, "acting": 25, "starQuality": 43 },
     "hidden": { "potential": 37, "consistency": 54, "professionalism": 54, "ego": 53, "injuryProneness": 32 },
-    "personality": { "ambition": 76, "loyalty": 77, "temperament": 81, "wildness": 18 },
+    "personality": { "ambition": 12, "loyalty": 43, "temperament": 70, "wildness": 41 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w437",
+    "id": "w503",
     "name": "The Savage Sparrow",
     "gender": "male",
     "birthDate": "1994-04-27",
@@ -7815,12 +7815,12 @@
     "popularity": { "usa": 13, "canada": 7, "mexico": 30, "latam": 15, "uk": 8, "europe": 4, "japan": 7, "oceania": 6 },
     "attrs": { "technical": 40, "brawling": 43, "aerial": 72, "psychology": 61, "selling": 73, "safety": 57, "stamina": 50, "strength": 28, "agility": 76, "toughness": 61, "charisma": 46, "mic": 66, "acting": 34, "starQuality": 47 },
     "hidden": { "potential": 51, "consistency": 77, "professionalism": 57, "ego": 69, "injuryProneness": 32 },
-    "personality": { "ambition": 99, "loyalty": 81, "temperament": 56, "wildness": 11 },
+    "personality": { "ambition": 64, "loyalty": 85, "temperament": 35, "wildness": 28 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w438",
+    "id": "w504",
     "name": "Dylan \"Cosmic\" Tremblay",
     "gender": "male",
     "birthDate": "1991-12-14",
@@ -7831,12 +7831,12 @@
     "popularity": { "usa": 17, "canada": 34, "mexico": 6, "latam": 6, "uk": 8, "europe": 6, "japan": 8, "oceania": 7 },
     "attrs": { "technical": 93, "brawling": 76, "aerial": 57, "psychology": 81, "selling": 94, "safety": 88, "stamina": 67, "strength": 67, "agility": 81, "toughness": 68, "charisma": 69, "mic": 84, "acting": 62, "starQuality": 60 },
     "hidden": { "potential": 79, "consistency": 68, "professionalism": 80, "ego": 65, "injuryProneness": 29 },
-    "personality": { "ambition": 26, "loyalty": 40, "temperament": 15, "wildness": 66 },
+    "personality": { "ambition": 90, "loyalty": 51, "temperament": 44, "wildness": 30 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w439",
+    "id": "w505",
     "name": "Mauricio \"Grim\" Cárdenas",
     "gender": "male",
     "birthDate": "1993-08-20",
@@ -7847,12 +7847,12 @@
     "popularity": { "usa": 11, "canada": 1, "mexico": 24, "latam": 9, "uk": 5, "europe": 7, "japan": 1, "oceania": 5 },
     "attrs": { "technical": 36, "brawling": 31, "aerial": 18, "psychology": 44, "selling": 36, "safety": 37, "stamina": 35, "strength": 34, "agility": 27, "toughness": 41, "charisma": 26, "mic": 55, "acting": 14, "starQuality": 30 },
     "hidden": { "potential": 30, "consistency": 44, "professionalism": 73, "ego": 29, "injuryProneness": 41 },
-    "personality": { "ambition": 16, "loyalty": 73, "temperament": 37, "wildness": 5 },
+    "personality": { "ambition": 37, "loyalty": 65, "temperament": 79, "wildness": 13 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w440",
+    "id": "w506",
     "name": "Brandon Holt",
     "gender": "male",
     "birthDate": "1985-08-17",
@@ -7863,12 +7863,12 @@
     "popularity": { "usa": 21, "canada": 12, "mexico": 11, "latam": 4, "uk": 5, "europe": 3, "japan": 3, "oceania": 1 },
     "attrs": { "technical": 52, "brawling": 45, "aerial": 26, "psychology": 63, "selling": 52, "safety": 70, "stamina": 38, "strength": 28, "agility": 29, "toughness": 41, "charisma": 65, "mic": 88, "acting": 51, "starQuality": 46 },
     "hidden": { "potential": 51, "consistency": 32, "professionalism": 57, "ego": 49, "injuryProneness": 21 },
-    "personality": { "ambition": 37, "loyalty": 76, "temperament": 54, "wildness": 5 },
+    "personality": { "ambition": 82, "loyalty": 75, "temperament": 26, "wildness": 7 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w441",
+    "id": "w507",
     "name": "Masato Sakamoto",
     "gender": "male",
     "birthDate": "1991-11-12",
@@ -7879,12 +7879,12 @@
     "popularity": { "usa": 5, "canada": 10, "mexico": 5, "latam": 10, "uk": 8, "europe": 8, "japan": 43, "oceania": 6 },
     "attrs": { "technical": 59, "brawling": 85, "aerial": 75, "psychology": 78, "selling": 73, "safety": 76, "stamina": 57, "strength": 61, "agility": 67, "toughness": 71, "charisma": 66, "mic": 71, "acting": 71, "starQuality": 70 },
     "hidden": { "potential": 68, "consistency": 71, "professionalism": 63, "ego": 49, "injuryProneness": 25 },
-    "personality": { "ambition": 82, "loyalty": 47, "temperament": 46, "wildness": 49 },
+    "personality": { "ambition": 91, "loyalty": 59, "temperament": 32, "wildness": 27 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w442",
+    "id": "w508",
     "name": "The Cosmic Phoenix",
     "gender": "male",
     "birthDate": "1995-11-22",
@@ -7895,12 +7895,12 @@
     "popularity": { "usa": 6, "canada": 4, "mexico": 21, "latam": 40, "uk": 8, "europe": 8, "japan": 9, "oceania": 10 },
     "attrs": { "technical": 47, "brawling": 63, "aerial": 55, "psychology": 69, "selling": 69, "safety": 81, "stamina": 74, "strength": 71, "agility": 58, "toughness": 62, "charisma": 64, "mic": 55, "acting": 54, "starQuality": 67 },
     "hidden": { "potential": 57, "consistency": 52, "professionalism": 78, "ego": 58, "injuryProneness": 79 },
-    "personality": { "ambition": 52, "loyalty": 86, "temperament": 91, "wildness": 35 },
+    "personality": { "ambition": 35, "loyalty": 56, "temperament": 31, "wildness": 5 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w443",
+    "id": "w509",
     "name": "Shingo Hoshino",
     "gender": "male",
     "birthDate": "1996-04-09",
@@ -7911,12 +7911,12 @@
     "popularity": { "usa": 6, "canada": 2, "mexico": 3, "latam": 0, "uk": 2, "europe": 2, "japan": 3, "oceania": 1 },
     "attrs": { "technical": 45, "brawling": 55, "aerial": 16, "psychology": 29, "selling": 48, "safety": 48, "stamina": 51, "strength": 42, "agility": 50, "toughness": 52, "charisma": 33, "mic": 58, "acting": 43, "starQuality": 58 },
     "hidden": { "potential": 41, "consistency": 46, "professionalism": 61, "ego": 68, "injuryProneness": 27 },
-    "personality": { "ambition": 12, "loyalty": 99, "temperament": 37, "wildness": 46 },
+    "personality": { "ambition": 18, "loyalty": 18, "temperament": 43, "wildness": 50 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w444",
+    "id": "w510",
     "name": "The Iron Showman",
     "gender": "male",
     "birthDate": "2000-08-31",
@@ -7927,12 +7927,12 @@
     "popularity": { "usa": 48, "canada": 23, "mexico": 22, "latam": 10, "uk": 8, "europe": 8, "japan": 8, "oceania": 11 },
     "attrs": { "technical": 48, "brawling": 75, "aerial": 82, "psychology": 67, "selling": 94, "safety": 69, "stamina": 73, "strength": 85, "agility": 61, "toughness": 77, "charisma": 83, "mic": 99, "acting": 75, "starQuality": 74 },
     "hidden": { "potential": 95, "consistency": 74, "professionalism": 44, "ego": 25, "injuryProneness": 16 },
-    "personality": { "ambition": 55, "loyalty": 99, "temperament": 50, "wildness": 31 },
+    "personality": { "ambition": 35, "loyalty": 60, "temperament": 44, "wildness": 18 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w445",
+    "id": "w511",
     "name": "Felipe Ferreira",
     "gender": "male",
     "birthDate": "1993-03-17",
@@ -7943,12 +7943,12 @@
     "popularity": { "usa": 6, "canada": 0, "mexico": 13, "latam": 20, "uk": 1, "europe": 3, "japan": 5, "oceania": 2 },
     "attrs": { "technical": 68, "brawling": 46, "aerial": 58, "psychology": 77, "selling": 74, "safety": 78, "stamina": 76, "strength": 49, "agility": 40, "toughness": 70, "charisma": 49, "mic": 63, "acting": 78, "starQuality": 81 },
     "hidden": { "potential": 62, "consistency": 42, "professionalism": 45, "ego": 34, "injuryProneness": 39 },
-    "personality": { "ambition": 24, "loyalty": 48, "temperament": 11, "wildness": 75 },
+    "personality": { "ambition": 99, "loyalty": 55, "temperament": 5, "wildness": 5 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w446",
+    "id": "w512",
     "name": "The Rocket Bulldog",
     "gender": "female",
     "birthDate": "1996-06-03",
@@ -7959,12 +7959,12 @@
     "popularity": { "usa": 30, "canada": 16, "mexico": 14, "latam": 6, "uk": 8, "europe": 4, "japan": 10, "oceania": 3 },
     "attrs": { "technical": 56, "brawling": 96, "aerial": 54, "psychology": 78, "selling": 70, "safety": 99, "stamina": 72, "strength": 61, "agility": 67, "toughness": 86, "charisma": 61, "mic": 67, "acting": 66, "starQuality": 51 },
     "hidden": { "potential": 64, "consistency": 32, "professionalism": 42, "ego": 44, "injuryProneness": 26 },
-    "personality": { "ambition": 56, "loyalty": 75, "temperament": 19, "wildness": 5 },
+    "personality": { "ambition": 12, "loyalty": 57, "temperament": 37, "wildness": 48 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w447",
+    "id": "w513",
     "name": "The Venomous Comet",
     "gender": "female",
     "birthDate": "1992-12-05",
@@ -7975,12 +7975,12 @@
     "popularity": { "usa": 10, "canada": 6, "mexico": 23, "latam": 14, "uk": 5, "europe": 4, "japan": 4, "oceania": 6 },
     "attrs": { "technical": 52, "brawling": 41, "aerial": 74, "psychology": 55, "selling": 52, "safety": 54, "stamina": 52, "strength": 51, "agility": 71, "toughness": 39, "charisma": 46, "mic": 60, "acting": 48, "starQuality": 40 },
     "hidden": { "potential": 49, "consistency": 55, "professionalism": 64, "ego": 56, "injuryProneness": 23 },
-    "personality": { "ambition": 9, "loyalty": 26, "temperament": 13, "wildness": 23 },
+    "personality": { "ambition": 44, "loyalty": 51, "temperament": 54, "wildness": 22 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w448",
+    "id": "w514",
     "name": "Shane Rhodes",
     "gender": "male",
     "birthDate": "1998-07-30",
@@ -7991,12 +7991,12 @@
     "popularity": { "usa": 7, "canada": 6, "mexico": 4, "latam": 0, "uk": 2, "europe": 0, "japan": 0, "oceania": 4 },
     "attrs": { "technical": 40, "brawling": 31, "aerial": 18, "psychology": 40, "selling": 48, "safety": 58, "stamina": 36, "strength": 62, "agility": 27, "toughness": 52, "charisma": 48, "mic": 51, "acting": 14, "starQuality": 58 },
     "hidden": { "potential": 34, "consistency": 60, "professionalism": 73, "ego": 31, "injuryProneness": 23 },
-    "personality": { "ambition": 80, "loyalty": 99, "temperament": 19, "wildness": 47 },
+    "personality": { "ambition": 58, "loyalty": 64, "temperament": 72, "wildness": 7 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w449",
+    "id": "w515",
     "name": "The Cosmic Outlaw",
     "gender": "male",
     "birthDate": "2002-08-27",
@@ -8007,12 +8007,12 @@
     "popularity": { "usa": 21, "canada": 8, "mexico": 9, "latam": 4, "uk": 4, "europe": 7, "japan": 8, "oceania": 3 },
     "attrs": { "technical": 62, "brawling": 67, "aerial": 55, "psychology": 61, "selling": 71, "safety": 58, "stamina": 49, "strength": 60, "agility": 56, "toughness": 54, "charisma": 63, "mic": 55, "acting": 53, "starQuality": 55 },
     "hidden": { "potential": 79, "consistency": 74, "professionalism": 56, "ego": 37, "injuryProneness": 45 },
-    "personality": { "ambition": 51, "loyalty": 76, "temperament": 40, "wildness": 75 },
+    "personality": { "ambition": 41, "loyalty": 89, "temperament": 75, "wildness": 24 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w450",
+    "id": "w516",
     "name": "Tahlia Walker",
     "gender": "female",
     "birthDate": "1986-01-24",
@@ -8023,12 +8023,12 @@
     "popularity": { "usa": 2, "canada": 5, "mexico": 4, "latam": 7, "uk": 10, "europe": 4, "japan": 5, "oceania": 18 },
     "attrs": { "technical": 68, "brawling": 60, "aerial": 40, "psychology": 74, "selling": 68, "safety": 84, "stamina": 59, "strength": 79, "agility": 51, "toughness": 93, "charisma": 60, "mic": 66, "acting": 65, "starQuality": 69 },
     "hidden": { "potential": 65, "consistency": 61, "professionalism": 65, "ego": 44, "injuryProneness": 42 },
-    "personality": { "ambition": 46, "loyalty": 99, "temperament": 51, "wildness": 35 },
+    "personality": { "ambition": 34, "loyalty": 22, "temperament": 51, "wildness": 5 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w451",
+    "id": "w517",
     "name": "Madison \"Royal\" Riggs",
     "gender": "female",
     "birthDate": "2004-07-06",
@@ -8039,12 +8039,12 @@
     "popularity": { "usa": 36, "canada": 16, "mexico": 18, "latam": 8, "uk": 4, "europe": 6, "japan": 6, "oceania": 7 },
     "attrs": { "technical": 56, "brawling": 90, "aerial": 46, "psychology": 79, "selling": 65, "safety": 69, "stamina": 48, "strength": 64, "agility": 70, "toughness": 86, "charisma": 53, "mic": 74, "acting": 56, "starQuality": 68 },
     "hidden": { "potential": 74, "consistency": 37, "professionalism": 61, "ego": 64, "injuryProneness": 37 },
-    "personality": { "ambition": 69, "loyalty": 67, "temperament": 51, "wildness": 34 },
+    "personality": { "ambition": 86, "loyalty": 72, "temperament": 16, "wildness": 27 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w452",
+    "id": "w518",
     "name": "Declan \"Wild\" Kerr",
     "gender": "male",
     "birthDate": "1981-03-22",
@@ -8055,12 +8055,12 @@
     "popularity": { "usa": 11, "canada": 8, "mexico": 5, "latam": 10, "uk": 45, "europe": 20, "japan": 10, "oceania": 21 },
     "attrs": { "technical": 32, "brawling": 53, "aerial": 2, "psychology": 65, "selling": 55, "safety": 52, "stamina": 20, "strength": 19, "agility": 34, "toughness": 46, "charisma": 38, "mic": 46, "acting": 44, "starQuality": 36 },
     "hidden": { "potential": 42, "consistency": 63, "professionalism": 71, "ego": 72, "injuryProneness": 50 },
-    "personality": { "ambition": 63, "loyalty": 33, "temperament": 77, "wildness": 35 },
+    "personality": { "ambition": 33, "loyalty": 70, "temperament": 85, "wildness": 45 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w453",
+    "id": "w519",
     "name": "Brody \"Wild\" Tuilagi",
     "gender": "male",
     "birthDate": "1995-08-26",
@@ -8071,12 +8071,12 @@
     "popularity": { "usa": 14, "canada": 15, "mexico": 14, "latam": 11, "uk": 32, "europe": 12, "japan": 12, "oceania": 68 },
     "attrs": { "technical": 69, "brawling": 82, "aerial": 48, "psychology": 73, "selling": 70, "safety": 73, "stamina": 61, "strength": 67, "agility": 67, "toughness": 89, "charisma": 77, "mic": 69, "acting": 62, "starQuality": 58 },
     "hidden": { "potential": 72, "consistency": 39, "professionalism": 55, "ego": 60, "injuryProneness": 1 },
-    "personality": { "ambition": 65, "loyalty": 45, "temperament": 53, "wildness": 33 },
+    "personality": { "ambition": 89, "loyalty": 49, "temperament": 80, "wildness": 7 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w454",
+    "id": "w520",
     "name": "Skye Rhodes",
     "gender": "female",
     "birthDate": "2005-08-29",
@@ -8087,12 +8087,12 @@
     "popularity": { "usa": 11, "canada": 4, "mexico": 5, "latam": 0, "uk": 4, "europe": 3, "japan": 2, "oceania": 5 },
     "attrs": { "technical": 60, "brawling": 43, "aerial": 47, "psychology": 44, "selling": 45, "safety": 31, "stamina": 33, "strength": 52, "agility": 48, "toughness": 55, "charisma": 47, "mic": 33, "acting": 56, "starQuality": 49 },
     "hidden": { "potential": 55, "consistency": 31, "professionalism": 78, "ego": 43, "injuryProneness": 41 },
-    "personality": { "ambition": 64, "loyalty": 59, "temperament": 5, "wildness": 5 },
+    "personality": { "ambition": 98, "loyalty": 64, "temperament": 10, "wildness": 38 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w455",
+    "id": "w521",
     "name": "Kurt Sinclair",
     "gender": "male",
     "birthDate": "1992-11-28",
@@ -8103,12 +8103,12 @@
     "popularity": { "usa": 16, "canada": 38, "mexico": 10, "latam": 6, "uk": 4, "europe": 8, "japan": 8, "oceania": 8 },
     "attrs": { "technical": 42, "brawling": 74, "aerial": 23, "psychology": 71, "selling": 42, "safety": 52, "stamina": 26, "strength": 29, "agility": 38, "toughness": 56, "charisma": 45, "mic": 63, "acting": 46, "starQuality": 17 },
     "hidden": { "potential": 43, "consistency": 55, "professionalism": 48, "ego": 48, "injuryProneness": 34 },
-    "personality": { "ambition": 24, "loyalty": 37, "temperament": 92, "wildness": 20 },
+    "personality": { "ambition": 80, "loyalty": 40, "temperament": 22, "wildness": 24 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w456",
+    "id": "w522",
     "name": "Felipe \"Golden\" Ferreira",
     "gender": "male",
     "birthDate": "1995-02-08",
@@ -8119,12 +8119,12 @@
     "popularity": { "usa": 8, "canada": 6, "mexico": 11, "latam": 20, "uk": 7, "europe": 5, "japan": 2, "oceania": 6 },
     "attrs": { "technical": 68, "brawling": 70, "aerial": 37, "psychology": 49, "selling": 76, "safety": 61, "stamina": 54, "strength": 72, "agility": 71, "toughness": 60, "charisma": 61, "mic": 65, "acting": 67, "starQuality": 68 },
     "hidden": { "potential": 67, "consistency": 77, "professionalism": 67, "ego": 77, "injuryProneness": 65 },
-    "personality": { "ambition": 48, "loyalty": 85, "temperament": 55, "wildness": 48 },
+    "personality": { "ambition": 58, "loyalty": 77, "temperament": 20, "wildness": 36 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w457",
+    "id": "w523",
     "name": "Wade \"Lucky\" Jensen",
     "gender": "male",
     "birthDate": "1993-05-14",
@@ -8135,12 +8135,12 @@
     "popularity": { "usa": 22, "canada": 8, "mexico": 11, "latam": 5, "uk": 2, "europe": 2, "japan": 2, "oceania": 4 },
     "attrs": { "technical": 69, "brawling": 71, "aerial": 56, "psychology": 72, "selling": 52, "safety": 62, "stamina": 59, "strength": 60, "agility": 59, "toughness": 30, "charisma": 56, "mic": 71, "acting": 44, "starQuality": 46 },
     "hidden": { "potential": 49, "consistency": 67, "professionalism": 49, "ego": 41, "injuryProneness": 21 },
-    "personality": { "ambition": 43, "loyalty": 60, "temperament": 51, "wildness": 69 },
+    "personality": { "ambition": 13, "loyalty": 80, "temperament": 54, "wildness": 5 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w458",
+    "id": "w524",
     "name": "Madison \"Silent\" Riggs",
     "gender": "female",
     "birthDate": "1989-08-17",
@@ -8151,12 +8151,12 @@
     "popularity": { "usa": 38, "canada": 23, "mexico": 21, "latam": 7, "uk": 6, "europe": 6, "japan": 6, "oceania": 7 },
     "attrs": { "technical": 71, "brawling": 48, "aerial": 77, "psychology": 63, "selling": 64, "safety": 71, "stamina": 54, "strength": 24, "agility": 60, "toughness": 46, "charisma": 66, "mic": 77, "acting": 42, "starQuality": 60 },
     "hidden": { "potential": 60, "consistency": 34, "professionalism": 57, "ego": 70, "injuryProneness": 25 },
-    "personality": { "ambition": 84, "loyalty": 91, "temperament": 71, "wildness": 43 },
+    "personality": { "ambition": 99, "loyalty": 72, "temperament": 39, "wildness": 8 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w459",
+    "id": "w525",
     "name": "Luis \"Wild\" Mendoza",
     "gender": "male",
     "birthDate": "1994-02-06",
@@ -8167,12 +8167,12 @@
     "popularity": { "usa": 23, "canada": 9, "mexico": 46, "latam": 22, "uk": 10, "europe": 9, "japan": 12, "oceania": 10 },
     "attrs": { "technical": 97, "brawling": 92, "aerial": 70, "psychology": 99, "selling": 95, "safety": 99, "stamina": 79, "strength": 87, "agility": 87, "toughness": 99, "charisma": 99, "mic": 99, "acting": 87, "starQuality": 82 },
     "hidden": { "potential": 94, "consistency": 67, "professionalism": 53, "ego": 54, "injuryProneness": 38 },
-    "personality": { "ambition": 83, "loyalty": 33, "temperament": 31, "wildness": 5 },
+    "personality": { "ambition": 74, "loyalty": 48, "temperament": 27, "wildness": 5 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w460",
+    "id": "w526",
     "name": "Marco Brandt",
     "gender": "male",
     "birthDate": "1992-04-29",
@@ -8183,12 +8183,12 @@
     "popularity": { "usa": 7, "canada": 5, "mexico": 5, "latam": 11, "uk": 22, "europe": 37, "japan": 4, "oceania": 5 },
     "attrs": { "technical": 50, "brawling": 63, "aerial": 62, "psychology": 62, "selling": 56, "safety": 69, "stamina": 66, "strength": 35, "agility": 51, "toughness": 54, "charisma": 58, "mic": 67, "acting": 45, "starQuality": 39 },
     "hidden": { "potential": 46, "consistency": 69, "professionalism": 92, "ego": 52, "injuryProneness": 20 },
-    "personality": { "ambition": 65, "loyalty": 49, "temperament": 58, "wildness": 33 },
+    "personality": { "ambition": 38, "loyalty": 86, "temperament": 45, "wildness": 62 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w461",
+    "id": "w527",
     "name": "The Royal Jet",
     "gender": "female",
     "birthDate": "1980-05-28",
@@ -8199,12 +8199,12 @@
     "popularity": { "usa": 7, "canada": 6, "mexico": 3, "latam": 1, "uk": 27, "europe": 17, "japan": 6, "oceania": 21 },
     "attrs": { "technical": 42, "brawling": 39, "aerial": 52, "psychology": 37, "selling": 51, "safety": 47, "stamina": 30, "strength": 14, "agility": 36, "toughness": 15, "charisma": 31, "mic": 67, "acting": 47, "starQuality": 47 },
     "hidden": { "potential": 38, "consistency": 85, "professionalism": 69, "ego": 75, "injuryProneness": 12 },
-    "personality": { "ambition": 36, "loyalty": 52, "temperament": 12, "wildness": 5 },
+    "personality": { "ambition": 67, "loyalty": 37, "temperament": 60, "wildness": 25 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w462",
+    "id": "w528",
     "name": "The Silent Technician",
     "gender": "male",
     "birthDate": "1997-07-25",
@@ -8215,12 +8215,12 @@
     "popularity": { "usa": 10, "canada": 8, "mexico": 9, "latam": 9, "uk": 10, "europe": 9, "japan": 50, "oceania": 12 },
     "attrs": { "technical": 91, "brawling": 82, "aerial": 62, "psychology": 74, "selling": 84, "safety": 78, "stamina": 73, "strength": 62, "agility": 80, "toughness": 65, "charisma": 66, "mic": 68, "acting": 73, "starQuality": 68 },
     "hidden": { "potential": 71, "consistency": 58, "professionalism": 76, "ego": 51, "injuryProneness": 48 },
-    "personality": { "ambition": 35, "loyalty": 61, "temperament": 82, "wildness": 57 },
+    "personality": { "ambition": 47, "loyalty": 52, "temperament": 5, "wildness": 5 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w463",
+    "id": "w529",
     "name": "Niamh Pemberton",
     "gender": "female",
     "birthDate": "1992-05-18",
@@ -8231,12 +8231,12 @@
     "popularity": { "usa": 3, "canada": 9, "mexico": 6, "latam": 8, "uk": 26, "europe": 9, "japan": 5, "oceania": 14 },
     "attrs": { "technical": 70, "brawling": 53, "aerial": 39, "psychology": 65, "selling": 58, "safety": 63, "stamina": 49, "strength": 61, "agility": 42, "toughness": 37, "charisma": 52, "mic": 60, "acting": 58, "starQuality": 46 },
     "hidden": { "potential": 53, "consistency": 84, "professionalism": 53, "ego": 54, "injuryProneness": 37 },
-    "personality": { "ambition": 66, "loyalty": 77, "temperament": 31, "wildness": 20 },
+    "personality": { "ambition": 48, "loyalty": 66, "temperament": 40, "wildness": 69 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w464",
+    "id": "w530",
     "name": "Agustina \"Iron\" Ferreira",
     "gender": "female",
     "birthDate": "1994-09-30",
@@ -8247,12 +8247,12 @@
     "popularity": { "usa": 4, "canada": 3, "mexico": 6, "latam": 8, "uk": 3, "europe": 1, "japan": 2, "oceania": 4 },
     "attrs": { "technical": 33, "brawling": 21, "aerial": 37, "psychology": 35, "selling": 43, "safety": 48, "stamina": 21, "strength": 41, "agility": 32, "toughness": 23, "charisma": 22, "mic": 31, "acting": 22, "starQuality": 18 },
     "hidden": { "potential": 33, "consistency": 35, "professionalism": 38, "ego": 71, "injuryProneness": 37 },
-    "personality": { "ambition": 99, "loyalty": 30, "temperament": 60, "wildness": 31 },
+    "personality": { "ambition": 41, "loyalty": 86, "temperament": 49, "wildness": 60 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w465",
+    "id": "w531",
     "name": "Sione Brennan",
     "gender": "male",
     "birthDate": "1997-08-06",
@@ -8263,12 +8263,12 @@
     "popularity": { "usa": 7, "canada": 13, "mexico": 10, "latam": 13, "uk": 28, "europe": 11, "japan": 15, "oceania": 57 },
     "attrs": { "technical": 84, "brawling": 72, "aerial": 86, "psychology": 93, "selling": 85, "safety": 97, "stamina": 78, "strength": 86, "agility": 71, "toughness": 80, "charisma": 77, "mic": 81, "acting": 69, "starQuality": 79 },
     "hidden": { "potential": 79, "consistency": 42, "professionalism": 50, "ego": 62, "injuryProneness": 53 },
-    "personality": { "ambition": 35, "loyalty": 5, "temperament": 44, "wildness": 60 },
+    "personality": { "ambition": 71, "loyalty": 53, "temperament": 60, "wildness": 5 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w466",
+    "id": "w532",
     "name": "The Mad Outlaw",
     "gender": "male",
     "birthDate": "1999-04-03",
@@ -8279,12 +8279,12 @@
     "popularity": { "usa": 10, "canada": 7, "mexico": 7, "latam": 5, "uk": 12, "europe": 7, "japan": 44, "oceania": 11 },
     "attrs": { "technical": 74, "brawling": 84, "aerial": 44, "psychology": 78, "selling": 94, "safety": 75, "stamina": 51, "strength": 63, "agility": 61, "toughness": 67, "charisma": 59, "mic": 72, "acting": 54, "starQuality": 61 },
     "hidden": { "potential": 67, "consistency": 48, "professionalism": 71, "ego": 59, "injuryProneness": 48 },
-    "personality": { "ambition": 46, "loyalty": 67, "temperament": 75, "wildness": 66 },
+    "personality": { "ambition": 80, "loyalty": 50, "temperament": 69, "wildness": 52 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w467",
+    "id": "w533",
     "name": "Isaiah \"Royal\" Jensen",
     "gender": "male",
     "birthDate": "1994-08-01",
@@ -8295,12 +8295,12 @@
     "popularity": { "usa": 30, "canada": 19, "mexico": 14, "latam": 8, "uk": 4, "europe": 7, "japan": 8, "oceania": 3 },
     "attrs": { "technical": 48, "brawling": 57, "aerial": 42, "psychology": 48, "selling": 53, "safety": 37, "stamina": 35, "strength": 32, "agility": 32, "toughness": 58, "charisma": 39, "mic": 43, "acting": 38, "starQuality": 33 },
     "hidden": { "potential": 36, "consistency": 45, "professionalism": 74, "ego": 62, "injuryProneness": 34 },
-    "personality": { "ambition": 79, "loyalty": 86, "temperament": 49, "wildness": 12 },
+    "personality": { "ambition": 78, "loyalty": 45, "temperament": 34, "wildness": 25 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w468",
+    "id": "w534",
     "name": "Shingo \"Grim\" Hoshino",
     "gender": "male",
     "birthDate": "2000-02-18",
@@ -8311,12 +8311,12 @@
     "popularity": { "usa": 5, "canada": 5, "mexico": 4, "latam": 5, "uk": 1, "europe": 5, "japan": 16, "oceania": 3 },
     "attrs": { "technical": 65, "brawling": 58, "aerial": 50, "psychology": 79, "selling": 53, "safety": 54, "stamina": 47, "strength": 61, "agility": 49, "toughness": 51, "charisma": 53, "mic": 59, "acting": 64, "starQuality": 63 },
     "hidden": { "potential": 77, "consistency": 52, "professionalism": 36, "ego": 32, "injuryProneness": 19 },
-    "personality": { "ambition": 86, "loyalty": 80, "temperament": 48, "wildness": 37 },
+    "personality": { "ambition": 55, "loyalty": 30, "temperament": 57, "wildness": 37 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w469",
+    "id": "w535",
     "name": "Kayla Steele",
     "gender": "female",
     "birthDate": "2001-11-26",
@@ -8327,12 +8327,12 @@
     "popularity": { "usa": 14, "canada": 7, "mexico": 5, "latam": 6, "uk": 0, "europe": 3, "japan": 0, "oceania": 5 },
     "attrs": { "technical": 49, "brawling": 46, "aerial": 61, "psychology": 74, "selling": 56, "safety": 70, "stamina": 52, "strength": 52, "agility": 55, "toughness": 48, "charisma": 55, "mic": 76, "acting": 47, "starQuality": 57 },
     "hidden": { "potential": 67, "consistency": 76, "professionalism": 45, "ego": 48, "injuryProneness": 17 },
-    "personality": { "ambition": 75, "loyalty": 46, "temperament": 52, "wildness": 37 },
+    "personality": { "ambition": 81, "loyalty": 27, "temperament": 74, "wildness": 10 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w470",
+    "id": "w536",
     "name": "Jake Kane",
     "gender": "male",
     "birthDate": "2001-12-17",
@@ -8343,12 +8343,12 @@
     "popularity": { "usa": 50, "canada": 26, "mexico": 26, "latam": 11, "uk": 8, "europe": 9, "japan": 10, "oceania": 11 },
     "attrs": { "technical": 67, "brawling": 66, "aerial": 85, "psychology": 91, "selling": 79, "safety": 61, "stamina": 58, "strength": 50, "agility": 61, "toughness": 60, "charisma": 75, "mic": 79, "acting": 63, "starQuality": 65 },
     "hidden": { "potential": 66, "consistency": 77, "professionalism": 91, "ego": 47, "injuryProneness": 48 },
-    "personality": { "ambition": 22, "loyalty": 53, "temperament": 5, "wildness": 16 },
+    "personality": { "ambition": 66, "loyalty": 77, "temperament": 5, "wildness": 5 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w471",
+    "id": "w537",
     "name": "The Mad Sensation",
     "gender": "male",
     "birthDate": "1992-10-03",
@@ -8359,12 +8359,12 @@
     "popularity": { "usa": 32, "canada": 19, "mexico": 20, "latam": 6, "uk": 9, "europe": 7, "japan": 7, "oceania": 8 },
     "attrs": { "technical": 48, "brawling": 54, "aerial": 60, "psychology": 78, "selling": 73, "safety": 79, "stamina": 70, "strength": 63, "agility": 82, "toughness": 63, "charisma": 81, "mic": 87, "acting": 74, "starQuality": 70 },
     "hidden": { "potential": 69, "consistency": 87, "professionalism": 55, "ego": 45, "injuryProneness": 67 },
-    "personality": { "ambition": 77, "loyalty": 62, "temperament": 59, "wildness": 50 },
+    "personality": { "ambition": 50, "loyalty": 99, "temperament": 65, "wildness": 13 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w472",
+    "id": "w538",
     "name": "Paige Price",
     "gender": "female",
     "birthDate": "1997-02-09",
@@ -8375,12 +8375,12 @@
     "popularity": { "usa": 7, "canada": 4, "mexico": 6, "latam": 0, "uk": 0, "europe": 2, "japan": 0, "oceania": 1 },
     "attrs": { "technical": 44, "brawling": 41, "aerial": 25, "psychology": 58, "selling": 41, "safety": 56, "stamina": 34, "strength": 51, "agility": 37, "toughness": 24, "charisma": 59, "mic": 70, "acting": 49, "starQuality": 54 },
     "hidden": { "potential": 46, "consistency": 73, "professionalism": 51, "ego": 44, "injuryProneness": 44 },
-    "personality": { "ambition": 24, "loyalty": 25, "temperament": 48, "wildness": 56 },
+    "personality": { "ambition": 87, "loyalty": 55, "temperament": 20, "wildness": 48 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w473",
+    "id": "w539",
     "name": "Shingo \"Venomous\" Hoshino",
     "gender": "male",
     "birthDate": "1999-02-18",
@@ -8391,12 +8391,12 @@
     "popularity": { "usa": 2, "canada": 2, "mexico": 4, "latam": 3, "uk": 2, "europe": 0, "japan": 9, "oceania": 2 },
     "attrs": { "technical": 36, "brawling": 55, "aerial": 18, "psychology": 59, "selling": 64, "safety": 60, "stamina": 56, "strength": 38, "agility": 49, "toughness": 46, "charisma": 36, "mic": 38, "acting": 41, "starQuality": 62 },
     "hidden": { "potential": 51, "consistency": 60, "professionalism": 72, "ego": 42, "injuryProneness": 43 },
-    "personality": { "ambition": 11, "loyalty": 52, "temperament": 42, "wildness": 5 },
+    "personality": { "ambition": 50, "loyalty": 78, "temperament": 60, "wildness": 48 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w474",
+    "id": "w540",
     "name": "Hunter Holt",
     "gender": "male",
     "birthDate": "1998-10-18",
@@ -8407,12 +8407,12 @@
     "popularity": { "usa": 30, "canada": 17, "mexico": 11, "latam": 9, "uk": 11, "europe": 9, "japan": 10, "oceania": 7 },
     "attrs": { "technical": 39, "brawling": 33, "aerial": 59, "psychology": 47, "selling": 51, "safety": 50, "stamina": 47, "strength": 27, "agility": 56, "toughness": 49, "charisma": 42, "mic": 55, "acting": 42, "starQuality": 59 },
     "hidden": { "potential": 43, "consistency": 60, "professionalism": 65, "ego": 83, "injuryProneness": 30 },
-    "personality": { "ambition": 99, "loyalty": 73, "temperament": 77, "wildness": 5 },
+    "personality": { "ambition": 27, "loyalty": 99, "temperament": 84, "wildness": 71 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w475",
+    "id": "w541",
     "name": "Jade Tuilagi",
     "gender": "female",
     "birthDate": "1989-10-19",
@@ -8423,12 +8423,12 @@
     "popularity": { "usa": 6, "canada": 8, "mexico": 5, "latam": 8, "uk": 16, "europe": 8, "japan": 7, "oceania": 32 },
     "attrs": { "technical": 23, "brawling": 60, "aerial": 34, "psychology": 56, "selling": 59, "safety": 62, "stamina": 37, "strength": 47, "agility": 46, "toughness": 61, "charisma": 33, "mic": 50, "acting": 39, "starQuality": 20 },
     "hidden": { "potential": 47, "consistency": 88, "professionalism": 51, "ego": 49, "injuryProneness": 36 },
-    "personality": { "ambition": 19, "loyalty": 11, "temperament": 23, "wildness": 54 },
+    "personality": { "ambition": 20, "loyalty": 88, "temperament": 66, "wildness": 13 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w476",
+    "id": "w542",
     "name": "Takeru Ishida",
     "gender": "male",
     "birthDate": "1996-07-03",
@@ -8439,12 +8439,12 @@
     "popularity": { "usa": 3, "canada": 3, "mexico": 3, "latam": 2, "uk": 3, "europe": 0, "japan": 17, "oceania": 2 },
     "attrs": { "technical": 40, "brawling": 42, "aerial": 10, "psychology": 51, "selling": 45, "safety": 48, "stamina": 35, "strength": 16, "agility": 24, "toughness": 48, "charisma": 13, "mic": 52, "acting": 36, "starQuality": 20 },
     "hidden": { "potential": 29, "consistency": 79, "professionalism": 42, "ego": 59, "injuryProneness": 55 },
-    "personality": { "ambition": 86, "loyalty": 62, "temperament": 18, "wildness": 5 },
+    "personality": { "ambition": 49, "loyalty": 54, "temperament": 59, "wildness": 30 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w477",
+    "id": "w543",
     "name": "The Golden Spirit",
     "gender": "female",
     "birthDate": "1994-12-31",
@@ -8455,12 +8455,12 @@
     "popularity": { "usa": 11, "canada": 7, "mexico": 7, "latam": 4, "uk": 9, "europe": 11, "japan": 39, "oceania": 6 },
     "attrs": { "technical": 53, "brawling": 42, "aerial": 66, "psychology": 71, "selling": 74, "safety": 54, "stamina": 45, "strength": 57, "agility": 60, "toughness": 54, "charisma": 40, "mic": 42, "acting": 65, "starQuality": 55 },
     "hidden": { "potential": 50, "consistency": 84, "professionalism": 69, "ego": 49, "injuryProneness": 24 },
-    "personality": { "ambition": 22, "loyalty": 24, "temperament": 79, "wildness": 37 },
+    "personality": { "ambition": 45, "loyalty": 68, "temperament": 37, "wildness": 5 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w478",
+    "id": "w544",
     "name": "Javier \"Venomous\" Navarro",
     "gender": "male",
     "birthDate": "1995-02-28",
@@ -8471,12 +8471,12 @@
     "popularity": { "usa": 0, "canada": 3, "mexico": 0, "latam": 2, "uk": 2, "europe": 2, "japan": 2, "oceania": 1 },
     "attrs": { "technical": 60, "brawling": 75, "aerial": 62, "psychology": 58, "selling": 71, "safety": 60, "stamina": 59, "strength": 66, "agility": 46, "toughness": 55, "charisma": 76, "mic": 58, "acting": 59, "starQuality": 39 },
     "hidden": { "potential": 58, "consistency": 74, "professionalism": 64, "ego": 21, "injuryProneness": 17 },
-    "personality": { "ambition": 63, "loyalty": 83, "temperament": 22, "wildness": 47 },
+    "personality": { "ambition": 55, "loyalty": 61, "temperament": 23, "wildness": 20 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w479",
+    "id": "w545",
     "name": "Aroha \"Golden\" Ngata",
     "gender": "female",
     "birthDate": "1986-07-14",
@@ -8487,12 +8487,12 @@
     "popularity": { "usa": 9, "canada": 2, "mexico": 1, "latam": 5, "uk": 5, "europe": 4, "japan": 1, "oceania": 14 },
     "attrs": { "technical": 55, "brawling": 52, "aerial": 4, "psychology": 62, "selling": 67, "safety": 62, "stamina": 34, "strength": 44, "agility": 13, "toughness": 60, "charisma": 41, "mic": 41, "acting": 56, "starQuality": 42 },
     "hidden": { "potential": 44, "consistency": 64, "professionalism": 34, "ego": 59, "injuryProneness": 40 },
-    "personality": { "ambition": 40, "loyalty": 46, "temperament": 51, "wildness": 77 },
+    "personality": { "ambition": 47, "loyalty": 60, "temperament": 70, "wildness": 5 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w480",
+    "id": "w546",
     "name": "Oni Ishida",
     "gender": "male",
     "birthDate": "1998-08-10",
@@ -8503,12 +8503,12 @@
     "popularity": { "usa": 6, "canada": 10, "mexico": 8, "latam": 5, "uk": 9, "europe": 9, "japan": 36, "oceania": 7 },
     "attrs": { "technical": 54, "brawling": 85, "aerial": 33, "psychology": 80, "selling": 66, "safety": 69, "stamina": 55, "strength": 74, "agility": 73, "toughness": 74, "charisma": 54, "mic": 75, "acting": 49, "starQuality": 54 },
     "hidden": { "potential": 69, "consistency": 58, "professionalism": 42, "ego": 76, "injuryProneness": 27 },
-    "personality": { "ambition": 41, "loyalty": 77, "temperament": 33, "wildness": 20 },
+    "personality": { "ambition": 82, "loyalty": 54, "temperament": 49, "wildness": 37 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w481",
+    "id": "w547",
     "name": "Ikazuchi Fujiwara",
     "gender": "male",
     "birthDate": "2006-03-18",
@@ -8519,12 +8519,12 @@
     "popularity": { "usa": 0, "canada": 0, "mexico": 3, "latam": 1, "uk": 0, "europe": 0, "japan": 1, "oceania": 1 },
     "attrs": { "technical": 40, "brawling": 38, "aerial": 39, "psychology": 33, "selling": 35, "safety": 39, "stamina": 44, "strength": 41, "agility": 35, "toughness": 18, "charisma": 31, "mic": 42, "acting": 46, "starQuality": 42 },
     "hidden": { "potential": 61, "consistency": 63, "professionalism": 70, "ego": 61, "injuryProneness": 14 },
-    "personality": { "ambition": 59, "loyalty": 84, "temperament": 42, "wildness": 5 },
+    "personality": { "ambition": 41, "loyalty": 79, "temperament": 59, "wildness": 30 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w482",
+    "id": "w548",
     "name": "The Iron Spirit",
     "gender": "male",
     "birthDate": "1987-03-07",
@@ -8535,12 +8535,12 @@
     "popularity": { "usa": 28, "canada": 47, "mexico": 9, "latam": 8, "uk": 7, "europe": 14, "japan": 9, "oceania": 4 },
     "attrs": { "technical": 64, "brawling": 76, "aerial": 50, "psychology": 83, "selling": 73, "safety": 53, "stamina": 66, "strength": 68, "agility": 47, "toughness": 66, "charisma": 65, "mic": 66, "acting": 53, "starQuality": 59 },
     "hidden": { "potential": 64, "consistency": 37, "professionalism": 71, "ego": 60, "injuryProneness": 27 },
-    "personality": { "ambition": 44, "loyalty": 57, "temperament": 99, "wildness": 49 },
+    "personality": { "ambition": 73, "loyalty": 56, "temperament": 23, "wildness": 34 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w483",
+    "id": "w549",
     "name": "Takeru Kurosawa",
     "gender": "male",
     "birthDate": "1989-04-24",
@@ -8551,12 +8551,12 @@
     "popularity": { "usa": 4, "canada": 3, "mexico": 2, "latam": 3, "uk": 6, "europe": 2, "japan": 16, "oceania": 7 },
     "attrs": { "technical": 53, "brawling": 78, "aerial": 35, "psychology": 69, "selling": 72, "safety": 66, "stamina": 56, "strength": 49, "agility": 55, "toughness": 73, "charisma": 70, "mic": 65, "acting": 62, "starQuality": 48 },
     "hidden": { "potential": 62, "consistency": 65, "professionalism": 89, "ego": 56, "injuryProneness": 38 },
-    "personality": { "ambition": 28, "loyalty": 98, "temperament": 31, "wildness": 44 },
+    "personality": { "ambition": 46, "loyalty": 68, "temperament": 5, "wildness": 5 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w484",
+    "id": "w550",
     "name": "Mathieu MacLeod",
     "gender": "male",
     "birthDate": "1996-11-17",
@@ -8567,12 +8567,12 @@
     "popularity": { "usa": 26, "canada": 43, "mexico": 15, "latam": 10, "uk": 10, "europe": 10, "japan": 10, "oceania": 12 },
     "attrs": { "technical": 61, "brawling": 82, "aerial": 61, "psychology": 88, "selling": 73, "safety": 86, "stamina": 76, "strength": 61, "agility": 71, "toughness": 83, "charisma": 74, "mic": 86, "acting": 73, "starQuality": 71 },
     "hidden": { "potential": 72, "consistency": 72, "professionalism": 51, "ego": 41, "injuryProneness": 58 },
-    "personality": { "ambition": 76, "loyalty": 81, "temperament": 77, "wildness": 31 },
+    "personality": { "ambition": 44, "loyalty": 34, "temperament": 44, "wildness": 27 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w485",
+    "id": "w551",
     "name": "Shane Bishop",
     "gender": "male",
     "birthDate": "1989-03-15",
@@ -8583,12 +8583,12 @@
     "popularity": { "usa": 31, "canada": 12, "mexico": 14, "latam": 6, "uk": 7, "europe": 6, "japan": 7, "oceania": 6 },
     "attrs": { "technical": 50, "brawling": 54, "aerial": 25, "psychology": 68, "selling": 62, "safety": 62, "stamina": 41, "strength": 40, "agility": 34, "toughness": 35, "charisma": 37, "mic": 48, "acting": 38, "starQuality": 46 },
     "hidden": { "potential": 40, "consistency": 59, "professionalism": 60, "ego": 50, "injuryProneness": 57 },
-    "personality": { "ambition": 43, "loyalty": 44, "temperament": 46, "wildness": 5 },
+    "personality": { "ambition": 34, "loyalty": 42, "temperament": 62, "wildness": 6 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w486",
+    "id": "w552",
     "name": "The Savage Comet",
     "gender": "male",
     "birthDate": "2002-11-28",
@@ -8599,12 +8599,12 @@
     "popularity": { "usa": 7, "canada": 3, "mexico": 16, "latam": 7, "uk": 4, "europe": 1, "japan": 2, "oceania": 4 },
     "attrs": { "technical": 33, "brawling": 40, "aerial": 40, "psychology": 43, "selling": 28, "safety": 33, "stamina": 29, "strength": 8, "agility": 61, "toughness": 29, "charisma": 32, "mic": 36, "acting": 53, "starQuality": 30 },
     "hidden": { "potential": 41, "consistency": 70, "professionalism": 72, "ego": 50, "injuryProneness": 27 },
-    "personality": { "ambition": 54, "loyalty": 99, "temperament": 34, "wildness": 28 },
+    "personality": { "ambition": 34, "loyalty": 99, "temperament": 54, "wildness": 5 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w487",
+    "id": "w553",
     "name": "Monica \"Grim\" Vance",
     "gender": "female",
     "birthDate": "1993-10-02",
@@ -8615,12 +8615,12 @@
     "popularity": { "usa": 36, "canada": 16, "mexico": 14, "latam": 4, "uk": 6, "europe": 6, "japan": 6, "oceania": 7 },
     "attrs": { "technical": 67, "brawling": 71, "aerial": 61, "psychology": 60, "selling": 83, "safety": 62, "stamina": 38, "strength": 31, "agility": 42, "toughness": 44, "charisma": 43, "mic": 53, "acting": 52, "starQuality": 51 },
     "hidden": { "potential": 56, "consistency": 82, "professionalism": 66, "ego": 37, "injuryProneness": 27 },
-    "personality": { "ambition": 47, "loyalty": 35, "temperament": 64, "wildness": 5 },
+    "personality": { "ambition": 56, "loyalty": 90, "temperament": 31, "wildness": 21 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w488",
+    "id": "w554",
     "name": "Rina \"Rocket\" Tanaka",
     "gender": "female",
     "birthDate": "2001-12-09",
@@ -8631,12 +8631,12 @@
     "popularity": { "usa": 10, "canada": 14, "mexico": 13, "latam": 10, "uk": 9, "europe": 11, "japan": 59, "oceania": 12 },
     "attrs": { "technical": 81, "brawling": 87, "aerial": 58, "psychology": 94, "selling": 77, "safety": 74, "stamina": 74, "strength": 87, "agility": 80, "toughness": 93, "charisma": 85, "mic": 96, "acting": 67, "starQuality": 81 },
     "hidden": { "potential": 87, "consistency": 32, "professionalism": 99, "ego": 43, "injuryProneness": 61 },
-    "personality": { "ambition": 53, "loyalty": 99, "temperament": 5, "wildness": 7 },
+    "personality": { "ambition": 36, "loyalty": 76, "temperament": 95, "wildness": 5 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w489",
+    "id": "w555",
     "name": "Trent Lockhart",
     "gender": "male",
     "birthDate": "1995-09-17",
@@ -8647,12 +8647,12 @@
     "popularity": { "usa": 25, "canada": 14, "mexico": 15, "latam": 7, "uk": 7, "europe": 6, "japan": 7, "oceania": 5 },
     "attrs": { "technical": 57, "brawling": 50, "aerial": 35, "psychology": 60, "selling": 69, "safety": 75, "stamina": 61, "strength": 47, "agility": 57, "toughness": 54, "charisma": 61, "mic": 53, "acting": 50, "starQuality": 48 },
     "hidden": { "potential": 49, "consistency": 54, "professionalism": 24, "ego": 70, "injuryProneness": 37 },
-    "personality": { "ambition": 90, "loyalty": 44, "temperament": 85, "wildness": 47 },
+    "personality": { "ambition": 39, "loyalty": 50, "temperament": 77, "wildness": 72 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w490",
+    "id": "w556",
     "name": "Kerry Pemberton",
     "gender": "female",
     "birthDate": "1997-05-20",
@@ -8663,12 +8663,12 @@
     "popularity": { "usa": 4, "canada": 1, "mexico": 2, "latam": 7, "uk": 15, "europe": 9, "japan": 3, "oceania": 7 },
     "attrs": { "technical": 65, "brawling": 34, "aerial": 26, "psychology": 54, "selling": 29, "safety": 33, "stamina": 29, "strength": 41, "agility": 47, "toughness": 32, "charisma": 33, "mic": 59, "acting": 35, "starQuality": 39 },
     "hidden": { "potential": 32, "consistency": 61, "professionalism": 60, "ego": 41, "injuryProneness": 41 },
-    "personality": { "ambition": 38, "loyalty": 91, "temperament": 44, "wildness": 57 },
+    "personality": { "ambition": 46, "loyalty": 66, "temperament": 9, "wildness": 23 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w491",
+    "id": "w557",
     "name": "Kazuki Hoshino",
     "gender": "male",
     "birthDate": "2007-05-08",
@@ -8679,12 +8679,12 @@
     "popularity": { "usa": 0, "canada": 3, "mexico": 1, "latam": 0, "uk": 3, "europe": 3, "japan": 12, "oceania": 3 },
     "attrs": { "technical": 27, "brawling": 42, "aerial": 35, "psychology": 29, "selling": 30, "safety": 7, "stamina": 31, "strength": 21, "agility": 35, "toughness": 73, "charisma": 43, "mic": 28, "acting": 29, "starQuality": 36 },
     "hidden": { "potential": 44, "consistency": 64, "professionalism": 50, "ego": 38, "injuryProneness": 58 },
-    "personality": { "ambition": 45, "loyalty": 62, "temperament": 94, "wildness": 66 },
+    "personality": { "ambition": 30, "loyalty": 29, "temperament": 39, "wildness": 12 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w492",
+    "id": "w558",
     "name": "Avery Sinclair",
     "gender": "female",
     "birthDate": "1997-10-29",
@@ -8695,12 +8695,12 @@
     "popularity": { "usa": 18, "canada": 31, "mexico": 8, "latam": 7, "uk": 2, "europe": 8, "japan": 9, "oceania": 11 },
     "attrs": { "technical": 77, "brawling": 57, "aerial": 65, "psychology": 62, "selling": 79, "safety": 87, "stamina": 71, "strength": 60, "agility": 64, "toughness": 60, "charisma": 54, "mic": 82, "acting": 59, "starQuality": 61 },
     "hidden": { "potential": 64, "consistency": 67, "professionalism": 53, "ego": 74, "injuryProneness": 48 },
-    "personality": { "ambition": 89, "loyalty": 27, "temperament": 39, "wildness": 5 },
+    "personality": { "ambition": 53, "loyalty": 65, "temperament": 31, "wildness": 43 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w493",
+    "id": "w559",
     "name": "The Crimson Prince",
     "gender": "male",
     "birthDate": "1991-12-29",
@@ -8711,12 +8711,12 @@
     "popularity": { "usa": 47, "canada": 26, "mexico": 20, "latam": 6, "uk": 10, "europe": 6, "japan": 10, "oceania": 9 },
     "attrs": { "technical": 69, "brawling": 67, "aerial": 64, "psychology": 70, "selling": 95, "safety": 77, "stamina": 70, "strength": 76, "agility": 79, "toughness": 77, "charisma": 99, "mic": 99, "acting": 81, "starQuality": 72 },
     "hidden": { "potential": 81, "consistency": 36, "professionalism": 65, "ego": 11, "injuryProneness": 32 },
-    "personality": { "ambition": 43, "loyalty": 59, "temperament": 14, "wildness": 18 },
+    "personality": { "ambition": 11, "loyalty": 96, "temperament": 68, "wildness": 5 },
     "morale": 65,
     "momentum": 0
   },
   {
-    "id": "w494",
+    "id": "w560",
     "name": "The Electric Ace",
     "gender": "male",
     "birthDate": "1988-09-20",
@@ -8727,7 +8727,7 @@
     "popularity": { "usa": 6, "canada": 9, "mexico": 9, "latam": 11, "uk": 9, "europe": 7, "japan": 51, "oceania": 8 },
     "attrs": { "technical": 70, "brawling": 59, "aerial": 69, "psychology": 77, "selling": 75, "safety": 67, "stamina": 77, "strength": 56, "agility": 58, "toughness": 61, "charisma": 51, "mic": 56, "acting": 68, "starQuality": 59 },
     "hidden": { "potential": 60, "consistency": 75, "professionalism": 75, "ego": 42, "injuryProneness": 36 },
-    "personality": { "ambition": 49, "loyalty": 57, "temperament": 12, "wildness": 23 },
+    "personality": { "ambition": 51, "loyalty": 80, "temperament": 31, "wildness": 29 },
     "morale": 65,
     "momentum": 0
   }

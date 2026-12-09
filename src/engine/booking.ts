@@ -1,5 +1,6 @@
 import { canHoldTitle, promotionTitles } from './titles';
-import type { Feud, Finish, MatchSegment, ScheduledEvent, Segment, TalkSegment, World, Wrestler } from './types';
+import { teamsIn } from './teams';
+import type { Feud, Finish, MatchSegment, ScheduledEvent, Segment, TalkSegment, Team, World, Wrestler } from './types';
 import type { Rng } from './rng';
 import { drawRating, promoRating } from './ratings/wrestler';
 import { newId } from './util';
@@ -48,6 +49,8 @@ export function owed(w: Wrestler, kind: NonNullable<Wrestler['promise']>['kind']
   const count = !s ? 0 : kind === 'usage' ? s.matches + s.talks : kind === 'push' ? s.mainEvents : kind === 'title_shot' ? s.titleMatches : s.wins;
   return count - p.base < p.needed;
 }
+
+const sameMembers = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
 /**
  * Book a card for a show. Whatever is already on `ev.card` stays: the assistant only fills
@@ -133,12 +136,35 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
     rivals.set(x, set);
   }
 
+  // Tag teams whose two members are both free tonight, best drawing first.
+  const teamDraw = (t: Team) => t.memberIds.slice(0, 2).reduce((x, id) => x + drawRating(world.wrestlers[id], region), 0) + t.chemistry / 5;
+  const freeTeams = () => teamsIn(world, ev.promotionId, 'tag')
+    .filter((t) => t.memberIds.slice(0, 2).every((id) => roster.some((w) => w.id === id) && !used.has(id)))
+    .sort((a, b) => teamDraw(b) - teamDraw(a));
+  const teamSide = (t: Team) => t.memberIds.slice(0, 2).map((id) => world.wrestlers[id]);
+
   // Remaining title matches on specials: champion vs best available contender of the division.
   if (special) {
     for (const t of titles) {
       if (keptTitles.has(t.id)) continue;
+      if (t.division === 'tag') {
+        // Tag titles: the champions (or, if vacant, the best team) against the next best team.
+        const champs = t.holderIds.map((id) => world.wrestlers[id]).filter(Boolean);
+        const pool = freeTeams().filter((x) => !sameMembers(x.memberIds, t.holderIds) && x.memberIds.every((id) => canHoldTitle(world, t, world.wrestlers[id])));
+        const holders = champs.length === 2 && champs.every((w) => roster.includes(w) && !used.has(w.id)) ? champs : undefined;
+        const [first, second] = holders ? [undefined, pool[0]] : [pool[0], pool[1]];
+        if (t.holderIds.length && !holders) continue;
+        const sideA = holders ?? (first && teamSide(first));
+        if (!sideA || !second) continue;
+        const sideB = teamSide(second);
+        [...sideA, ...sideB].forEach((w) => used.add(w.id));
+        const retain = rng.chance(holders ? (ev.flagship ? 0.55 : 0.7) : 0.5);
+        matches.push(makeMatch(world, [sideA, sideB], retain ? 0 : 1, pickFinish(rng, (retain ? sideA : sideB)[0]), t.id));
+        continue;
+      }
+      if (t.division === 'trios') continue;
       const champ = world.wrestlers[t.holderIds[0]];
-      if (!t.holderIds.length && t.division !== 'tag' && t.division !== 'trios') {
+      if (!t.holderIds.length) {
         // Vacant: the two best available names of the division fight for it.
         const [a, b] = roster.filter((w) => canHoldTitle(world, t, w) && !used.has(w.id) &&
           !titles.some((o) => o.holderIds.includes(w.id))).slice(0, 2);
@@ -158,6 +184,20 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
       used.add(contender.id);
       const retain = rng.chance(ev.flagship ? 0.55 : 0.7);
       matches.push(makeMatch(world, [[champ], [contender]], retain ? 0 : 1, pickFinish(rng, retain ? champ : contender), t.id));
+    }
+  }
+
+  // One regular tag match a show when there are teams to fill it.
+  const roomForTag = ev.kind === 'house_show' ? matchTarget >= 3 : matches.length < matchTarget - 1;
+  if (roomForTag) {
+    const [a, b] = freeTeams().filter((t, _i, list) => t.memberIds.every((id) => world.wrestlers[id].gender === world.wrestlers[list[0].memberIds[0]].gender));
+    if (a && b && rng.chance(0.85)) {
+      const sa = teamSide(a);
+      const sb = teamSide(b);
+      [...sa, ...sb].forEach((w) => used.add(w.id));
+      const gap = teamDraw(a) - teamDraw(b);
+      const winner = rng.chance(0.55 + Math.max(-0.2, Math.min(0.2, gap / 200))) ? 0 : 1;
+      matches.push(makeMatch(world, [sa, sb], winner, pickFinish(rng, (winner === 0 ? sa : sb)[0])));
     }
   }
 
@@ -219,7 +259,7 @@ function makeMatch(world: World, sides: Wrestler[][], winner: number | null, fin
   const ids = sides.map((s) => s.map((w) => w.id));
   const feud = findFeud(world, ids[0], ids[1]);
   return {
-    kind: 'match', id: newId(world, 's'), sides: ids, matchType: 'singles', minutes: 10,
+    kind: 'match', id: newId(world, 's'), sides: ids, matchType: ids.length === 2 && ids.every((s) => s.length === 2) ? 'tag' : 'singles', minutes: 10,
     winner, finish, titleId, feudId: feud?.id,
   };
 }
@@ -239,6 +279,8 @@ export function planStorylines(world: World, ev: ScheduledEvent, roster: Wrestle
   const byDraw = [...roster].sort((a, b) => drawRating(b, ev.region) - drawRating(a, ev.region));
 
   for (const t of promotionTitles(world, pid)) {
+    // Feuds are one-on-one; tag titles are decided team against team on the night.
+    if (t.division === 'tag' || t.division === 'trios') continue;
     if (active().some((f) => f.titleId === t.id)) continue;
     const champ = world.wrestlers[t.holderIds[0]];
     if (!champ || !roster.includes(champ) || busy().has(champ.id)) continue;

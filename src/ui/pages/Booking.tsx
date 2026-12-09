@@ -5,7 +5,7 @@ import { outLabel,
   type Finish, type MatchSegment, type MatchType, type Segment, type TalkSegment, type World, type ScheduledEvent, type Wrestler,
   MATCH_TYPES, Rng, activeFeuds, autoBook, cardIssues, contractForTemplate, endFeud, estimateCard, findFeud,
   formatDate, inRingRating, owed, promiseProgress, promiseText, newMatch, newTalk, participantsOf, popularityIn, promoRating, retypeMatch, startFeud,
-  promotionTitles,
+  promotionTitles, sideName, teamForSide, teamsIn, teamwork,
 } from '../../engine';
 import { Bar, Panel, Score } from '../components';
 
@@ -181,7 +181,7 @@ function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, on
   const label = main ? 'Main event' : index === 0 ? 'Opener' : `Segment ${index + 1}`;
   const who = (ids: string[]) => ids.map((id) => world.wrestlers[id]).filter(Boolean);
   const headline = seg.kind === 'match'
-    ? (seg.sides.some((s) => s.length) ? seg.sides.map((s) => who(s).map((w) => w.name).join(' & ') || 'TBD').join(' vs ') : 'Nobody booked yet')
+    ? (seg.sides.some((s) => s.length) ? seg.sides.map((s) => (s.length ? sideName(world, s) : 'TBD')).join(' vs ') : 'Nobody booked yet')
     : (seg.participants.length ? who(seg.participants).map((w) => w.name).join(', ') : 'Nobody booked yet');
   const kind = seg.kind === 'match' ? MATCH_TYPES[seg.matchType].label : seg.kind === 'promo' ? 'Promo' : 'Angle';
   const faces = who(participantsOf(seg)).slice(0, 4);
@@ -385,6 +385,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
                     <span className="ss-banner">{side === si ? 'Choose' : 'Open'}</span></span>
                 ))}
               </span>
+              {seg.kind === 'match' && members.length >= 2 && <SideTeam world={world} ids={members} />}
               {seg.kind === 'match' && (
                 <span className={`ss-win ${seg.winner === si ? 'on' : ''}`} role="radio" aria-checked={seg.winner === si} tabIndex={0}
                   onClick={(e) => { e.stopPropagation(); set({ winner: si }); }}
@@ -427,6 +428,18 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
           ))}
         </div>
       </div>
+
+      {seg.kind === 'match' && perSide >= 2 && (
+        <TeamPicks world={world} perSide={perSide} groups={groups} blocked={(ids) => ids.some((id) => blocked(id) || hurt(world.wrestlers[id]))}
+          onPick={(ids) => setSeg((s) => {
+            if (s.kind !== 'match') return s;
+            const sides = s.sides.map((x) => x.filter((y) => !ids.includes(y)));
+            sides[side] = ids.slice(0, perSide);
+            const next = sides.findIndex((x, i) => i !== side && x.length < perSide);
+            if (next >= 0) setSide(next);
+            return { ...s, sides };
+          })} />
+      )}
 
       <div className="ss-grid" onPointerLeave={() => setPeek(null)}>
         {roster.map((w) => {
@@ -525,4 +538,41 @@ function MatchFeud({ world, seg, onMakeFeud }: { world: World; seg: MatchSegment
   return feud
     ? <span className="small muted">Feud heat {Math.round(feud.heat)}</span>
     : <button className="pill ghost" onClick={() => onMakeFeud(seg.sides[0], seg.sides.slice(1).flat(), seg.titleId)}>Make it a feud</button>;
+}
+
+/** Under a side on the select screen: the team it is, and how well they work together. */
+function SideTeam({ world, ids }: { world: World; ids: string[] }) {
+  const t = teamForSide(world, ids);
+  const bonus = teamwork(world, ids);
+  return (
+    <span className="ss-team small">
+      {t ? <>{t.kind === 'tag' ? t.name : `From ${t.name}`}<span className="muted">, chemistry {Math.round(t.chemistry)}</span></> : <span className="muted">Not a regular team</span>}
+      <span className={bonus < 0 ? 'neg' : 'pos'}> {bonus > 0 ? '+' : ''}{bonus}</span>
+    </span>
+  );
+}
+
+/** One-click teams for multi-person sides: fills the side being picked. */
+function TeamPicks({ world, perSide, groups, blocked, onPick }: {
+  world: World; perSide: number; groups: string[][]; blocked: (ids: string[]) => boolean; onPick: (ids: string[]) => void;
+}) {
+  const teams = teamsIn(world, world.playerPromotionId)
+    .filter((t) => t.memberIds.length >= perSide || t.kind === 'tag')
+    .sort((a, b) => (a.kind === b.kind ? b.chemistry - a.chemistry : a.kind === 'tag' ? -1 : 1));
+  if (!teams.length) return null;
+  return (
+    <div className="ss-teams" role="group" aria-label="Teams">
+      <span className="small muted">Teams</span>
+      {teams.map((t) => {
+        const ids = t.kind === 'tag' ? t.memberIds.slice(0, perSide) : [t.leaderId!, ...t.memberIds.filter((id) => id !== t.leaderId)].slice(0, perSide);
+        const on = groups.some((g) => g.length === ids.length && ids.every((id) => g.includes(id)));
+        return (
+          <button key={t.id} type="button" className={`team-chip ${on ? 'on' : ''}`} disabled={blocked(ids)} aria-pressed={on}
+            title={ids.map((id) => world.wrestlers[id]?.name).join(' & ')} onClick={() => onPick(ids)}>
+            {t.name}
+          </button>
+        );
+      })}
+    </div>
+  );
 }

@@ -4,6 +4,7 @@
 import type { Promotion,
   MatchSegment, Post, PostAuthor, PostIdea, PostMood, ScheduledEvent, Segment, SegmentResult, TalkSegment, World, Wrestler,
 } from './types';
+import { sideName } from './teams';
 import { Rng, hashString } from './rng';
 import { addAlert } from './inbox';
 import { popularityIn, starsLabel } from './ratings/wrestler';
@@ -910,7 +911,7 @@ function trim(world: World) {
   if (world.feed && world.feed.length > FEED_CAP) world.feed.splice(0, world.feed.length - FEED_CAP);
 }
 
-const names = (world: World, ids: string[]) => ids.map((id) => world.wrestlers[id]?.name ?? '?').join(' & ');
+const names = (world: World, ids: string[]) => sideName(world, ids);
 
 const FINISH_WORDS: Record<string, string> = { dq: 'disqualification', countout: 'count-out', no_contest: 'no-contest', interference: 'interference', cheating: 'cheating' };
 

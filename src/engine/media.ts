@@ -10,6 +10,7 @@ import type {
   MediaPromise, PressAnswerOption, PressConference, PressFrequency, PressKind, PressQuestion, PressState, PressTone,
   Promotion, ScheduledEvent, World, Wrestler,
 } from './types';
+import { sideName } from './teams';
 import { Rng, hashString } from './rng';
 import { addInbox } from './inbox';
 import { personalityOf } from './people';
@@ -54,7 +55,7 @@ export const TONES: Record<PressTone, { label: string; hint: string; hype: numbe
 const me = (world: World): Promotion => world.promotions[world.playerPromotionId];
 const roster = (world: World) => Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === world.playerPromotionId && !w.retired);
 const showBar = (p: Promotion) => ({ local: 52, regional: 58, national: 65, global: 70 })[p.size];
-const name = (world: World, ids: string[]) => ids.map((id) => world.wrestlers[id]?.name ?? '?').join(' & ');
+const name = (world: World, ids: string[]) => sideName(world, ids);
 
 export function ensurePress(world: World): PressState {
   return (world.press ??= { frequency: 'specials', relation: 50, queue: [] });
