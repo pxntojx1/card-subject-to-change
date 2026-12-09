@@ -13,7 +13,7 @@ import { HOUSEHOLDS } from './economy';
 import { showBuzz, AD_COST } from './promote';
 import { drawRating } from './ratings/wrestler';
 import { Rng, hashString } from './rng';
-import { contractForTemplate, tvRating } from './tv';
+import { contractForTemplate, reachableHouseholds } from './tv';
 import type { Promotion, RatingsWarNight, RegionId, ScheduledEvent, ShowTemplate, TvNetwork, World } from './types';
 import { clamp, mean } from './util';
 
@@ -122,7 +122,7 @@ export function recordRatingsWar(world: World) {
       const night: RatingsWarNight = {
         day: world.day, eventId: ev.id, rivalId: r.ev.promotionId, rivalEventId: r.ev.id, rivalShow: r.ev.name,
         mine: ev.result.viewers, theirs: r.ev.result.viewers,
-        mineRating: tvRating(ev.result.viewers, network(world, ev)!), theirsRating: tvRating(r.ev.result.viewers, network(world, r.ev)!),
+        mineRating: fine(ev.result.viewers, network(world, ev)!), theirsRating: fine(r.ev.result.viewers, network(world, r.ev)!),
         lostMine: Math.round(ev.result.viewers / Math.max(0.5, ev.result.competition ?? 1) - ev.result.viewers),
         lostTheirs: Math.round(r.ev.result.viewers / Math.max(0.5, r.ev.result.competition ?? 1) - r.ev.result.viewers),
       };
@@ -141,6 +141,9 @@ export function recordRatingsWar(world: World) {
     }
   }
 }
+
+/** TV rating to three decimals, so close nights still have a winner. */
+const fine = (v: number, net: TvNetwork) => Math.round((v / reachableHouseholds(net)) * 100 * 1000) / 1000;
 
 const fmt = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : `${Math.round(n / 1000)}K`);
 

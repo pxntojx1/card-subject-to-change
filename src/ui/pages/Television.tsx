@@ -227,10 +227,11 @@ function WarChart({ world, nights, us, them }: { world: World; nights: RatingsWa
             <text x={W - R + 8} y={ly2 + 4} className="war-label">{them}</text>
           </svg>
           {h && (
-            <div className="war-tip" style={{ left: `${(x(hover!) / W) * 100}%` }}>
+            <div className="war-tip" style={{ left: `${(x(hover!) / W) * 100}%`, transform: `translateX(${hover! === 0 && nights.length > 1 ? 0 : hover! === nights.length - 1 && nights.length > 1 ? -100 : -50}%)`, ...(Math.min(y(h.mineRating), y(h.theirsRating)) < H / 2 ? { bottom: `${(B / H) * 100 + 4}%` } : { top: 0 }) }}>
               <div className="small muted">{formatDate(world.startDate, h.day, false)}</div>
               <div><i style={{ background: US }} />{us} {h.mineRating.toFixed(2)} <span className="muted small">{fmtV(h.mine)} viewers</span></div>
               <div><i style={{ background: THEM }} />{them} {h.theirsRating.toFixed(2)} <span className="muted small">{fmtV(h.theirs)} viewers</span></div>
+              <div className="small">{wonNight(h) ? `${us} won the night` : `${them} won the night`}{Math.abs(h.mineRating - h.theirsRating) < 0.01 ? ' by a hair' : ''}</div>
               <div className="small muted">{h.lostMine > 0 ? `The clash cost you about ${fmtV(h.lostMine)} viewers` : ''}</div>
             </div>
           )}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceDays, allOutCost, competition, contractForTemplate, createGame, goAllOut, moveProblem, moveShowNight, rivalsOn,
+  advanceDays, allOutCost, competition, nightStrength, contractForTemplate, createGame, goAllOut, moveProblem, moveShowNight, rivalsOn,
   type ScheduledEvent, type World,
 } from '../src/engine';
 
@@ -69,12 +69,12 @@ describe('ratings war', () => {
     const { w, me, show } = setup();
     moveShowNight(w, me.id, show.id, contestedNight(w, show.id));
     const ev = nextOf(w, show.id);
-    const base = competition(w, ev);
+    const base = nightStrength(w, ev);
     const money = me.money;
     expect(goAllOut(w, ev)).toBe('');
     expect(me.money).toBe(money - allOutCost(w, ev));
     expect(goAllOut(w, ev)).toMatch(/Already/);
-    expect(competition(w, ev)).toBeGreaterThan(base);
+    expect(nightStrength(w, ev)).toBeGreaterThan(base);
   });
 
   it('records head-to-head nights as the season plays', () => {
