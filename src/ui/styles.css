@@ -994,3 +994,35 @@ h4.sub { margin: 16px 0 8px; color: var(--muted); font-weight: 600; }
 /* Drag image for reordering the card: an opaque copy of the row, drawn off screen. */
 .seg-drag-ghost { position: fixed; top: -1000px; left: 0; background: var(--panel); border-radius: 22px; overflow: hidden; pointer-events: none; }
 .seg-panel.dragging { opacity: 0.4; }
+
+/* ---------- Titles ---------- */
+.titles-page { display: flex; flex-direction: column; gap: 18px; }
+.titles-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.titles-head h2 { margin: 0 0 4px; font-size: 28px; }
+.titles-head p { margin: 0; }
+.title-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 18px; align-items: start; }
+.title-card { margin: 0; display: flex; flex-direction: column; gap: 14px; }
+.title-card-head h3 { margin: 0 0 4px; font-size: 21px; line-height: 1.2; }
+.title-card-head p { margin: 0; }
+.title-prestige { display: grid; grid-template-columns: auto 1fr 28px; gap: 10px; align-items: center; }
+.title-champ { display: flex; gap: 14px; align-items: center; background: var(--bg2); border-radius: 18px; padding: 12px 14px; }
+.title-champ strong { font-size: 17px; }
+.title-faces { display: flex; }
+.title-faces > button + button { margin-left: -14px; }
+.vacant-belt { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--panel2); color: var(--muted); }
+.title-records { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
+.title-records > div { background: var(--bg2); border-radius: 14px; padding: 8px 12px; }
+.title-records dt { font-size: 12px; color: var(--muted); }
+.title-records dd { margin: 2px 0 0; font-size: 14px; }
+.title-lineage { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.title-lineage li { display: flex; justify-content: space-between; gap: 12px; }
+.title-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: auto; }
+.title-card .rename { display: flex; gap: 8px; align-items: center; }
+.title-card .rename input { flex: 1; min-width: 0; }
+.retired-titles ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.title-mini { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.new-title { display: flex; flex-direction: column; gap: 12px; }
+.new-title h2 { margin: 0; }
+.new-title p { margin: 0; }
+.new-title label, .new-title-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
+.new-title input, .new-title select { font-size: 15px; }

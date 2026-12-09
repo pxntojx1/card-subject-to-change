@@ -199,3 +199,64 @@ export function titleBookingDraft(world: World, topic: string, action: string): 
   if (action === 'title_interim') { const i = interimOf(world, t); return i && titleMatchDraft(world, i.id); }
   return undefined;
 }
+
+// ------------------------------------------------------------------ managing titles
+
+export const DIVISION_LABEL: Record<Title['division'], string> = {
+  world: 'World', secondary: 'Secondary', women: "Women's", tag: 'Tag team', cruiser: 'Cruiserweight', trios: 'Trios',
+};
+
+/** Who may hold a title: its own setting; otherwise women's titles and women's promotions are women only. */
+export function titleGender(world: World, t: Title): 'male' | 'female' | 'any' {
+  if (t.gender) return t.gender;
+  if (t.division === 'women' || world.promotions[t.promotionId]?.womenOnly) return 'female';
+  return 'any';
+}
+
+export function canHoldTitle(world: World, t: Title, w: Wrestler): boolean {
+  const g = titleGender(world, t);
+  return g === 'any' || w.gender === g;
+}
+
+/** Create a new, vacant championship. A new belt starts with less prestige than the old ones. */
+export function createTitle(world: World, pid: string, opts: { name: string; division: Title['division']; gender: 'male' | 'female' | 'any' }): Title {
+  const p = world.promotions[pid];
+  const share = opts.division === 'world' ? 0.6 : 0.45;
+  const t: Title = {
+    id: newId(world, 't'), promotionId: pid, name: opts.name.trim(), division: opts.division,
+    prestige: Math.round(Math.max(10, Math.min(90, p.prestige * share))), holderIds: [], history: [],
+    gender: opts.gender, createdDay: world.day,
+  };
+  world.titles[t.id] = t;
+  return t;
+}
+
+export function renameTitle(t: Title, name: string) {
+  if (name.trim()) t.name = name.trim();
+}
+
+/** Retire a title for good: its champion loses it and no one fights for it again. */
+export function retireTitle(world: World, t: Title) {
+  vacateTitle(world, t);
+  const interim = interimOf(world, t);
+  if (interim) { vacateTitle(world, interim); interim.retired = true; interim.retiredDay = world.day; }
+  if (t.interimOf && world.titles[t.interimOf]?.interimId === t.id) delete world.titles[t.interimOf].interimId;
+  delete t.interimId;
+  t.retired = true;
+  t.retiredDay = world.day;
+  for (const f of Object.values(world.feuds)) if (f.titleId === t.id) delete f.titleId;
+  // Matches still on upcoming cards become non-title matches.
+  for (const e of Object.values(world.events)) if (!e.result) for (const s of e.card ?? []) if (s.kind === 'match' && s.titleId === t.id) delete s.titleId;
+  // A belt that never had a champion and was never fought for leaves no trace.
+  const used = Object.values(world.events).some((e) => e.card?.some((s) => s.kind === 'match' && s.titleId === t.id));
+  if (!t.history.length && !used) delete world.titles[t.id];
+}
+
+/** A champion's reigns at a glance. */
+export function titleRecords(world: World, t: Title) {
+  const reigns = t.history.map((h) => ({ ...h, days: (h.lostDay ?? world.day) - Math.max(h.wonDay, t.createdDay ?? h.wonDay) }));
+  const longest = [...reigns].sort((a, b) => b.days - a.days)[0];
+  const mostDefenses = [...reigns].sort((a, b) => b.defenses - a.defenses)[0];
+  const current = t.holderIds.length ? reigns[reigns.length - 1] : undefined;
+  return { reigns, longest, mostDefenses, current };
+}

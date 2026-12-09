@@ -1,4 +1,4 @@
-import { promotionTitles } from './titles';
+import { canHoldTitle, promotionTitles } from './titles';
 import type { Feud, Finish, MatchSegment, ScheduledEvent, Segment, TalkSegment, World, Wrestler } from './types';
 import type { Rng } from './rng';
 import { drawRating, promoRating } from './ratings/wrestler';
@@ -140,9 +140,7 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
       const champ = world.wrestlers[t.holderIds[0]];
       if (!t.holderIds.length && t.division !== 'tag' && t.division !== 'trios') {
         // Vacant: the two best available names of the division fight for it.
-        const last = t.history.length ? world.wrestlers[t.history[t.history.length - 1].holderIds[0]] : undefined;
-        const gender = last?.gender ?? (t.division === 'women' ? 'female' : 'male');
-        const [a, b] = roster.filter((w) => w.gender === gender && !used.has(w.id) &&
+        const [a, b] = roster.filter((w) => canHoldTitle(world, t, w) && !used.has(w.id) &&
           !titles.some((o) => o.holderIds.includes(w.id))).slice(0, 2);
         if (!a || !b) continue;
         used.add(a.id);

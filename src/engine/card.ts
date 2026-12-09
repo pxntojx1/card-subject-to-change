@@ -5,6 +5,7 @@ import { atmosphereFor, matchStyleOf, rateMatch, repeatWeight } from './ratings/
 import { rateShow, rateTalkSegment } from './ratings/show';
 import { findFeud, seenRecently } from './booking';
 import { matchupKey } from './matchups';
+import { canHoldTitle, titleGender } from './titles';
 import { mean, newId, round1 } from './util';
 
 /**
@@ -128,6 +129,11 @@ export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): C
       if (seg.titleId) {
         const t = world.titles[seg.titleId];
         if (t.holderIds.length && !t.holderIds.some((id) => ids.includes(id))) add('error', `The ${t.name} holder (${t.holderIds.map(name).join(' & ')}) is not in this match.`);
+        if (t.retired) add('error', `The ${t.name} is retired.`);
+        for (const id of ids) {
+          const w = world.wrestlers[id];
+          if (w && !canHoldTitle(world, t, w)) add('error', `${w.name} can't hold the ${t.name} (${titleGender(world, t) === 'female' ? "women's" : "men's"} title).`);
+        }
       }
       if (seg.sides.length >= 2 && seg.sides.every((s) => s.length) && seenRecently(world, seg.sides)) {
         const days = daysSinceMatch(world, seg.sides)!;

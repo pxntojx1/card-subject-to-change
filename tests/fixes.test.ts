@@ -116,3 +116,38 @@ describe('injured champions', async () => {
     expect(E.promotionTitles(w, w.playerPromotionId)).not.toContain(interim);
   });
 });
+
+describe('managing titles', async () => {
+  const E = await import('../src/engine');
+
+  it('a new title is crowned in a real show, and only the right people can win it', () => {
+    const w = createGame({ seed: 8 });
+    w.onboarded = true;
+    const t = E.createTitle(w, w.playerPromotionId, { name: 'ANW Television Championship', division: 'secondary', gender: 'male' });
+    expect(t.holderIds).toEqual([]);
+    const ev = E.nextPlayerShow(w)!;
+    ev.card = E.autoBook(w, ev, new E.Rng(2));
+    const onCard = new Set(ev.card.flatMap((s) => (s.kind === 'match' ? s.sides.flat() : s.participants)));
+    const free = Object.values(w.wrestlers).filter((x) => x.contract?.promotionId === w.playerPromotionId && !onCard.has(x.id) && !x.injuredUntil);
+    const [a, b] = free.filter((x) => x.gender === 'male');
+    const woman = free.find((x) => x.gender === 'female')!;
+    const bad = E.titleMatchDraft(w, t.id, [[a.id], [woman.id]]);
+    expect(E.cardIssues(w, ev, [bad]).some((i) => i.level === 'error' && i.text.includes("can't hold"))).toBe(true);
+    ev.card.unshift(E.titleMatchDraft(w, t.id, [[a.id], [b.id]]));
+    while (!ev.result) E.advanceDay(w, { autoBookPlayer: true });
+    expect(t.holderIds).toEqual([a.id]);
+    expect(E.titleRecords(w, t).current?.holderIds).toEqual([a.id]);
+  });
+
+  it('retiring a belt nobody ever held removes it; a used one is kept as history', () => {
+    const w = createGame({ seed: 8 });
+    const fresh = E.createTitle(w, w.playerPromotionId, { name: 'Test Belt', division: 'secondary', gender: 'any' });
+    E.retireTitle(w, fresh);
+    expect(w.titles[fresh.id]).toBeUndefined();
+    const old = E.promotionTitles(w, w.playerPromotionId)[0];
+    E.retireTitle(w, old);
+    expect(w.titles[old.id].retired).toBe(true);
+    expect(old.holderIds).toEqual([]);
+    expect(E.promotionTitles(w, w.playerPromotionId)).not.toContain(old);
+  });
+});

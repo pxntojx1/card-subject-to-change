@@ -185,21 +185,12 @@ export function CompanyPage({ world, refresh, go }: GameCtx) {
         </ol>
       </Panel>
 
-      <Panel title="Title history">
-        {titles.map((t) => (
-          <div key={t.id} className="lineage">
-            <h4>{t.name}</h4>
-            <ul>
-              {[...t.history].reverse().slice(0, 6).map((h, i) => (
-                <li key={i}>
-                  <strong>{name(h.holderIds)}</strong>
-                  <span className="small muted"> won {formatDate(world.startDate, h.wonDay, false)}, {(h.lostDay ?? world.day) - h.wonDay} days, {h.defenses} defense{h.defenses === 1 ? '' : 's'}{h.lostDay === undefined ? ' (current)' : ''}</span>
-                </li>
-              ))}
-              {t.history.length === 0 && <li className="muted small">No champions yet.</li>}
-            </ul>
-          </div>
-        ))}
+      <Panel title="Titles" actions={<button className="linkish small" onClick={() => go({ name: 'titles' })}>All titles</button>}>
+        <ul className="title-mini">
+          {titles.map((t) => (
+            <li key={t.id}><span className="gold">{t.name}</span> <span className="small muted">{t.holderIds.length ? name(t.holderIds) : 'Vacant'}</span></li>
+          ))}
+        </ul>
       </Panel>
 
     </div>

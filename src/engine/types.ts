@@ -451,6 +451,11 @@ export interface Title {
   interimOf?: string;
   /** Unified into its parent title; no longer defended. */
   retired?: boolean;
+  /** Who can hold it. Unset: men's titles by division, women's division is women only. */
+  gender?: 'male' | 'female' | 'any';
+  /** Day the title was retired or created by the player. */
+  retiredDay?: number;
+  createdDay?: number;
 }
 
 export interface Feud {
