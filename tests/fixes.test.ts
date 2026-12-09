@@ -48,3 +48,19 @@ describe('academy', () => {
     expect(a.trainees.length).toBeGreaterThan(0);
   });
 });
+
+describe('contract messages', () => {
+  it('"Open talks" is answered once we make an offer', async () => {
+    const { freeAgents, negotiate, demands, needsAnswer } = await import('../src/engine');
+    const w = createGame({ seed: 4 });
+    const me = w.playerPromotionId;
+    const fa = freeAgents(w).find((x) => demands(w, x, me).interest >= 30)!;
+    w.inbox.push({ id: 'm_test', day: w.day, category: 'news', title: 'Fans are buzzing', body: '', read: false,
+      ref: { type: 'wrestler', id: fa.id }, actions: [{ id: 'open_contract', label: 'Open talks' }] } as never);
+    const msg = w.inbox.find((m) => m.id === 'm_test')!;
+    expect(needsAnswer(msg)).toBe(true);
+    const want = demands(w, fa, me);
+    negotiate(w, fa.id, me, { type: 'written', amount: Math.round(want.amount * 0.5), weeks: want.weeks });
+    expect(needsAnswer(msg)).toBe(false);
+  });
+});

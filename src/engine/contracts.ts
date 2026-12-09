@@ -86,6 +86,8 @@ export function negotiate(world: World, wid: string, pid: string, offer: Contrac
   const renewing = w.contract?.promotionId === pid;
   if (w.contract && !renewing) return { status: 'refused', message: `${w.name} is under contract with ${world.promotions[w.contract.promotionId].name}.` };
   if (!canWorkFor(world.promotions[pid], w)) return { status: 'refused', message: `${world.promotions[pid].name} is a women's promotion.` };
+  // Making an offer answers the inbox messages asking us to talk to them.
+  if (pid === world.playerPromotionId) settleContractMessages(world, w.id, 'offered');
   const t = (w.talks ??= { rounds: 0, lastDay: world.day });
   if (world.day - t.lastDay > 14) t.rounds = 0;
   t.lastDay = world.day;
@@ -118,6 +120,14 @@ export function negotiate(world: World, wid: string, pid: string, offer: Contrac
   return { status: 'rejected', message: ratio < 0.5 ? `${w.name} laughed at that offer.` : `${w.name} says that isn't close to what they're worth.` };
 }
 
+/** Mark the unanswered contract messages about a wrestler as dealt with. */
+export function settleContractMessages(world: World, wid: string, answer: 'offered' | 'signed' | 'skip') {
+  for (const m of world.inbox) {
+    if (m.answered || m.ref?.id !== wid) continue;
+    if (m.topic === 'contract' || m.actions?.some((a) => a.id === 'open_contract')) m.answered = answer;
+  }
+}
+
 export function termsText(o: ContractOffer) {
   const len = o.weeks % 52 === 0 ? `${o.weeks / 52} year${o.weeks === 52 ? '' : 's'}` : `${o.weeks} weeks`;
   return `${formatMoney(o.amount)} ${o.type === 'written' ? 'a week' : 'per show'} for ${len}`;
@@ -134,8 +144,8 @@ export function sign(world: World, w: Wrestler, pid: string, offer: ContractOffe
   };
   delete w.rivalOffer;
   delete w.talks;
-  // Contract reminders about this wrestler are settled now.
-  for (const m of world.inbox) if (m.topic === 'contract' && m.ref?.id === w.id && !m.answered) m.answered = 'signed';
+  // Contract reminders and "open talks" messages about this wrestler are settled now.
+  settleContractMessages(world, w.id, pid === world.playerPromotionId ? 'signed' : 'skip');
   if (!renewing) {
     w.morale = clamp(Math.max(w.morale, 60) + 5);
     const p = world.promotions[pid];

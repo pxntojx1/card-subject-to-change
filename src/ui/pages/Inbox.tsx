@@ -77,7 +77,7 @@ export function InboxPage({ world, refresh, go, openId }: GameCtx & { openId?: s
             <pre className="body">{msg.body}</pre>
             {msg.actions && (
               msg.answered ? (
-                <p className="answered small">{msg.answered === 'signed' ? 'Settled: they signed.' : msg.answered === 'skip' ? 'No longer relevant.' : <>You replied: <b>{msg.actions.find((a) => a.id === msg.answered)?.label ?? msg.answered}</b></>}{outcome[msg.id] ? `. ${outcome[msg.id]}` : ''}</p>
+                <p className="answered small">{msg.answered === 'signed' ? 'Settled: they signed.' : msg.answered === 'skip' ? 'No longer relevant: they signed elsewhere.' : msg.answered === 'offered' ? 'You made them an offer.' : <>You replied: <b>{msg.actions.find((a) => a.id === msg.answered)?.label ?? msg.answered}</b></>}{outcome[msg.id] ? `. ${outcome[msg.id]}` : ''}</p>
               ) : (
                 <div className="reply">
                   <span className="muted small">Your reply</span>

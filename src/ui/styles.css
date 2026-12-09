@@ -990,3 +990,7 @@ h4.sub { margin: 16px 0 8px; color: var(--muted); font-weight: 600; }
 @media (prefers-reduced-transparency: reduce) {
   .day-pass { background: rgba(30, 7, 12, 0.92); backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
+
+/* Drag image for reordering the card: an opaque copy of the row, drawn off screen. */
+.seg-drag-ghost { position: fixed; top: -1000px; left: 0; background: var(--panel); border-radius: 22px; overflow: hidden; pointer-events: none; }
+.seg-panel.dragging { opacity: 0.4; }

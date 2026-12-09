@@ -1,4 +1,4 @@
-import { type CSSProperties, Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, type DragEvent, Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Avatar, Icon } from '../art';
 import type { GameCtx } from '../App';
 import { outLabel,
@@ -151,6 +151,25 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
 
 // ---------- Collapsible card entry ----------
 
+/**
+ * Drag with a clean copy of the row's summary as the drag image. Snapshotting the live row
+ * picks up whatever overlaps its box (buttons, the storylines panel) in some browsers.
+ */
+function dragGhost(d: DragEvent, row: HTMLElement) {
+  const summary = row.querySelector('.seg-summary');
+  if (!summary) return;
+  const ghost = document.createElement('div');
+  ghost.className = 'seg-drag-ghost';
+  ghost.style.width = `${row.offsetWidth}px`;
+  ghost.appendChild(summary.cloneNode(true));
+  document.body.appendChild(ghost);
+  d.dataTransfer.effectAllowed = 'move';
+  d.dataTransfer.setDragImage(ghost, 20, 20);
+  // The browser copies the image right away; the element can go on the next frame.
+  requestAnimationFrame(() => ghost.remove());
+  row.classList.add('dragging');
+}
+
 function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, onEdit, onMove, onRemove, onDropSegment, onOpen }: {
   world: World; ev: ScheduledEvent; seg: Segment; index: number; count: number;
   issues: { level: string; text: string }[];
@@ -173,7 +192,8 @@ function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, on
       onDragOver={(d) => d.preventDefault()}
       onDrop={(d) => { const from = d.dataTransfer.getData('text/segment'); if (from !== '') { d.preventDefault(); onDropSegment(Number(from)); } }}>
       <span className="seg-grip" draggable title="Drag to reorder" aria-hidden="true"
-        onDragStart={(d) => { d.dataTransfer.setData('text/segment', String(index)); d.dataTransfer.setDragImage(d.currentTarget.parentElement!, 20, 20); }}>⋮⋮</span>
+        onDragStart={(d) => { d.dataTransfer.setData('text/segment', String(index)); dragGhost(d, d.currentTarget.parentElement!); }}
+        onDragEnd={(d) => d.currentTarget.parentElement!.classList.remove('dragging')}>⋮⋮</span>
       <button className="seg-summary" onClick={onToggle} aria-expanded={open} aria-controls={bodyId}>
         <span className="seg-faces" aria-hidden="true">
           {faces.length ? faces.map((w) => <Avatar key={w.id} w={w} size={34} />) : <span className="vacant small">?</span>}
