@@ -11,6 +11,7 @@ import type {
   Promotion, ScheduledEvent, World, Wrestler,
 } from './types';
 import { sideName } from './teams';
+import { canWorkFor } from './contracts';
 import { Rng, hashString } from './rng';
 import { addInbox } from './inbox';
 import { personalityOf } from './people';
@@ -332,7 +333,7 @@ const Q: Record<string, Builder> = {
   },
   free_agent: (world) => {
     const p = me(world);
-    const fa = Object.values(world.wrestlers).filter((w) => !w.contract && !w.retired && popularityIn(w, p.homeRegion) >= 25)
+    const fa = Object.values(world.wrestlers).filter((w) => !w.contract && !w.retired && canWorkFor(p, w) && popularityIn(w, p.homeRegion) >= 25)
       .sort((a, b) => popularityIn(b, p.homeRegion) - popularityIn(a, p.homeRegion))[0];
     if (!fa) return null;
     return {

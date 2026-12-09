@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { GameCtx } from '../App';
-import { type InboxMessage, acceptTvOffer, answerInbox, declineTvOffer, formatDate, moraleLabel, needsAnswer, nextPlayerShow, titleBookingDraft } from '../../engine';
+import { type InboxMessage, acceptTvOffer, answerInbox, declineTvOffer, formatDate, moraleLabel, needsAnswer, nextPlayerShow, settleContractMessages, titleBookingDraft } from '../../engine';
 import { Avatar } from '../art';
 
 type Filter = 'all' | 'reply' | 'unread' | 'roster' | 'contract' | 'show' | 'tv' | 'money';
@@ -77,7 +77,7 @@ export function InboxPage({ world, refresh, go, openId }: GameCtx & { openId?: s
             <pre className="body">{msg.body}</pre>
             {msg.actions && (
               msg.answered ? (
-                <p className="answered small">{msg.answered === 'signed' ? 'Settled: they signed.' : msg.answered === 'skip' ? 'No longer relevant.' : msg.answered === 'elsewhere' ? 'No longer relevant: they signed elsewhere.' : msg.answered === 'offered' ? 'You made them an offer.' : <>You replied: <b>{msg.actions.find((a) => a.id === msg.answered)?.label ?? msg.answered}</b></>}{outcome[msg.id] ? `. ${outcome[msg.id]}` : ''}</p>
+                <p className="answered small">{msg.answered === 'signed' ? 'Settled: they signed.' : msg.answered === 'skip' ? 'No longer relevant.' : msg.answered === 'elsewhere' ? 'No longer relevant: they signed elsewhere.' : msg.answered === 'offered' ? 'You made them an offer.' : msg.answered === 'pass' ? 'You passed on them.' : <>You replied: <b>{msg.actions.find((a) => a.id === msg.answered)?.label ?? msg.answered}</b></>}{outcome[msg.id] ? `. ${outcome[msg.id]}` : ''}</p>
               ) : (
                 <div className="reply">
                   <span className="muted small">Your reply</span>
@@ -85,6 +85,7 @@ export function InboxPage({ world, refresh, go, openId }: GameCtx & { openId?: s
                     {msg.actions.map((a, i) => (
                       <button key={a.id} className={i === 0 ? 'primary' : ''} onClick={() => {
                         if (a.id === 'open_contract') { go({ name: 'wrestler', id: msg.ref!.id, negotiate: true }); return; }
+                        if (a.id === 'pass' && msg.ref) { settleContractMessages(world, msg.ref.id, 'pass'); refresh(); return; }
                         const o = answerInbox(world, msg.id, a.id);
                         setOutcome((x) => ({ ...x, [msg.id]: o }));
                         refresh();

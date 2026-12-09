@@ -8,7 +8,7 @@ import type { InboxMessage, IncidentRecord, OutReason, Promotion, World, Wrestle
 import { Rng, hashString } from './rng';
 import { addInbox } from './inbox';
 import { ageOf, attributeCeiling, personalityOf, stats } from './people';
-import { release } from './contracts';
+import { canWorkFor, release } from './contracts';
 import { incidentPost, reportOn } from './social';
 import { formatMoney } from './economy';
 import { matchStyleOf } from './ratings/match';
@@ -632,8 +632,8 @@ export const INCIDENTS: IncidentDef[] = [
   },
   {
     kind: 'rumor', type: 'company', label: 'Signing rumour', weight: 3,
-    pick: ({ world, rng }) => {
-      const w = weightedPick(rng, Object.values(world.wrestlers).filter((x) => !x.contract && !x.retired && popularityIn(x) >= 20), (x) => popularityIn(x));
+    pick: ({ world, rng, p: pr }) => {
+      const w = weightedPick(rng, Object.values(world.wrestlers).filter((x) => !x.contract && !x.retired && canWorkFor(pr, x) && popularityIn(x) >= 20), (x) => popularityIn(x));
       return w && [w];
     },
     run: ({ world, mine }, [w]) => {
@@ -641,7 +641,7 @@ export const INCIDENTS: IncidentDef[] = [
       return {
         title: `Fans are buzzing about ${w.name}`, mood: 'neutral', record: 'Rumoured to be signing somewhere',
         body: `A rumour that ${w.name} is close to a deal has fans excited. They're a free agent${mine ? ', and the buzz makes now a good time to talk' : ''}.`,
-        actions: mine ? [{ id: 'open_contract', label: 'Open talks' }] : undefined,
+        actions: mine ? [{ id: 'open_contract', label: 'Open talks' }, { id: 'pass', label: 'Not interested' }] : undefined,
         news: [{ who: 'insider', mood: 'neutral', lines: ['Hearing {n} has had talks with more than one promotion.', 'Free agent {n} is the name everyone is asking about.'] }],
       };
     },

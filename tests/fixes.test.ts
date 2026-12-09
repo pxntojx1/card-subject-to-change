@@ -183,3 +183,20 @@ describe('title history', async () => {
     }
   });
 });
+
+describe('free agent rumours', () => {
+  it('a women-only promotion only hears about women, and can pass on them', async () => {
+    const { advanceDays, settleContractMessages } = await import('../src/engine');
+    const w = createGame({ seed: 7, playerPromotionId: 'p_wonder' });
+    expect(w.promotions[w.playerPromotionId].womenOnly).toBe(true);
+    expect(talksCount(w)).toBe(0);
+    advanceDays(w, 200, { autoBookPlayer: true });
+    const talks = w.inbox.filter((m) => m.actions?.some((a) => a.id === 'open_contract') && m.ref?.type === 'wrestler');
+    expect(talks.length).toBeGreaterThan(0);
+    for (const m of talks) expect(w.wrestlers[m.ref!.id].gender).toBe('female');
+    const m = talks.find((x) => !x.answered);
+    if (m) { settleContractMessages(w, m.ref!.id, 'pass'); expect(m.answered).toBe('pass'); }
+  });
+});
+
+function talksCount(w: ReturnType<typeof createGame>) { return w.inbox.filter((m) => m.actions?.some((a) => a.id === 'open_contract')).length; }

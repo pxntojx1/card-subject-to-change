@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  type ContractOffer, type Wrestler, type World, CONTRACT_LENGTHS, demands, formatDate, formatMoney, negotiate, termsText,
+  type ContractOffer, type Wrestler, type World, CONTRACT_LENGTHS, demands, formatDate, formatMoney, negotiate, settleContractMessages, termsText,
 } from '../engine';
 import { Avatar } from './art';
 
@@ -100,7 +100,7 @@ export function NegotiationDialog({ world, w, onClose, onDone }: { world: World;
           <button className="pill primary" onClick={onClose}>Done</button>
         ) : (
           <>
-            <button className="pill ghost" onClick={onClose}>Walk away</button>
+            <button className="pill ghost" onClick={() => { settleContractMessages(world, w.id, 'pass'); onClose(); }}>Walk away</button>
             <span className="spacer" />
             {counter && <button className="pill" onClick={() => offer(counter)}>Accept {formatMoney(counter.amount)}</button>}
             <button className="pill primary" onClick={() => offer({ type, amount, weeks })}>Make offer</button>

@@ -122,7 +122,7 @@ export function negotiate(world: World, wid: string, pid: string, offer: Contrac
 }
 
 /** Mark the unanswered contract messages about a wrestler as dealt with. */
-export function settleContractMessages(world: World, wid: string, answer: 'offered' | 'signed' | 'elsewhere') {
+export function settleContractMessages(world: World, wid: string, answer: 'offered' | 'signed' | 'elsewhere' | 'pass') {
   for (const m of world.inbox) {
     if (m.answered || m.ref?.id !== wid) continue;
     if (m.topic === 'contract' || m.actions?.some((a) => a.id === 'open_contract')) m.answered = answer;
@@ -201,7 +201,7 @@ export function weeklyContracts(world: World) {
       addInbox(world, {
         category: 'contract', title: `${w.name}'s contract ends in ${left} weeks`,
         body: `${w.name} is on ${termsText({ type: c.type, amount: c.amount, weeks: 52 }).replace(/ for .*/, '')} until ${formatDate(world.startDate, c.endDay, false)}.${w.rivalOffer ? `\n${world.promotions[w.rivalOffer.promotionId].name} has offered ${termsText(w.rivalOffer)}.` : ''}\nIf the deal runs out, they become a free agent.`,
-        ref: { type: 'wrestler', id: w.id }, actions: [{ id: 'open_contract', label: 'Negotiate' }], topic: 'contract',
+        ref: { type: 'wrestler', id: w.id }, actions: [{ id: 'open_contract', label: 'Negotiate' }, { id: 'pass', label: 'Not interested' }], topic: 'contract',
       });
     }
 
@@ -216,7 +216,7 @@ export function weeklyContracts(world: World) {
           addInbox(world, {
             category: 'contract', title: `${rival.name} made ${w.name} an offer`,
             body: `${rival.name} offered ${w.name} ${termsText(w.rivalOffer)}.\nTheir deal with you ends ${formatDate(world.startDate, c.endDay, false)}. Re-sign them before then, or they're gone.`,
-            ref: { type: 'wrestler', id: w.id }, actions: [{ id: 'open_contract', label: 'Negotiate' }], topic: 'contract',
+            ref: { type: 'wrestler', id: w.id }, actions: [{ id: 'open_contract', label: 'Negotiate' }, { id: 'pass', label: 'Not interested' }], topic: 'contract',
           });
         }
       }
@@ -268,7 +268,7 @@ function expire(world: World, w: Wrestler, rng: Rng) {
   addInbox(world, {
     category: 'contract', title: `${w.name} is now a free agent`,
     body: `${w.name}'s contract ran out. They're on the open market; you can still make them an offer, but so can everyone else.`,
-    ref: { type: 'wrestler', id: w.id }, actions: [{ id: 'open_contract', label: 'Make an offer' }], topic: 'contract',
+    ref: { type: 'wrestler', id: w.id }, actions: [{ id: 'open_contract', label: 'Make an offer' }, { id: 'pass', label: 'Not interested' }], topic: 'contract',
   });
 }
 
