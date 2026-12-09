@@ -1127,3 +1127,9 @@ h4.sub { margin: 16px 0 8px; color: var(--muted); font-weight: 600; }
 .week-night { background: var(--panel2); border-radius: var(--r-sm); padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
 .week-night.here { background: var(--raise); }
 .week-day { font-weight: 600; }
+
+.tew-picker h3 { margin: 4px 0; }
+.tew-list { max-height: 420px; overflow: auto; border-radius: var(--r-sm); background: var(--bg2); margin: 8px 0; }
+.tew-list table { width: 100%; }
+.tew-list thead th { position: sticky; top: 0; background: var(--bg2); }
+.tew-list tr.on td { background: var(--panel2); }

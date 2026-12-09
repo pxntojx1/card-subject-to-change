@@ -15,6 +15,18 @@ Edit those files and rebuild to change the default world. The same data can be d
 A custom database is **one JSON file**. Only a few fields are required; anything you leave out is generated.
 Load it from the **New game** screen. A complete example is in [`examples/custom-database.json`](../examples/custom-database.json).
 
+## Total Extreme Wrestling databases
+
+A TEW database (`.mdb`) loads straight from the **New game** screen. The game lists its companies; tick the ones to bring in and pick the one you run. Everyone who still wrestles but isn't signed to a chosen company becomes a free agent.
+
+- Wrestlers keep their skills (mapped to this game's attributes), popularity per region, birth date, nationality, style, alignment and contract length.
+- Titles come with their current champions (tournaments such as annual cups are left out). A wrestler signed to several chosen companies goes to the one whose title they hold, otherwise the most prestigious.
+- Weekly TV shows keep their night, length and main network; touring companies get a weekly show on the service that streams their tours. Up to twelve major events a year come across, in their month.
+- Size, money and ticket prices are set on this game's scale from each company's prestige; the crowd style comes from its product. Women's companies stay women only.
+- "Download as a spreadsheet" saves the converted world as .xlsx, to edit before playing.
+
+From this repository: `npm run tew -- TEW.mdb` lists the companies, and `npm run tew -- TEW.mdb --companies WWE,AEW --player AEW --out world.xlsx` converts them.
+
 ## Editing in a spreadsheet
 
 The whole database also works as a spreadsheet (.xlsx), so you can edit it in Google Sheets, Excel or LibreOffice instead of in JSON.
