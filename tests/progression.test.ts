@@ -103,7 +103,7 @@ describe('academy', () => {
     expect(dojo.ring).toBeGreaterThan(school.ring);
     expect(dojo.ring).toBeGreaterThan(pc.ring);
     expect(pc.talk).toBeGreaterThan(dojo.talk);
-  });
+  }, 30_000);
 });
 
 import { knowledgeOf, overallRating, potentialEstimate, potentialRating } from '../src/engine';

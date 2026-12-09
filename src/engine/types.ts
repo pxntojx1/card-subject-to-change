@@ -258,6 +258,8 @@ export interface Academy {
   develop?: DevelopStructure;
   trainees: Trainee[];
   lastIntakeDay?: number;
+  /** A class is due but the academy is full; it arrives once there's room. */
+  waitingForRoom?: boolean;
   /** Graduates, for the record. */
   graduated: number;
 }
@@ -635,6 +637,8 @@ export interface Post {
   report?: { kind: string; wrestlerIds: string[] };
   /** The show the player booked this idea on. */
   bookedEventId?: string;
+  /** The segment on that show; the idea counts as booked only while it is still on the card. */
+  bookedSegmentId?: string;
 }
 
 export interface PostIdea {

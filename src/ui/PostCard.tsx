@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { type Post, type World, formatDate, hashString, ideaBlocker } from '../engine';
+import { type Post, type World, formatDate, hashString, ideaBlocker, ideaBookedOn } from '../engine';
 import { Avatar, Icon, ShowTile } from './art';
 
 const FAN_COLORS = ['#8e6cff', '#4fc3c7', '#f2b84b', '#ff6b57', '#6fdc9a', '#e0446a', '#7cc4ff'];
@@ -59,7 +59,7 @@ export function PostCard({ world, post, onOpenEvent, onOpenWrestler, onTalk, sav
   onBook?: (post: Post) => void; style?: CSSProperties;
 }) {
   const blocker = post.idea && onBook ? ideaBlocker(world, post.idea) : undefined;
-  const booked = post.bookedEventId ? world.events[post.bookedEventId] : undefined;
+  const booked = ideaBookedOn(world, post);
   const ev = post.eventId ? world.events[post.eventId] : undefined;
   const label = KIND_LABEL[post.author.kind];
   const talkable = post.report && onTalk

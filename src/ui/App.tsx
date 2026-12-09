@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { type Segment, outLabel, duePress, quickPress, pressQuestions, delegatePress, unseenAlerts, dismissAlert,
   type World, type Post, needsAnswer, cardIssues, advanceDay, createGame, formatDate, formatMoney, eventsOn, startWorld, migrateWorld, popularityIn,
 } from '../engine';
@@ -112,6 +112,29 @@ export function App() {
     }, 10);
   }, [world, refresh, pendingMsg]);
 
+  /** The top button (Advance, Book the show or Run show): Space presses it. */
+  const nextBtn = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    // Whether the focused control got there by mouse (Space then means Advance) or by keyboard.
+    let byPointer = false;
+    const onPointer = () => { byPointer = true; };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') byPointer = false;
+      if (e.code !== 'Space' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (document.querySelector('dialog[open], [aria-modal="true"]')) return;
+      const t = e.target as HTMLElement | null;
+      if (t?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      // A button reached with the keyboard keeps Space for itself; one just clicked with the mouse doesn't.
+      if (t?.closest('button, a, summary, [role="button"]') && !byPointer) return;
+      if (!nextBtn.current || nextBtn.current.disabled) return;
+      e.preventDefault();
+      nextBtn.current.click();
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onPointer, true);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('pointerdown', onPointer, true); };
+  }, []);
+
   if (loading) return <div className="splash">Loading…</div>;
   if (!world && !creating) {
     return (
@@ -185,13 +208,14 @@ export function App() {
           <div className="advance">
             {todayOurs ? (
               // Show day: the calendar only moves by running the show.
-              <button className="pill primary" disabled={busy || !!dayFx || !!world.gameOver}
+              <button ref={nextBtn} className="pill primary" disabled={busy || !!dayFx || !!world.gameOver}
                 title={showReady ? `Run ${todayOurs.name}` : 'Book the card first'}
                 onClick={() => (showReady ? runShow(todayOurs.id) : setPage({ name: 'booking', id: todayOurs.id }))}>
                 {showReady ? 'Run show' : 'Book the show'} <Icon name="next" size={16} />
               </button>
             ) : (
-              <button className="pill primary" disabled={busy || !!dayFx || !!world.gameOver} onClick={advance}>
+              <button ref={nextBtn} className="pill primary" disabled={busy || !!dayFx || !!world.gameOver} onClick={advance}
+                title="Advance one day (Space)">
                 Advance <Icon name="next" size={16} />
               </button>
             )}

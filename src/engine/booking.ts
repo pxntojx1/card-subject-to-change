@@ -48,19 +48,28 @@ export function owed(w: Wrestler, kind: NonNullable<Wrestler['promise']>['kind']
   return count - p.base < p.needed;
 }
 
+/**
+ * Book a card for a show. Whatever is already on `ev.card` stays: the assistant only fills
+ * the remaining time around it, and never reuses a wrestler or title that is already booked.
+ */
 export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] {
   const region = ev.region;
+  const kept = (ev.card ?? []).filter((s) => (s.kind === 'match' ? s.sides.flat() : s.participants).length > 0);
+  const keptMatches = kept.filter((s): s is MatchSegment => s.kind === 'match');
+  const keptTalks = kept.filter((s): s is TalkSegment => s.kind !== 'match');
   // Jitter the pecking order a little so the AI doesn't book the same matches every week.
   // Promised wrestlers jump the queue so they get on the show.
   const boost = (w: Wrestler) => (owed(w, 'usage') || owed(w, 'wins') ? 40 : owed(w, 'push') || owed(w, 'title_shot') ? 25 : 0);
   const jitter = new Map(availableRoster(world, ev.promotionId).map((w) => [w, drawRating(w, region) + rng.normal(0, 6) + boost(w)]));
   const roster = [...jitter.keys()].sort((a, b) => jitter.get(b)! - jitter.get(a)!);
   const special = ev.kind === 'special';
-  const budget = ev.durationMinutes * 0.75;
-  const matchTarget = Math.max(2, Math.round(budget / (special ? 20 : 16)));
-  const promoTarget = ev.kind === 'house_show' ? 0 : special ? 1 : Math.max(1, Math.round(ev.durationMinutes / 60));
+  const fullBudget = ev.durationMinutes * 0.75;
+  const budget = Math.max(0, fullBudget - kept.reduce((t, s) => t + s.minutes, 0));
+  const matchTarget = Math.max(kept.length ? 0 : 2, Math.round(fullBudget / (special ? 20 : 16)) - keptMatches.length);
+  const promoTarget = Math.max(0, (ev.kind === 'house_show' ? 0 : special ? 1 : Math.max(1, Math.round(ev.durationMinutes / 60))) - keptTalks.length);
 
-  const used = new Set<string>();
+  const used = new Set<string>(kept.flatMap((s) => (s.kind === 'match' ? s.sides.flat() : s.participants)));
+  const keptTitles = new Set(keptMatches.map((m) => m.titleId).filter(Boolean));
   const matches: MatchSegment[] = [];
   const titles = Object.values(world.titles).filter((t) => t.promotionId === ev.promotionId);
 
@@ -88,6 +97,7 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
     const a = f.sideA.map((id) => world.wrestlers[id]);
     const b = f.sideB.map((id) => world.wrestlers[id]);
     if ([...a, ...b].some((w) => !roster.includes(w) || used.has(w.id))) continue;
+    if (budget <= 0) continue;
     if (special) {
       [...a, ...b].forEach((w) => used.add(w.id));
       const title = f.titleId ? world.titles[f.titleId] : undefined;
@@ -126,7 +136,7 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
   if (special) {
     for (const t of titles) {
       const champ = world.wrestlers[t.holderIds[0]];
-      if (!champ || used.has(champ.id) || !roster.includes(champ)) continue;
+      if (!champ || used.has(champ.id) || !roster.includes(champ) || keptTitles.has(t.id)) continue;
       const eligible = (w: Wrestler) => w.id !== champ.id && !used.has(w.id) && w.gender === champ.gender &&
         (t.division !== 'secondary' || !titles.some((o) => o.division === 'world' && o.holderIds.includes(w.id)));
       const contender = roster.find((w) => eligible(w) && owed(w, 'title_shot')) ?? roster.find(eligible);
@@ -140,7 +150,7 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
 
   const men = roster.filter((w) => w.gender === 'male');
   const women = roster.filter((w) => w.gender === 'female');
-  const womenSlots = Math.max(1, Math.round(matchTarget * 0.25));
+  const womenSlots = matchTarget <= 0 ? 0 : Math.max(1, Math.round(matchTarget * 0.25));
   const pairs = [
     ...pairUp(men, Math.max(0, matchTarget - matches.length - womenSlots)),
     ...pairUp(women, womenSlots),
@@ -162,25 +172,29 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
   matches.sort((a, b) => importance(a) - importance(b));
   const main = matches.pop();
   const opener = matches.pop();
-  const ordered: MatchSegment[] = [...(opener ? [opener] : []), ...matches, ...(main ? [main] : [])];
+  // The player's own matches keep their order and close the show: the last one stays the main event.
+  const ordered: MatchSegment[] = [...(opener ? [opener] : []), ...matches, ...(main ? [main] : []), ...keptMatches];
+  const fresh = new Set<Segment>(ordered.filter((m) => !keptMatches.includes(m)));
 
   // Minutes: main event longest, squashes short, scale the rest to fill the show.
   const mainMinutes = ev.flagship ? 30 : special ? 25 : ev.durationMinutes <= 60 ? 12 : 16;
-  const promos: TalkSegment[] = feudPromos.slice(0, Math.max(promoTarget, feudPromos.length));
+  const promos: TalkSegment[] = [...keptTalks, ...feudPromos.slice(0, Math.max(promoTarget, feudPromos.length))];
   const talkers = [...roster].sort((a, b) => b.attrs.mic + b.popularity[region] - (a.attrs.mic + a.popularity[region]));
-  for (let i = 0; promos.length < promoTarget && i < talkers.length; i++) {
+  for (let i = 0; promos.length < promoTarget + keptTalks.length && i < talkers.length; i++) {
     if (promos.some((p) => p.participants.includes(talkers[i].id))) continue;
     promos.push({ kind: 'promo', id: newId(world, 's'), participants: [talkers[i].id], minutes: 5 });
   }
-  const fixed = mainMinutes + promos.reduce((s, p) => s + p.minutes, 0);
-  const others = ordered.slice(0, -1);
+  // Kept segments keep their minutes; only the assistant's own segments are timed.
+  const freshMain = keptMatches.length ? undefined : main;
+  const fixed = (freshMain ? mainMinutes : 0) + promos.filter((p) => !keptTalks.includes(p)).reduce((s, p) => s + p.minutes, 0);
+  const others = ordered.filter((m) => fresh.has(m) && m !== freshMain);
   const perOther = others.length ? Math.max(4, (budget - fixed) / others.length) : 0;
   others.forEach((m, i) => {
     m.minutes = m.finish === 'squash' ? 3 : Math.min(mainMinutes - 2, Math.round(perOther * (0.8 + (0.4 * i) / Math.max(1, others.length - 1))));
     // Storyline and title matches on specials get real time.
     if (special && (m.feudId || m.titleId)) m.minutes = Math.max(m.minutes, Math.min(mainMinutes - 3, 20));
   });
-  if (main) main.minutes = mainMinutes;
+  if (freshMain) freshMain.minutes = mainMinutes;
 
   // Interleave promos after the opener and before the main event.
   const card: Segment[] = [...ordered];

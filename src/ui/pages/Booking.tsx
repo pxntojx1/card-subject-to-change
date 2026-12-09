@@ -49,7 +49,7 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
   const save = (d: Draft) => {
     // Booked from a fan idea: remember where, on the post and on the saved copy.
     if (fromIdea && d.seg.id === fromIdea.seg.id) {
-      for (const p of [...(world.feed ?? []), ...(world.saved ?? [])]) if (p.id === fromIdea.postId) p.bookedEventId = ev.id;
+      for (const p of [...(world.feed ?? []), ...(world.saved ?? [])]) if (p.id === fromIdea.postId) { p.bookedEventId = ev.id; p.bookedSegmentId = d.seg.id; }
     }
     update((c) => {
       if (d.index === null) return [...c, d.seg];
@@ -75,7 +75,7 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
           </div>
         </div>
         <div className="row">
-          <button onClick={() => { const rng = new Rng(world.rngState); ev.card = autoBook(world, ev, rng); world.rngState = rng.state; refresh(); }}>Assistant: book it for me</button>
+          <button onClick={() => { const rng = new Rng(world.rngState); ev.card = autoBook(world, ev, rng); world.rngState = rng.state; refresh(); }}>{card.length ? "Assistant: fill the rest" : "Assistant: book it for me"}</button>
           <button className="ghost" onClick={() => update(() => [])}>Clear card</button>
           {isToday && <button className="primary" disabled={errors.length > 0} title={errors.length ? 'Fix the errors first' : ''} onClick={() => onRun(ev.id)}>Run the show</button>}
         </div>

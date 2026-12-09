@@ -1,5 +1,5 @@
 import { outLabel } from './incidents';
-import type { Feud, MatchSegment, MatchType, PostIdea, ScheduledEvent, Segment, TalkSegment, World } from './types';
+import type { Feud, MatchSegment, MatchType, Post, PostIdea, ScheduledEvent, Segment, TalkSegment, World } from './types';
 import { Rng, hashString } from './rng';
 import { atmosphereFor, matchStyleOf, rateMatch, repeatWeight } from './ratings/match';
 import { rateShow, rateTalkSegment } from './ratings/show';
@@ -179,6 +179,21 @@ export function nextPlayerShow(world: World): ScheduledEvent | undefined {
   return Object.values(world.events)
     .filter((e) => e.promotionId === world.playerPromotionId && !e.result && e.day >= world.day)
     .sort((a, b) => a.day - b.day)[0];
+}
+
+/**
+ * The show a fan idea is booked on, if it still is: the segment must still be on the card
+ * (a show that ran keeps its card). Clearing the card un-books the idea.
+ */
+export function ideaBookedOn(world: World, post: Post): ScheduledEvent | undefined {
+  const ev = post.bookedEventId ? world.events[post.bookedEventId] : undefined;
+  if (!ev || !post.idea) return undefined;
+  const segs = ev.card ?? [];
+  const ids = post.idea.wrestlerIds;
+  const hit = segs.some((s) => post.bookedSegmentId
+    ? s.id === post.bookedSegmentId
+    : ids.every((id) => (s.kind === 'match' ? s.sides.flat() : s.participants).includes(id)));
+  return hit ? ev : undefined;
 }
 
 /** Why a fan idea can't be booked right now (undefined = it can). */

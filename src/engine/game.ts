@@ -1,6 +1,6 @@
 import { weeklyIncidents } from './incidents';
 import { afterShowPress, checkMediaPromises, dailyPress, delegatePress, duePress, ensurePress } from './media';
-import { weeklyAcademy } from './academy';
+import { dailyAcademy, weeklyAcademy } from './academy';
 import { afterTvShow } from './tvdeals';
 import { dailyProgression, ensureBoard, weeklyProgression } from './progression';
 import { dailyPosts, postsForShow } from './social';
@@ -124,6 +124,7 @@ function endOfDay(world: World, rng: Rng) {
   checkMediaPromises(world);
   dailyPress(world);
   dailyProgression(world);
+  dailyAcademy(world);
   // Daily recovery.
   for (const w of Object.values(world.wrestlers)) {
     w.condition = clamp(w.condition + 4);

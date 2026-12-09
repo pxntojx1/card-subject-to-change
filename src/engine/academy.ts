@@ -49,8 +49,8 @@ export function setRecruit(world: World, r: RecruitStructure | undefined) {
   const a = academyOf(me(world));
   if (a.recruit === r) return;
   a.recruit = r;
-  // First class arrives two weeks after you start recruiting.
-  if (r) a.lastIntakeDay = world.day - INTAKE_EVERY + 14;
+  // First class arrives two weeks after you start recruiting; switching keeps a class already due later.
+  if (r) a.lastIntakeDay = Math.max(a.lastIntakeDay ?? -999, world.day - INTAKE_EVERY + 14);
 }
 
 export function setDevelop(world: World, d: DevelopStructure | undefined) {
@@ -94,11 +94,14 @@ function intake(world: World, rng: Rng) {
   const a = academyOf(p);
   if (!a.recruit) return;
   const room = MAX_TRAINEES - a.trainees.length;
-  a.lastIntakeDay = world.day;
   if (room <= 0) {
-    addInbox(world, { category: 'roster', title: 'Academy is full', body: `No new class this time: the academy holds ${MAX_TRAINEES} trainees. Promote or release someone to make room.` });
+    // The class waits for a free spot instead of being skipped.
+    if (!a.waitingForRoom) addInbox(world, { category: 'roster', title: 'Academy is full', body: `The new class is waiting: the academy holds ${MAX_TRAINEES} trainees. Promote or release someone and they arrive the next day.` });
+    a.waitingForRoom = true;
     return;
   }
+  a.lastIntakeDay = world.day;
+  a.waitingForRoom = false;
   const [lo, hi] = RECRUIT[a.recruit].intake;
   const n = Math.min(room, rng.int(lo, hi));
   const fresh: Trainee[] = [];
@@ -164,7 +167,19 @@ export function weeklyAcademy(world: World) {
     if (!before && readiness(t.w) >= READY_AT)
       addInbox(world, { category: 'roster', title: `${t.w.name} is ready`, body: `Coaches at the ${DEVELOP[a.develop].name.toLowerCase()} say ${t.w.name} is ready for the main roster.` });
   }
-  if (a.recruit && world.day - (a.lastIntakeDay ?? -999) >= INTAKE_EVERY)
+}
+
+/** The morning the next class shows up: it signs in at the end of its due day. */
+export function nextIntakeDay(world: World): number | undefined {
+  const a = me(world).academy;
+  if (!a?.recruit) return undefined;
+  return Math.max(world.day + 1, (a.lastIntakeDay ?? world.day) + INTAKE_EVERY + 1);
+}
+
+/** Classes arrive on the day they are due, not on the next weekly tick. */
+export function dailyAcademy(world: World) {
+  const a = me(world).academy;
+  if (a?.recruit && world.day - (a.lastIntakeDay ?? -999) >= INTAKE_EVERY)
     intake(world, new Rng(hashString(`${world.seed}:intake:${world.day}`)));
 }
 

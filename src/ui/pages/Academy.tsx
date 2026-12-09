@@ -1,7 +1,7 @@
 import type { GameCtx } from '../App';
 import {
   type DevelopStructure, type RecruitStructure, type Wrestler, DEVELOP, MAX_TRAINEES, READY_AT, RECRUIT, academyCost, academyOf,
-  ageOf, developCost, formatDate, formatMoney, mean, promoteTrainee, readiness, recruitCost, releaseTrainee, rookieSalary,
+  ageOf, developCost, formatDate, formatMoney, mean, nextIntakeDay, promoteTrainee, readiness, recruitCost, releaseTrainee, rookieSalary,
   setDevelop, setRecruit, potentialEstimate, abilityStars, overallRating,
 } from '../../engine';
 import { Bar, Panel, Score, StarRating } from '../components';
@@ -53,11 +53,11 @@ export function AcademyPage({ world, refresh, go }: GameCtx) {
       </Panel>
 
       <Panel title="Trainees" wide>
-        {a.trainees.length === 0 && (
-          <p className="muted">{a.recruit
-            ? `The next class arrives ${formatDate(world.startDate, (a.lastIntakeDay ?? world.day) + 56, false)}.`
-            : 'Pick a recruitment structure to start bringing in prospects.'}</p>
-        )}
+        <p className="muted">{!a.recruit
+          ? (a.trainees.length === 0 ? 'Pick a recruitment structure to start bringing in prospects.' : 'No recruitment structure: no new classes are coming.')
+          : a.trainees.length >= MAX_TRAINEES
+            ? 'The academy is full. The next class arrives the day after a spot opens.'
+            : `The next class arrives ${formatDate(world.startDate, nextIntakeDay(world)!, false)}.`}</p>
         <ul className="trainees">
           {a.trainees.map((t) => {
             const w = t.w;
