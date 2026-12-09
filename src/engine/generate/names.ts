@@ -31,7 +31,7 @@ const FIRST: Record<RegionId, { male: string[]; female: string[] }> = {
   },
   japan: {
     male: ['Takeru', 'Ryota', 'Kenji', 'Shingo', 'Daisuke', 'Hayato', 'Kazuki', 'Yuto', 'Masato'],
-    female: ['Yuka', 'Rina', 'Asuka', 'Mei', 'Haruka', 'Natsuki'],
+    female: ['Yuka', 'Rina', 'Ayane', 'Mei', 'Haruka', 'Natsuki'],
   },
   oceania: {
     male: ['Lachlan', 'Mitchell', 'Tane', 'Cooper', 'Brody', 'Sione'],
@@ -40,7 +40,7 @@ const FIRST: Record<RegionId, { male: string[]; female: string[] }> = {
 };
 
 const LAST: Record<RegionId, string[]> = {
-  usa: ['Cole', 'Maddox', 'Riggs', 'Steele', 'Banks', 'Carver', 'Holt', 'Jensen', 'Price', 'Rhodes', 'Vance', 'Bishop', 'Kane', 'Lockhart'],
+  usa: ['Cole', 'Maddox', 'Riggs', 'Steele', 'Banks', 'Carver', 'Holt', 'Jensen', 'Price', 'Dorsey', 'Vance', 'Bishop', 'Kane', 'Lockhart'],
   canada: ['Tremblay', 'MacLeod', 'Gagnon', 'Fraser', 'Boucher', 'Sinclair'],
   mexico: ['Ortega', 'Salinas', 'Villalobos', 'Cárdenas', 'Mendoza', 'Ibarra', 'Navarro', 'Fuentes'],
   latam: ['Barbosa', 'Quiroga', 'Herrera', 'Pereyra', 'Montes', 'Ferreira'],
@@ -61,7 +61,7 @@ const RING_NOUN_BY_STYLE: Record<Style, string[]> = {
   hardcore: ['Maniac', 'Psycho', 'Reaper', 'Wolverine', 'Cannibal'],
 };
 const LUCHA_PREFIX = ['El', 'La'];
-const LUCHA_NOUN = ['Halcón', 'Místico Negro', 'Tormenta', 'Fantasma', 'Relámpago', 'Jaguar', 'Centella', 'Dragón Azul', 'Cometa', 'Espectro', 'Infierno', 'Pantera'];
+const LUCHA_NOUN = ['Halcón', 'Eclipse Negro', 'Tormenta', 'Vendaval', 'Relámpago', 'Jaguar', 'Centella', 'Dragón Azul', 'Cometa', 'Espectro', 'Infierno', 'Pantera'];
 const JP_RING = ['Kaze', 'Raijin', 'Shinobi', 'Tetsu', 'Ryu', 'Kabuki Kid', 'Ikazuchi', 'Oni'];
 
 export function realName(rng: Rng, region: RegionId, gender: Gender): string {

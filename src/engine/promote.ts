@@ -55,6 +55,8 @@ export function matchAppeal(world: World, ev: ScheduledEvent, seg: MatchSegment)
   const feud = seg.feudId ? world.feuds[seg.feudId] : findFeud(world, seg.sides[0] ?? [], seg.sides.slice(1).flat());
   if (feud && feud.heat >= 20) { value += feud.heat * 0.12; reasons.push(`their feud is ${feud.heat >= 60 ? 'red hot' : 'heating up'}`); }
   if (fanIdea(world, ev, seg)) { value += 12; reasons.push('fans asked for it'); }
+  const leaving = seg.farewellOf ? world.wrestlers[seg.farewellOf] : undefined;
+  if (leaving) { value += 15; reasons.push(`it's ${leaving.name}'s farewell`); }
   return { value: Math.round(clamp(value)), reasons };
 }
 

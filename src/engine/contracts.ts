@@ -85,6 +85,7 @@ export function demands(world: World, w: Wrestler, pid: string, type: WrestlerCo
 export function negotiate(world: World, wid: string, pid: string, offer: ContractOffer): NegotiationResult {
   const w = world.wrestlers[wid];
   const renewing = w.contract?.promotionId === pid;
+  if (w.retired) return { status: 'refused', message: `${w.name} is retired.` };
   if (w.contract && !renewing) return { status: 'refused', message: `${w.name} is under contract with ${world.promotions[w.contract.promotionId].name}.` };
   if (!canWorkFor(world.promotions[pid], w)) return { status: 'refused', message: `${world.promotions[pid].name} is a women's promotion.` };
   // Making an offer answers the inbox messages asking us to talk to them.

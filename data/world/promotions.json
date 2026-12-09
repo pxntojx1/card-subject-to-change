@@ -90,7 +90,7 @@
       { "id": "t_p_ror_world", "name": "ROR World Championship", "division": "world", "holder": "w142", "since": "2026-11-05", "prestige": 30, "history": [{ "holder": "Cody \"Wild\" Riggs", "won": "2026-11-05", "defenses": 0 }] },
       { "id": "t_p_ror_secondary", "name": "ROR Continental Championship", "division": "secondary", "holder": "w141", "since": "2026-11-05", "prestige": 23, "history": [{ "holder": "Reggie Holt", "won": "2026-11-05", "defenses": 0 }] },
       { "id": "t_p_ror_women", "name": "ROR Women's Championship", "division": "women", "holder": "w139", "since": "2026-11-05", "prestige": 23, "history": [{ "holder": "Gina \"Midnight\" Steele", "won": "2026-11-05", "defenses": 0 }] },
-      { "id": "t_p_ror_tag", "name": "ROR Tag Team Championship", "division": "tag", "holder": ["w157", "w145"], "since": "2026-11-20", "prestige": 21, "history": [{ "holder": ["Trent \"Rocket\" Kane", "Cody Rhodes"], "won": "2026-11-20", "defenses": 0 }] }
+      { "id": "t_p_ror_tag", "name": "ROR Tag Team Championship", "division": "tag", "holder": ["w157", "w145"], "since": "2026-11-20", "prestige": 21, "history": [{ "holder": ["Trent \"Rocket\" Kane", "Cody Dorsey"], "won": "2026-11-20", "defenses": 0 }] }
     ]
   },
   {
@@ -158,7 +158,7 @@
       { "id": "t_p_lll_world", "name": "LLL World Championship", "division": "world", "holder": "w210", "since": "2026-11-05", "prestige": 65, "history": [{ "holder": "El Jaguar", "won": "2026-11-05", "defenses": 0 }] },
       { "id": "t_p_lll_secondary", "name": "LLL Continental Championship", "division": "secondary", "holder": "w217", "since": "2026-11-05", "prestige": 49, "history": [{ "holder": "The Crimson Jet", "won": "2026-11-05", "defenses": 0 }] },
       { "id": "t_p_lll_women", "name": "LLL Women's Championship", "division": "women", "holder": "w214", "since": "2026-11-05", "prestige": 49, "history": [{ "holder": "La Cometa Jr.", "won": "2026-11-05", "defenses": 0 }] },
-      { "id": "t_p_lll_tag", "name": "LLL Tag Team Championship", "division": "tag", "holder": ["w221", "w218"], "since": "2026-11-20", "prestige": 46, "history": [{ "holder": ["El Fantasma Jr.", "El Tormenta Jr."], "won": "2026-11-20", "defenses": 0 }] }
+      { "id": "t_p_lll_tag", "name": "LLL Tag Team Championship", "division": "tag", "holder": ["w221", "w218"], "since": "2026-11-20", "prestige": 46, "history": [{ "holder": ["El Vendaval Jr.", "El Tormenta Jr."], "won": "2026-11-20", "defenses": 0 }] }
     ]
   },
   {

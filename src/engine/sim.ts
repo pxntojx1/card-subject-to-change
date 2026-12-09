@@ -15,6 +15,7 @@ import { REGION_IDS } from './regions';
 import { clamp, mean, round1 } from './util';
 import { addInbox } from './inbox';
 import { resolveTurn } from './turns';
+import { farewellBonus, retireAfterFarewell } from './retirement';
 import { deliverAnnouncements, punishBroken, showBuzz, suggestFollowUp } from './promote';
 import { formatDate } from './calendar';
 import { afterMatch, afterTalk } from './people';
@@ -248,6 +249,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   });
   // Turns happen after the segment they're booked in.
   card.forEach((seg, i) => { if (seg.turn) resolveTurn(world, ev, seg, segResults[i]); });
+  card.forEach((seg, i) => { if (seg.kind === 'match' && seg.farewellOf) farewellBonus(world, seg, segResults[i]); });
   const show = rateShow(card.map((s, i) => ({ kind: s.kind, minutes: s.minutes, rating: segResults[i].rating })), ev.durationMinutes);
 
   // --- Attendance & gate ---
@@ -309,6 +311,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   punishBroken(world, ev, buzz.broken);
   deliverAnnouncements(world, ev);
   suggestFollowUp(world, ev, segResults);
+  retireAfterFarewell(world, ev);
 
   if (p.id === world.playerPromotionId) {
     const best = segResults.reduce((a, b) => (b.rating > a.rating ? b : a));

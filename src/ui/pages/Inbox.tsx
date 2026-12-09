@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { GameCtx } from '../App';
-import { type InboxMessage, acceptTvOffer, answerInbox, declineTvOffer, formatDate, moraleLabel, needsAnswer, nextPlayerShow, settleContractMessages, titleBookingDraft } from '../../engine';
+import { type InboxMessage, acceptTvOffer, answerInbox, declineTvOffer, formatDate, moraleLabel, needsAnswer, nextPlayerShow, settleContractMessages, farewellDraft, titleBookingDraft } from '../../engine';
 import { Avatar } from '../art';
 
 type Filter = 'all' | 'reply' | 'unread' | 'roster' | 'contract' | 'show' | 'tv' | 'money';
@@ -87,10 +87,13 @@ export function InboxPage({ world, refresh, go, openId }: GameCtx & { openId?: s
                         if (a.id === 'open_contract') { go({ name: 'wrestler', id: msg.ref!.id, negotiate: true }); return; }
                         if (a.id === 'pass' && msg.ref) { settleContractMessages(world, msg.ref.id, 'pass'); refresh(); return; }
                         const o = answerInbox(world, msg.id, a.id);
+                        const next0 = nextPlayerShow(world);
                         setOutcome((x) => ({ ...x, [msg.id]: o }));
                         refresh();
                         // Title replies that need a match: straight to the next show with it drafted.
                         if (a.id.startsWith('fu_book:')) { go({ name: 'booking', id: a.id.slice(8) }); return; }
+                        const leaving = msg.topic?.startsWith('retire:') ? world.wrestlers[msg.topic.slice(7)] : undefined;
+                        if (leaving?.farewell && next0) { go({ name: 'booking', id: next0.id, fromIdea: { seg: farewellDraft(world, leaving), postId: '' } }); return; }
                         const draft = msg.topic ? titleBookingDraft(world, msg.topic, a.id) : undefined;
                         const next = draft && nextPlayerShow(world);
                         if (draft && next) go({ name: 'booking', id: next.id, fromIdea: { seg: draft, postId: '' } });

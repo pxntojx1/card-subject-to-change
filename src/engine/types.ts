@@ -148,6 +148,15 @@ export interface Wrestler {
   brokenPromiseDay?: number;
   /** A rival promotion's standing offer, taken when the current deal ends. */
   rivalOffer?: { promotionId: string; type: WrestlerContract['type']; amount: number; weeks: number; day: number };
+  /** Day they hung up the boots, and the promotion they retired from. */
+  retiredDay?: number;
+  retiredFrom?: string;
+  /** Retiring after a farewell match, by this day at the latest. */
+  farewell?: { announcedDay: number; byDay: number };
+  /** Last time retirement came up with the office, so it isn't asked every week. */
+  retireTalkDay?: number;
+  /** A legend from before the game started: career told by numbers, not match history. */
+  legend?: { from: number; to: number; titles: number; peak: number };
   /** Every alignment change, oldest first. */
   turns?: TurnRecord[];
   /** Contract talks with the player's promotion. */
@@ -499,6 +508,16 @@ export interface Title {
 }
 
 /** A tag team (2-3 wrestlers who team up) or a faction (3-6 under a leader). */
+export interface HallOfFamer {
+  wrestlerId: string;
+  name: string;
+  /** Class year. */
+  year: number;
+  day: number;
+  legacy: number;
+  summary: string;
+}
+
 export interface Team {
   id: string;
   promotionId: string;
@@ -568,6 +587,8 @@ export interface MatchSegment {
   feudId?: string;
   /** Someone turns after the match. */
   turn?: TurnPlan;
+  /** This is their last match: they retire right after it. */
+  farewellOf?: string;
 }
 
 export interface TalkSegment {
@@ -673,6 +694,8 @@ export interface World {
   titles: Record<string, Title>;
   /** Tag teams and factions. Unset on old saves until they're generated. */
   teams?: Record<string, Team>;
+  /** The player's Hall of Fame, in order of induction. */
+  hallOfFame?: HallOfFamer[];
   feuds: Record<string, Feud>;
   events: Record<string, ScheduledEvent>;
   inbox: InboxMessage[];

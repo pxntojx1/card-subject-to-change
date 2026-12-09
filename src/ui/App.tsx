@@ -20,6 +20,7 @@ import { ProfilePage } from './pages/Profile';
 import { CompanyPage } from './pages/Company';
 import { TitlesPage } from './pages/Titles';
 import { TeamsPage } from './pages/Teams';
+import { LegendsPage } from './pages/Legends';
 import { AcademyPage } from './pages/Academy';
 import { Avatar, Icon } from './art';
 import { AlertStack, TalkDialog, type TalkAbout } from './TalkDialog';
@@ -30,7 +31,7 @@ import { DayPassing, dayPosts } from './DayTicker';
 
 export type Page =
   | { name: 'dashboard' } | { name: 'inbox'; id?: string } | { name: 'calendar' } | { name: 'roster' } | { name: 'tv' }
-  | { name: 'event'; id: string } | { name: 'booking'; id: string; fromIdea?: { seg: Segment; postId: string } } | { name: 'live'; id: string } | { name: 'lab' } | { name: 'world' } | { name: 'company' } | { name: 'titles' } | { name: 'teams' } | { name: 'academy' } | { name: 'social' } | { name: 'wrestler'; id: string; negotiate?: boolean };
+  | { name: 'event'; id: string } | { name: 'booking'; id: string; fromIdea?: { seg: Segment; postId: string } } | { name: 'live'; id: string } | { name: 'lab' } | { name: 'world' } | { name: 'company' } | { name: 'titles' } | { name: 'teams' } | { name: 'legends' } | { name: 'academy' } | { name: 'social' } | { name: 'wrestler'; id: string; negotiate?: boolean };
 
 export interface GameCtx {
   world: World;
@@ -41,7 +42,7 @@ export interface GameCtx {
 }
 
 const NAV: [Page['name'], string, string][] = [
-  ['dashboard', 'Office', 'home'], ['inbox', 'Inbox', 'inbox'], ['social', 'Social', 'chat'], ['calendar', 'Calendar', 'calendar'], ['roster', 'Roster', 'roster'], ['academy', 'Academy', 'school'], ['company', 'Company', 'trophy'], ['titles', 'Titles', 'belt'], ['teams', 'Teams', 'team'],
+  ['dashboard', 'Office', 'home'], ['inbox', 'Inbox', 'inbox'], ['social', 'Social', 'chat'], ['calendar', 'Calendar', 'calendar'], ['roster', 'Roster', 'roster'], ['academy', 'Academy', 'school'], ['company', 'Company', 'trophy'], ['titles', 'Titles', 'belt'], ['teams', 'Teams', 'team'], ['legends', 'Legends', 'star'],
   ['tv', 'Television', 'tv'], ['world', 'World', 'world'], ['lab', 'Ratings Lab', 'lab'],
 ];
 
@@ -239,6 +240,7 @@ export function App() {
           {page.name === 'company' && <CompanyPage {...ctx} />}
           {page.name === 'titles' && <TitlesPage {...ctx} />}
           {page.name === 'teams' && <TeamsPage {...ctx} />}
+          {page.name === 'legends' && <LegendsPage {...ctx} />}
           {page.name === 'academy' && <AcademyPage {...ctx} />}
         </main>
       </div>

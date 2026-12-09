@@ -118,6 +118,7 @@ export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): C
     if (ids.length === 0) add('error', 'Nobody is booked in this segment.');
     const turnIssue = turnProblem(world, seg);
     if (turnIssue) add('error', turnIssue);
+    if (seg.kind === 'match' && seg.farewellOf && !ids.includes(seg.farewellOf)) add('error', `${name(seg.farewellOf)} has to be in their own farewell match.`);
     if (new Set(ids).size !== ids.length) add('error', 'The same wrestler is in this segment twice.');
     for (const id of new Set(ids)) {
       const w = world.wrestlers[id];

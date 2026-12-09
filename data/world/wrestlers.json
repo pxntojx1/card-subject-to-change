@@ -163,7 +163,7 @@
   },
   {
     "id": "w10",
-    "name": "El Místico Negro",
+    "name": "El Eclipse Negro",
     "gender": "male",
     "birthDate": "1999-03-29",
     "nationality": "mexico",
@@ -1459,7 +1459,7 @@
   },
   {
     "id": "w82",
-    "name": "Tyler \"Lucky\" Rhodes",
+    "name": "Tyler \"Lucky\" Dorsey",
     "gender": "male",
     "birthDate": "1997-02-09",
     "nationality": "usa",
@@ -1477,7 +1477,7 @@
   },
   {
     "id": "w83",
-    "name": "Madison \"Venomous\" Rhodes",
+    "name": "Madison \"Venomous\" Dorsey",
     "gender": "female",
     "birthDate": "1998-09-27",
     "nationality": "usa",
@@ -1819,7 +1819,7 @@
   },
   {
     "id": "w102",
-    "name": "Tyler Rhodes",
+    "name": "Tyler Dorsey",
     "gender": "male",
     "birthDate": "2004-01-26",
     "nationality": "usa",
@@ -1837,7 +1837,7 @@
   },
   {
     "id": "w103",
-    "name": "Austin Rhodes",
+    "name": "Austin Dorsey",
     "gender": "male",
     "birthDate": "2001-02-06",
     "nationality": "usa",
@@ -2161,7 +2161,7 @@
   },
   {
     "id": "w121",
-    "name": "Reggie Rhodes",
+    "name": "Reggie Dorsey",
     "gender": "male",
     "birthDate": "1996-07-17",
     "nationality": "usa",
@@ -2593,7 +2593,7 @@
   },
   {
     "id": "w145",
-    "name": "Cody Rhodes",
+    "name": "Cody Dorsey",
     "gender": "male",
     "birthDate": "1984-07-16",
     "nationality": "usa",
@@ -3151,7 +3151,7 @@
   },
   {
     "id": "w176",
-    "name": "Marcus \"Golden\" Rhodes",
+    "name": "Marcus \"Golden\" Dorsey",
     "gender": "male",
     "birthDate": "2006-11-17",
     "nationality": "usa",
@@ -3421,7 +3421,7 @@
   },
   {
     "id": "w191",
-    "name": "Asuka Sakamoto",
+    "name": "Ayane Sakamoto",
     "gender": "female",
     "birthDate": "1996-01-05",
     "nationality": "japan",
@@ -3961,7 +3961,7 @@
   },
   {
     "id": "w221",
-    "name": "El Fantasma Jr.",
+    "name": "El Vendaval Jr.",
     "gender": "male",
     "birthDate": "1991-01-15",
     "nationality": "mexico",
@@ -4141,7 +4141,7 @@
   },
   {
     "id": "w231",
-    "name": "El Místico Negro Jr.",
+    "name": "El Eclipse Negro Jr.",
     "gender": "male",
     "birthDate": "1993-04-22",
     "nationality": "mexico",
@@ -4267,7 +4267,7 @@
   },
   {
     "id": "w238",
-    "name": "El Fantasma",
+    "name": "El Vendaval",
     "gender": "male",
     "birthDate": "1989-12-11",
     "nationality": "mexico",
@@ -4843,7 +4843,7 @@
   },
   {
     "id": "w270",
-    "name": "La Místico Negro",
+    "name": "La Eclipse Negro",
     "gender": "female",
     "birthDate": "2006-05-26",
     "nationality": "mexico",
@@ -4897,7 +4897,7 @@
   },
   {
     "id": "w273",
-    "name": "La Fantasma",
+    "name": "La Vendaval",
     "gender": "female",
     "birthDate": "1989-10-25",
     "nationality": "mexico",
@@ -5383,7 +5383,7 @@
   },
   {
     "id": "w300",
-    "name": "Hunter \"Savage\" Rhodes",
+    "name": "Hunter \"Savage\" Dorsey",
     "gender": "male",
     "birthDate": "1991-09-24",
     "nationality": "usa",
@@ -5941,7 +5941,7 @@
   },
   {
     "id": "w331",
-    "name": "Asuka \"Grim\" Kurosawa",
+    "name": "Ayane \"Grim\" Kurosawa",
     "gender": "female",
     "birthDate": "1992-09-25",
     "nationality": "japan",
@@ -7757,7 +7757,7 @@
   },
   {
     "id": "w500",
-    "name": "Marcus Rhodes",
+    "name": "Marcus Dorsey",
     "gender": "male",
     "birthDate": "1999-01-08",
     "nationality": "usa",
@@ -7981,7 +7981,7 @@
   },
   {
     "id": "w514",
-    "name": "Shane Rhodes",
+    "name": "Shane Dorsey",
     "gender": "male",
     "birthDate": "1998-07-30",
     "nationality": "usa",
@@ -8077,7 +8077,7 @@
   },
   {
     "id": "w520",
-    "name": "Skye Rhodes",
+    "name": "Skye Dorsey",
     "gender": "female",
     "birthDate": "2005-08-29",
     "nationality": "usa",

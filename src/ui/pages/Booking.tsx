@@ -474,6 +474,16 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
       </div>
 
       {!empty && <TurnPicker world={world} seg={seg} onChange={(turn) => setSeg((s) => ({ ...s, turn }) as Segment)} />}
+      {seg.kind === 'match' && seg.sides.flat().some((id) => world.wrestlers[id]?.farewell) && (
+        <div className="ss-turn">
+          {seg.sides.flat().map((id) => world.wrestlers[id]).filter((x) => x?.farewell).map((x) => (
+            <label key={x.id} className="check-row">
+              <input type="checkbox" checked={seg.farewellOf === x.id} onChange={(e) => set({ farewellOf: e.target.checked ? x.id : undefined })} />
+              <span>{x.name}'s farewell match. They retire right after it.</span>
+            </label>
+          ))}
+        </div>
+      )}
 
       <div className="ss-bottom">
         {seg.kind === 'match' ? (

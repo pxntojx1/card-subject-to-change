@@ -12,8 +12,8 @@ export function RosterPage({ world, go }: GameCtx) {
   const [sort, setSort] = useState<SortKey>('popularity');
 
   const rows = useMemo(() => {
-    const list = Object.values(world.wrestlers).filter((w) =>
-      scope === 'mine' ? w.contract?.promotionId === me.id : scope === 'free' ? !w.contract : true);
+    const list = Object.values(world.wrestlers).filter((w) => !w.retired && (
+      scope === 'mine' ? w.contract?.promotionId === me.id : scope === 'free' ? !w.contract : true));
     return list.map((w) => ({ w, s: { ...summarize(w, me.homeRegion), pot: potentialEstimate(world, w).mid } }))
       .sort((a, b) => sort === 'name' ? a.w.name.localeCompare(b.w.name) : b.s[sort] - a.s[sort]);
   }, [world, scope, sort, me]);

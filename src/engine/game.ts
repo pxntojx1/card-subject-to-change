@@ -4,6 +4,7 @@ import { dailyAcademy, weeklyAcademy } from './academy';
 import { dailyTitles } from './titles';
 import { generateTeams, weeklyTeams } from './teams';
 import { aiTurns } from './turns';
+import { generateLegends, weeklyRetirements } from './retirement';
 import { afterTvShow } from './tvdeals';
 import { dailyProgression, ensureBoard, weeklyProgression } from './progression';
 import { dailyPosts, postsForShow } from './social';
@@ -52,6 +53,7 @@ export function defaultWorld(opts: NewWorldOptions = {}): World {
 export function startWorld(world: World): World {
   ensurePeople(world);
   if (!world.teams) generateTeams(world);
+  generateLegends(world);
   initTvTargets(world);
   ensureSchedule(world);
   ensurePress(world);
@@ -156,6 +158,7 @@ function weekly(world: World) {
   weeklyContracts(world);
   weeklyTeams(world);
   aiTurns(world);
+  weeklyRetirements(world);
   // Payroll for written contracts.
   const payroll: Record<string, number> = {};
   for (const w of Object.values(world.wrestlers)) {
@@ -169,6 +172,8 @@ function weekly(world: World) {
 
   // Momentum fades, popularity slowly erodes without exposure, feuds cool off.
   for (const w of Object.values(world.wrestlers)) {
+    // Retired legends live on in memory.
+    if (w.retired) continue;
     w.momentum = round1(w.momentum * 0.85);
     // Out of sight, out of mind: popularity fades only for those not appearing.
     const seen = w.lastAppearanceDay !== undefined && world.day - w.lastAppearanceDay <= 14;
@@ -197,6 +202,7 @@ export function migrateWorld(world: World): World {
   world.recentMatchups ??= {};
   // Saves from before tag teams and factions get a starting set.
   if (!world.teams) generateTeams(world);
+  generateLegends(world);
   // Older saves vacated titles (releases, departures) without closing the reign.
   for (const t of Object.values(world.titles)) {
     const last = t.history[t.history.length - 1];

@@ -8,7 +8,7 @@ import {
   type Attributes, type MatchSegment, type Wrestler, type World,
   ageOf, attributeCeiling, potentialEstimate, abilityStars, drawRating, formatDate, formatMoney, inRingRating, moraleLabel, overallRating,
   outLabel, isSaved, toggleSavedPost, personalityOf, popularityIn, promiseProgress, promiseText, promoRating, regionName, starPowerRating, starsLabel, stats, REGION_IDS, homeRegionOf, release, termsText, owed,
-  reignsOf, teamsOf, turnOutlook, outlookLabel, quietTurn, turnDraft, nextPlayerShow, daysSinceTurn, type Alignment,
+  reignsOf, teamsOf, announceRetirement, careerLine, farewellDraft, inHallOfFame, legacyOf, turnOutlook, outlookLabel, quietTurn, turnDraft, nextPlayerShow, daysSinceTurn, type Alignment,
 } from '../../engine';
 
 const OVR_COLOR = '#f25a47';
@@ -128,11 +128,12 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
             {hurt && <span className="tag bad">{outLabel(w)} until {formatDate(world.startDate, w.injuredUntil!, false)}</span>}
           </div>
           <h2 className="profile-name">{w.name}</h2>
+          {w.retired && <RetiredLine world={world} w={w} onOpen={() => go({ name: 'legends' })} />}
           <p className="profile-meta">
             {age} years old, {w.style}, from {regionName(w.nationality)}.{' '}
             {promo && w.contract
               ? <>{promo.abbr}: {formatMoney(w.contract.amount)} {w.contract.type === 'written' ? 'a week' : 'per show'}, until {formatDate(world.startDate, w.contract.endDay, false)}.</>
-              : 'Free agent.'}
+              : w.retired ? '' : 'Free agent.'}
           </p>
           {w.contract?.promotionId === world.playerPromotionId && (
             <button className="pill talk-btn" onClick={() => talk(w.id)}><Icon name="chat" size={16} /> Talk to {w.name.split(' ')[0]}</button>
@@ -271,7 +272,7 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
               <p className="nego-rival small">{world.promotions[w.rivalOffer.promotionId].name} offered {termsText(w.rivalOffer)}. If the deal runs out, they leave.</p>
             )}
             <div className="row">
-              {(!w.contract || w.contract.promotionId === me.id) && (
+              {!w.retired && (!w.contract || w.contract.promotionId === me.id) && (
                 <button className="pill primary" onClick={() => setTalking(true)}>{w.contract ? 'Negotiate' : 'Offer a contract'}</button>
               )}
               {w.contract?.promotionId === me.id && !confirmRelease && <button className="pill ghost" onClick={() => setConfirmRelease(true)}>Release</button>}
@@ -315,6 +316,7 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
             </div>
           </section>
 
+          <RetirementPanel world={world} w={w} onChange={refresh} onBook={(seg, evId) => go({ name: 'booking', id: evId, fromIdea: { seg, postId: '' } })} />
           <TurnPanel world={world} w={w} onChange={refresh} onBook={(seg, evId) => go({ name: 'booking', id: evId, fromIdea: { seg, postId: '' } })} />
 
           <section className="panel">
@@ -538,6 +540,53 @@ function TurnPanel({ world, w, onChange, onBook }: {
             ) : <button className="pill ghost small-pill" onClick={() => setConfirmQuiet(true)}>Change it quietly</button>}
           </div>
         </div>
+      )}
+    </section>
+  );
+}
+
+function RetiredLine({ world, w, onOpen }: { world: World; w: Wrestler; onOpen: () => void }) {
+  const hof = inHallOfFame(world, w.id);
+  const from = w.retiredFrom ? world.promotions[w.retiredFrom]?.name : undefined;
+  return (
+    <p className="retired-line">
+      Retired{w.legend ? ` in ${w.legend.to}` : w.retiredDay !== undefined ? ` ${formatDate(world.startDate, w.retiredDay, false)}` : ''}{from ? ` from ${from}` : ''}. {careerLine(world, w)}.{' '}
+      {hof ? <button className="linkish gold" onClick={onOpen}>Hall of Fame, class of {hof.year}</button> : <span className="muted">Legacy {legacyOf(world, w).score}</span>}
+    </p>
+  );
+}
+
+/** Farewell tours, and asking a veteran to plan their retirement. */
+function RetirementPanel({ world, w, onChange, onBook }: {
+  world: World; w: Wrestler; onChange: () => void; onBook: (seg: ReturnType<typeof farewellDraft>, eventId: string) => void;
+}) {
+  const [confirm, setConfirm] = useState(false);
+  const mine = w.contract?.promotionId === world.playerPromotionId;
+  if (!mine || (ageOf(w, world.day) < 33 && !w.farewell)) return null;
+  const next = nextPlayerShow(world);
+  const specials = Object.values(world.events)
+    .filter((e) => e.promotionId === world.playerPromotionId && !e.result && e.kind === 'special' && e.day >= world.day && (!w.farewell || e.day <= w.farewell.byDay))
+    .sort((a, b) => a.day - b.day);
+  const stage = specials[0] ?? next;
+  return (
+    <section className="panel">
+      <div className="panel-head"><h3>Retirement</h3></div>
+      {w.farewell ? (
+        <>
+          <p className="small">On their farewell tour. They retire after their farewell match, or on {formatDate(world.startDate, w.farewell.byDay, false)} at the latest.</p>
+          {stage && <button className="pill primary small-pill" onClick={() => onBook(farewellDraft(world, w), stage.id)}>Book the farewell match on {stage.name}</button>}
+        </>
+      ) : confirm ? (
+        <div className="row">
+          <span className="small">Announce their retirement? They get up to six weeks and a farewell match.</span>
+          <button className="pill primary small-pill" onClick={() => { announceRetirement(world, w); setConfirm(false); onChange(); }}>Announce it</button>
+          <button className="pill ghost small-pill" onClick={() => setConfirm(false)}>Cancel</button>
+        </div>
+      ) : (
+        <>
+          <p className="small muted">A farewell match is a big draw and an emotional night. Retiring stars can go into your Hall of Fame.</p>
+          <button className="pill ghost small-pill" onClick={() => setConfirm(true)}>Plan their retirement</button>
+        </>
       )}
     </section>
   );

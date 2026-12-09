@@ -28,7 +28,7 @@ describe('world database (data/world)', () => {
   it('starts a playable game from the data files', () => {
     const w = createGame({ seed: 3 });
     expect(w.playerPromotionId).toBe('p_anw');
-    expect(Object.keys(w.wrestlers).length).toBe((defaultDatabase().wrestlers as unknown[]).length);
+    expect(Object.values(w.wrestlers).filter((x) => !x.legend).length).toBe((defaultDatabase().wrestlers as unknown[]).length);
     expect(Object.keys(w.events).length).toBeGreaterThan(0);
   });
 });

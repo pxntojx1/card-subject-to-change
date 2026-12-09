@@ -2,6 +2,7 @@ import type { Attributes, CareerStats, InboxMessage, Personality, Promise_, Wres
 import { hashString } from './rng';
 import { answerTitle } from './titles';
 import { answerFollowUp } from './promote';
+import { answerRetirement } from './retirement';
 import { answerTeam } from './teams';
 import { STYLE_BIAS } from './generate/wrestler';
 import { askingSalary, formatMoney } from './economy';
@@ -378,6 +379,11 @@ export function answerInbox(world: World, msgId: string, actionId: string): stri
     msg.answered = actionId;
     msg.read = true;
     return answerTeam(world, msg.topic, actionId);
+  }
+  if (msg && !msg.answered && msg.topic?.startsWith('retire:')) {
+    msg.answered = actionId;
+    msg.read = true;
+    return answerRetirement(world, msg.topic, actionId);
   }
   if (msg && !msg.answered && msg.topic?.startsWith('followup:')) {
     msg.answered = actionId;
