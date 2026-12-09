@@ -15,6 +15,22 @@ Edit those files and rebuild to change the default world. The same data can be d
 A custom database is **one JSON file**. Only a few fields are required; anything you leave out is generated.
 Load it from the **New game** screen. A complete example is in [`examples/custom-database.json`](../examples/custom-database.json).
 
+## Editing in a spreadsheet
+
+The whole database also works as a spreadsheet (.xlsx), so you can edit it in Google Sheets, Excel or LibreOffice instead of in JSON.
+
+- **In the game**: on the **New game** screen, "Download as a spreadsheet". Open it in Google Sheets (File > Import > Upload), edit, then File > Download > Microsoft Excel (.xlsx) and load that file on the same screen.
+- **In this repository**: `npm run sheets -- export world.xlsx` writes `data/world/*.json` as one spreadsheet; `npm run sheets -- import world.xlsx` writes it back into `data/world/` (rebuild afterwards). A ready copy of the built-in world is in [`examples/world.xlsx`](../examples/world.xlsx).
+
+One tab per list: Settings, Wrestlers, Promotions, Shows, Titles, Teams and Networks, plus a Help tab that explains every column. Each row is one item; the first row names the fields and must stay as it is.
+
+- Columns with a dot are a group: `attrs.mic`, `popularity.usa`, `contract.ends`.
+- Shows and Titles have a `promotion` column: the id or abbreviation of the promotion they belong to.
+- Lists (team members, tag team champions) are separated with `;`.
+- Empty cells are left out, so the game generates them, as in JSON. Delete a row to remove something; add a row to add something.
+- Columns with a fixed set of values have a drop-down list.
+- Set `extends` to `default` on the Settings tab to make the spreadsheet a mod (see below).
+
 ## Mods: change the built-in world
 
 Add `"extends": "default"` and the file is laid over the built-in world instead of replacing it:

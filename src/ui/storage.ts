@@ -120,21 +120,22 @@ export async function deleteSave(slot: string) {
   }
 }
 
-type Downloads = { save: (f: { filename: string; data: string }) => Promise<unknown> };
+type Downloads = { save: (f: { filename: string; data: string | Blob }) => Promise<unknown> };
 type ClaudeHost = { use: (name: string) => Promise<unknown> };
 
 /** Offers a file. Inside the Claude artifact viewer this goes through its downloads capability. */
-export async function download(filename: string, text: string) {
+export async function download(filename: string, text: string | Uint8Array) {
+  const data = typeof text === 'string' ? text : new Blob([text as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   const host = (window as unknown as { claude?: ClaudeHost }).claude;
   if (host?.use) {
     const downloads = (await host.use('downloads')) as Downloads | null;
     if (downloads) {
-      try { await downloads.save({ filename, data: text }); } catch { /* declined */ }
+      try { await downloads.save({ filename, data }); } catch { /* declined */ }
       return;
     }
   }
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.href = URL.createObjectURL(typeof data === 'string' ? new Blob([data], { type: 'application/json' }) : data);
   a.download = filename;
   a.click();
   URL.revokeObjectURL(a.href);
