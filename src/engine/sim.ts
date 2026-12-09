@@ -15,6 +15,7 @@ import { REGION_IDS } from './regions';
 import { clamp, mean, round1 } from './util';
 import { addInbox } from './inbox';
 import { resolveTurn } from './turns';
+import { competition, habit, recentQuality } from './ratingswar';
 import { farewellBonus, retireAfterFarewell } from './retirement';
 import { deliverAnnouncements, punishBroken, showBuzz, suggestFollowUp } from './promote';
 import { formatDate } from './calendar';
@@ -222,13 +223,6 @@ function simulateTalk(world: World, ev: ScheduledEvent, seg: TalkSegment, rng: R
 }
 
 /** Recent show quality of a recurring show (for TV share). */
-function recentQuality(world: World, templateId: string): number {
-  const past = Object.values(world.events)
-    .filter((e) => e.templateId === templateId && e.result)
-    .sort((a, b) => b.day - a.day)
-    .slice(0, 4);
-  return past.length ? mean(past.map((e) => e.result!.rating)) : 50;
-}
 
 export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResult {
   const p = world.promotions[ev.promotionId];
@@ -267,10 +261,12 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   let tvRevenue = 0;
   let tvR: number | undefined;
   let viewers: number | undefined;
+  let comp: number | undefined;
   const contract = ev.kind === 'weekly_tv' || ev.kind === 'special' ? contractForTemplate(world, ev.templateId) : undefined;
   if (contract) {
     const net = world.networks[contract.networkId];
-    viewers = Math.round(estimateViewers(p, net, recentQuality(world, ev.templateId)) * (1 + buzz.viewers) * (0.93 + rng.next() * 0.14));
+    comp = competition(world, ev);
+    viewers = Math.round(estimateViewers(p, net, recentQuality(world, ev.templateId)) * (1 + buzz.viewers) * comp * habit(world, ev) * (ev.allOut ? 1.05 : 1) * (0.93 + rng.next() * 0.14));
     tvR = tvRating(viewers, net);
     tvRevenue = contract.feePerEpisode;
     contract.history.push({ day: world.day, rating: tvR, viewers });
@@ -305,6 +301,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   const result: EventResult = {
     rating: show.rating, segments: segResults, attendance, gate, tvRating: tvR, viewers, tvRevenue,
     ppvBuys, ppvRevenue, expenses,
+    ...(comp !== undefined && comp < 1 ? { competition: Math.round(comp * 1000) / 1000 } : {}),
     ...(ev.adverts?.length ? { buzz: { attendance: buzz.attendance, viewers: buzz.viewers, broken: buzz.broken } } : {}),
   };
   ev.result = result;

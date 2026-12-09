@@ -391,6 +391,8 @@ export interface ShowTemplate {
   venueSize: VenueSize;
   /** Special events: the biggest show of the year gets a hype multiplier. */
   flagship?: boolean;
+  /** Day the show last moved to a new night; viewers take a few weeks to follow. */
+  movedDay?: number;
 }
 
 export type VenueSize = 'bar' | 'hall' | 'arena' | 'big_arena' | 'stadium';
@@ -508,6 +510,23 @@ export interface Title {
 }
 
 /** A tag team (2-3 wrestlers who team up) or a faction (3-6 under a leader). */
+export interface RatingsWarNight {
+  day: number;
+  eventId: string;
+  rivalId: string;
+  rivalEventId: string;
+  rivalShow: string;
+  /** Viewers. */
+  mine: number;
+  theirs: number;
+  /** TV ratings (share of each network's homes): the night goes to the higher one. */
+  mineRating: number;
+  theirsRating: number;
+  /** Viewers each side lost to the other. */
+  lostMine: number;
+  lostTheirs: number;
+}
+
 export interface HallOfFamer {
   wrestlerId: string;
   name: string;
@@ -618,6 +637,8 @@ export interface ScheduledEvent {
   result?: EventResult;
   /** Matches on this card promoted ahead of time (paid ads or announced on an earlier show). */
   adverts?: MatchAdvert[];
+  /** Money spent going all out for a head-to-head night. */
+  allOut?: number;
   /** Matches on later cards this show announces to its audience. */
   announces?: { eventId: string; segmentId: string }[];
 }
@@ -652,6 +673,8 @@ export interface EventResult {
   expenses: number;
   /** What advertising did: extra crowd/viewers (share), and promised matches that didn't happen. */
   buzz?: { attendance: number; viewers: number; broken: string[] };
+  /** Share of the audience kept against shows on the same night (1 = no competition). */
+  competition?: number;
 }
 
 export interface InboxMessage {
@@ -694,6 +717,8 @@ export interface World {
   titles: Record<string, Title>;
   /** Tag teams and factions. Unset on old saves until they're generated. */
   teams?: Record<string, Team>;
+  /** Head-to-head TV nights against the player's shows, oldest first. */
+  ratingsWar?: RatingsWarNight[];
   /** The player's Hall of Fame, in order of induction. */
   hallOfFame?: HallOfFamer[];
   feuds: Record<string, Feud>;

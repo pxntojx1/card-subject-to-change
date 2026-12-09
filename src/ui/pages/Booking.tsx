@@ -8,6 +8,7 @@ import { outLabel,
   promotionTitles, sideName, teamForSide, teamsIn, teamwork,
   turnOutlook, outlookLabel, type TurnPlan, type Alignment,
   adCost, adProblem, advertOf, advertiseMatch, announces, appealLabel, matchAppeal, toggleAnnounce, upcomingMatches, televised, formatMoney,
+  rivalsOn, allOutCost, goAllOut, warRecord,
 } from '../../engine';
 import { Bar, Panel, Score } from '../components';
 
@@ -124,6 +125,7 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
               })}
             </Panel>
           )}
+          <HeadToHead world={world} ev={ev} onChange={refresh} />
           <AnnouncePanel world={world} ev={ev} onChange={refresh} onOpen={(e) => go({ name: 'booking', id: e })} />
           <Panel title="Storylines">
             {feuds.length === 0 && <p className="small muted">No active feuds. Feuds build heat with promos and matches, and pay off on specials.</p>}
@@ -694,5 +696,37 @@ function TurnPicker({ world, seg, onChange }: { world: World; seg: Segment; onCh
         </>
       )}
     </div>
+  );
+}
+
+/** Shows airing against this one on overlapping networks. */
+function HeadToHead({ world, ev, onChange }: { world: World; ev: ScheduledEvent; onChange: () => void }) {
+  const [msg, setMsg] = useState('');
+  if (ev.result || !televised(world, ev)) return null;
+  const rivals = rivalsOn(world, ev);
+  if (!rivals.length) return null;
+  const cost = allOutCost(world, ev);
+  return (
+    <Panel title="Head to head">
+      {rivals.map((r) => {
+        const rp = world.promotions[r.ev.promotionId];
+        const rec = warRecord(world, rp.id);
+        return (
+          <div key={r.ev.id} className="h2h-row">
+            <div><b>{r.ev.name}</b> <span className="muted small">{rp.name}</span></div>
+            <div className="small muted">
+              {r.overlap >= 0.6 ? 'Same audience' : r.overlap >= 0.3 ? 'Much of the same audience' : 'Some of the same audience'}
+              {rec.nights.length > 0 && <>, record {rec.wins}-{rec.losses}</>}
+              {r.ev.allOut ? <span className="warn">, they are going all out</span> : null}
+            </div>
+          </div>
+        );
+      })}
+      <p className="small muted">Viewers who watch both pick one. The bigger draw and the better recent shows keep more of them.</p>
+      {ev.allOut
+        ? <div className="small pos">Going all out: a bigger production and more promotion for this night.</div>
+        : <button className="pill small-pill" onClick={() => { const e = goAllOut(world, ev); setMsg(e); if (!e) onChange(); }}>Go all out for {formatMoney(cost)}</button>}
+      {msg && <div className="small neg">{msg}</div>}
+    </Panel>
   );
 }

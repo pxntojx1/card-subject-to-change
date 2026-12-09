@@ -1106,3 +1106,24 @@ h4.sub { margin: 16px 0 8px; color: var(--muted); font-weight: 600; }
 .retired-line { margin: 0 0 6px; font-size: 15px; }
 .check-row { display: flex; gap: 8px; align-items: center; font-size: 14px; cursor: pointer; }
 .check-row input { accent-color: var(--coral); }
+
+.h2h-row { padding: 6px 0; }
+.h2h-row + .h2h-row { border-top: 1px solid var(--line); }
+
+.war-records { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.war-rec { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 14px; border-radius: var(--r-sm); background: var(--panel2); border: 1px solid var(--line); color: var(--text); }
+.war-rec.on { background: var(--raise); border-color: rgba(255, 214, 200, 0.3); }
+.war-chart-head { display: flex; justify-content: space-between; align-items: center; }
+.war-plot { position: relative; }
+.war-plot svg { width: 100%; height: auto; display: block; }
+.war-grid { stroke: var(--line); }
+.war-cross { stroke: rgba(255, 214, 200, 0.35); }
+.war-axis { fill: var(--muted); font-size: 11px; }
+.war-label { fill: var(--text); font-size: 12px; font-weight: 600; }
+.war-tip { position: absolute; top: 0; transform: translateX(-50%); background: var(--bg2); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 6px 10px; pointer-events: none; white-space: nowrap; font-size: 13px; }
+.war-tip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.war-sub { margin: 16px 0 4px; }
+.week-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.week-night { background: var(--panel2); border-radius: var(--r-sm); padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+.week-night.here { background: var(--raise); }
+.week-day { font-weight: 600; }

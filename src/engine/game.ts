@@ -5,6 +5,7 @@ import { dailyTitles } from './titles';
 import { generateTeams, weeklyTeams } from './teams';
 import { aiTurns } from './turns';
 import { generateLegends, weeklyRetirements } from './retirement';
+import { aiRatingsWar, recordRatingsWar } from './ratingswar';
 import { afterTvShow } from './tvdeals';
 import { dailyProgression, ensureBoard, weeklyProgression } from './progression';
 import { dailyPosts, postsForShow } from './social';
@@ -126,6 +127,7 @@ export function advanceDays(world: World, days: number, opts: AdvanceOptions = {
 }
 
 function endOfDay(world: World, rng: Rng) {
+  recordRatingsWar(world);
   dailyPosts(world);
   checkMediaPromises(world);
   dailyPress(world);
@@ -159,6 +161,7 @@ function weekly(world: World) {
   weeklyTeams(world);
   aiTurns(world);
   weeklyRetirements(world);
+  aiRatingsWar(world);
   // Payroll for written contracts.
   const payroll: Record<string, number> = {};
   for (const w of Object.values(world.wrestlers)) {

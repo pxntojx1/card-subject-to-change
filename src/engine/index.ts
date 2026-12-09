@@ -32,6 +32,7 @@ export * from './titles';
 export * from './promote';
 export * from './turns';
 export * from './retirement';
+export * from './ratingswar';
 export * from './teams';
 export * from './potential';
 export * from './tvdeals';
