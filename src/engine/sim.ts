@@ -7,7 +7,7 @@ import { chemistryBoost } from './incidents';
 import { rateShow, rateTalkSegment } from './ratings/show';
 import { drawRating, popularityIn, starsLabel } from './ratings/wrestler';
 import { autoBook, findFeud } from './booking';
-import { unifyAfterMatch } from './titles';
+import { endReign, startReign, unifyAfterMatch } from './titles';
 import { contractForTemplate, estimateViewers, tvRating } from './tv';
 import { EVENT_OPERATIONS, PPV_PRICE, PPV_PROMOTION_SHARE, TV_PRODUCTION_PER_HOUR, VENUES, formatMoney, ppvBuysFor } from './economy';
 import { REGION_IDS } from './regions';
@@ -155,18 +155,22 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
     const newHolders = seg.sides[seg.winner];
     const reign = title.history[title.history.length - 1];
     if (decisive && !newHolders.every((id) => title.holderIds.includes(id))) {
-      if (reign) reign.lostDay = world.day;
-      title.holderIds = [...newHolders];
-      title.history.push({ holderIds: [...newHolders], wonDay: world.day, defenses: 0 });
+      const beat = seg.sides.flat().filter((id) => !newHolders.includes(id));
+      if (title.holderIds.length) endReign(world, title, 'match', ev);
+      startReign(world, title, newHolders, ev, beat);
       titleChanged = true;
       notes.push(`NEW CHAMPION: ${newHolders.map((id) => world.wrestlers[id].name).join(' & ')} wins the ${title.name}!`);
     } else if (reign) {
       reign.defenses++;
+      if (title.holderIds.length) (reign.defenseLog ??= []).push({
+        day: world.day, eventId: ev.id, eventName: ev.name, rating: Math.round(r.rating),
+        opponents: seg.sides.flat().filter((id) => !title.holderIds.includes(id)),
+      });
     }
     // Great title matches raise prestige, bad ones lower it.
     title.prestige = round1(clamp(title.prestige + (r.rating - 55) / 40));
   }
-  const unified = unifyAfterMatch(world, seg);
+  const unified = unifyAfterMatch(world, seg, ev.id);
   if (unified) notes.push(unified);
 
   // Career record and development.

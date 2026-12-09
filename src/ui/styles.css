@@ -1026,3 +1026,15 @@ h4.sub { margin: 16px 0 8px; color: var(--muted); font-weight: 600; }
 .new-title p { margin: 0; }
 .new-title label, .new-title-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
 .new-title input, .new-title select { font-size: 15px; }
+.history-link { align-self: flex-start; }
+.title-history { width: min(720px, calc(100vw - 32px)); max-height: min(80vh, 760px); padding: 22px 24px; overflow: auto; }
+.title-history .dialog-head p { margin: 2px 0 0; }
+.reign-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.reign-list > li { background: var(--bg2); border-radius: 16px; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px; }
+.reign-top { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: baseline; }
+.reign-who { font-weight: 600; }
+.reign-defenses summary { cursor: pointer; color: var(--muted); }
+.reign-defenses ul { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.reign-defenses li { display: grid; grid-template-columns: 1.4fr 1fr 32px; gap: 10px; }
+.title-reigns { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.title-reigns li { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }

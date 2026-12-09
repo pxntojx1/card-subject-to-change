@@ -151,3 +151,35 @@ describe('managing titles', async () => {
     expect(E.promotionTitles(w, w.playerPromotionId)).not.toContain(old);
   });
 });
+
+describe('title history', async () => {
+  const E = await import('../src/engine');
+
+  it('records how titles are won, defended and lost, and survives export and import', () => {
+    const w = createGame({ seed: 12 });
+    E.advanceDays(w, 200, { autoBookPlayer: true });
+    const reigns = Object.values(w.titles).flatMap((t) => t.history);
+    const won = reigns.filter((h) => h.wonAt);
+    expect(won.length).toBeGreaterThan(0);
+    expect(won.every((h) => h.wonAt!.eventName && h.holderNames?.length)).toBe(true);
+    expect(reigns.some((h) => (h.defenseLog?.length ?? 0) > 0)).toBe(true);
+    expect(reigns.filter((h) => h.lostDay !== undefined).every((h) => h.endedBy)).toBe(true);
+
+    // Releasing a champion closes the reign.
+    const t = E.promotionTitles(w, w.playerPromotionId).find((x) => x.holderIds.length === 1)!;
+    const champ = t.holderIds[0];
+    E.release(w, champ);
+    expect(t.history[t.history.length - 1]).toMatchObject({ endedBy: 'released', lostDay: w.day });
+
+    const db = E.exportDatabase(w);
+    const back = E.importDatabase(db);
+    expect(back.errors).toEqual([]);
+    const w2 = back.world!;
+    for (const t1 of Object.values(w.titles)) {
+      const t2 = Object.values(w2.titles).find((x) => x.name === t1.name && x.promotionId === t1.promotionId)!;
+      expect(t2.history.length).toBe(t1.history.length);
+      expect(t2.history.map((h) => E.reignHolders(w2, h))).toEqual(t1.history.map((h) => E.reignHolders(w, h)));
+      expect(t2.history.map((h) => h.defenses)).toEqual(t1.history.map((h) => h.defenses));
+    }
+  });
+});

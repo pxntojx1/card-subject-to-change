@@ -11,6 +11,11 @@ const DOW = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', '
 
 export function exportDatabase(world: World, name = 'Card Subject To Change'): Required<Pick<CustomDatabase, 'networks' | 'promotions' | 'wrestlers'>> & CustomDatabase {
   const iso = (day: number) => dateOf(world.startDate, day).toISOString().slice(0, 10);
+  const nameOf = (id: string) => world.wrestlers[id]?.name ?? id;
+  const reignNames = (h: Title['history'][number]) => {
+    const n = h.holderIds.map((id, i) => world.wrestlers[id]?.name ?? h.holderNames?.[i] ?? id);
+    return n.length === 1 ? n[0] : n;
+  };
 
   const networks = Object.values(world.networks).map((n) => ({ id: n.id, name: n.name, type: n.type, reach: n.reach, prestige: n.prestige }));
 
@@ -35,6 +40,16 @@ export function exportDatabase(world: World, name = 'Card Subject To Change'): R
         ...(t.holderIds.length ? { holder: t.holderIds.length === 1 ? t.holderIds[0] : t.holderIds } : {}),
         ...(t.holderIds.length && reign ? { since: iso(reign.wonDay) } : {}),
         prestige: t.prestige,
+        ...(t.gender ? { gender: t.gender } : {}),
+        ...(t.retired ? { retired: true } : {}),
+        // The whole lineage, by name so it reads (and survives) outside this save.
+        ...(t.history.length ? { history: t.history.map((h) => ({
+          holder: reignNames(h), won: iso(h.wonDay), ...(h.lostDay !== undefined ? { lost: iso(h.lostDay) } : {}),
+          defenses: h.defenses,
+          ...(h.wonAt ? { wonAt: h.wonAt.eventName, ...(h.wonAt.beat.length ? { beat: h.wonAt.beat.map(nameOf) } : {}) } : {}),
+          ...(h.endedBy ? { endedBy: h.endedBy } : {}),
+          ...(h.lostAt ? { lostAt: h.lostAt.eventName } : {}),
+        })) } : {}),
       };
     });
     return {

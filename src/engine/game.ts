@@ -190,6 +190,12 @@ export function migrateWorld(world: World): World {
     for (const f of Object.values(world.feuds)) if (!f.endedDay && f.heat < 30) f.endedDay = world.day;
   }
   world.recentMatchups ??= {};
+  // Older saves vacated titles (releases, departures) without closing the reign.
+  for (const t of Object.values(world.titles)) {
+    const last = t.history[t.history.length - 1];
+    if (!t.holderIds.length && last && last.lostDay === undefined) { last.lostDay = world.day; last.endedBy = 'vacated'; }
+    for (const h of t.history) h.holderNames ??= h.holderIds.map((id) => world.wrestlers[id]?.name ?? '?');
+  }
   world.feed ??= [];
   // Match style moved from the save to each promotion: the player keeps their choice,
   // everyone else gets their house style.

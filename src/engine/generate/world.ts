@@ -260,7 +260,7 @@ export function createTitles(world: World, p: Promotion) {
       id: `t_${p.id}_${division}`, promotionId: p.id, name, division,
       prestige: Math.round(clamp(p.prestige * (division === 'world' ? 1 : 0.75))),
       holderIds: [holder.id],
-      history: [{ holderIds: [holder.id], wonDay: -60, defenses: 0 }],
+      history: [{ holderIds: [holder.id], holderNames: [holder.name], wonDay: -60, defenses: 0 }],
     };
     world.titles[t.id] = t;
   }

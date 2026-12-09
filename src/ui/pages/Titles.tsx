@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { GameCtx } from '../App';
 import {
   type Title, DIVISION_LABEL, createTitle, formatDate, interimOf, nextPlayerShow, promotionTitles, renameTitle, retireTitle,
-  titleGender, titleMatchDraft, titleRecords, unificationDraft, vacateTitle,
+  titleGender, titleMatchDraft, titleRecords, unificationDraft, vacateTitle, reignHolders, REIGN_END_LABEL,
 } from '../../engine';
 import { Avatar, Icon } from '../art';
 import { Bar } from '../components';
@@ -44,21 +44,82 @@ export function TitlesPage({ world, refresh, go }: GameCtx) {
         <section className="panel retired-titles">
           <div className="panel-head"><h3>Retired titles</h3></div>
           <ul>
-            {retired.map((t) => {
-              const r = titleRecords(world, t);
-              return (
-                <li key={t.id}>
-                  <strong>{t.name}</strong>
-                  <span className="small muted"> retired {t.retiredDay !== undefined ? formatDate(world.startDate, t.retiredDay, false) : ''}, {r.reigns.length} reign{r.reigns.length === 1 ? '' : 's'}{r.longest ? `, longest: ${names(world, r.longest.holderIds)} (${r.longest.days} days)` : ''}</span>
-                </li>
-              );
-            })}
+            {retired.map((t) => <RetiredRow key={t.id} world={world} t={t} onOpen={(id) => go({ name: 'wrestler', id })} />)}
           </ul>
         </section>
       )}
 
       {creating && <CreateTitleDialog world={world} onClose={() => setCreating(false)} onCreate={(o) => { createTitle(world, me.id, o); setCreating(false); refresh(); }} />}
     </div>
+  );
+}
+
+function RetiredRow({ world, t, onOpen }: { world: GameCtx['world']; t: Title; onOpen: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const r = titleRecords(world, t);
+  return (
+    <li>
+      <strong>{t.name}</strong>
+      <span className="small muted"> retired {t.retiredDay !== undefined ? formatDate(world.startDate, t.retiredDay, false) : ''}, {r.reigns.length} reign{r.reigns.length === 1 ? '' : 's'}{r.longest ? `, longest: ${reignHolders(world, r.longest)} (${r.longest.days} days)` : ''}</span>
+      {r.reigns.length > 0 && <> <button className="linkish small" onClick={() => setOpen(true)}>Full history</button></>}
+      {open && <TitleHistoryDialog world={world} t={t} onClose={() => setOpen(false)} onOpen={onOpen} />}
+    </li>
+  );
+}
+
+/** Every reign of a title, newest first: how it was won and lost, and each defense. */
+function TitleHistoryDialog({ world, t, onClose, onOpen }: { world: GameCtx['world']; t: Title; onClose: () => void; onOpen: (id: string) => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const r = titleRecords(world, t);
+  useEffect(() => {
+    const d = ref.current!;
+    if (!d.open) d.showModal();
+    document.documentElement.classList.add('modal-open');
+    return () => document.documentElement.classList.remove('modal-open');
+  }, []);
+  const who = (ids: string[]) => ids.map((id) => world.wrestlers[id]?.name ?? id).join(' & ');
+  const date = (d: number) => formatDate(world.startDate, d, false);
+  return (
+    <dialog ref={ref} className="seg-dialog title-history" aria-labelledby={`th-${t.id}`}
+      onCancel={(e) => { e.preventDefault(); onClose(); }}
+      onClick={(e) => { if (e.target === ref.current) onClose(); }}>
+      <div className="dialog-head">
+        <div>
+          <h2 id={`th-${t.id}`}>{t.name}</h2>
+          <p className="small muted">{r.reigns.length} reign{r.reigns.length === 1 ? '' : 's'}{t.retired ? ', retired' : ''}</p>
+        </div>
+        <button className="rail-btn" aria-label="Close" onClick={onClose}><span aria-hidden="true">✕</span></button>
+      </div>
+      <ol className="reign-list">
+        {[...r.reigns].reverse().map((h, i) => (
+          <li key={`${h.wonDay}-${i}`}>
+            <div className="reign-top">
+              <span className="reign-no small muted">{r.reigns.length - i}</span>
+              <span className="reign-who">
+                {h.holderIds.length
+                  ? h.holderIds.map((id, k) => <button key={id} className="linkish" onClick={() => { onClose(); onOpen(id); }}>{k ? ' & ' : ''}{world.wrestlers[id]?.name ?? h.holderNames?.[k] ?? '?'}</button>)
+                  : reignHolders(world, h)}
+              </span>
+              <span className="small">{h.days} days, {h.defenses} defense{h.defenses === 1 ? '' : 's'}</span>
+            </div>
+            <div className="small muted">
+              Won {date(h.wonDay)}{h.wonAt ? ` at ${h.wonAt.eventName}` : ''}{h.wonAt?.beat.length ? `, beating ${who(h.wonAt.beat)}` : ''}.
+              {' '}{h.lostDay === undefined ? 'Current champion.' : `${h.endedBy ? REIGN_END_LABEL[h.endedBy] : 'Ended'} ${date(h.lostDay)}${h.lostAt ? ` at ${h.lostAt.eventName}` : ''}.`}
+            </div>
+            {h.defenseLog && h.defenseLog.length > 0 && (
+              <details className="reign-defenses">
+                <summary className="small">Defenses</summary>
+                <ul>
+                  {h.defenseLog.map((d, k) => (
+                    <li key={k} className="small"><span>{date(d.day)}, {d.eventName}</span><span>vs {who(d.opponents)}</span><span className="muted">{d.rating}</span></li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </li>
+        ))}
+      </ol>
+    </dialog>
   );
 }
 
@@ -123,24 +184,23 @@ function TitleCard({ world, t, canBook, onBook, onChange, onOpen }: {
 
       {r.reigns.length > 1 && (
         <dl className="title-records">
-          <div><dt>Longest reign</dt><dd>{names(world, r.longest.holderIds)}, {r.longest.days} days</dd></div>
-          <div><dt>Most defenses</dt><dd>{names(world, r.mostDefenses.holderIds)}, {r.mostDefenses.defenses}</dd></div>
+          <div><dt>Longest reign</dt><dd>{reignHolders(world, r.longest)}, {r.longest.days} days</dd></div>
+          <div><dt>Most defenses</dt><dd>{reignHolders(world, r.mostDefenses)}, {r.mostDefenses.defenses}</dd></div>
         </dl>
       )}
 
       {reigns.length > 1 && (
-        <>
-          <ol className="title-lineage">
-            {(showAll ? reigns : reigns.slice(0, 3)).map((h, i) => (
-              <li key={`${h.wonDay}-${i}`}>
-                <span>{names(world, h.holderIds)}</span>
-                <span className="small muted">{formatDate(world.startDate, h.wonDay, false)}, {h.days} days, {h.defenses} def.{h.lostDay === undefined && t.holderIds.length ? ' (current)' : ''}</span>
-              </li>
-            ))}
-          </ol>
-          {reigns.length > 3 && <button className="linkish small" onClick={() => setShowAll((x) => !x)}>{showAll ? 'Show fewer' : `Show all ${reigns.length} reigns`}</button>}
-        </>
+        <ol className="title-lineage">
+          {reigns.slice(0, 3).map((h, i) => (
+            <li key={`${h.wonDay}-${i}`}>
+              <span>{reignHolders(world, h)}</span>
+              <span className="small muted">{formatDate(world.startDate, h.wonDay, false)}, {h.days} days, {h.defenses} def.{h.lostDay === undefined && t.holderIds.length ? ' (current)' : ''}</span>
+            </li>
+          ))}
+        </ol>
       )}
+      {reigns.length > 0 && <button className="linkish small history-link" onClick={() => setShowAll(true)}>Full history ({reigns.length} reign{reigns.length === 1 ? '' : 's'})</button>}
+      {showAll && <TitleHistoryDialog world={world} t={t} onClose={() => setShowAll(false)} onOpen={onOpen} />}
 
       <div className="title-actions">
         {confirm ? (

@@ -6,7 +6,7 @@
 // unifies them and the interim belt is retired.
 
 import { addInbox } from './inbox';
-import type { MatchSegment, Title, World, Wrestler } from './types';
+import type { MatchSegment, ReignEnd, ScheduledEvent, Title, TitleReign, World, Wrestler } from './types';
 import { newId } from './util';
 
 /** Out for less than this: the champion keeps the title and nobody asks. */
@@ -24,10 +24,32 @@ const weeks = (days: number) => Math.max(1, Math.round(days / 7));
 const hurt = (world: World, w: Wrestler | undefined) =>
   Boolean(w && w.injuredUntil !== undefined && w.injuredUntil > world.day && (w.outReason ?? 'injury') === 'injury');
 
-/** Strip the title from whoever holds it. */
-export function vacateTitle(world: World, t: Title) {
+/** Close the current reign, saying how it ended. */
+export function endReign(world: World, t: Title, how: ReignEnd, ev?: ScheduledEvent) {
   const reign = t.history[t.history.length - 1];
-  if (reign && reign.lostDay === undefined && t.holderIds.length) reign.lostDay = world.day;
+  if (reign && reign.lostDay === undefined) {
+    reign.lostDay = world.day;
+    reign.endedBy = how;
+    if (ev) reign.lostAt = { eventId: ev.id, eventName: ev.name };
+  }
+  t.holderIds = [];
+}
+
+/** Start a new reign. */
+export function startReign(world: World, t: Title, holderIds: string[], ev?: ScheduledEvent, beat: string[] = []): TitleReign {
+  const reign: TitleReign = {
+    holderIds: [...holderIds], holderNames: holderIds.map((id) => world.wrestlers[id]?.name ?? '?'),
+    wonDay: world.day, defenses: 0,
+    ...(ev ? { wonAt: { eventId: ev.id, eventName: ev.name, beat: [...beat] } } : {}),
+  };
+  t.holderIds = [...holderIds];
+  t.history.push(reign);
+  return reign;
+}
+
+/** Strip the title from whoever holds it. */
+export function vacateTitle(world: World, t: Title, how: ReignEnd = 'vacated') {
+  if (t.holderIds.length) endReign(world, t, how);
   t.holderIds = [];
   delete t.absence;
 }
@@ -108,7 +130,7 @@ export function dailyTitles(world: World) {
         ref: { type: 'wrestler', id: champ.id },
       });
     } else if (days > VACATE_AFTER_DAYS) {
-      vacateTitle(world, t);
+      vacateTitle(world, t, 'injury');
       if (mine) addInbox(world, {
         category: 'injury', title: `The ${t.name} is vacant`,
         body: `${champ.name} is out for about ${weeks(days)} weeks, too long to hold the title. The ${t.name} has been vacated.\n\nBook a match to crown a new champion.`,
@@ -133,9 +155,7 @@ export function dailyTitles(world: World) {
 }
 
 function retireInterim(world: World, t: Title, interim: Title) {
-  const reign = interim.history[interim.history.length - 1];
-  if (reign && reign.lostDay === undefined) reign.lostDay = world.day;
-  interim.holderIds = [];
+  endReign(world, interim, 'unified');
   interim.retired = true;
   delete t.interimId;
 }
@@ -153,7 +173,7 @@ export function answerTitle(world: World, topic: string, action: string): string
       return `The ${i.name} is created. Book a match to crown its first champion.`;
     }
     if (action === 'title_vacate') {
-      vacateTitle(world, t);
+      vacateTitle(world, t, 'injury');
       return `The ${t.name} is vacant. Book a match to crown a new champion.`;
     }
     if (t.absence) t.absence.choice = 'wait';
@@ -166,7 +186,7 @@ export function answerTitle(world: World, topic: string, action: string): string
  * After a title match: if both the champion and the interim champion were in it and
  * someone won, the titles are unified. Returns a line for the show notes.
  */
-export function unifyAfterMatch(world: World, seg: MatchSegment): string | undefined {
+export function unifyAfterMatch(world: World, seg: MatchSegment, eventId = ''): string | undefined {
   const played = seg.titleId ? world.titles[seg.titleId] : undefined;
   // Titles don't change hands on a DQ or count-out, so neither do unifications.
   if (!played || seg.winner === null || seg.finish === 'dq' || seg.finish === 'countout' || seg.finish === 'no_contest') return undefined;
@@ -180,10 +200,10 @@ export function unifyAfterMatch(world: World, seg: MatchSegment): string | undef
   if (!champsIn(parent) && !winners.some((id) => parent.holderIds.includes(id))) return undefined;
   if (!champsIn(interim) && !winners.some((id) => interim.holderIds.includes(id))) return undefined;
   if (!winners.every((id) => parent.holderIds.includes(id))) {
-    const reign = parent.history[parent.history.length - 1];
-    if (reign && reign.lostDay === undefined) reign.lostDay = world.day;
-    parent.holderIds = [...winners];
-    parent.history.push({ holderIds: [...winners], wonDay: world.day, defenses: 0 });
+    const ev = world.events[eventId];
+    const losers = seg.sides.flat().filter((id) => !winners.includes(id));
+    endReign(world, parent, 'unified', ev);
+    startReign(world, parent, winners, ev, losers);
   }
   retireInterim(world, parent, interim);
   for (const m of world.inbox) if (m.topic === `unify:${parent.id}` && !m.answered) m.answered = 'skip';
@@ -237,9 +257,9 @@ export function renameTitle(t: Title, name: string) {
 
 /** Retire a title for good: its champion loses it and no one fights for it again. */
 export function retireTitle(world: World, t: Title) {
-  vacateTitle(world, t);
+  vacateTitle(world, t, 'retired');
   const interim = interimOf(world, t);
-  if (interim) { vacateTitle(world, interim); interim.retired = true; interim.retiredDay = world.day; }
+  if (interim) { vacateTitle(world, interim, 'retired'); interim.retired = true; interim.retiredDay = world.day; }
   if (t.interimOf && world.titles[t.interimOf]?.interimId === t.id) delete world.titles[t.interimOf].interimId;
   delete t.interimId;
   t.retired = true;
@@ -259,4 +279,25 @@ export function titleRecords(world: World, t: Title) {
   const mostDefenses = [...reigns].sort((a, b) => b.defenses - a.defenses)[0];
   const current = t.holderIds.length ? reigns[reigns.length - 1] : undefined;
   return { reigns, longest, mostDefenses, current };
+}
+
+// ------------------------------------------------------------------ lineage
+
+export const REIGN_END_LABEL: Record<ReignEnd, string> = {
+  match: 'Lost in a match', vacated: 'Vacated', injury: 'Vacated (injury)', released: 'Vacated (released)',
+  left: 'Vacated (left the promotion)', retired: 'Title retired', unified: 'Unified',
+};
+
+/** The champions of a reign by name, even if they're no longer in the database. */
+export function reignHolders(world: World, r: TitleReign): string {
+  return r.holderIds.length
+    ? r.holderIds.map((id, i) => world.wrestlers[id]?.name ?? r.holderNames?.[i] ?? '?').join(' & ')
+    : (r.holderNames ?? []).join(' & ') || '?';
+}
+
+/** Every reign a wrestler has had, newest first. */
+export function reignsOf(world: World, wid: string) {
+  return Object.values(world.titles)
+    .flatMap((t) => t.history.filter((h) => h.holderIds.includes(wid)).map((h) => ({ title: t, reign: h, days: (h.lostDay ?? world.day) - h.wonDay })))
+    .sort((a, b) => b.reign.wonDay - a.reign.wonDay);
 }

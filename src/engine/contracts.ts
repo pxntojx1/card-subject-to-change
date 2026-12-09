@@ -1,3 +1,4 @@
+import { endReign } from './titles';
 import type { Promotion, Wrestler, WrestlerContract, World } from './types';
 import { Rng, hashString } from './rng';
 import { askingSalary, formatMoney } from './economy';
@@ -165,7 +166,7 @@ export function release(world: World, wid: string) {
   delete w.contract;
   delete w.promise;
   delete w.rivalOffer;
-  for (const t of Object.values(world.titles)) if (t.holderIds.includes(w.id)) t.holderIds = [];
+  for (const t of Object.values(world.titles)) if (t.holderIds.includes(w.id)) endReign(world, t, 'released');
   for (const f of Object.values(world.feuds)) if (!f.endedDay && (f.sideA.includes(w.id) || f.sideB.includes(w.id))) f.endedDay = world.day;
   w.morale = 50;
 }
@@ -274,9 +275,7 @@ function expire(world: World, w: Wrestler, rng: Rng) {
 function leaveTitles(world: World, w: Wrestler) {
   for (const t of Object.values(world.titles)) {
     if (!t.holderIds.includes(w.id)) continue;
-    t.holderIds = [];
-    const reign = t.history[t.history.length - 1];
-    if (reign && reign.lostDay === undefined) reign.lostDay = world.day;
+    endReign(world, t, 'left');
   }
   for (const f of Object.values(world.feuds)) if (!f.endedDay && (f.sideA.includes(w.id) || f.sideB.includes(w.id))) f.endedDay = world.day;
 }

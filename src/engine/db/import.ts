@@ -101,6 +101,20 @@ const promotionSchema = z.object({
     /** Day the current reign started. */
     since: date.optional(),
     prestige: score.optional(),
+    /** Who can hold it: men, women or anyone. */
+    gender: z.enum(['male', 'female', 'any']).optional(),
+    retired: z.boolean().optional(),
+    /** The lineage, oldest first. The last reign without "lost" is the current one if it matches "holder". */
+    history: z.array(z.object({
+      holder: z.union([z.string(), z.array(z.string())]),
+      won: date,
+      lost: date.optional(),
+      defenses: z.number().int().min(0).default(0),
+      wonAt: z.string().optional(),
+      beat: z.array(z.string()).optional(),
+      endedBy: z.enum(['match', 'vacated', 'injury', 'released', 'left', 'retired', 'unified']).optional(),
+      lostAt: z.string().optional(),
+    })).optional(),
   })).optional(),
 });
 
@@ -318,10 +332,32 @@ export function importDatabase(json: unknown, seed = 12345): ImportResult {
       const holders = refs.map(findWrestler);
       if (holders.some((h) => !h)) warnings.push(`${td.name}: holder "${refs.join(', ')}" not found, title starts vacant.`);
       const ids = holders.every((h) => h) ? holders.map((h) => h!.id) : [];
+      const history: Title['history'] = (td.history ?? []).map((h) => {
+        const hr = Array.isArray(h.holder) ? h.holder : [h.holder];
+        const found = hr.map(findWrestler);
+        const ref = (n: string) => findWrestler(n)?.id ?? n;
+        return {
+          holderIds: found.every((x) => x) ? found.map((x) => x!.id) : [], holderNames: found.map((x, i) => x?.name ?? hr[i]),
+          wonDay: toDay(h.won), ...(h.lost ? { lostDay: toDay(h.lost) } : {}), defenses: h.defenses,
+          ...(h.wonAt ? { wonAt: { eventId: '', eventName: h.wonAt, beat: (h.beat ?? []).map(ref) } } : {}),
+          ...(h.endedBy ? { endedBy: h.endedBy } : {}),
+          ...(h.lostAt ? { lostAt: { eventId: '', eventName: h.lostAt } } : {}),
+        };
+      });
+      // The current reign: the last open one if it matches the holder, else a new one from "since".
+      const open = history[history.length - 1];
+      const same = open && open.lostDay === undefined && open.holderIds.length === ids.length && ids.every((id) => open.holderIds.includes(id));
+      if (ids.length && !same) {
+        if (open && open.lostDay === undefined) open.lostDay = td.since ? toDay(td.since) : -30;
+        history.push({ holderIds: ids, holderNames: ids.map((id) => world.wrestlers[id].name), wonDay: td.since ? toDay(td.since) : -30, defenses: 0 });
+      } else if (!ids.length && open && open.lostDay === undefined) {
+        open.lostDay = 0;
+      }
       const t: Title = {
         id: td.id ?? `t_${p.id}_${slug(td.name)}`, promotionId: p.id, name: td.name, division: td.division,
-        prestige: td.prestige ?? Math.round(clamp(p.prestige)), holderIds: ids,
-        history: ids.length ? [{ holderIds: ids, wonDay: td.since ? toDay(td.since) : -30, defenses: 0 }] : [],
+        prestige: td.prestige ?? Math.round(clamp(p.prestige)), holderIds: td.retired ? [] : ids, history,
+        ...(td.gender ? { gender: td.gender } : {}),
+        ...(td.retired ? { retired: true } : {}),
       };
       world.titles[t.id] = t;
     }

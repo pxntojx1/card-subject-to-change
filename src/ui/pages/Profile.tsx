@@ -8,6 +8,7 @@ import {
   type Attributes, type MatchSegment, type Wrestler, type World,
   ageOf, attributeCeiling, potentialEstimate, abilityStars, drawRating, formatDate, formatMoney, inRingRating, moraleLabel, overallRating,
   outLabel, isSaved, toggleSavedPost, personalityOf, popularityIn, promiseProgress, promiseText, promoRating, regionName, starPowerRating, starsLabel, stats, REGION_IDS, homeRegionOf, release, termsText, owed,
+  reignsOf,
 } from '../../engine';
 
 const OVR_COLOR = '#f25a47';
@@ -90,6 +91,7 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
   const s = stats(w);
   const age = ageOf(w, world.day);
   const titles = Object.values(world.titles).filter((t) => t.holderIds.includes(w.id));
+  const reigns = reignsOf(world, w.id);
   const hurt = (w.injuredUntil ?? -1) > world.day;
   const promo = w.contract ? world.promotions[w.contract.promotionId] : undefined;
   const matches = useMemo(() => recentMatches(world, w), [world, w, world.day]);
@@ -196,6 +198,20 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
               <Tile label="Promos" value={s.talks} />
             </div>
           </section>
+
+          {reigns.length > 0 && (
+            <section className="panel">
+              <div className="panel-head"><h3>Championships</h3><button className="linkish small" onClick={() => go({ name: 'titles' })}>All titles</button></div>
+              <ul className="title-reigns">
+                {reigns.map(({ title, reign, days }, i) => (
+                  <li key={`${title.id}-${reign.wonDay}-${i}`}>
+                    <span><span className="gold">{title.name}</span>{reign.holderIds.length > 1 ? <span className="small muted"> with {reign.holderIds.filter((id) => id !== w.id).map((id) => world.wrestlers[id]?.name ?? '?').join(' & ')}</span> : null}</span>
+                    <span className="small muted">{formatDate(world.startDate, reign.wonDay, false)}{reign.wonAt ? ` at ${reign.wonAt.eventName}` : ''}, {days} days, {reign.defenses} def.{reign.lostDay === undefined ? ' (current)' : ''}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <section className="panel">
             <div className="panel-head"><h3>Development</h3><span className="muted small">Monthly</span></div>

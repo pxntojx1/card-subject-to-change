@@ -17,9 +17,9 @@
       { "id": "p_wes_flagship", "name": "WES Legacy", "kind": "special", "day": "sunday", "frequency": "yearly", "month": 4, "minutes": 270, "venue": "stadium", "flagship": true }
     ],
     "titles": [
-      { "id": "t_p_wes_world", "name": "WES World Championship", "division": "world", "holder": "w3", "since": "2026-11-05", "prestige": 85 },
-      { "id": "t_p_wes_secondary", "name": "WES Continental Championship", "division": "secondary", "holder": "w19", "since": "2026-11-05", "prestige": 64 },
-      { "id": "t_p_wes_women", "name": "WES Women's Championship", "division": "women", "holder": "w27", "since": "2026-11-05", "prestige": 64 }
+      { "id": "t_p_wes_world", "name": "WES World Championship", "division": "world", "holder": "w3", "since": "2026-11-05", "prestige": 85, "history": [{ "holder": "Jasmine Banks", "won": "2026-11-05", "defenses": 0 }] },
+      { "id": "t_p_wes_secondary", "name": "WES Continental Championship", "division": "secondary", "holder": "w19", "since": "2026-11-05", "prestige": 64, "history": [{ "holder": "Dalton \"Silent\" Bishop", "won": "2026-11-05", "defenses": 0 }] },
+      { "id": "t_p_wes_women", "name": "WES Women's Championship", "division": "women", "holder": "w27", "since": "2026-11-05", "prestige": 64, "history": [{ "holder": "Tara Riggs", "won": "2026-11-05", "defenses": 0 }] }
     ]
   },
   {
@@ -40,9 +40,9 @@
       { "id": "p_abw_flagship", "name": "ABW All Out War", "kind": "special", "day": "sunday", "frequency": "yearly", "month": 9, "minutes": 270, "venue": "big_arena", "flagship": true }
     ],
     "titles": [
-      { "id": "t_p_abw_world", "name": "ABW World Championship", "division": "world", "holder": "w64", "since": "2026-11-05", "prestige": 58 },
-      { "id": "t_p_abw_secondary", "name": "ABW Continental Championship", "division": "secondary", "holder": "w74", "since": "2026-11-05", "prestige": 44 },
-      { "id": "t_p_abw_women", "name": "ABW Women's Championship", "division": "women", "holder": "w71", "since": "2026-11-05", "prestige": 44 }
+      { "id": "t_p_abw_world", "name": "ABW World Championship", "division": "world", "holder": "w64", "since": "2026-11-05", "prestige": 58, "history": [{ "holder": "Madison \"Cosmic\" Kane", "won": "2026-11-05", "defenses": 0 }] },
+      { "id": "t_p_abw_secondary", "name": "ABW Continental Championship", "division": "secondary", "holder": "w74", "since": "2026-11-05", "prestige": 44, "history": [{ "holder": "Austin Cole", "won": "2026-11-05", "defenses": 0 }] },
+      { "id": "t_p_abw_women", "name": "ABW Women's Championship", "division": "women", "holder": "w71", "since": "2026-11-05", "prestige": 44, "history": [{ "holder": "Monica \"Mad\" Maddox", "won": "2026-11-05", "defenses": 0 }] }
     ]
   },
   {
@@ -62,9 +62,9 @@
       { "id": "p_action_flagship", "name": "ACTION! Hall of Glory", "kind": "special", "day": "saturday", "frequency": "yearly", "month": 10, "minutes": 240, "venue": "arena", "flagship": true }
     ],
     "titles": [
-      { "id": "t_p_action_world", "name": "ACTION! World Championship", "division": "world", "holder": "w124", "since": "2026-11-05", "prestige": 38 },
-      { "id": "t_p_action_secondary", "name": "ACTION! Continental Championship", "division": "secondary", "holder": "w111", "since": "2026-11-05", "prestige": 29 },
-      { "id": "t_p_action_women", "name": "ACTION! Women's Championship", "division": "women", "holder": "w109", "since": "2026-11-05", "prestige": 29 }
+      { "id": "t_p_action_world", "name": "ACTION! World Championship", "division": "world", "holder": "w124", "since": "2026-11-05", "prestige": 38, "history": [{ "holder": "The Electric Wolverine", "won": "2026-11-05", "defenses": 0 }] },
+      { "id": "t_p_action_secondary", "name": "ACTION! Continental Championship", "division": "secondary", "holder": "w111", "since": "2026-11-05", "prestige": 29, "history": [{ "holder": "Tyler Riggs", "won": "2026-11-05", "defenses": 0 }] },
+      { "id": "t_p_action_women", "name": "ACTION! Women's Championship", "division": "women", "holder": "w109", "since": "2026-11-05", "prestige": 29, "history": [{ "holder": "Gina Banks", "won": "2026-11-05", "defenses": 0 }] }
     ]
   },
   {
@@ -84,9 +84,9 @@
       { "id": "p_ror_flagship", "name": "ROR Last Stand", "kind": "special", "day": "friday", "frequency": "yearly", "month": 12, "minutes": 240, "venue": "arena", "flagship": true }
     ],
     "titles": [
-      { "id": "t_p_ror_world", "name": "ROR World Championship", "division": "world", "holder": "w142", "since": "2026-11-05", "prestige": 30 },
-      { "id": "t_p_ror_secondary", "name": "ROR Continental Championship", "division": "secondary", "holder": "w141", "since": "2026-11-05", "prestige": 23 },
-      { "id": "t_p_ror_women", "name": "ROR Women's Championship", "division": "women", "holder": "w139", "since": "2026-11-05", "prestige": 23 }
+      { "id": "t_p_ror_world", "name": "ROR World Championship", "division": "world", "holder": "w142", "since": "2026-11-05", "prestige": 30, "history": [{ "holder": "Cody \"Wild\" Riggs", "won": "2026-11-05", "defenses": 0 }] },
+      { "id": "t_p_ror_secondary", "name": "ROR Continental Championship", "division": "secondary", "holder": "w141", "since": "2026-11-05", "prestige": 23, "history": [{ "holder": "Reggie Holt", "won": "2026-11-05", "defenses": 0 }] },
+      { "id": "t_p_ror_women", "name": "ROR Women's Championship", "division": "women", "holder": "w139", "since": "2026-11-05", "prestige": 23, "history": [{ "holder": "Gina \"Midnight\" Steele", "won": "2026-11-05", "defenses": 0 }] }
     ]
   },
   {
@@ -106,9 +106,9 @@
       { "id": "p_anw_flagship", "name": "ANW Crown Night", "kind": "special", "day": "sunday", "frequency": "yearly", "month": 8, "minutes": 210, "venue": "hall", "flagship": true }
     ],
     "titles": [
-      { "id": "t_p_anw_world", "name": "ANW World Championship", "division": "world", "holder": "w170", "since": "2026-11-05", "prestige": 22 },
-      { "id": "t_p_anw_secondary", "name": "ANW Continental Championship", "division": "secondary", "holder": "w168", "since": "2026-11-05", "prestige": 17 },
-      { "id": "t_p_anw_women", "name": "ANW Women's Championship", "division": "women", "holder": "w166", "since": "2026-11-05", "prestige": 17 }
+      { "id": "t_p_anw_world", "name": "ANW World Championship", "division": "world", "holder": "w170", "since": "2026-11-05", "prestige": 22, "history": [{ "holder": "Hunter \"Royal\" Banks", "won": "2026-11-05", "defenses": 0 }] },
+      { "id": "t_p_anw_secondary", "name": "ANW Continental Championship", "division": "secondary", "holder": "w168", "since": "2026-11-05", "prestige": 17, "history": [{ "holder": "Shane \"Royal\" Cole", "won": "2026-11-05", "defenses": 0 }] },
+      { "id": "t_p_anw_women", "name": "ANW Women's Championship", "division": "women", "holder": "w166", "since": "2026-11-05", "prestige": 17, "history": [{ "holder": "The Wild Hammer", "won": "2026-11-05", "defenses": 0 }] }
     ]
   },
   {
@@ -127,9 +127,9 @@
       { "id": "p_eow_special", "name": "EOW Spring Carnage", "kind": "special", "day": "sunday", "frequency": "monthly", "minutes": 150, "venue": "hall" }
     ],
     "titles": [
-      { "id": "t_p_eow_world", "name": "EOW World Championship", "division": "world", "holder": "w196", "since": "2026-11-05", "prestige": 25 },
-      { "id": "t_p_eow_secondary", "name": "EOW Continental Championship", "division": "secondary", "holder": "w189", "since": "2026-11-05", "prestige": 19 },
-      { "id": "t_p_eow_women", "name": "EOW Women's Championship", "division": "women", "holder": "w198", "since": "2026-11-05", "prestige": 19 }
+      { "id": "t_p_eow_world", "name": "EOW World Championship", "division": "world", "holder": "w196", "since": "2026-11-05", "prestige": 25, "history": [{ "holder": "Jasmine Jensen", "won": "2026-11-05", "defenses": 0 }] },
+      { "id": "t_p_eow_secondary", "name": "EOW Continental Championship", "division": "secondary", "holder": "w189", "since": "2026-11-05", "prestige": 19, "history": [{ "holder": "Shane Lockhart", "won": "2026-11-05", "defenses": 0 }] },
+      { "id": "t_p_eow_women", "name": "EOW Women's Championship", "division": "women", "holder": "w198", "since": "2026-11-05", "prestige": 19, "history": [{ "holder": "Brooke \"Midnight\" Riggs", "won": "2026-11-05", "defenses": 0 }] }
     ]
   },
   {
@@ -149,9 +149,9 @@
       { "id": "p_lll_flagship", "name": "Gran Fiesta Latina", "kind": "special", "day": "sunday", "frequency": "yearly", "month": 8, "minutes": 240, "venue": "stadium", "flagship": true }
     ],
     "titles": [
-      { "id": "t_p_lll_world", "name": "LLL World Championship", "division": "world", "holder": "w210", "since": "2026-11-05", "prestige": 65 },
-      { "id": "t_p_lll_secondary", "name": "LLL Continental Championship", "division": "secondary", "holder": "w217", "since": "2026-11-05", "prestige": 49 },
-      { "id": "t_p_lll_women", "name": "LLL Women's Championship", "division": "women", "holder": "w214", "since": "2026-11-05", "prestige": 49 }
+      { "id": "t_p_lll_world", "name": "LLL World Championship", "division": "world", "holder": "w210", "since": "2026-11-05", "prestige": 65, "history": [{ "holder": "El Jaguar", "won": "2026-11-05", "defenses": 0 }] },
+      { "id": "t_p_lll_secondary", "name": "LLL Continental Championship", "division": "secondary", "holder": "w217", "since": "2026-11-05", "prestige": 49, "history": [{ "holder": "The Crimson Jet", "won": "2026-11-05", "defenses": 0 }] },
+      { "id": "t_p_lll_women", "name": "LLL Women's Championship", "division": "women", "holder": "w214", "since": "2026-11-05", "prestige": 49, "history": [{ "holder": "La Cometa Jr.", "won": "2026-11-05", "defenses": 0 }] }
     ]
   },
   {
@@ -171,9 +171,9 @@
       { "id": "p_ehll_flagship", "name": "Aniversario Histórico", "kind": "special", "day": "sunday", "frequency": "yearly", "month": 9, "minutes": 240, "venue": "big_arena", "flagship": true }
     ],
     "titles": [
-      { "id": "t_p_ehll_world", "name": "EHLL World Championship", "division": "world", "holder": "w245", "since": "2026-11-05", "prestige": 72 },
-      { "id": "t_p_ehll_secondary", "name": "EHLL Continental Championship", "division": "secondary", "holder": "w258", "since": "2026-11-05", "prestige": 54 },
-      { "id": "t_p_ehll_women", "name": "EHLL Women's Championship", "division": "women", "holder": "w249", "since": "2026-11-05", "prestige": 54 }
+      { "id": "t_p_ehll_world", "name": "EHLL World Championship", "division": "world", "holder": "w245", "since": "2026-11-05", "prestige": 72, "history": [{ "holder": "La Halcón Jr.", "won": "2026-11-05", "defenses": 0 }] },
+      { "id": "t_p_ehll_secondary", "name": "EHLL Continental Championship", "division": "secondary", "holder": "w258", "since": "2026-11-05", "prestige": 54, "history": [{ "holder": "El Relámpago", "won": "2026-11-05", "defenses": 0 }] },
+      { "id": "t_p_ehll_women", "name": "EHLL Women's Championship", "division": "women", "holder": "w249", "since": "2026-11-05", "prestige": 54, "history": [{ "holder": "The Cosmic Comet", "won": "2026-11-05", "defenses": 0 }] }
     ]
   },
   {
@@ -193,9 +193,9 @@
       { "id": "p_nnw_flagship", "name": "NNW Dome Dawn", "kind": "special", "day": "sunday", "frequency": "yearly", "month": 1, "minutes": 270, "venue": "stadium", "flagship": true }
     ],
     "titles": [
-      { "id": "t_p_nnw_world", "name": "NNW World Championship", "division": "world", "holder": "w293", "since": "2026-11-05", "prestige": 70 },
-      { "id": "t_p_nnw_secondary", "name": "NNW Continental Championship", "division": "secondary", "holder": "w292", "since": "2026-11-05", "prestige": 53 },
-      { "id": "t_p_nnw_women", "name": "NNW Women's Championship", "division": "women", "holder": "w302", "since": "2026-11-05", "prestige": 53 }
+      { "id": "t_p_nnw_world", "name": "NNW World Championship", "division": "world", "holder": "w293", "since": "2026-11-05", "prestige": 70, "history": [{ "holder": "Kabuki Kid Ishida", "won": "2026-11-05", "defenses": 0 }] },
+      { "id": "t_p_nnw_secondary", "name": "NNW Continental Championship", "division": "secondary", "holder": "w292", "since": "2026-11-05", "prestige": 53, "history": [{ "holder": "The Cosmic Ace", "won": "2026-11-05", "defenses": 0 }] },
+      { "id": "t_p_nnw_women", "name": "NNW Women's Championship", "division": "women", "holder": "w302", "since": "2026-11-05", "prestige": 53, "history": [{ "holder": "Haruka Ishida", "won": "2026-11-05", "defenses": 0 }] }
     ]
   },
   {
@@ -216,8 +216,8 @@
       { "id": "p_wonder_flagship", "name": "WONDER Dream Queen", "kind": "special", "day": "sunday", "frequency": "yearly", "month": 12, "minutes": 240, "venue": "arena", "flagship": true }
     ],
     "titles": [
-      { "id": "t_p_wonder_world", "name": "WONDER World Championship", "division": "world", "holder": "w329", "since": "2026-11-05", "prestige": 52 },
-      { "id": "t_p_wonder_secondary", "name": "WONDER White Star Championship", "division": "secondary", "holder": "w332", "since": "2026-11-05", "prestige": 39 }
+      { "id": "t_p_wonder_world", "name": "WONDER World Championship", "division": "world", "holder": "w329", "since": "2026-11-05", "prestige": 52, "history": [{ "holder": "Natsuki Sakamoto", "won": "2026-11-05", "defenses": 0 }] },
+      { "id": "t_p_wonder_secondary", "name": "WONDER White Star Championship", "division": "secondary", "holder": "w332", "since": "2026-11-05", "prestige": 39, "history": [{ "holder": "Ryu Ishida", "won": "2026-11-05", "defenses": 0 }] }
     ]
   },
   {
@@ -237,8 +237,8 @@
       { "id": "p_prww_special", "name": "PRWW Anarchy", "kind": "special", "day": "saturday", "frequency": "monthly", "minutes": 120, "venue": "hall" }
     ],
     "titles": [
-      { "id": "t_p_prww_world", "name": "PRWW World Championship", "division": "world", "holder": "w356", "since": "2026-11-05", "prestige": 20 },
-      { "id": "t_p_prww_secondary", "name": "PRWW Rebel Championship", "division": "secondary", "holder": "w363", "since": "2026-11-05", "prestige": 15 }
+      { "id": "t_p_prww_world", "name": "PRWW World Championship", "division": "world", "holder": "w356", "since": "2026-11-05", "prestige": 20, "history": [{ "holder": "Rosie Pemberton", "won": "2026-11-05", "defenses": 0 }] },
+      { "id": "t_p_prww_secondary", "name": "PRWW Rebel Championship", "division": "secondary", "holder": "w363", "since": "2026-11-05", "prestige": 15, "history": [{ "holder": "Rosie Hargreaves", "won": "2026-11-05", "defenses": 0 }] }
     ]
   },
   {
@@ -257,9 +257,9 @@
       { "id": "p_pwr_special", "name": "PWR Overthrow", "kind": "special", "day": "sunday", "frequency": "monthly", "minutes": 180, "venue": "hall" }
     ],
     "titles": [
-      { "id": "t_p_pwr_world", "name": "PWR World Championship", "division": "world", "holder": "w369", "since": "2026-11-05", "prestige": 40 },
-      { "id": "t_p_pwr_secondary", "name": "PWR Continental Championship", "division": "secondary", "holder": "w382", "since": "2026-11-05", "prestige": 30 },
-      { "id": "t_p_pwr_women", "name": "PWR Women's Championship", "division": "women", "holder": "w374", "since": "2026-11-05", "prestige": 30 }
+      { "id": "t_p_pwr_world", "name": "PWR World Championship", "division": "world", "holder": "w369", "since": "2026-11-05", "prestige": 40, "history": [{ "holder": "Niamh \"Rocket\" Hargreaves", "won": "2026-11-05", "defenses": 0 }] },
+      { "id": "t_p_pwr_secondary", "name": "PWR Continental Championship", "division": "secondary", "holder": "w382", "since": "2026-11-05", "prestige": 30, "history": [{ "holder": "Rhys \"Iron\" Kerr", "won": "2026-11-05", "defenses": 0 }] },
+      { "id": "t_p_pwr_women", "name": "PWR Women's Championship", "division": "women", "holder": "w374", "since": "2026-11-05", "prestige": 30, "history": [{ "holder": "Rosie Doyle", "won": "2026-11-05", "defenses": 0 }] }
     ]
   },
   {
@@ -278,9 +278,9 @@
       { "id": "p_reborn_special", "name": "REBORN Phoenix Rising", "kind": "special", "day": "saturday", "frequency": "monthly", "minutes": 180, "venue": "hall" }
     ],
     "titles": [
-      { "id": "t_p_reborn_world", "name": "REBORN World Championship", "division": "world", "holder": "w395", "since": "2026-11-05", "prestige": 35 },
-      { "id": "t_p_reborn_secondary", "name": "REBORN Continental Championship", "division": "secondary", "holder": "w403", "since": "2026-11-05", "prestige": 26 },
-      { "id": "t_p_reborn_women", "name": "REBORN Women's Championship", "division": "women", "holder": "w396", "since": "2026-11-05", "prestige": 26 }
+      { "id": "t_p_reborn_world", "name": "REBORN World Championship", "division": "world", "holder": "w395", "since": "2026-11-05", "prestige": 35, "history": [{ "holder": "Ewan Whitlock", "won": "2026-11-05", "defenses": 0 }] },
+      { "id": "t_p_reborn_secondary", "name": "REBORN Continental Championship", "division": "secondary", "holder": "w403", "since": "2026-11-05", "prestige": 26, "history": [{ "holder": "Ewan \"Wild\" Pemberton", "won": "2026-11-05", "defenses": 0 }] },
+      { "id": "t_p_reborn_women", "name": "REBORN Women's Championship", "division": "women", "holder": "w396", "since": "2026-11-05", "prestige": 26, "history": [{ "holder": "Freya \"Wild\" Hargreaves", "won": "2026-11-05", "defenses": 0 }] }
     ]
   }
 ]

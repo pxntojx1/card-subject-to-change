@@ -435,6 +435,26 @@ export interface TvOffer {
   status: 'pending' | 'accepted' | 'declined' | 'expired';
 }
 
+/** How a reign ended. */
+export type ReignEnd = 'match' | 'vacated' | 'injury' | 'released' | 'left' | 'retired' | 'unified';
+
+/** One title reign, kept for good so the lineage survives roster changes. */
+export interface TitleReign {
+  holderIds: string[];
+  /** Names at the time, in case a wrestler later leaves the database. */
+  holderNames?: string[];
+  wonDay: number;
+  lostDay?: number;
+  defenses: number;
+  /** Show where the title was won, and who they beat for it. */
+  wonAt?: { eventId: string; eventName: string; beat: string[] };
+  /** Every successful defense. */
+  defenseLog?: { day: number; eventId: string; eventName: string; opponents: string[]; rating: number }[];
+  endedBy?: ReignEnd;
+  /** Show where it was lost, if lost in a match. */
+  lostAt?: { eventId: string; eventName: string };
+}
+
 export interface Title {
   id: string;
   promotionId: string;
@@ -442,7 +462,7 @@ export interface Title {
   division: 'world' | 'secondary' | 'tag' | 'women' | 'cruiser' | 'trios';
   prestige: number;
   holderIds: string[];
-  history: { holderIds: string[]; wonDay: number; lostDay?: number; defenses: number }[];
+  history: TitleReign[];
   /** The champion is out injured and what the promotion decided to do about it. */
   absence?: { wrestlerId: string; choice: 'pending' | 'wait' | 'interim'; since: number };
   /** On a title: its active interim belt. */
