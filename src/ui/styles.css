@@ -1066,3 +1066,15 @@ h4.sub { margin: 16px 0 8px; color: var(--muted); font-weight: 600; }
 .team-chip.on { background: var(--coral); color: #fff; }
 .team-chip:disabled { opacity: 0.45; }
 @media (hover: hover) and (pointer: fine) { .team-chip:not(:disabled):not(.on):hover { background: var(--bg2); } .team-picker button:not(:disabled):not(.on):hover { background: var(--panel2); } }
+
+/* Advertising matches */
+.ad-badge { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: rgba(242, 184, 75, 0.18); color: var(--gold); font-size: 12px; font-weight: 700; }
+.ad-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; background: var(--bg2); border-radius: 14px; padding: 10px 12px; margin: 4px 0 8px; }
+.ad-row > div { display: flex; flex-direction: column; gap: 2px; }
+.ad-row .pill { flex-shrink: 0; }
+.announce-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.announce-list li { display: flex; flex-direction: column; gap: 2px; }
+.announce-list label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+.announce-list input { margin-top: 3px; accent-color: var(--coral); }
+.announce-show { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.announce-show > .linkish { align-self: flex-start; font-weight: 700; }

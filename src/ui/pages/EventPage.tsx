@@ -73,6 +73,7 @@ export function EventPage({ world, id }: GameCtx & { id: string }) {
             <dt>Gate</dt><dd>{formatMoney(r.gate)}</dd>
             {r.tvRating !== undefined && <><dt>TV rating</dt><dd>{r.tvRating.toFixed(2)} ({Math.round(r.viewers! / 1000)}K viewers)</dd><dt>TV fee</dt><dd>{formatMoney(r.tvRevenue)}</dd></>}
             {r.ppvBuys !== undefined && <><dt>PPV buys</dt><dd>{r.ppvBuys.toLocaleString('en-US')} ({formatMoney(r.ppvRevenue)})</dd></>}
+            {r.buzz && <><dt>Advertising</dt><dd>{r.buzz.attendance > 0 ? `+${Math.round(r.buzz.attendance * 100)}% crowd${r.tvRating !== undefined ? `, +${Math.round(r.buzz.viewers * 100)}% viewers` : ''}` : 'No effect'}{r.buzz.broken.length ? <span className="neg">. Broken promise: {r.buzz.broken.join(', ')}</span> : null}</dd></>}
             <dt>Expenses</dt><dd className="neg">-{formatMoney(r.expenses)}</dd>
             <dt>Show profit</dt><dd>{formatMoney(r.gate + r.tvRevenue + r.ppvRevenue - r.expenses)}</dd>
           </dl>

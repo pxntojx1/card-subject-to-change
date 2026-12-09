@@ -571,6 +571,19 @@ export interface ScheduledEvent {
   flagship?: boolean;
   card?: Segment[];
   result?: EventResult;
+  /** Matches on this card promoted ahead of time (paid ads or announced on an earlier show). */
+  adverts?: MatchAdvert[];
+  /** Matches on later cards this show announces to its audience. */
+  announces?: { eventId: string; segmentId: string }[];
+}
+
+export interface MatchAdvert {
+  segmentId: string;
+  /** Who was billed when it was promoted; fans expect exactly this. */
+  sides: string[][];
+  label: string;
+  paid?: { day: number; cost: number };
+  announced?: { day: number; eventId: string; eventName: string; tv: boolean };
 }
 
 export interface SegmentResult {
@@ -592,6 +605,8 @@ export interface EventResult {
   ppvBuys?: number;
   ppvRevenue: number;
   expenses: number;
+  /** What advertising did: extra crowd/viewers (share), and promised matches that didn't happen. */
+  buzz?: { attendance: number; viewers: number; broken: string[] };
 }
 
 export interface InboxMessage {

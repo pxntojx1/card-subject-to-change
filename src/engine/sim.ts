@@ -14,6 +14,7 @@ import { EVENT_OPERATIONS, PPV_PRICE, PPV_PROMOTION_SHARE, TV_PRODUCTION_PER_HOU
 import { REGION_IDS } from './regions';
 import { clamp, mean, round1 } from './util';
 import { addInbox } from './inbox';
+import { deliverAnnouncements, punishBroken, showBuzz, suggestFollowUp } from './promote';
 import { formatDate } from './calendar';
 import { afterMatch, afterTalk } from './people';
 
@@ -232,9 +233,18 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   if (!ev.card || ev.card.length === 0) ev.card = autoBook(world, ev, rng);
   const card = ev.card;
 
+  const buzz = showBuzz(world, ev);
   const segResults: SegmentResult[] = card.map((seg, i) =>
     seg.kind === 'match' ? simulateMatch(world, ev, seg, rng, i === card.length - 1) : simulateTalk(world, ev, seg, rng),
   );
+  // Matches the crowd came to see play to a hotter room.
+  segResults.forEach((r) => {
+    const b = buzz.bonus[r.segmentId];
+    if (!b) return;
+    r.rating = Math.min(100, r.rating + b);
+    r.breakdown['Advertised'] = b;
+    r.notes.push('The crowd came for this one.');
+  });
   const show = rateShow(card.map((s, i) => ({ kind: s.kind, minutes: s.minutes, rating: segResults[i].rating })), ev.durationMinutes);
 
   // --- Attendance & gate ---
@@ -243,7 +253,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   const hype = 0.5 * p.popularity[ev.region] + 0.5 * mean(topDraw);
   const venue = VENUES[ev.venueSize];
   const boost = ev.flagship ? 1.3 : ev.kind === 'special' ? 1.15 : 1;
-  const fill = clamp((0.25 + 0.75 * Math.pow(hype / 70, 1.3)) * boost * (0.9 + rng.next() * 0.2), 0.08, 1);
+  const fill = clamp((0.25 + 0.75 * Math.pow(hype / 70, 1.3)) * boost * (1 + buzz.attendance) * (0.9 + rng.next() * 0.2), 0.08, 1);
   const attendance = Math.round(venue.capacity * fill);
   const price = p.ticketPrice * (ev.kind === 'special' ? 1.5 : 1);
   const gate = Math.round(attendance * price);
@@ -255,7 +265,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   const contract = ev.kind === 'weekly_tv' || ev.kind === 'special' ? contractForTemplate(world, ev.templateId) : undefined;
   if (contract) {
     const net = world.networks[contract.networkId];
-    viewers = Math.round(estimateViewers(p, net, recentQuality(world, ev.templateId)) * (0.93 + rng.next() * 0.14));
+    viewers = Math.round(estimateViewers(p, net, recentQuality(world, ev.templateId)) * (1 + buzz.viewers) * (0.93 + rng.next() * 0.14));
     tvR = tvRating(viewers, net);
     tvRevenue = contract.feePerEpisode;
     contract.history.push({ day: world.day, rating: tvR, viewers });
@@ -267,7 +277,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   let ppvRevenue = 0;
   if (ev.kind === 'special' && p.size !== 'local' && !contract) {
     const buys = ppvBuysFor(p.popularity);
-    ppvBuys = Math.round(buys * (ev.flagship ? 1.8 : 1) * (0.6 + mean(topDraw) / 100));
+    ppvBuys = Math.round(buys * (ev.flagship ? 1.8 : 1) * (0.6 + mean(topDraw) / 100) * (1 + buzz.ppv));
     ppvRevenue = Math.round(ppvBuys * PPV_PRICE * PPV_PROMOTION_SHARE);
   }
 
@@ -290,8 +300,12 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   const result: EventResult = {
     rating: show.rating, segments: segResults, attendance, gate, tvRating: tvR, viewers, tvRevenue,
     ppvBuys, ppvRevenue, expenses,
+    ...(ev.adverts?.length ? { buzz: { attendance: buzz.attendance, viewers: buzz.viewers, broken: buzz.broken } } : {}),
   };
   ev.result = result;
+  punishBroken(world, ev, buzz.broken);
+  deliverAnnouncements(world, ev);
+  suggestFollowUp(world, ev, segResults);
 
   if (p.id === world.playerPromotionId) {
     const best = segResults.reduce((a, b) => (b.rating > a.rating ? b : a));
@@ -307,6 +321,8 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
         tvR !== undefined ? `TV rating ${tvR.toFixed(2)} · ${Math.round(viewers! / 1000)}K viewers · Fee ${formatMoney(tvRevenue)}` : '',
         ppvBuys ? `PPV buys ${ppvBuys.toLocaleString('en-US')} · ${formatMoney(ppvRevenue)}` : '',
         `Best segment: ${label} (${best.rating})`,
+        buzz.attendance > 0 ? `Advertised matches brought in about ${Math.round(buzz.attendance * 100)}% more fans${tvR !== undefined ? ` and ${Math.round(buzz.viewers * 100)}% more viewers` : ''}.` : '',
+        ...buzz.broken.map((l) => `Fans were promised ${l} and didn't get it. They're not happy.`),
         ...show.notes,
       ].filter(Boolean).join('\n'),
       ref: { type: 'event', id: ev.id },

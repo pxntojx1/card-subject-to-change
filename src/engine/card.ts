@@ -7,6 +7,7 @@ import { findFeud, seenRecently } from './booking';
 import { matchupKey } from './matchups';
 import { canHoldTitle, titleGender } from './titles';
 import { sideTeamwork } from './teams';
+import { advertIssues } from './promote';
 import { mean, newId, round1 } from './util';
 
 /**
@@ -103,7 +104,7 @@ export interface CardIssue {
 }
 
 export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): CardIssue[] {
-  const issues: CardIssue[] = [];
+  const issues: CardIssue[] = [...advertIssues(world, ev, card as { id: string; kind: string; sides?: string[][] }[])];
   const name = (id: string) => world.wrestlers[id]?.name ?? id;
   const seen = new Map<string, number>();
   card.forEach((seg) => {

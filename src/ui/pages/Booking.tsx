@@ -6,6 +6,7 @@ import { outLabel,
   MATCH_TYPES, Rng, activeFeuds, autoBook, cardIssues, contractForTemplate, endFeud, estimateCard, findFeud,
   formatDate, inRingRating, owed, promiseProgress, promiseText, newMatch, newTalk, participantsOf, popularityIn, promoRating, retypeMatch, startFeud,
   promotionTitles, sideName, teamForSide, teamsIn, teamwork,
+  adCost, adProblem, advertOf, advertiseMatch, announces, appealLabel, matchAppeal, toggleAnnounce, upcomingMatches, televised, formatMoney,
 } from '../../engine';
 import { Bar, Panel, Score } from '../components';
 
@@ -92,6 +93,7 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
                 open={open.has(seg.id)} onToggle={() => toggle(seg.id)} onOpen={(wid) => go({ name: 'wrestler', id: wid })}
                 onEdit={() => setDraft({ seg: structuredClone(seg), index: i })}
                 onMove={(to) => move(i, to)} onRemove={() => update((c) => c.filter((s) => s.id !== seg.id))}
+                onAdvertise={() => { if (seg.kind === 'match') advertiseMatch(world, ev, seg); refresh(); }}
                 onDropSegment={(from) => move(from, i)} />
             ))}
           </ol>
@@ -121,6 +123,7 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
               })}
             </Panel>
           )}
+          <AnnouncePanel world={world} ev={ev} onChange={refresh} onOpen={(e) => go({ name: 'booking', id: e })} />
           <Panel title="Storylines">
             {feuds.length === 0 && <p className="small muted">No active feuds. Feuds build heat with promos and matches, and pay off on specials.</p>}
             {feuds.map((f) => (
@@ -171,13 +174,14 @@ function dragGhost(d: DragEvent, row: HTMLElement) {
   row.classList.add('dragging');
 }
 
-function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, onEdit, onMove, onRemove, onDropSegment, onOpen }: {
+function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, onEdit, onMove, onRemove, onDropSegment, onOpen, onAdvertise }: {
   world: World; ev: ScheduledEvent; seg: Segment; index: number; count: number;
   issues: { level: string; text: string }[];
   open: boolean; onToggle: () => void; onEdit: () => void; onMove: (to: number) => void; onRemove: () => void; onDropSegment: (from: number) => void;
-  onOpen: (wrestlerId: string) => void;
+  onOpen: (wrestlerId: string) => void; onAdvertise: () => void;
 }) {
   const main = index === count - 1;
+  const advert = advertOf(ev, seg.id);
   const label = main ? 'Main event' : index === 0 ? 'Opener' : `Segment ${index + 1}`;
   const who = (ids: string[]) => ids.map((id) => world.wrestlers[id]).filter(Boolean);
   const headline = seg.kind === 'match'
@@ -200,7 +204,7 @@ function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, on
           {faces.length ? faces.map((w) => <Avatar key={w.id} w={w} size={34} />) : <span className="vacant small">?</span>}
         </span>
         <span className="seg-title">
-          <span className="seg-label">{label}, {kind.toLowerCase()}, {seg.minutes} min</span>
+          <span className="seg-label">{label}, {kind.toLowerCase()}, {seg.minutes} min{advert ? <span className="ad-badge">Advertised</span> : null}</span>
           <strong>{headline}</strong>
         </span>
         {worst && <span className={`seg-flag ${worst.level === 'error' ? 'neg' : 'warn'}`} title={worst.text}>{issueMark(worst.level)}</span>}
@@ -209,6 +213,7 @@ function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, on
       <div className="seg-body" id={bodyId} inert={!open}>
         <div className="seg-body-inner"><div className="seg-body-pad">
           <SegmentDetails world={world} ev={ev} seg={seg} onOpen={onOpen} />
+          {seg.kind === 'match' && <AdvertRow world={world} ev={ev} seg={seg} onAdvertise={onAdvertise} />}
           {issues.map((x) => <div key={x.text} className={`small ${x.level === 'error' ? 'neg' : 'warn'}`}>{issueMark(x.level)} {x.text}</div>)}
           <div className="seg-actions">
             <button className="pill primary" onClick={onEdit}>Edit</button>
@@ -574,5 +579,65 @@ function TeamPicks({ world, perSide, groups, blocked, onPick }: {
         );
       })}
     </div>
+  );
+}
+
+/** How much fans want this match, and paying to sell it ahead of the show. */
+function AdvertRow({ world, ev, seg, onAdvertise }: { world: World; ev: ScheduledEvent; seg: MatchSegment; onAdvertise: () => void }) {
+  if (!seg.sides.every((s) => s.length) || ev.day < world.day) return null;
+  const appeal = matchAppeal(world, ev, seg);
+  const a = advertOf(ev, seg.id);
+  const why = adProblem(world, ev, seg);
+  const date = (d: number) => formatDate(world.startDate, d, false);
+  const done = [a?.paid && `ads since ${date(a.paid.day)}`, a?.announced && `announced on ${a.announced.eventName}`].filter(Boolean);
+  const days = ev.day - world.day;
+  return (
+    <div className="ad-row">
+      <div>
+        <div className="small"><strong>{appealLabel(appeal.value)}</strong> <span className="muted">({appeal.value}/100: {appeal.reasons.join(', ')})</span></div>
+        {done.length > 0 && <div className="small pos">Promoted: {done.join(', ')}.</div>}
+        {!a?.paid && !why && <div className="small muted">{days >= 14 ? 'Two weeks or more ahead gets the full effect.' : `The show is ${days} day${days === 1 ? '' : 's'} away; ads work best two weeks ahead.`} Bigger draws sell more tickets and pull more viewers.</div>}
+      </div>
+      {!(a?.paid) && ev.day > world.day && (
+        <button className="pill small-pill" disabled={Boolean(why)} title={why ?? ''} onClick={onAdvertise}>Advertise for {formatMoney(adCost(world, ev))}</button>
+      )}
+    </div>
+  );
+}
+
+/** Later matches this show can announce to its audience, for free. */
+function AnnouncePanel({ world, ev, onChange, onOpen }: { world: World; ev: ScheduledEvent; onChange: () => void; onOpen: (eventId: string) => void }) {
+  const list = upcomingMatches(world, ev);
+  if (!list.length) return null;
+  const onTv = televised(world, ev);
+  return (
+    <Panel title="Announce upcoming matches">
+      <p className="small muted">{onTv ? 'Tell tonight\'s audience what\'s coming. It costs nothing and sells tickets for that show.' : 'No TV tonight, so only the people in the building hear it. TV shows spread the word much further.'}</p>
+      {[...new Set(list.map((x) => x.ev))].map((e) => (
+        <div key={e.id} className="announce-show">
+          <button className="linkish small gold" onClick={() => onOpen(e.id)}>{e.name}, {formatDate(world.startDate, e.day, false)}</button>
+          <ul className="announce-list">
+            {list.filter((x) => x.ev === e)
+              .map((x) => ({ ...x, appeal: matchAppeal(world, e, x.seg).value, main: e.card![e.card!.length - 1]?.id === x.seg.id }))
+              .sort((a, b) => Number(b.main) - Number(a.main) || b.appeal - a.appeal)
+              .map(({ seg, appeal, main }) => {
+                const on = announces(ev, e.id, seg.id);
+                const a = advertOf(e, seg.id);
+                return (
+                  <li key={seg.id}>
+                    <label>
+                      <input type="checkbox" checked={on} onChange={() => { toggleAnnounce(ev, e.id, seg.id); onChange(); }} />
+                      <span>
+                        <strong>{seg.sides.map((s) => sideName(world, s)).join(' vs ')}</strong>
+                        <span className="small muted"> {main ? 'main event, ' : ''}{appealLabel(appeal).toLowerCase()}{a?.paid ? ', advertised' : ''}{a?.announced ? `, announced on ${a.announced.eventName}` : ''}</span>
+                      </span>
+                    </label>
+                  </li>
+                );
+              })}
+          </ul>
+        </div>
+      ))}
+    </Panel>
   );
 }

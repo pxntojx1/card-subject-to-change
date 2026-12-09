@@ -90,6 +90,7 @@ export function InboxPage({ world, refresh, go, openId }: GameCtx & { openId?: s
                         setOutcome((x) => ({ ...x, [msg.id]: o }));
                         refresh();
                         // Title replies that need a match: straight to the next show with it drafted.
+                        if (a.id.startsWith('fu_book:')) { go({ name: 'booking', id: a.id.slice(8) }); return; }
                         const draft = msg.topic ? titleBookingDraft(world, msg.topic, a.id) : undefined;
                         const next = draft && nextPlayerShow(world);
                         if (draft && next) go({ name: 'booking', id: next.id, fromIdea: { seg: draft, postId: '' } });
