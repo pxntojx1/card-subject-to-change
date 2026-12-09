@@ -139,6 +139,7 @@ export function turnOnTeam(world: World, t: Team, wid: string): string {
   const groupSide = target?.alignment ?? 'face';
   const before = w.alignment;
   w.alignment = groupSide === 'heel' ? 'face' : 'heel';
+  if (w.alignment !== before) (w.turns ??= []).push({ day: world.day, from: before, to: w.alignment, eventName: t.name, result: 'ok' });
   w.momentum = clamp(w.momentum + 15, -100, 100);
   const home = world.promotions[t.promotionId]?.homeRegion ?? w.nationality;
   w.popularity[home] = round1(clamp(w.popularity[home] + 2));

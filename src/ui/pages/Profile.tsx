@@ -8,7 +8,7 @@ import {
   type Attributes, type MatchSegment, type Wrestler, type World,
   ageOf, attributeCeiling, potentialEstimate, abilityStars, drawRating, formatDate, formatMoney, inRingRating, moraleLabel, overallRating,
   outLabel, isSaved, toggleSavedPost, personalityOf, popularityIn, promiseProgress, promiseText, promoRating, regionName, starPowerRating, starsLabel, stats, REGION_IDS, homeRegionOf, release, termsText, owed,
-  reignsOf, teamsOf,
+  reignsOf, teamsOf, turnOutlook, outlookLabel, quietTurn, turnDraft, nextPlayerShow, daysSinceTurn, type Alignment,
 } from '../../engine';
 
 const OVR_COLOR = '#f25a47';
@@ -315,6 +315,8 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
             </div>
           </section>
 
+          <TurnPanel world={world} w={w} onChange={refresh} onBook={(seg, evId) => go({ name: 'booking', id: evId, fromIdea: { seg, postId: '' } })} />
+
           <section className="panel">
             <div className="panel-head"><h3>Personality</h3></div>
             <div className="traits">{describe(w).map((t) => <span key={t} className="tag">{t}</span>)}</div>
@@ -474,5 +476,69 @@ function DevChart({ w, world }: { w: Wrestler; world: World }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** Their alignment, past turns, and booking the next one. */
+function TurnPanel({ world, w, onChange, onBook }: {
+  world: World; w: Wrestler; onChange: () => void; onBook: (seg: ReturnType<typeof turnDraft>, eventId: string) => void;
+}) {
+  const mine = w.contract?.promotionId === world.playerPromotionId;
+  const [to, setTo] = useState<Alignment>(w.alignment === 'heel' ? 'face' : 'heel');
+  const [on, setOn] = useState('');
+  const [confirmQuiet, setConfirmQuiet] = useState(false);
+  const turns = [...(w.turns ?? [])].reverse();
+  if (!mine && !turns.length) return null;
+  const options = (['face', 'heel', 'tweener'] as Alignment[]).filter((a) => a !== w.alignment);
+  const target = options.includes(to) ? to : options[0];
+  const out = turnOutlook(world, w, target, on || undefined);
+  const next = nextPlayerShow(world);
+  const partners = new Set(teamsOf(world, w.id).flatMap((t) => t.memberIds));
+  const roster = Object.values(world.wrestlers).filter((x) => x.contract?.promotionId === world.playerPromotionId && x.id !== w.id && !x.retired)
+    .sort((a, b) => Number(partners.has(b.id)) - Number(partners.has(a.id)) || a.name.localeCompare(b.name));
+  const since = daysSinceTurn(world, w);
+  const RESULT = { hit: 'a big hit', ok: 'went over', flop: 'flopped', quiet: 'off-screen' } as const;
+
+  return (
+    <section className="panel">
+      <div className="panel-head"><h3>Alignment</h3><span className={`small side-${w.alignment}`}>{w.alignment}</span></div>
+      {turns.length > 0 && (
+        <ul className="turn-list">
+          {turns.slice(0, 5).map((t, i) => (
+            <li key={i}><span>Turned {t.to}{t.eventName ? ` at ${t.eventName}` : ''}</span><span className="small muted">{formatDate(world.startDate, t.day, false)}, {RESULT[t.result]}</span></li>
+          ))}
+        </ul>
+      )}
+      {mine && (
+        <div className="turn-form">
+          {turns.length === 0 && since > 365 && <p className="small muted">They have been a {w.alignment} for over a year.</p>}
+          <div className="row">
+            <span className="small muted">Turn them</span>
+            <div className="segmented" role="radiogroup" aria-label="Turn them">
+              {options.map((a) => <button key={a} type="button" role="radio" aria-checked={target === a} className={target === a ? 'on' : ''} onClick={() => setTo(a)}>{a}</button>)}
+            </div>
+            <select value={on} onChange={(e) => setOn(e.target.value)} aria-label="Turning on">
+              <option value="">On nobody in particular</option>
+              {roster.map((x) => <option key={x.id} value={x.id}>On {x.name}{partners.has(x.id) ? ' (partner)' : ''}</option>)}
+            </select>
+          </div>
+          <div className="small">
+            <strong className={out.score >= 50 ? 'pos' : out.score >= 35 ? 'warn' : 'neg'}>{outlookLabel(out.score)}</strong>
+            <span className="muted"> {out.reasons.join(', ') || 'nothing for or against it'}. How the segment goes matters too.</span>
+          </div>
+          <div className="row">
+            <button className="pill primary small-pill" disabled={!next} title={next ? '' : 'No show scheduled'}
+              onClick={() => next && onBook(turnDraft(world, w, target, on || undefined), next.id)}>Book the turn{next ? ` on ${next.name}` : ''}</button>
+            {confirmQuiet ? (
+              <>
+                <span className="small">No story, no boost, and a little momentum lost.</span>
+                <button className="pill small-pill" onClick={() => { quietTurn(world, w, target); setConfirmQuiet(false); onChange(); }}>Turn {target} now</button>
+                <button className="pill ghost small-pill" onClick={() => setConfirmQuiet(false)}>Cancel</button>
+              </>
+            ) : <button className="pill ghost small-pill" onClick={() => setConfirmQuiet(true)}>Change it quietly</button>}
+          </div>
+        </div>
+      )}
+    </section>
   );
 }

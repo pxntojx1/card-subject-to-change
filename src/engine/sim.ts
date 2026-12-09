@@ -14,6 +14,7 @@ import { EVENT_OPERATIONS, PPV_PRICE, PPV_PROMOTION_SHARE, TV_PRODUCTION_PER_HOU
 import { REGION_IDS } from './regions';
 import { clamp, mean, round1 } from './util';
 import { addInbox } from './inbox';
+import { resolveTurn } from './turns';
 import { deliverAnnouncements, punishBroken, showBuzz, suggestFollowUp } from './promote';
 import { formatDate } from './calendar';
 import { afterMatch, afterTalk } from './people';
@@ -245,6 +246,8 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
     r.breakdown['Advertised'] = b;
     r.notes.push('The crowd came for this one.');
   });
+  // Turns happen after the segment they're booked in.
+  card.forEach((seg, i) => { if (seg.turn) resolveTurn(world, ev, seg, segResults[i]); });
   const show = rateShow(card.map((s, i) => ({ kind: s.kind, minutes: s.minutes, rating: segResults[i].rating })), ev.durationMinutes);
 
   // --- Attendance & gate ---

@@ -13,6 +13,24 @@ export type RegionId =
 
 export type Gender = 'male' | 'female';
 export type Alignment = 'face' | 'heel' | 'tweener';
+
+/** A heel or face turn booked into a segment. */
+export interface TurnPlan {
+  wrestlerId: string;
+  to: Alignment;
+  /** Who they turn on (a partner, a friend); that betrayal starts a feud. */
+  betrayId?: string;
+}
+
+export interface TurnRecord {
+  day: number;
+  from: Alignment;
+  to: Alignment;
+  /** Where it happened; empty for an off-screen change. */
+  eventName?: string;
+  /** How the fans took it. */
+  result: 'hit' | 'ok' | 'flop' | 'quiet';
+}
 export type Style =
   | 'technician'
   | 'brawler'
@@ -130,6 +148,8 @@ export interface Wrestler {
   brokenPromiseDay?: number;
   /** A rival promotion's standing offer, taken when the current deal ends. */
   rivalOffer?: { promotionId: string; type: WrestlerContract['type']; amount: number; weeks: number; day: number };
+  /** Every alignment change, oldest first. */
+  turns?: TurnRecord[];
   /** Contract talks with the player's promotion. */
   talks?: { rounds: number; lastDay: number; walkedUntil?: number; counter?: { type: WrestlerContract['type']; amount: number; weeks: number } };
 }
@@ -546,6 +566,8 @@ export interface MatchSegment {
   finish: Finish;
   titleId?: string;
   feudId?: string;
+  /** Someone turns after the match. */
+  turn?: TurnPlan;
 }
 
 export interface TalkSegment {
@@ -554,6 +576,8 @@ export interface TalkSegment {
   participants: string[];
   minutes: number;
   feudId?: string;
+  /** Someone turns in this segment. */
+  turn?: TurnPlan;
 }
 
 export type Segment = MatchSegment | TalkSegment;

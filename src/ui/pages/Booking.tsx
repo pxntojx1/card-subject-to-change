@@ -6,6 +6,7 @@ import { outLabel,
   MATCH_TYPES, Rng, activeFeuds, autoBook, cardIssues, contractForTemplate, endFeud, estimateCard, findFeud,
   formatDate, inRingRating, owed, promiseProgress, promiseText, newMatch, newTalk, participantsOf, popularityIn, promoRating, retypeMatch, startFeud,
   promotionTitles, sideName, teamForSide, teamsIn, teamwork,
+  turnOutlook, outlookLabel, type TurnPlan, type Alignment,
   adCost, adProblem, advertOf, advertiseMatch, announces, appealLabel, matchAppeal, toggleAnnounce, upcomingMatches, televised, formatMoney,
 } from '../../engine';
 import { Bar, Panel, Score } from '../components';
@@ -204,7 +205,7 @@ function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, on
           {faces.length ? faces.map((w) => <Avatar key={w.id} w={w} size={34} />) : <span className="vacant small">?</span>}
         </span>
         <span className="seg-title">
-          <span className="seg-label">{label}, {kind.toLowerCase()}, {seg.minutes} min{advert ? <span className="ad-badge">Advertised</span> : null}</span>
+          <span className="seg-label">{label}, {kind.toLowerCase()}, {seg.minutes} min{advert ? <span className="ad-badge">Advertised</span> : null}{seg.turn ? <span className="ad-badge">{world.wrestlers[seg.turn.wrestlerId]?.name.split(' ').slice(-1)[0]} turns {seg.turn.to}</span> : null}</span>
           <strong>{headline}</strong>
         </span>
         {worst && <span className={`seg-flag ${worst.level === 'error' ? 'neg' : 'warn'}`} title={worst.text}>{issueMark(worst.level)}</span>}
@@ -472,6 +473,8 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
         </button>
       </div>
 
+      {!empty && <TurnPicker world={world} seg={seg} onChange={(turn) => setSeg((s) => ({ ...s, turn }) as Segment)} />}
+
       <div className="ss-bottom">
         {seg.kind === 'match' ? (
           <>
@@ -639,5 +642,47 @@ function AnnouncePanel({ world, ev, onChange, onOpen }: { world: World; ev: Sche
         </div>
       ))}
     </Panel>
+  );
+}
+
+/** Book a heel or face turn into this segment, with how likely the fans are to buy it. */
+function TurnPicker({ world, seg, onChange }: { world: World; seg: Segment; onChange: (t: TurnPlan | undefined) => void }) {
+  const ids = participantsOf(seg);
+  const t = seg.turn && ids.includes(seg.turn.wrestlerId) ? seg.turn : undefined;
+  const w = t ? world.wrestlers[t.wrestlerId] : undefined;
+  const targets: Alignment[] = (['heel', 'face', 'tweener'] as Alignment[]).filter((a) => a !== w?.alignment);
+  const pick = (wid: string) => {
+    const x = world.wrestlers[wid];
+    onChange(x ? { wrestlerId: wid, to: x.alignment === 'heel' ? 'face' : 'heel' } : undefined);
+  };
+  const out = w && t ? turnOutlook(world, w, t.to, t.betrayId) : undefined;
+  return (
+    <div className="ss-turn" role="group" aria-label="Turn">
+      <label>Turn
+        <select value={t?.wrestlerId ?? ''} onChange={(e) => pick(e.target.value)}>
+          <option value="">Nobody turns</option>
+          {ids.map((id) => world.wrestlers[id]).filter(Boolean).map((x) => <option key={x.id} value={x.id}>{x.name} ({x.alignment})</option>)}
+        </select>
+      </label>
+      {w && t && (
+        <>
+          <div className="segmented" role="radiogroup" aria-label="Turns into">
+            {targets.map((a) => (
+              <button key={a} type="button" role="radio" aria-checked={t.to === a} className={t.to === a ? 'on' : ''} onClick={() => onChange({ ...t, to: a })}>{a}</button>
+            ))}
+          </div>
+          <label>On
+            <select value={t.betrayId ?? ''} onChange={(e) => onChange({ ...t, betrayId: e.target.value || undefined })}>
+              <option value="">Nobody in particular</option>
+              {ids.filter((id) => id !== w.id).map((id) => world.wrestlers[id]).filter(Boolean).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select>
+          </label>
+          <span className="ss-turn-odds" title={out!.reasons.join('\n')}>
+            <strong className={out!.score >= 50 ? 'pos' : out!.score >= 35 ? 'warn' : 'neg'}>{outlookLabel(out!.score)}</strong>
+            <span className="small muted"> {out!.reasons.slice(0, 3).join(', ') || 'nothing for or against it'}</span>
+          </span>
+        </>
+      )}
+    </div>
   );
 }

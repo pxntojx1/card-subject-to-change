@@ -8,6 +8,7 @@ import { matchupKey } from './matchups';
 import { canHoldTitle, titleGender } from './titles';
 import { sideTeamwork } from './teams';
 import { advertIssues } from './promote';
+import { turnProblem } from './turns';
 import { mean, newId, round1 } from './util';
 
 /**
@@ -115,6 +116,8 @@ export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): C
     const add = (level: CardIssue['level'], text: string) => issues.push({ segmentId: seg.id, level, text });
     const ids = participantsOf(seg);
     if (ids.length === 0) add('error', 'Nobody is booked in this segment.');
+    const turnIssue = turnProblem(world, seg);
+    if (turnIssue) add('error', turnIssue);
     if (new Set(ids).size !== ids.length) add('error', 'The same wrestler is in this segment twice.');
     for (const id of new Set(ids)) {
       const w = world.wrestlers[id];
@@ -237,5 +240,7 @@ export function segmentFromIdea(world: World, idea: PostIdea): Segment {
   }
   const t = newTalk(world, idea.kind === 'push' ? 'promo' : 'angle');
   t.participants = [ids[0]];
+  const w = world.wrestlers[ids[0]];
+  if (idea.kind === 'turn' && w) t.turn = { wrestlerId: w.id, to: w.alignment === 'heel' ? 'face' : 'heel' };
   return t;
 }

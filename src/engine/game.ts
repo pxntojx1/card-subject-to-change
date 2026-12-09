@@ -3,6 +3,7 @@ import { afterShowPress, checkMediaPromises, dailyPress, delegatePress, duePress
 import { dailyAcademy, weeklyAcademy } from './academy';
 import { dailyTitles } from './titles';
 import { generateTeams, weeklyTeams } from './teams';
+import { aiTurns } from './turns';
 import { afterTvShow } from './tvdeals';
 import { dailyProgression, ensureBoard, weeklyProgression } from './progression';
 import { dailyPosts, postsForShow } from './social';
@@ -154,6 +155,7 @@ function endOfDay(world: World, rng: Rng) {
 function weekly(world: World) {
   weeklyContracts(world);
   weeklyTeams(world);
+  aiTurns(world);
   // Payroll for written contracts.
   const payroll: Record<string, number> = {};
   for (const w of Object.values(world.wrestlers)) {

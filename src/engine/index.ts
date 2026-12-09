@@ -30,6 +30,7 @@ export * from './media';
 export * from './academy';
 export * from './titles';
 export * from './promote';
+export * from './turns';
 export * from './teams';
 export * from './potential';
 export * from './tvdeals';
