@@ -1,6 +1,7 @@
 import { weeklyIncidents } from './incidents';
 import { afterShowPress, checkMediaPromises, dailyPress, delegatePress, duePress, ensurePress } from './media';
 import { dailyAcademy, weeklyAcademy } from './academy';
+import { dailyTitles } from './titles';
 import { afterTvShow } from './tvdeals';
 import { dailyProgression, ensureBoard, weeklyProgression } from './progression';
 import { dailyPosts, postsForShow } from './social';
@@ -138,6 +139,9 @@ function endOfDay(world: World, rng: Rng) {
           : { category: 'roster', title: `${w.name}'s suspension is over`, body: 'Available for booking again.' });
     }
   }
+
+  // Champions who are hurt: wait, interim champion or vacate.
+  dailyTitles(world);
 
   processTv(world, rng);
 

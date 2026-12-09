@@ -5,6 +5,7 @@ import { outLabel,
   type Finish, type MatchSegment, type MatchType, type Segment, type TalkSegment, type World, type ScheduledEvent, type Wrestler,
   MATCH_TYPES, Rng, activeFeuds, autoBook, cardIssues, contractForTemplate, endFeud, estimateCard, findFeud,
   formatDate, inRingRating, owed, promiseProgress, promiseText, newMatch, newTalk, participantsOf, popularityIn, promoRating, retypeMatch, startFeud,
+  promotionTitles,
 } from '../../engine';
 import { Bar, Panel, Score } from '../components';
 
@@ -37,7 +38,7 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
   const update = (fn: (c: Segment[]) => Segment[]) => { ev.card = fn(structuredClone(card)); refresh(); };
   const move = (from: number, to: number) => update((c) => { const [x] = c.splice(from, 1); c.splice(to, 0, x); return c; });
   const roster = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === me.id);
-  const titles = Object.values(world.titles).filter((t) => t.promotionId === me.id);
+  const titles = promotionTitles(world, me.id);
   const feuds = activeFeuds(world, me.id);
   const promised = roster.filter((w) => w.promise && owed(w, w.promise.kind)).sort((a, b) => a.promise!.dueDay - b.promise!.dueDay);
   const tv = contractForTemplate(world, ev.templateId);

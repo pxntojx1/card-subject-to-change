@@ -443,6 +443,14 @@ export interface Title {
   prestige: number;
   holderIds: string[];
   history: { holderIds: string[]; wonDay: number; lostDay?: number; defenses: number }[];
+  /** The champion is out injured and what the promotion decided to do about it. */
+  absence?: { wrestlerId: string; choice: 'pending' | 'wait' | 'interim'; since: number };
+  /** On a title: its active interim belt. */
+  interimId?: string;
+  /** On an interim belt: the title it stands in for. */
+  interimOf?: string;
+  /** Unified into its parent title; no longer defended. */
+  retired?: boolean;
 }
 
 export interface Feud {

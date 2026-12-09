@@ -1,3 +1,4 @@
+import { promotionTitles } from './titles';
 import type { Feud, Finish, MatchSegment, ScheduledEvent, Segment, TalkSegment, World, Wrestler } from './types';
 import type { Rng } from './rng';
 import { drawRating, promoRating } from './ratings/wrestler';
@@ -71,7 +72,7 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
   const used = new Set<string>(kept.flatMap((s) => (s.kind === 'match' ? s.sides.flat() : s.participants)));
   const keptTitles = new Set(keptMatches.map((m) => m.titleId).filter(Boolean));
   const matches: MatchSegment[] = [];
-  const titles = Object.values(world.titles).filter((t) => t.promotionId === ev.promotionId);
+  const titles = promotionTitles(world, ev.promotionId);
 
   const pairUp = (pool: Wrestler[], count: number) => {
     const free = pool.filter((w) => !used.has(w.id));
@@ -135,8 +136,22 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
   // Remaining title matches on specials: champion vs best available contender of the division.
   if (special) {
     for (const t of titles) {
+      if (keptTitles.has(t.id)) continue;
       const champ = world.wrestlers[t.holderIds[0]];
-      if (!champ || used.has(champ.id) || !roster.includes(champ) || keptTitles.has(t.id)) continue;
+      if (!t.holderIds.length && t.division !== 'tag' && t.division !== 'trios') {
+        // Vacant: the two best available names of the division fight for it.
+        const last = t.history.length ? world.wrestlers[t.history[t.history.length - 1].holderIds[0]] : undefined;
+        const gender = last?.gender ?? (t.division === 'women' ? 'female' : 'male');
+        const [a, b] = roster.filter((w) => w.gender === gender && !used.has(w.id) &&
+          !titles.some((o) => o.holderIds.includes(w.id))).slice(0, 2);
+        if (!a || !b) continue;
+        used.add(a.id);
+        used.add(b.id);
+        const win = rng.chance(0.6) ? 0 : 1;
+        matches.push(makeMatch(world, [[a], [b]], win, pickFinish(rng, win === 0 ? a : b), t.id));
+        continue;
+      }
+      if (!champ || used.has(champ.id) || !roster.includes(champ)) continue;
       const eligible = (w: Wrestler) => w.id !== champ.id && !used.has(w.id) && w.gender === champ.gender &&
         (t.division !== 'secondary' || !titles.some((o) => o.division === 'world' && o.holderIds.includes(w.id)));
       const contender = roster.find((w) => eligible(w) && owed(w, 'title_shot')) ?? roster.find(eligible);
@@ -225,7 +240,7 @@ export function planStorylines(world: World, ev: ScheduledEvent, roster: Wrestle
   };
   const byDraw = [...roster].sort((a, b) => drawRating(b, ev.region) - drawRating(a, ev.region));
 
-  for (const t of Object.values(world.titles).filter((x) => x.promotionId === pid)) {
+  for (const t of promotionTitles(world, pid)) {
     if (active().some((f) => f.titleId === t.id)) continue;
     const champ = world.wrestlers[t.holderIds[0]];
     if (!champ || !roster.includes(champ) || busy().has(champ.id)) continue;

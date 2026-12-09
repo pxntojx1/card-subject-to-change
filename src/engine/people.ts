@@ -1,5 +1,6 @@
 import type { Attributes, CareerStats, InboxMessage, Personality, Promise_, Wrestler, World } from './types';
 import { hashString } from './rng';
+import { answerTitle } from './titles';
 import { STYLE_BIAS } from './generate/wrestler';
 import { askingSalary, formatMoney } from './economy';
 import { addInbox } from './inbox';
@@ -371,6 +372,11 @@ function raiseTopic(world: World, w: Wrestler, topic: Topic, vars: Record<string
 export function answerInbox(world: World, msgId: string, actionId: string): string {
   const msg = world.inbox.find((m) => m.id === msgId);
   if (msg?.topic?.startsWith('incident:')) return answerIncident(world, msg, actionId);
+  if (msg && !msg.answered && /^(title|unify|vacant):/.test(msg.topic ?? '')) {
+    msg.answered = actionId;
+    msg.read = true;
+    return answerTitle(world, msg.topic!, actionId);
+  }
   if (!msg || msg.answered || msg.ref?.type !== 'wrestler') return '';
   const w = world.wrestlers[msg.ref.id];
   if (!w) return '';

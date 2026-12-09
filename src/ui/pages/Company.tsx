@@ -2,6 +2,7 @@ import type { GameCtx } from '../App';
 import {
   type Objective, type World, type PressFrequency, FIRED_AT, FREQUENCY, formatDate, pressRelationLabel, pressTitle, setPressFrequency, formatMoney, growthStatus,
   objectiveProgress, sizeLabel, academyCost, contractForTemplate,
+  promotionTitles,
 } from '../../engine';
 import { Bar, Panel, Stars } from '../components';
 import { Avatar, Icon } from '../art';
@@ -42,7 +43,7 @@ export function CompanyPage({ world, refresh, go }: GameCtx) {
   const open = promises.filter((m) => m.status === 'open');
   const closed = promises.filter((m) => m.status !== 'open').slice(0, 5);
 
-  const titles = Object.values(world.titles).filter((t) => t.promotionId === me.id);
+  const titles = promotionTitles(world, me.id);
   const best = Object.values(world.events)
     .filter((e) => e.promotionId === me.id && e.result)
     .flatMap((e) => e.result!.segments.map((s) => ({ e, s, seg: e.card?.find((c) => c.id === s.segmentId) })))

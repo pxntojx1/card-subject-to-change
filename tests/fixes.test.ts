@@ -64,3 +64,55 @@ describe('contract messages', () => {
     expect(needsAnswer(msg)).toBe(false);
   });
 });
+
+describe('injured champions', async () => {
+  const E = await import('../src/engine');
+  const setup = (out: number) => {
+    const w = createGame({ seed: 6 });
+    const t = E.promotionTitles(w, w.playerPromotionId).find((x) => x.division === 'world')!;
+    const champ = w.wrestlers[t.holderIds[0]];
+    champ.injuredUntil = w.day + out;
+    champ.outReason = 'injury';
+    E.dailyTitles(w);
+    return { w, t, champ };
+  };
+
+  it('waits out a short injury', () => {
+    const { w, t, champ } = setup(9);
+    expect(t.holderIds).toEqual([champ.id]);
+    expect(t.absence?.choice).toBe('wait');
+    expect(w.inbox.some((m) => E.needsAnswer(m))).toBe(false);
+  });
+
+  it('vacates after a long one', () => {
+    const { t } = setup(60);
+    expect(t.holderIds).toEqual([]);
+  });
+
+  it('asks in between, and an interim champion is unified when the champion returns', () => {
+    const { w, t, champ } = setup(25);
+    const msg = w.inbox.find((m) => m.topic === `title:${t.id}`)!;
+    expect(msg.actions!.map((a) => a.id)).toEqual(['title_interim', 'title_vacate', 'title_wait']);
+    E.answerInbox(w, msg.id, 'title_interim');
+    const interim = E.interimOf(w, t)!;
+    expect(interim.name).toBe(`Interim ${t.name}`);
+    expect(E.titleBookingDraft(w, msg.topic!, 'title_interim')?.titleId).toBe(interim.id);
+    // Someone wins the interim belt, then the champion heals.
+    const other = Object.values(w.wrestlers).find((x) => x.contract?.promotionId === w.playerPromotionId && x.gender === champ.gender && x.id !== champ.id && !x.injuredUntil)!;
+    interim.holderIds = [other.id];
+    interim.history.push({ holderIds: [other.id], wonDay: w.day, defenses: 0 });
+    delete champ.injuredUntil;
+    E.dailyTitles(w);
+    const reminder = w.inbox.find((m) => m.topic === `unify:${t.id}`)!;
+    expect(E.needsAnswer(reminder)).toBe(true);
+    const match = E.titleBookingDraft(w, reminder.topic!, 'book_unify')!;
+    expect(match.sides).toEqual([[champ.id], [other.id]]);
+    // The interim champion wins the unification match.
+    match.winner = 1;
+    t.holderIds = [other.id];
+    expect(E.unifyAfterMatch(w, match)).toContain('UNIFIED');
+    expect(t.holderIds).toEqual([other.id]);
+    expect(interim.retired).toBe(true);
+    expect(E.promotionTitles(w, w.playerPromotionId)).not.toContain(interim);
+  });
+});

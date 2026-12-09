@@ -121,7 +121,7 @@ export function negotiate(world: World, wid: string, pid: string, offer: Contrac
 }
 
 /** Mark the unanswered contract messages about a wrestler as dealt with. */
-export function settleContractMessages(world: World, wid: string, answer: 'offered' | 'signed' | 'skip') {
+export function settleContractMessages(world: World, wid: string, answer: 'offered' | 'signed' | 'elsewhere') {
   for (const m of world.inbox) {
     if (m.answered || m.ref?.id !== wid) continue;
     if (m.topic === 'contract' || m.actions?.some((a) => a.id === 'open_contract')) m.answered = answer;
@@ -145,7 +145,7 @@ export function sign(world: World, w: Wrestler, pid: string, offer: ContractOffe
   delete w.rivalOffer;
   delete w.talks;
   // Contract reminders and "open talks" messages about this wrestler are settled now.
-  settleContractMessages(world, w.id, pid === world.playerPromotionId ? 'signed' : 'skip');
+  settleContractMessages(world, w.id, pid === world.playerPromotionId ? 'signed' : 'elsewhere');
   if (!renewing) {
     w.morale = clamp(Math.max(w.morale, 60) + 5);
     const p = world.promotions[pid];

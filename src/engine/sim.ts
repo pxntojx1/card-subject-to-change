@@ -7,6 +7,7 @@ import { chemistryBoost } from './incidents';
 import { rateShow, rateTalkSegment } from './ratings/show';
 import { drawRating, popularityIn, starsLabel } from './ratings/wrestler';
 import { autoBook, findFeud } from './booking';
+import { unifyAfterMatch } from './titles';
 import { contractForTemplate, estimateViewers, tvRating } from './tv';
 import { EVENT_OPERATIONS, PPV_PRICE, PPV_PROMOTION_SHARE, TV_PRODUCTION_PER_HOUR, VENUES, formatMoney, ppvBuysFor } from './economy';
 import { REGION_IDS } from './regions';
@@ -165,6 +166,8 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
     // Great title matches raise prestige, bad ones lower it.
     title.prestige = round1(clamp(title.prestige + (r.rating - 55) / 40));
   }
+  const unified = unifyAfterMatch(world, seg);
+  if (unified) notes.push(unified);
 
   // Career record and development.
   sides.forEach((side, i) => {

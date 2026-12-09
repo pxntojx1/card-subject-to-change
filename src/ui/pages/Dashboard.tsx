@@ -3,6 +3,7 @@ import { confidenceLabel } from './Company';
 import {
   type ScheduledEvent, type World, contractForTemplate, formatDate, upcomingEvents, popularityIn,
   overallRating, regionName, participantsOf, starsLabel, mean,
+  promotionTitles,
 } from '../../engine';
 import { Score } from '../components';
 import { Avatar, Icon, ShowTile, StatBlob } from '../art';
@@ -47,7 +48,7 @@ export function Dashboard({ world, go }: GameCtx) {
   const recent = Object.values(world.events).filter((e) => e.promotionId === me.id && e.result).sort((a, b) => b.day - a.day).slice(0, 6);
   const roster = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === me.id && !w.retired);
   const byPop = [...roster].sort((a, b) => popularityIn(b, me.homeRegion) - popularityIn(a, me.homeRegion));
-  const titles = Object.values(world.titles).filter((t) => t.promotionId === me.id);
+  const titles = promotionTitles(world, me.id);
   const champIds = new Set(titles.flatMap((t) => t.holderIds));
   const avgShow = recent.length ? mean(recent.map((e) => e.result!.rating)) : 0;
   const morale = roster.length ? mean(roster.map((w) => w.morale)) : 0;
