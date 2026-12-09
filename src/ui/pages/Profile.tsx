@@ -119,6 +119,7 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
       <section className={`profile-hero align-${w.alignment}`}>
         <div className="profile-portrait">
           <Avatar w={w} size={190} shape="portrait" belt={titles.length > 0} />
+          <PhotoEditor w={w} onChange={refresh} />
         </div>
         <div className="profile-id">
           <div className="profile-tags">
@@ -589,5 +590,35 @@ function RetirementPanel({ world, w, onChange, onBook }: {
         </>
       )}
     </section>
+  );
+}
+
+/** Set or remove a wrestler's picture by link. */
+function PhotoEditor({ w, onChange }: { w: Wrestler; onChange: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [url, setUrl] = useState(w.photo ?? '');
+  const [error, setError] = useState('');
+  if (!open) {
+    return <button className="ghost small photo-btn" onClick={() => { setUrl(w.photo ?? ''); setError(''); setOpen(true); }}>{w.photo ? 'Change photo' : 'Add photo'}</button>;
+  }
+  const save = () => {
+    const v = url.trim();
+    if (v && !/^https?:\/\/\S+$/i.test(v)) { setError('Paste a full link that starts with https://'); return; }
+    if (v) w.photo = v; else delete w.photo;
+    setOpen(false);
+    onChange();
+  };
+  return (
+    <div className="photo-edit">
+      <input type="url" placeholder="https://… link to a picture" value={url} autoFocus aria-label="Photo link"
+        onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') save(); if (e.key === 'Escape') setOpen(false); }} />
+      <div className="row">
+        <button className="pill small-pill primary" onClick={save}>Save</button>
+        {w.photo && <button className="pill small-pill ghost" onClick={() => { delete w.photo; setOpen(false); onChange(); }}>Remove</button>}
+        <button className="pill small-pill ghost" onClick={() => setOpen(false)}>Cancel</button>
+      </div>
+      {error && <div className="small neg">{error}</div>}
+      <div className="small muted">If the picture can't load, the drawn portrait stays.</div>
+    </div>
   );
 }

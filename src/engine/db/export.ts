@@ -69,6 +69,7 @@ export function exportDatabase(world: World, name = 'Card Subject To Change'): R
     popularity: w.popularity, attrs: w.attrs, hidden: w.hidden,
     ...(w.personality ? { personality: w.personality } : {}),
     morale: Math.round(w.morale), momentum: Math.round(w.momentum),
+    ...(w.photo ? { photo: w.photo } : {}),
   }));
 
   const teams = Object.values(world.teams ?? {}).filter((t) => t.disbandedDay === undefined).map((t) => ({

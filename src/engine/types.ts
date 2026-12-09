@@ -103,6 +103,8 @@ export interface WrestlerContract {
 export interface Wrestler {
   id: string;
   name: string;
+  /** Picture link (https) chosen by the player; the drawn avatar is used when empty or broken. */
+  photo?: string;
   gender: Gender;
   birthDay: number; // game day number (negative = before start)
   nationality: RegionId;

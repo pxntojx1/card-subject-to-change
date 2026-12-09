@@ -93,6 +93,7 @@ const WRESTLER_COLS: Col[] = [
   ...group('personality', ['ambition', 'loyalty', 'temperament', 'wildness'], 'Personality, 0-100. Wildness = risk of trouble outside the ring.'),
   c('morale', 'n', '0-100.'),
   c('momentum', 'n', '-100 to 100.'),
+  c('photo', 's', 'Link to a picture (https://...). Empty = the drawn portrait.', undefined, 30),
 ];
 
 const TEAM_COLS: Col[] = [

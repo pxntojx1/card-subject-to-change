@@ -45,6 +45,8 @@ const wrestlerSchema = z.object({
   /** Hidden traits, 0-100: potential is the ceiling the wrestler can grow to. */
   hidden: z.object({ potential: score, consistency: score, professionalism: score, ego: score, injuryProneness: score }).partial().optional(),
   morale: score.optional(),
+  /** Picture link (https). */
+  photo: z.string().regex(/^https?:\/\/\S+$/, 'use a full link starting with https://').optional(),
   momentum: z.number().min(-100).max(100).optional(),
   /** Personality, 0-100 each. wildness = off-screen risk (controversies, arrests, failed tests). */
   personality: z.object({ ambition: score, loyalty: score, temperament: score, wildness: score }).partial().optional(),
@@ -311,6 +313,7 @@ export function importDatabase(json: unknown, seed = 12345): ImportResult {
     if (wd.birthDate) w.birthDay = toDay(wd.birthDate);
     if (wd.alignment) w.alignment = wd.alignment;
     if (wd.morale !== undefined) w.morale = wd.morale;
+    if (wd.photo) w.photo = wd.photo;
     if (wd.momentum !== undefined) w.momentum = wd.momentum;
     if (wd.personality) w.personality = { ...personalityFor(w), ...wd.personality };
     w.cardPosition = wd.cardPosition ?? cardPositionFor(w.popularity[promo?.homeRegion ?? w.nationality]);

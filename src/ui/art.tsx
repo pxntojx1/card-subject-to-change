@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Wrestler } from '../engine';
 
@@ -37,7 +38,12 @@ interface AvatarProps {
   shape?: 'circle' | 'portrait';
 }
 
+/** Photo links that failed to load this session: those wrestlers fall back to the drawing. */
+const brokenPhotos = new Set<string>();
+
 export function Avatar({ w, size = 40, belt = false, ring = null, className = '', shape = 'circle' }: AvatarProps) {
+  const [, setBroken] = useState(0);
+  const photo = w.photo && !brokenPhotos.has(w.photo) ? w.photo : undefined;
   const h = hash(w.id);
   const skin = SKIN[pick(SKIN_BY_REGION[w.nationality] ?? [0, 1, 2, 3], h)];
   const hair = pick(HAIR, h >>> 3);
@@ -64,6 +70,10 @@ export function Avatar({ w, size = 40, belt = false, ring = null, className = ''
       </defs>
       <g clipPath={`url(#${id}c)`}>
         <rect width="64" height="64" fill={back} />
+        {photo ? (
+          <image href={photo} x={shape === 'portrait' ? 6.4 : 0} width={shape === 'portrait' ? 51.2 : 64} height="64" preserveAspectRatio="xMidYMin slice"
+            onError={() => { brokenPhotos.add(photo); setBroken((n) => n + 1); }} />
+        ) : <>
         <circle cx="50" cy="12" r="18" fill={gear} opacity="0.18" />
         {/* shoulders + singlet */}
         <path d="M6 64c2-14 12-20 26-20s24 6 26 20z" fill={skin} />
@@ -95,7 +105,8 @@ export function Avatar({ w, size = 40, belt = false, ring = null, className = ''
             <path d={heel ? 'M28.5 34.5q3.5-1.2 7 0' : 'M28.5 33.5q3.5 2.6 7 0'} stroke="#5a2a20" strokeWidth="1.3" strokeLinecap="round" fill="none" />
           </g>
         )}
-        {belt && (
+        </>}
+        {belt && !photo && (
           <g>
             <path d="M8 50L56 40l2 8L10 58z" fill="#3a1d10" />
             <ellipse cx="33" cy="49" rx="9" ry="6.5" fill="#f2b84b" stroke="#fff3c4" strokeWidth="0.8" transform="rotate(-11 33 49)" />
