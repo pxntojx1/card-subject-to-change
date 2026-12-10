@@ -42,11 +42,11 @@ export interface GameCtx {
 }
 
 const NAV: [Page['name'], string, string][] = [
-  ['dashboard', 'Office', 'home'], ['inbox', 'Inbox', 'inbox'], ['social', 'Social', 'chat'], ['calendar', 'Calendar', 'calendar'], ['roster', 'Roster', 'roster'], ['academy', 'Academy', 'school'], ['company', 'Company', 'trophy'], ['titles', 'Titles', 'belt'], ['teams', 'Teams', 'team'],
+  ['dashboard', 'Office', 'home'], ['inbox', 'Inbox', 'inbox'], ['social', 'Social', 'chat'], ['calendar', 'Calendar', 'calendar'], ['roster', 'Roster', 'roster'], ['academy', 'Academy', 'school'], ['company', 'Company', 'trophy'], ['titles', 'Titles', 'belt'], ['teams', 'Teams', 'team'], ['tv', 'Television', 'tv'],
 ];
 /** Pages used less often, behind the gear button so the rail fits any screen. */
 const MORE: [Page['name'], string, string][] = [
-  ['legends', 'Legends', 'star'], ['tv', 'Television', 'tv'], ['world', 'World', 'world'], ['lab', 'Ratings Lab', 'lab'],
+  ['legends', 'Legends', 'star'], ['world', 'World', 'world'], ['lab', 'Ratings Lab', 'lab'],
 ];
 
 export function App() {
