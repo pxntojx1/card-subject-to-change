@@ -53,7 +53,27 @@ export function App() {
   const [saves, setSaves] = useState<SaveMeta[]>([]);
   const [creating, setCreating] = useState(false);
   const [, setVersion] = useState(0);
-  const [page, setPage] = useState<Page>({ name: 'dashboard' });
+  // Page history for the back and forward buttons.
+  const [nav, setNav] = useState<{ stack: Page[]; i: number }>({ stack: [{ name: 'dashboard' }], i: 0 });
+  const page = nav.stack[nav.i];
+  const setPage = useCallback((p: Page) => setNav((n) => {
+    if (JSON.stringify(n.stack[n.i]) === JSON.stringify(p)) return n;
+    const stack = [...n.stack.slice(0, n.i + 1), p].slice(-60);
+    return { stack, i: stack.length - 1 };
+  }), []);
+  const resetNav = () => setNav({ stack: [{ name: 'dashboard' }], i: 0 });
+  const canBack = nav.i > 0;
+  const canForward = nav.i < nav.stack.length - 1;
+  const back = useCallback(() => setNav((n) => (n.i > 0 ? { ...n, i: n.i - 1 } : n)), []);
+  const forward = useCallback(() => setNav((n) => (n.i < n.stack.length - 1 ? { ...n, i: n.i + 1 } : n)), []);
+  useEffect(() => {
+    // Mouse side buttons and Alt+arrows, like a browser.
+    const onMouse = (e: MouseEvent) => { if (e.button === 3) { e.preventDefault(); back(); } if (e.button === 4) { e.preventDefault(); forward(); } };
+    const onKey = (e: KeyboardEvent) => { if (e.altKey && e.key === 'ArrowLeft') back(); if (e.altKey && e.key === 'ArrowRight') forward(); };
+    window.addEventListener('mouseup', onMouse);
+    window.addEventListener('keydown', onKey);
+    return () => { window.removeEventListener('mouseup', onMouse); window.removeEventListener('keydown', onKey); };
+  }, [back, forward]);
   const [busy, setBusy] = useState(false);
   const [talking, setTalking] = useState<{ id: string; about?: TalkAbout } | null>(null);
   const [pressId, setPressId] = useState<string | null>(null);
@@ -73,7 +93,7 @@ export function App() {
   const load = async (s: string) => {
     setLoading(true);
     const w = await loadWorld(s);
-    if (w) { setWorld(migrateWorld(w)); setSlot(s); setPage({ name: 'dashboard' }); }
+    if (w) { setWorld(migrateWorld(w)); setSlot(s); resetNav(); }
     setLoading(false);
   };
   const toMenu = async () => {
@@ -151,7 +171,7 @@ export function App() {
     return (
       <NewGame
         onBack={() => setCreating(false)}
-        onStart={(w) => { const s = newSlot(); setWorld(w); setSlot(s); setCreating(false); setPage({ name: 'dashboard' }); void saveWorld(w, s); }}
+        onStart={(w) => { const s = newSlot(); setWorld(w); setSlot(s); setCreating(false); resetNav(); void saveWorld(w, s); }}
         createDefault={(seed, promotionId, matchStyle) => createGame({ seed, playerPromotionId: promotionId, matchStyle })}
         startImported={startWorld}
       />
@@ -202,6 +222,10 @@ export function App() {
 
       <div className="stage">
         <header className="topbar">
+          <div className="history-btns">
+            <button className="icon-btn" aria-label="Back" title="Back (Alt+Left)" disabled={!canBack} onClick={back}><Icon name="prev" size={18} /></button>
+            <button className="icon-btn" aria-label="Forward" title="Forward (Alt+Right)" disabled={!canForward} onClick={forward}><Icon name="next" size={18} /></button>
+          </div>
           <div className="greeting">
             <h1 className="promo-title">{me.name}</h1>
             <div className="today-line">
