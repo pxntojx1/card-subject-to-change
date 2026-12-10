@@ -1162,3 +1162,8 @@ h4.sub { margin: 16px 0 8px; color: var(--muted); font-weight: 600; }
 .select-screen .filter-bar { margin: 10px 0; padding: 0 22px; }
 .select-screen .filter-bar select { max-width: none; }
 .ss-empty { grid-column: 1 / -1; }
+.shows-panel { margin-top: 18px; }
+.shows-table { width: 100%; }
+.shows-table td { vertical-align: middle; }
+.show-actions { display: flex; gap: 6px; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
+.show-form { display: flex; flex-direction: column; gap: 10px; padding: 8px 0 14px; }

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import type { GameCtx } from '../App';
+import { ShowsPanel } from '../ShowsPanel';
 import { dateOf, formatDate, monthName, weekday } from '../../engine';
 
-export function CalendarPage({ world, go }: GameCtx) {
+export function CalendarPage({ world, go, refresh }: GameCtx) {
   const [onlyMine, setOnlyMine] = useState(true);
   const start = world.day - weekday(world.startDate, world.day); // Sunday of this week
   const days = Array.from({ length: 42 }, (_, i) => start + i);
@@ -35,7 +36,8 @@ export function CalendarPage({ world, go }: GameCtx) {
           );
         })}
       </div>
-      <p className="muted small">Weekly TV shows run every week, specials run on the last chosen weekday of each month, and the flagship event replaces that month's special once a year.</p>
+      <p className="muted small">When two of your shows fall on the same day, the bigger one runs: a yearly event beats a monthly special, which beats a weekly show.</p>
+      <ShowsPanel world={world} refresh={refresh} />
     </div>
   );
 }

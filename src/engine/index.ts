@@ -41,3 +41,4 @@ export * from './teams';
 export * from './potential';
 export * from './tvdeals';
 export * from './cardpos';
+export * from './shows';
