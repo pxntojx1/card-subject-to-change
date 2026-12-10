@@ -1,6 +1,6 @@
 import { type CSSProperties, type DragEvent, Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useSticky } from '../sticky';
-import { readyMatches, roundName, entrantName, tournamentSegment } from '../../engine';
+import { readyMatches, roundName, entrantName, tournamentSegment, entranceMinutes } from '../../engine';
 import { CARD_LABEL, FilterBar, NO_FILTER, feuding, matchesFilter } from '../WrestlerFilter';
 import { Avatar, Icon } from '../art';
 import type { GameCtx } from '../App';
@@ -77,7 +77,7 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
         </div>
         <div className="booking-estimate">
           <div className="muted small">Running time</div>
-          <div className="time-bar" title={`${est.used} of ~${est.budget} minutes`}>
+          <div className="time-bar" title={`${est.used} of ~${est.budget} minutes, ${est.entrances} of them entrances`}>
             <Bar value={est.used} max={est.budget} /><span className={`small ${est.used > est.budget * 1.1 ? 'neg' : ''}`}>{est.used}/{est.budget} min</span>
           </div>
         </div>
@@ -226,7 +226,7 @@ function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, on
           {faces.length ? faces.map((w) => <Avatar key={w.id} w={w} size={34} />) : <span className="vacant small">?</span>}
         </span>
         <span className="seg-title">
-          <span className="seg-label">{label}, {kind.toLowerCase()}, {seg.minutes} min{advert ? <span className="ad-badge">Advertised</span> : null}{seg.turn ? <span className="ad-badge">{world.wrestlers[seg.turn.wrestlerId]?.name.split(' ').slice(-1)[0]} turns {seg.turn.to}</span> : null}</span>
+          <span className="seg-label">{label}, {kind.toLowerCase()}, {seg.minutes} min{entranceMinutes(seg) ? ` + ${entranceMinutes(seg)} entrances` : ''}{advert ? <span className="ad-badge">Advertised</span> : null}{seg.turn ? <span className="ad-badge">{world.wrestlers[seg.turn.wrestlerId]?.name.split(' ').slice(-1)[0]} turns {seg.turn.to}</span> : null}</span>
           <strong>{headline}</strong>
         </span>
         {worst && <span className={`seg-flag ${worst.level === 'error' ? 'neg' : 'warn'}`} title={worst.text}>{issueMark(worst.level)}</span>}

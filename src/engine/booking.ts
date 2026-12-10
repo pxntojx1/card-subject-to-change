@@ -4,6 +4,7 @@ import type { Feud, Finish, MatchSegment, ScheduledEvent, Segment, TalkSegment, 
 import type { Rng } from './rng';
 import { drawRating, promoRating } from './ratings/wrestler';
 import { newId } from './util';
+import { SHOW_TIME_SHARE, entranceMinutes, slotMinutes } from './ratings/show';
 import { matchupKey } from './matchups';
 
 /** Wrestlers a promotion can use on a given day. */
@@ -67,9 +68,9 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
   const jitter = new Map(availableRoster(world, ev.promotionId).map((w) => [w, drawRating(w, region) + rng.normal(0, 6) + boost(w)]));
   const roster = [...jitter.keys()].sort((a, b) => jitter.get(b)! - jitter.get(a)!);
   const special = ev.kind === 'special';
-  const fullBudget = ev.durationMinutes * 0.75;
-  const budget = Math.max(0, fullBudget - kept.reduce((t, s) => t + s.minutes, 0));
-  const matchTarget = Math.max(kept.length ? 0 : 2, Math.round(fullBudget / (special ? 20 : 16)) - keptMatches.length);
+  const fullBudget = ev.durationMinutes * SHOW_TIME_SHARE;
+  const budget = Math.max(0, fullBudget - kept.reduce((t, s) => t + slotMinutes(s), 0));
+  const matchTarget = Math.max(kept.length ? 0 : 2, Math.round(fullBudget / (special ? 23 : 18)) - keptMatches.length);
   const promoTarget = Math.max(0, (ev.kind === 'house_show' ? 0 : special ? 1 : Math.max(1, Math.round(ev.durationMinutes / 60))) - keptTalks.length);
 
   const used = new Set<string>(kept.flatMap((s) => (s.kind === 'match' ? s.sides.flat() : s.participants)));
@@ -239,7 +240,8 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
   }
   // Kept segments keep their minutes; only the assistant's own segments are timed.
   const freshMain = keptMatches.length ? undefined : main;
-  const fixed = (freshMain ? mainMinutes : 0) + promos.filter((p) => !keptTalks.includes(p)).reduce((s, p) => s + p.minutes, 0);
+  const fixed = (freshMain ? mainMinutes : 0) + promos.filter((p) => !keptTalks.includes(p)).reduce((s, p) => s + p.minutes, 0)
+    + ordered.filter((m) => fresh.has(m)).reduce((s, m) => s + entranceMinutes(m), 0);
   const others = ordered.filter((m) => fresh.has(m) && m !== freshMain);
   const perOther = others.length ? Math.max(4, (budget - fixed) / others.length) : 0;
   others.forEach((m, i) => {

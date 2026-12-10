@@ -68,6 +68,7 @@ export function retireWrestler(world: World, w: Wrestler, ev?: ScheduledEvent) {
   delete w.farewell;
   delete w.promise;
   delete w.rivalOffer;
+  delete w.preContract;
   delete w.injuredUntil;
   w.retired = true;
   w.retiredDay = world.day;

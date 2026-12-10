@@ -639,7 +639,7 @@ html.modal-open { overflow: hidden; }
 .attr-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(180px, 1.1fr); gap: 18px; align-items: start; }
 .attr-cols h4 { margin: 0 0 8px; color: var(--muted); font-weight: 600; }
 .fm-attr { display: flex; align-items: center; gap: 6px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
-.fm-attr span { flex: 1; }
+.fm-attr > span:first-child { flex: 1; min-width: 0; }
 .fm-attr b { min-width: 28px; text-align: right; font-variant-numeric: tabular-nums; font-size: 15px; background: none; }
 .fm-attr b.tier-s { color: var(--s); } .fm-attr b.tier-a { color: var(--a); } .fm-attr b.tier-b { color: var(--b); } .fm-attr b.tier-c { color: var(--c); } .fm-attr b.tier-d { color: var(--d); }
 .radar { margin: 0; }
@@ -1184,9 +1184,10 @@ h4.sub { margin: 16px 0 8px; color: var(--muted); font-weight: 600; }
 .new-tournament { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
 select.tour-pick { width: auto; }
 
-.trend { display: inline-block; width: 12px; font-size: 10px; line-height: 1; text-align: center; }
-.trend.up { color: var(--pos); }
-.trend.down { color: var(--neg); }
+.trend { display: inline-flex; align-items: center; justify-content: center; width: 12px; height: 12px; flex: none; }
+.trend svg { display: block; }
+.trend.up { color: #3fbf5f; }
+.trend.down { color: #e5484d; }
 .score-trend { display: inline-flex; align-items: center; gap: 3px; }
 .training-panel .field { display: grid; gap: 4px; margin-bottom: 6px; }
 .training-panel select { width: 100%; }

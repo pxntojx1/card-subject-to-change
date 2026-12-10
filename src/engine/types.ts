@@ -156,6 +156,8 @@ export interface Wrestler {
   brokenPromiseDay?: number;
   /** A rival promotion's standing offer, taken when the current deal ends. */
   rivalOffer?: { promotionId: string; type: WrestlerContract['type']; amount: number; weeks: number; day: number };
+  /** A deal agreed with the player while still under contract elsewhere; it starts when the current one ends. */
+  preContract?: { promotionId: string; type: WrestlerContract['type']; amount: number; weeks: number; day: number };
   /** Day they hung up the boots, and the promotion they retired from. */
   retiredDay?: number;
   retiredFrom?: string;

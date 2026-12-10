@@ -32,6 +32,22 @@ export type NegotiationResult =
 
 export const CONTRACT_LENGTHS = [13, 26, 52, 104, 156];
 
+/** In the last four weeks of a deal, other promotions may agree terms that start when it ends. */
+export const POACH_DAYS = 28;
+
+/** Whether a promotion can talk to a wrestler under contract elsewhere: only in the deal's last four weeks. */
+export function canPoach(world: World, w: Wrestler, pid: string): boolean {
+  const c = w.contract;
+  return Boolean(c && c.promotionId !== pid && !w.retired && !w.preContract && c.endDay - world.day <= POACH_DAYS);
+}
+
+/** Wrestlers whose deals elsewhere end within four weeks, soonest first. */
+export function expiringElsewhere(world: World, pid = world.playerPromotionId): Wrestler[] {
+  return Object.values(world.wrestlers)
+    .filter((w) => !w.retired && w.contract && w.contract.promotionId !== pid && (w.preContract?.promotionId === pid || canPoach(world, w, pid)))
+    .sort((a, b) => a.contract!.endDay - b.contract!.endDay);
+}
+
 const roundMoney = (n: number) => Math.max(50, Math.round(n / 50) * 50);
 
 /** How much a wrestler wants to work for a promotion, 0-100. */
@@ -87,7 +103,11 @@ export function negotiate(world: World, wid: string, pid: string, offer: Contrac
   const w = world.wrestlers[wid];
   const renewing = w.contract?.promotionId === pid;
   if (w.retired) return { status: 'refused', message: `${w.name} is retired.` };
-  if (w.contract && !renewing) return { status: 'refused', message: `${w.name} is under contract with ${world.promotions[w.contract.promotionId].name}.` };
+  if (w.preContract?.promotionId === pid) return { status: 'refused', message: `${w.name} has already agreed to join ${world.promotions[pid].name}.` };
+  const poaching = Boolean(w.contract && !renewing);
+  if (poaching && !canPoach(world, w, pid)) {
+    return { status: 'refused', message: `${w.name} is under contract with ${world.promotions[w.contract!.promotionId].name} until ${formatDate(world.startDate, w.contract!.endDay, false)}. You can talk to them in the last four weeks of the deal.` };
+  }
   if (!canWorkFor(world.promotions[pid], w)) return { status: 'refused', message: `${world.promotions[pid].name} is a women's promotion.` };
   // Making an offer answers the inbox messages asking us to talk to them.
   if (pid === world.playerPromotionId) settleContractMessages(world, w.id, 'offered');
@@ -104,6 +124,12 @@ export function negotiate(world: World, wid: string, pid: string, offer: Contrac
   const ratio = offer.amount / want.amount;
   // Their last counter-offer stands for the same kind of deal.
   const agreed = t.counter && t.counter.type === offer.type && t.counter.weeks === offer.weeks && offer.amount >= t.counter.amount;
+  if ((ratio >= 0.995 || agreed) && poaching) {
+    w.preContract = { promotionId: pid, type: offer.type, amount: offer.amount, weeks: offer.weeks, day: world.day };
+    delete w.talks;
+    if (pid === world.playerPromotionId) settleContractMessages(world, w.id, 'signed');
+    return { status: 'accepted', message: `${w.name} agreed to ${termsText(offer)}. They join when their ${world.promotions[w.contract!.promotionId].abbr} deal ends on ${formatDate(world.startDate, w.contract!.endDay, false)}.` };
+  }
   if (ratio >= 0.995 || agreed) {
     sign(world, w, pid, offer);
     return { status: 'accepted', message: renewing ? `${w.name} re-signed: ${termsText(offer)}.` : `${w.name} signed: ${termsText(offer)}.` };
@@ -146,6 +172,7 @@ export function sign(world: World, w: Wrestler, pid: string, offer: ContractOffe
     exclusive: offer.type === 'written',
   };
   delete w.rivalOffer;
+  delete w.preContract;
   delete w.talks;
   // Contract reminders and "open talks" messages about this wrestler are settled now.
   settleContractMessages(world, w.id, pid === world.playerPromotionId ? 'signed' : 'elsewhere');
@@ -172,6 +199,19 @@ export function release(world: World, wid: string) {
   for (const t of Object.values(world.titles)) if (t.holderIds.includes(w.id)) endReign(world, t, 'released');
   for (const f of Object.values(world.feuds)) if (!f.endedDay && (f.sideA.includes(w.id) || f.sideB.includes(w.id))) f.endedDay = world.day;
   w.morale = 50;
+  // Released early: a deal they already agreed elsewhere starts now.
+  if (w.preContract) joinPreContract(world, w);
+}
+
+function joinPreContract(world: World, w: Wrestler) {
+  const pc = w.preContract!;
+  const to = world.promotions[pc.promotionId];
+  const from = w.contract ? world.promotions[w.contract.promotionId] : undefined;
+  if (w.contract) { leaveTitles(world, w); delete w.contract; delete w.promise; }
+  sign(world, w, to.id, pc);
+  if (to.id === world.playerPromotionId) {
+    addInbox(world, { category: 'contract', title: `${w.name} has joined ${to.name}`, body: `${from ? `${w.name}'s deal with ${from.name} is over.` : `${w.name} was let go early.`} They are on your roster now: ${termsText(pc)}.`, ref: { type: 'wrestler', id: w.id } });
+  }
 }
 
 const weeksLeft = (world: World, w: Wrestler) => Math.ceil(((w.contract?.endDay ?? world.day) - world.day) / 7);
@@ -246,6 +286,7 @@ function expire(world: World, w: Wrestler, rng: Rng) {
   const c = w.contract!;
   const p = world.promotions[c.promotionId];
   const mine = p.id === world.playerPromotionId;
+  if (w.preContract) { joinPreContract(world, w); return; }
   const offer = w.rivalOffer;
   if (offer) {
     const rival = world.promotions[offer.promotionId];

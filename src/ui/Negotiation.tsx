@@ -51,7 +51,7 @@ export function NegotiationDialog({ world, w, onClose, onDone }: { world: World;
         <div>
           <h2 id="nego-title">{renewing ? `Re-sign ${w.name}` : `Sign ${w.name}`}</h2>
           <p className="small muted">
-            {renewing && w.contract ? <>Current deal: {termsText({ ...w.contract, weeks: 52 }).replace(/ for .*/, '')}, ends {formatDate(world.startDate, w.contract.endDay, false)}.</> : w.contract ? 'Under contract elsewhere.' : 'Free agent.'}
+            {renewing && w.contract ? <>Current deal: {termsText({ ...w.contract, weeks: 52 }).replace(/ for .*/, '')}, ends {formatDate(world.startDate, w.contract.endDay, false)}.</> : w.contract ? `Under contract with ${world.promotions[w.contract.promotionId].name} until ${formatDate(world.startDate, w.contract.endDay, false)}. A deal now starts when that one ends.` : 'Free agent.'}
           </p>
         </div>
       </div>

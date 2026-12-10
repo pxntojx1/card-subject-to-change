@@ -34,10 +34,16 @@ export function StarRating({ stars, label }: { stars: number; label?: string }) 
   );
 }
 
-/** TEW-style change arrow: green up, red down, nothing when flat. The exact change is in the tooltip. */
+/** Football Manager-style progress arrow: a solid green arrow up or red arrow down beside the number, nothing when flat. The exact change is in the tooltip. */
 export function Trend({ d, what = 'Change', min = 1 }: { d: number; what?: string; min?: number }) {
   if (Math.abs(d) < min) return <span className="trend flat" aria-hidden="true" />;
   const up = d > 0;
   const text = `${what}: ${up ? '+' : ''}${Math.round(d * 10) / 10} over the last month`;
-  return <span className={`trend ${up ? 'up' : 'down'}`} role="img" aria-label={text} title={text}>{up ? '▲' : '▼'}</span>;
+  return (
+    <span className={`trend ${up ? 'up' : 'down'}`} role="img" aria-label={text} title={text}>
+      <svg viewBox="0 0 10 12" width="10" height="12" aria-hidden="true">
+        <path d={up ? 'M5 0 L10 5.5 H6.6 V12 H3.4 V5.5 H0 Z' : 'M5 12 L10 6.5 H6.6 V0 H3.4 V6.5 H0 Z'} fill="currentColor" />
+      </svg>
+    </span>
+  );
 }

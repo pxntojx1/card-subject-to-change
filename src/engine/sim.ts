@@ -6,7 +6,7 @@ import type {
 import type { Rng } from './rng';
 import { atmosphereFor, defaultChemistry, matchStyleOf, rateMatch, repeatWeight } from './ratings/match';
 import { chemistryBoost } from './incidents';
-import { rateShow, rateTalkSegment } from './ratings/show';
+import { entranceMinutes, rateShow, rateTalkSegment } from './ratings/show';
 import { drawRating, popularityIn, starsLabel } from './ratings/wrestler';
 import { autoBook, findFeud } from './booking';
 import { endReign, startReign, unifyAfterMatch } from './titles';
@@ -248,7 +248,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   // Turns happen after the segment they're booked in.
   card.forEach((seg, i) => { if (seg.turn) resolveTurn(world, ev, seg, segResults[i]); });
   card.forEach((seg, i) => { if (seg.kind === 'match' && seg.farewellOf) farewellBonus(world, seg, segResults[i]); });
-  const show = rateShow(card.map((s, i) => ({ kind: s.kind, minutes: s.minutes, rating: segResults[i].rating })), ev.durationMinutes);
+  const show = rateShow(card.map((s, i) => ({ kind: s.kind, minutes: s.minutes, entrance: entranceMinutes(s), rating: segResults[i].rating })), ev.durationMinutes);
 
   // --- Attendance & gate ---
   const participants = [...new Set(card.flatMap((s) => (s.kind === 'match' ? s.sides.flat() : s.participants)))].map((id) => world.wrestlers[id]);

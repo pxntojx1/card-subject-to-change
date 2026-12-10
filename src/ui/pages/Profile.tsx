@@ -6,7 +6,7 @@ import { PostCard } from '../PostCard';
 import { NegotiationDialog } from '../Negotiation';
 import {
   type Attributes, type MatchSegment, type Wrestler, type World,
-  ageOf, attrTrend, potentialEstimate, FOCUS, FOCUS_IDS, CAMP_WEEKS, campCost, trainingCost, campProblem, sendToCamp, setTraining, atCamp, type TrainingFocus, abilityStars, drawRating, formatDate, formatMoney, inRingRating, moraleLabel, overallRating,
+  ageOf, attrTrend, canPoach, potentialEstimate, FOCUS, FOCUS_IDS, CAMP_WEEKS, campCost, trainingCost, campProblem, sendToCamp, setTraining, atCamp, type TrainingFocus, abilityStars, drawRating, formatDate, formatMoney, inRingRating, moraleLabel, overallRating,
   outLabel, isSaved, toggleSavedPost, personalityOf, popularityIn, promiseProgress, promiseText, promoRating, regionName, starPowerRating, starsLabel, stats, REGION_IDS, homeRegionOf, release, termsText, owed,
   reignsOf, teamsOf, announceRetirement, careerLine, farewellDraft, inHallOfFame, legacyOf, turnOutlook, outlookLabel, quietTurn, turnDraft, nextPlayerShow, daysSinceTurn, type Alignment,
 } from '../../engine';
@@ -266,11 +266,17 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
                 })()}
               </>
             ) : <p className="muted small">Free agent. Anyone can sign them.</p>}
+            {w.preContract?.promotionId === me.id && w.contract && (
+              <p className="small pos">Agreed to join {me.name} when this deal ends: {termsText(w.preContract)}.</p>
+            )}
+            {canPoach(world, w, me.id) && (
+              <p className="small muted">Their deal ends in {Math.max(0, w.contract!.endDay - world.day)} days. You can agree terms now that start when it ends.</p>
+            )}
             {w.rivalOffer && w.contract?.promotionId === me.id && (
               <p className="nego-rival small">{world.promotions[w.rivalOffer.promotionId].name} offered {termsText(w.rivalOffer)}. If the deal runs out, they leave.</p>
             )}
             <div className="row">
-              {!w.retired && (!w.contract || w.contract.promotionId === me.id) && (
+              {!w.retired && (!w.contract || w.contract.promotionId === me.id || canPoach(world, w, me.id)) && (
                 <button className="pill primary" onClick={() => setTalking(true)}>{w.contract ? 'Negotiate' : 'Offer a contract'}</button>
               )}
               {w.contract?.promotionId === me.id && !confirmRelease && <button className="pill ghost" onClick={() => setConfirmRelease(true)}>Release</button>}

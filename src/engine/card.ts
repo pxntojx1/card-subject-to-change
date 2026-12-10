@@ -2,7 +2,7 @@ import { outLabel } from './incidents';
 import type { Feud, MatchSegment, MatchType, Post, PostIdea, ScheduledEvent, Segment, TalkSegment, World } from './types';
 import { Rng, hashString } from './rng';
 import { atmosphereFor, matchStyleOf, rateMatch, repeatWeight } from './ratings/match';
-import { rateShow, rateTalkSegment } from './ratings/show';
+import { SHOW_TIME_SHARE, entranceMinutes, rateShow, rateTalkSegment, slotMinutes } from './ratings/show';
 import { findFeud, seenRecently } from './booking';
 import { matchupKey } from './matchups';
 import { canHoldTitle, titleGender } from './titles';
@@ -109,10 +109,11 @@ export function estimateSegment(world: World, ev: ScheduledEvent, seg: Segment, 
 
 export function estimateCard(world: World, ev: ScheduledEvent, card: Segment[]) {
   const segments = card.map((s, i) => estimateSegment(world, ev, s, i === card.length - 1));
-  const rated = card.map((s, i) => ({ kind: s.kind, minutes: s.minutes, rating: segments[i]?.rating ?? 0 })).filter((_, i) => segments[i]);
+  const rated = card.map((s, i) => ({ kind: s.kind, minutes: s.minutes, entrance: entranceMinutes(s), rating: segments[i]?.rating ?? 0 })).filter((_, i) => segments[i]);
   const show = rated.length ? rateShow(rated, ev.durationMinutes) : null;
-  const used = card.reduce((s, x) => s + x.minutes, 0);
-  return { segments, show, used, budget: Math.round(ev.durationMinutes * 0.75) };
+  const used = card.reduce((s, x) => s + slotMinutes(x), 0);
+  const entrances = card.reduce((s, x) => s + entranceMinutes(x), 0);
+  return { segments, show, used, entrances, budget: Math.round(ev.durationMinutes * SHOW_TIME_SHARE) };
 }
 
 export interface CardIssue {

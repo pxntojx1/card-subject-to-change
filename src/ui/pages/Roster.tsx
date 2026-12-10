@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Avatar } from '../art';
 import type { GameCtx } from '../App';
-import { summarize, regionName, moraleLabel, demands, formatMoney, outLabel, potentialEstimate, abilityStars, attrTrend, type Wrestler } from '../../engine';
+import { summarize, regionName, moraleLabel, demands, formatMoney, outLabel, potentialEstimate, abilityStars, attrTrend, expiringElsewhere, formatDate, type Wrestler } from '../../engine';
 import { Score, StarRating, Trend } from '../components';
 import { useSticky } from '../sticky';
 import { CARD_LABEL, FilterBar, NO_FILTER, feuding, matchesFilter } from '../WrestlerFilter';
@@ -17,13 +17,14 @@ export function RosterPage({ world, go }: GameCtx) {
 
   const rows = useMemo(() => {
     const inFeud = feuding(world);
+    const ending = new Set(scope === 'free' ? expiringElsewhere(world).map((w) => w.id) : []);
     return Object.values(world.wrestlers)
-      .filter((w) => !w.retired && (scope === 'mine' ? w.contract?.promotionId === me.id : scope === 'free' ? !w.contract : true))
+      .filter((w) => !w.retired && (scope === 'mine' ? w.contract?.promotionId === me.id : scope === 'free' ? !w.contract || ending.has(w.id) : true))
       .filter((w) => matchesFilter(world, w, filter, inFeud))
       .map((w) => {
         const pot = potentialEstimate(world, w);
         const asking = w.contract ? 0 : demands(world, w, me.id).amount;
-        return { w, s: { ...summarize(w, me.homeRegion), pot: pot.mid }, pot, asking, trend: attrTrend(world, w).ovr };
+        return { w, s: { ...summarize(w, me.homeRegion), pot: pot.mid }, pot, asking, trend: attrTrend(world, w).ovr, ending: ending.has(w.id) };
       });
   }, [world, scope, me, filter]);
 
@@ -45,7 +46,9 @@ export function RosterPage({ world, go }: GameCtx) {
   };
   const textKeys = new Set(['name', 'promotion', 'style', 'side']);
   const get = value[sort.key] ?? value.popularity;
+  // Deals running out elsewhere stay pinned on top of the free agents, whatever the sort.
   const sorted = [...rows].sort((a, b) => {
+    if (a.ending !== b.ending) return a.ending ? -1 : 1;
     const x = get(a), y = get(b);
     const c = typeof x === 'string' ? x.localeCompare(y as string) : (x as number) - (y as number);
     return (c || a.w.name.localeCompare(b.w.name)) * sort.dir;
@@ -86,7 +89,7 @@ export function RosterPage({ world, go }: GameCtx) {
             </tr>
           </thead>
           <tbody>
-            {sorted.map(({ w, s, pot, asking, trend }) => (
+            {sorted.map(({ w, s, pot, asking, trend, ending }) => (
               <tr key={w.id} className="link" onClick={() => go({ name: 'wrestler', id: w.id })}>
                 <td><span className="who"><Avatar w={w} size={30} />{w.name}</span></td>
                 {scope === 'all' && <td className="small">{w.contract ? world.promotions[w.contract.promotionId]?.abbr : <span className="muted">Free agent</span>}</td>}
@@ -102,7 +105,11 @@ export function RosterPage({ world, go }: GameCtx) {
                 <td><Score value={s.popularity} /></td>
                 <td><Score value={s.draw} /></td>
                 <td className="small">{w.contract ? <span className={`mood mood-${w.morale >= 65 ? 'good' : w.morale >= 45 ? 'ok' : 'bad'}`}>{moraleLabel(w.morale)}</span> : ''}</td>
-                <td className="small">{w.contract
+                <td className="small">{ending && w.contract
+                  ? (w.preContract?.promotionId === me.id
+                    ? <span className="pos">Joins you {formatDate(world.startDate, w.contract.endDay, false)}</span>
+                    : <span className="warn" title={`Under contract with ${world.promotions[w.contract.promotionId]?.name} until ${formatDate(world.startDate, w.contract.endDay, false)}. You can agree a deal that starts when it ends.`}>{world.promotions[w.contract.promotionId]?.abbr} deal ends in {Math.max(0, w.contract.endDay - world.day)} days</span>)
+                  : w.contract
                   ? (() => { const left = Math.ceil((w.contract.endDay - world.day) / 7); return <span className={left <= 8 ? 'warn' : 'muted'}>{left <= 8 ? `${left} wk left` : `${Math.round(left / 4.3)} mo`}{w.rivalOffer && w.contract.promotionId === me.id ? ' · offer' : ''}</span>; })()
                   : <span className="muted">{formatMoney(asking)}/wk</span>}</td>
                 <td className="small">{w.injuredUntil && w.injuredUntil > world.day ? <span className="neg">{outLabel(w)}</span> : w.condition < 60 ? 'Tired' : ''}</td>

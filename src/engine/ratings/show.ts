@@ -3,6 +3,18 @@ import type { Rng } from '../rng';
 import { clamp, mean, round1 } from '../util';
 import { moraleEffect, popularityIn, promoRating, starPowerRating } from './wrestler';
 
+/** Share of a show's running time left for segments once ads and recaps are out. Entrances are counted per match. */
+export const SHOW_TIME_SHARE = 0.85;
+
+/** Minutes of entrances before a match: one per wrestler, at least two, and battle royals rush them. */
+export function entranceMinutes(seg: { kind: string; sides?: string[][] }): number {
+  if (seg.kind !== 'match' || !seg.sides) return 0;
+  return Math.min(8, Math.max(2, seg.sides.flat().length));
+}
+
+/** Time a segment takes on the show, entrances included. */
+export const slotMinutes = (seg: { kind: string; minutes: number; sides?: string[][] }) => seg.minutes + entranceMinutes(seg);
+
 /**
  * PROMO / ANGLE RATING (0-100)
  *   raw = 0.60·Talk + 0.40·Crowd + Noise, then a length penalty.
@@ -50,7 +62,7 @@ export function rateTalkSegment(input: TalkInput, rng: Rng) {
  *   minus flow penalties (3+ talk segments in a row, empty time, overrun).
  */
 export function rateShow(
-  segments: { kind: string; minutes: number; rating: number }[],
+  segments: { kind: string; minutes: number; rating: number; entrance?: number }[],
   showMinutes: number,
 ): { rating: number; notes: string[] } {
   const notes: string[] = [];
@@ -74,9 +86,9 @@ export function rateShow(
       notes.push('Too many talking segments in a row.');
     }
   }
-  const used = segments.reduce((s, x) => s + x.minutes, 0);
-  // ~25% of TV time goes to entrance/ads/recaps; less than that means dead air.
-  const budget = showMinutes * 0.75;
+  const used = segments.reduce((s, x) => s + x.minutes + (x.entrance ?? 0), 0);
+  // Ads and recaps take the rest of the time; less than that means dead air.
+  const budget = showMinutes * SHOW_TIME_SHARE;
   if (used < budget * 0.8) {
     rating -= 4;
     notes.push('The show felt thin.');
