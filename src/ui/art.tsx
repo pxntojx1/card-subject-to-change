@@ -38,6 +38,31 @@ interface AvatarProps {
   shape?: 'circle' | 'portrait';
 }
 
+/** Wrestlers without a photo show a plain grey silhouette instead of the drawn portrait. */
+const SILHOUETTES = true;
+const SIL_BACK = '#6e6e6e';
+const SIL_FIGURE = '#a3a3a3';
+const SIL_HAIR = '#8c8c8c';
+
+/** A neutral placeholder: head and shoulders, longer hair and narrower shoulders for women. */
+function Silhouette({ female }: { female: boolean }) {
+  return female ? (
+    <g>
+      <path d="M18 29c0-13 6-20 14-20s14 7 14 20v17c-3 2-7 2-9 0H27c-2 2-6 2-9 0z" fill={SIL_HAIR} />
+      <path d="M9 64c2-12 11-18 23-18s21 6 23 18z" fill={SIL_FIGURE} />
+      <rect x="28" y="36" width="8" height="11" rx="4" fill={SIL_FIGURE} />
+      <ellipse cx="32" cy="27" rx="10" ry="12" fill={SIL_FIGURE} />
+      <path d="M21 26c0-9 5-14 11-14s11 5 11 14c-3-5-6-7-11-7s-8 2-11 7z" fill={SIL_HAIR} />
+    </g>
+  ) : (
+    <g>
+      <path d="M3 64c2-15 13-21 29-21s27 6 29 21z" fill={SIL_FIGURE} />
+      <rect x="27" y="35" width="10" height="11" rx="4" fill={SIL_FIGURE} />
+      <ellipse cx="32" cy="26" rx="11" ry="12.5" fill={SIL_FIGURE} />
+    </g>
+  );
+}
+
 /** Photo links that failed to load this session: those wrestlers fall back to the drawing. */
 const brokenPhotos = new Set<string>();
 
@@ -69,11 +94,11 @@ export function Avatar({ w, size = 40, belt = false, ring = null, className = ''
         </radialGradient>
       </defs>
       <g clipPath={`url(#${id}c)`}>
-        <rect width="64" height="64" fill={back} />
+        <rect width="64" height="64" fill={photo || !SILHOUETTES ? back : SIL_BACK} />
         {photo ? (
           <image href={photo} x={shape === 'portrait' ? 6.4 : 0} width={shape === 'portrait' ? 51.2 : 64} height="64" preserveAspectRatio="xMidYMin slice"
             onError={() => { brokenPhotos.add(photo); setBroken((n) => n + 1); }} />
-        ) : <>
+        ) : SILHOUETTES ? <Silhouette female={female} /> : <>
         <circle cx="50" cy="12" r="18" fill={gear} opacity="0.18" />
         {/* shoulders + singlet */}
         <path d="M6 64c2-14 12-20 26-20s24 6 26 20z" fill={skin} />
