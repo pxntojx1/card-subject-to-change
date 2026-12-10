@@ -123,6 +123,12 @@ export interface Wrestler {
   injuredUntil?: number;
   /** Why the wrestler is unavailable until injuredUntil (defaults to injury). */
   outReason?: OutReason;
+  /** Monthly snapshots of attributes, newest last, for the progress arrows. */
+  attrHistory?: { day: number; attrs: Attributes }[];
+  /** Extra training the player pays for. */
+  training?: { focus: TrainingFocus; since: number };
+  /** Away at a training camp: unavailable until injuredUntil (outReason 'training'). */
+  camp?: { startDay: number; ovrBefore: number; focus: TrainingFocus };
   /** Working hurt: injury risk is higher until this day. */
   wornDownUntil?: number;
   /** Last time the player talked to them one-to-one, and how. */
@@ -295,7 +301,9 @@ export interface Academy {
   graduated: number;
 }
 
-export type OutReason = 'injury' | 'suspension' | 'personal' | 'media' | 'rest';
+export type OutReason = 'injury' | 'suspension' | 'personal' | 'media' | 'rest' | 'training';
+
+export type TrainingFocus = 'in_ring' | 'mic' | 'physical' | 'star';
 
 export interface IncidentRecord {
   day: number;

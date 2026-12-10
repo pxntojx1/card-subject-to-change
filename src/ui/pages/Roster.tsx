@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { Avatar } from '../art';
 import type { GameCtx } from '../App';
-import { summarize, regionName, moraleLabel, demands, formatMoney, outLabel, potentialEstimate, abilityStars, type Wrestler } from '../../engine';
-import { Score, StarRating } from '../components';
+import { summarize, regionName, moraleLabel, demands, formatMoney, outLabel, potentialEstimate, abilityStars, attrTrend, type Wrestler } from '../../engine';
+import { Score, StarRating, Trend } from '../components';
 import { useSticky } from '../sticky';
 import { CARD_LABEL, FilterBar, NO_FILTER, feuding, matchesFilter } from '../WrestlerFilter';
 
@@ -23,7 +23,7 @@ export function RosterPage({ world, go }: GameCtx) {
       .map((w) => {
         const pot = potentialEstimate(world, w);
         const asking = w.contract ? 0 : demands(world, w, me.id).amount;
-        return { w, s: { ...summarize(w, me.homeRegion), pot: pot.mid }, pot, asking };
+        return { w, s: { ...summarize(w, me.homeRegion), pot: pot.mid }, pot, asking, trend: attrTrend(world, w).ovr };
       });
   }, [world, scope, me, filter]);
 
@@ -74,7 +74,7 @@ export function RosterPage({ world, go }: GameCtx) {
               {th('card', 'Card', 'Spot on the card, ranked against the rest of their roster')}
               {th('style', 'Style')}{th('side', 'Side')}{th('age', 'Age')}
               {th('ovr', 'OVR', 'Overall = 50% In-Ring + 25% Promo + 25% Star Power')}
-              {th('pot', 'POT', 'Potential: what your scouts think they can become. The real number is hidden.')}
+              {th('pot', 'POT', 'Potential: what your scouts think they can become, in stars')}
               {th('inRing', 'RING', 'In-ring work rate')}
               {th('promo', 'MIC', 'Promo ability')}
               {th('starPower', 'STAR', 'Star power / aura')}
@@ -86,7 +86,7 @@ export function RosterPage({ world, go }: GameCtx) {
             </tr>
           </thead>
           <tbody>
-            {sorted.map(({ w, s, pot, asking }) => (
+            {sorted.map(({ w, s, pot, asking, trend }) => (
               <tr key={w.id} className="link" onClick={() => go({ name: 'wrestler', id: w.id })}>
                 <td><span className="who"><Avatar w={w} size={30} />{w.name}</span></td>
                 {scope === 'all' && <td className="small">{w.contract ? world.promotions[w.contract.promotionId]?.abbr : <span className="muted">Free agent</span>}</td>}
@@ -94,8 +94,8 @@ export function RosterPage({ world, go }: GameCtx) {
                 <td className="small">{w.style}</td>
                 <td className={`small side-${w.alignment}`}>{w.alignment}</td>
                 <td className="small">{age(w)}</td>
-                <td><Score value={s.ovr} /></td>
-                <td><StarRating stars={abilityStars(pot.mid)} label={`Potential ${pot.low}-${pot.high} (${pot.confidence.toLowerCase()})`} /></td>
+                <td><span className="score-trend"><Score value={s.ovr} /><Trend d={trend} what="Overall" min={0.5} /></span></td>
+                <td><StarRating stars={abilityStars(pot.mid)} label={`Potential: ${abilityStars(pot.mid)} stars (${pot.confidence.toLowerCase()})`} /></td>
                 <td><Score value={s.inRing} /></td>
                 <td><Score value={s.promo} /></td>
                 <td><Score value={s.starPower} /></td>

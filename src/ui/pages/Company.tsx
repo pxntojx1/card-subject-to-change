@@ -1,7 +1,7 @@
 import type { GameCtx } from '../App';
 import {
   type Objective, type World, type PressFrequency, FIRED_AT, FREQUENCY, formatDate, pressRelationLabel, pressTitle, setPressFrequency, formatMoney, growthStatus,
-  objectiveProgress, sizeLabel, academyCost, contractForTemplate,
+  objectiveProgress, sizeLabel, academyCost, contractForTemplate, trainingBill,
   promotionTitles,
   sideName,
 } from '../../engine';
@@ -205,13 +205,14 @@ function Finances({ world, go }: Pick<GameCtx, 'world' | 'go'>) {
   const payroll = roster.filter((w) => w.contract!.type === 'written').reduce((s, w) => s + w.contract!.amount, 0);
   const perShow = roster.filter((w) => w.contract!.type === 'per_appearance').length;
   const academy = academyCost(me);
+  const training = trainingBill(world);
   const weeklyTv = me.shows.filter((s) => s.frequency === 'weekly').reduce((sum, s) => sum + (contractForTemplate(world, s.id)?.feePerEpisode ?? 0), 0);
   const shows = Object.values(world.events)
     .filter((e) => e.promotionId === me.id && e.result && e.day >= world.day - 28)
     .sort((a, b) => b.day - a.day);
   const income = (r: NonNullable<(typeof shows)[number]['result']>) => r.gate + r.tvRevenue + r.ppvRevenue;
   const showNet = shows.reduce((s, e) => s + income(e.result!) - e.result!.expenses, 0);
-  const fixed = (payroll + academy) * 4;
+  const fixed = (payroll + academy + training) * 4;
   const money = (n: number) => <span className={n < 0 ? 'neg' : ''}>{formatMoney(n)}</span>;
 
   return (
@@ -222,6 +223,7 @@ function Finances({ world, go }: Pick<GameCtx, 'world' | 'go'>) {
         <div><dt>Paid per show</dt><dd>{perShow} wrestlers</dd></div>
         <div><dt>Weekly TV money</dt><dd>{formatMoney(weeklyTv)}</dd></div>
         <div><dt>Academy, weekly</dt><dd>{formatMoney(academy)}</dd></div>
+        {training > 0 && <div><dt>Training, weekly</dt><dd>{formatMoney(training)}</dd></div>}
         <div><dt>Last 4 weeks, roughly</dt><dd>{money(showNet - fixed)}</dd></div>
       </dl>
       <h4 className="sub">Shows in the last 4 weeks</h4>

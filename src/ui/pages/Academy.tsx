@@ -82,7 +82,7 @@ export function AcademyPage({ world, refresh, go }: GameCtx) {
                   <span><span className="small muted">Body</span> <Score value={body(w)} /></span>
                   <span><span className="small muted">Talk</span> <Score value={talk(w)} /></span>
                   {(() => { const e = potentialEstimate(world, w); return (
-                    <span className="pot-cell" title={`${e.verdict}. Coaches' estimate: ${e.low}-${e.high} (${e.confidence.toLowerCase()})`}>
+                    <span className="pot-cell" title={`Coaches' estimate (${e.confidence.toLowerCase()})`}>
                       <span className="small muted">OVR</span> <Score value={overallRating(w.attrs)} />
                       <span className="small muted">POT</span> <StarRating stars={abilityStars(e.mid)} />
                     </span>

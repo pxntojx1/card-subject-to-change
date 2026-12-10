@@ -69,6 +69,12 @@ export function rollAttributes(rng: Rng, level: number, style: Style, age: numbe
   return out;
 }
 
+/** How far past their current level a wrestler of this age can still grow; r is 0-1. Young wrestlers have the most room. */
+export function youthRoom(age: number, r: number): number {
+  const [lo, hi] = age <= 20 ? [14, 34] : age <= 23 ? [10, 28] : age <= 26 ? [5, 20] : age <= 29 ? [0, 10] : [-5, 5];
+  return lo + r * (hi - lo);
+}
+
 export function cardPositionFor(popularity: number): CardPosition {
   if (popularity >= 75) return 'main';
   if (popularity >= 60) return 'upper';
@@ -109,7 +115,7 @@ export function generateWrestler(rng: Rng, seed: WrestlerSeed, today = 0): Wrest
     cardPosition: cardPositionFor(home),
     attrs,
     hidden: {
-      potential: Math.round(clamp(level + (age < 27 ? rng.range(0, 25) : rng.range(-5, 6)), 1, 99)),
+      potential: Math.round(clamp(level + youthRoom(age, rng.next()), 1, 99)),
       consistency: Math.round(clamp(rng.normal(60, 15), 5, 99)),
       professionalism: Math.round(clamp(rng.normal(60, 18), 5, 99)),
       ego: Math.round(clamp(rng.normal(45 + home * 0.3, 15), 5, 99)),

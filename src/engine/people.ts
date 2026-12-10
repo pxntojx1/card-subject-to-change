@@ -49,7 +49,24 @@ export function ensurePeople(world: World) {
     w.personality.wildness ??= personalityFor(w).wildness;
     w.stats ??= emptyStats();
     w.stats.history ??= [];
+    w.attrHistory ??= [{ day: world.day, attrs: { ...w.attrs } }];
   }
+}
+
+/**
+ * Change in each attribute over about the last month (TEW-style arrows): against the newest
+ * snapshot at least four weeks old, or the oldest one early in a save.
+ */
+export function attrTrend(world: World, w: Wrestler): { attrs: Partial<Record<keyof Attributes, number>>; ovr: number } {
+  const snaps = w.attrHistory ?? [];
+  const base = [...snaps].reverse().find((x) => world.day - x.day >= 28) ?? snaps[0];
+  if (!base) return { attrs: {}, ovr: 0 };
+  const attrs: Partial<Record<keyof Attributes, number>> = {};
+  for (const k of Object.keys(w.attrs) as (keyof Attributes)[]) {
+    const d = w.attrs[k] - (base.attrs[k] ?? w.attrs[k]);
+    if (d) attrs[k] = d;
+  }
+  return { attrs, ovr: round1(overallRating(w.attrs) - overallRating(base.attrs)) };
 }
 
 export function stats(w: Wrestler): CareerStats {
@@ -67,8 +84,8 @@ const push = <T>(xs: T[], v: T, max: number) => {
 
 // ---------------------------------------------------------------- development
 
-const IN_RING: (keyof Attributes)[] = ['technical', 'brawling', 'aerial', 'psychology', 'selling', 'safety', 'stamina'];
-const TALK: (keyof Attributes)[] = ['mic', 'charisma', 'acting'];
+export const IN_RING: (keyof Attributes)[] = ['technical', 'brawling', 'aerial', 'psychology', 'selling', 'safety', 'stamina'];
+export const TALK: (keyof Attributes)[] = ['mic', 'charisma', 'acting'];
 const PHYSICAL: (keyof Attributes)[] = ['stamina', 'agility', 'aerial', 'strength', 'toughness'];
 
 /** How fast someone learns at a given age. */
@@ -97,7 +114,7 @@ export function grow(w: Wrestler, k: keyof Attributes, amount: number) {
   w.growth[k] = Math.round(g * 1000) / 1000;
 }
 
-function learn(w: Wrestler, keys: (keyof Attributes)[], base: number, day: number) {
+export function learn(w: Wrestler, keys: (keyof Attributes)[], base: number, day: number) {
   const f = base * youth(ageOf(w, day)) * (0.7 + w.hidden.professionalism / 200) * ((w.mentoredUntil ?? -1) > day ? 1.5 : 1);
   for (const k of keys) {
     const room = clamp((attributeCeiling(w, k) - w.attrs[k]) / 15, 0, 1);
@@ -170,6 +187,8 @@ function weeklyBody(world: World, w: Wrestler) {
   if (!lastSnap || world.day - lastSnap.day >= 28) {
     push(s.history, { day: world.day, ovr: round1(overallRating(w.attrs)), pop: round1(w.popularity[home]) }, 26);
   }
+  const lastAttrs = w.attrHistory?.[w.attrHistory.length - 1];
+  if (!lastAttrs || world.day - lastAttrs.day >= 28) push((w.attrHistory ??= []), { day: world.day, attrs: { ...w.attrs } }, 4);
 
 }
 

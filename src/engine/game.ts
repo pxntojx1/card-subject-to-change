@@ -24,6 +24,7 @@ import { clamp, round1 } from './util';
 import { REGION_IDS } from './regions';
 import { ensurePeople, weeklyPeople } from './people';
 import { updateCardPositions } from './cardpos';
+import { finishCamp, weeklyTraining } from './training';
 import { weeklyContracts } from './contracts';
 
 export function createGame(opts: NewWorldOptions = {}): World {
@@ -60,6 +61,7 @@ export function startWorld(world: World): World {
   initTvTargets(world);
   ensureSchedule(world);
   ensurePress(world);
+  ensureBoard(world);
   world.onboarded = false;
   const p = world.promotions[world.playerPromotionId];
   addInbox(world, {
@@ -142,6 +144,7 @@ function endOfDay(world: World, rng: Rng) {
       const reason = w.outReason ?? 'injury';
       delete w.injuredUntil;
       delete w.outReason;
+      if (reason === 'training') finishCamp(world, w);
       if (w.contract?.promotionId === world.playerPromotionId && (reason === 'injury' || reason === 'suspension'))
         addInbox(world, reason === 'injury'
           ? { category: 'injury', title: `${w.name} is cleared to compete`, body: 'Back from injury and available for booking.' }
@@ -159,6 +162,7 @@ function endOfDay(world: World, rng: Rng) {
 }
 
 function weekly(world: World) {
+  weeklyTraining(world);
   updateCardPositions(world);
   weeklyContracts(world);
   weeklyTeams(world);

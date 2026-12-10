@@ -1,12 +1,12 @@
 import { type PointerEvent, useMemo, useState } from 'react';
 import type { GameCtx } from '../App';
 import { Avatar, Icon } from '../art';
-import { Score, Stars, StarRating } from '../components';
+import { Score, Stars, StarRating, Trend } from '../components';
 import { PostCard } from '../PostCard';
 import { NegotiationDialog } from '../Negotiation';
 import {
   type Attributes, type MatchSegment, type Wrestler, type World,
-  ageOf, attributeCeiling, potentialEstimate, abilityStars, drawRating, formatDate, formatMoney, inRingRating, moraleLabel, overallRating,
+  ageOf, attrTrend, potentialEstimate, FOCUS, FOCUS_IDS, CAMP_WEEKS, campCost, trainingCost, campProblem, sendToCamp, setTraining, atCamp, type TrainingFocus, abilityStars, drawRating, formatDate, formatMoney, inRingRating, moraleLabel, overallRating,
   outLabel, isSaved, toggleSavedPost, personalityOf, popularityIn, promiseProgress, promiseText, promoRating, regionName, starPowerRating, starsLabel, stats, REGION_IDS, homeRegionOf, release, termsText, owed,
   reignsOf, teamsOf, announceRetirement, careerLine, farewellDraft, inHallOfFame, legacyOf, turnOutlook, outlookLabel, quietTurn, turnDraft, nextPlayerShow, daysSinceTurn, type Alignment,
 } from '../../engine';
@@ -102,6 +102,7 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
   );
   const avg = s.matches ? s.ratingSum / s.matches : 0;
   const pr = promiseProgress(w);
+  const trend = attrTrend(world, w);
 
   const headline = [
     { k: 'OVR', v: overallRating(w.attrs), hint: 'Overall: in-ring, promo and star power' },
@@ -145,8 +146,7 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
             return (
               <div className="scout-line">
                 <span><span className="small muted">Ability</span> <StarRating stars={abilityStars(ovr)} label={`Overall ${Math.round(ovr)}`} /></span>
-                <span><span className="small muted">Potential</span> <StarRating stars={abilityStars(e.mid)} label={`Potential ${e.low}-${e.high}`} /></span>
-                <span className="small">{e.verdict} ({e.low === e.high ? e.low : `${e.low}-${e.high}`})</span>
+                <span><span className="small muted">Potential</span> <StarRating stars={abilityStars(e.mid)} label={`Potential: ${abilityStars(e.mid)} stars`} /></span>
                 <span className="small muted" title="Scouts and coaches get a clearer picture the longer a wrestler works for you. The real potential stays hidden.">{e.confidence}</span>
               </div>
             );
@@ -154,7 +154,7 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
           <div className="profile-headline">
             {headline.map((h) => (
               <div key={h.k} className={`hl tier-${tier(h.v)}`} title={h.hint}>
-                <span>{h.k}</span><strong>{Math.round(h.v)}</strong>
+                <span>{h.k}{h.k === 'OVR' && <Trend d={trend.ovr} what="Overall" min={0.5} />}</span><strong>{Math.round(h.v)}</strong>
               </div>
             ))}
           </div>
@@ -165,19 +165,16 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
       <div className="profile-grid">
         <div className="profile-main">
           <section className="panel attrs-panel">
-            <div className="panel-head"><h3>Attributes</h3><span className="muted small">A dot means they are close to improving</span></div>
+            <div className="panel-head"><h3>Attributes</h3><span className="muted small">Arrows show the change over the last month</span></div>
             <div className="attr-cols">
               {GROUPS.map(([title, keys]) => (
                 <div key={title}>
                   <h4>{title}</h4>
                   {keys.map((k) => {
-                    const g = w.growth?.[k] ?? 0;
-                    const capped = w.attrs[k] >= attributeCeiling(w, k);
                     return (
                       <div key={k} className="fm-attr">
                         <span>{label(k)}</span>
-                        {g >= 0.6 && !capped && <i className="rising" title="Improving" />}
-                        {g <= -0.6 && <i className="falling" title="Declining" />}
+                        <Trend d={trend.attrs[k] ?? 0} what={label(k)} />
                         <b className={`tier-${tier(w.attrs[k])}`}>{w.attrs[k]}</b>
                       </div>
                     );
@@ -288,6 +285,8 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
               </div>
             )}
           </section>
+
+          {w.contract?.promotionId === me.id && !w.retired && <TrainingPanel world={world} w={w} refresh={refresh} />}
 
           <section className="panel">
             <div className="panel-head"><h3>Happiness</h3><span className={`mood mood-${w.morale >= 65 ? 'good' : w.morale >= 45 ? 'ok' : 'bad'}`}>{moraleLabel(w.morale)}</span></div>
@@ -652,5 +651,53 @@ function PhotoEditor({ w, onChange }: { w: Wrestler; onChange: () => void }) {
       </div>
       {error && <div className="small neg">{error}</div>}
     </div>
+  );
+}
+
+/** Weekly training focus and training camps, for the player's own wrestlers. */
+function TrainingPanel({ world, w, refresh }: Pick<GameCtx, 'world' | 'refresh'> & { w: Wrestler }) {
+  const me = world.promotions[world.playerPromotionId];
+  const [weeks, setWeeks] = useState<number>(CAMP_WEEKS[0]);
+  const [focus, setFocus] = useState<TrainingFocus>(w.training?.focus ?? 'in_ring');
+  const [msg, setMsg] = useState('');
+  if (atCamp(world, w) && w.camp) {
+    return (
+      <section className="panel training-panel">
+        <div className="panel-head"><h3>Training</h3></div>
+        <p className="small">At training camp working on {FOCUS[w.camp.focus].label.toLowerCase()}. Back {formatDate(world.startDate, w.injuredUntil!, false)}.</p>
+      </section>
+    );
+  }
+  const why = campProblem(world, w);
+  const cost = campCost(me, weeks);
+  return (
+    <section className="panel training-panel">
+      <div className="panel-head"><h3>Training</h3><span className="muted small">{formatMoney(trainingCost(me))} a week</span></div>
+      <label className="field small">
+        <span>Weekly focus</span>
+        <select value={w.training?.focus ?? ''} onChange={(e) => { setTraining(world, w, (e.target.value || null) as TrainingFocus | null); refresh(); }}>
+          <option value="">No extra training</option>
+          {FOCUS_IDS.map((f) => <option key={f} value={f}>{FOCUS[f].label}</option>)}
+        </select>
+      </label>
+      <p className="small muted">{w.training ? FOCUS[w.training.focus].blurb : 'Matches are where they learn most. Extra training adds steady work on one area.'}</p>
+      <h4 className="sub">Training camp</h4>
+      <p className="small muted">Weeks away from the shows, learning much faster. Young wrestlers like it; veterans would rather be wrestling.</p>
+      <div className="row camp-row">
+        <select aria-label="Camp focus" value={focus} onChange={(e) => setFocus(e.target.value as TrainingFocus)}>
+          {FOCUS_IDS.map((f) => <option key={f} value={f}>{FOCUS[f].label}</option>)}
+        </select>
+        <select aria-label="Camp length" value={weeks} onChange={(e) => setWeeks(Number(e.target.value))}>
+          {CAMP_WEEKS.map((n) => <option key={n} value={n}>{n} weeks</option>)}
+        </select>
+      </div>
+      <div className="row">
+        <button className="pill primary" disabled={!!why || me.money < cost} title={why || undefined}
+          onClick={() => { const r = sendToCamp(world, w, weeks, focus); setMsg(r); refresh(); }}>
+          Send to camp, {formatMoney(cost)}
+        </button>
+      </div>
+      {(msg || why) && <p className="small muted">{msg || why}</p>}
+    </section>
   );
 }

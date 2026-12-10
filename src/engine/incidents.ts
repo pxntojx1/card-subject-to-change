@@ -740,7 +740,7 @@ export function answerIncident(world: World, msg: InboxMessage, actionId: string
 
 /** Text for why someone is unavailable. */
 export function outLabel(w: Wrestler): string {
-  return { injury: 'Injured', suspension: 'Suspended', personal: 'Unavailable', media: 'Media duties', rest: 'Resting' }[w.outReason ?? 'injury'];
+  return { injury: 'Injured', suspension: 'Suspended', personal: 'Unavailable', media: 'Media duties', rest: 'Resting', training: 'At training camp' }[w.outReason ?? 'injury'];
 }
 
 /** Chemistry found through events, added on top of hidden chemistry. */

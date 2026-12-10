@@ -33,3 +33,11 @@ export function StarRating({ stars, label }: { stars: number; label?: string }) 
     </span>
   );
 }
+
+/** TEW-style change arrow: green up, red down, nothing when flat. The exact change is in the tooltip. */
+export function Trend({ d, what = 'Change', min = 1 }: { d: number; what?: string; min?: number }) {
+  if (Math.abs(d) < min) return <span className="trend flat" aria-hidden="true" />;
+  const up = d > 0;
+  const text = `${what}: ${up ? '+' : ''}${Math.round(d * 10) / 10} over the last month`;
+  return <span className={`trend ${up ? 'up' : 'down'}`} role="img" aria-label={text} title={text}>{up ? '▲' : '▼'}</span>;
+}
