@@ -5,9 +5,15 @@ import { summarize, regionName, moraleLabel, demands, formatMoney, outLabel, pot
 import { Score, StarRating, Trend } from '../components';
 import { useSticky } from '../sticky';
 import { CARD_LABEL, FilterBar, NO_FILTER, feuding, matchesFilter } from '../WrestlerFilter';
+import { TalentCard } from '../TalentCard';
 
 type Scope = 'mine' | 'free' | 'all';
 const CARD_RANK = { main: 0, upper: 1, mid: 2, lower: 3, opener: 4, jobber: 5 } as const;
+
+const SORTS: [string, string][] = [
+  ['card', 'Spot on the card'], ['popularity', 'Popularity'], ['ovr', 'Overall'], ['draw', 'Drawing power'], ['inRing', 'In-ring'], ['promo', 'Mic'],
+  ['starPower', 'Star power'], ['pot', 'Potential'], ['age', 'Age'], ['name', 'Name'], ['contract', 'Contract'],
+];
 
 const endsIn = (d: number) => (d <= 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`);
 
@@ -16,6 +22,7 @@ export function RosterPage({ world, go }: GameCtx) {
   const [scope, setScope] = useSticky<Scope>('roster.scope', 'mine');
   const [sort, setSort] = useSticky<{ key: string; dir: 1 | -1 }>('roster.sort', { key: 'popularity', dir: -1 });
   const [filter, setFilter] = useSticky('roster.filter', NO_FILTER);
+  const [view, setView] = useSticky<'table' | 'cards'>('roster.view', 'table');
 
   const rows = useMemo(() => {
     const inFeud = feuding(world);
@@ -69,8 +76,42 @@ export function RosterPage({ world, go }: GameCtx) {
             <button key={s} className={scope === s ? 'active' : ''} onClick={() => setScope(s)}>{s === 'mine' ? 'My roster' : s === 'free' ? 'Free agents' : 'Everyone'}</button>
           ))}
           <span className="muted small">{sorted.length} wrestlers, ratings for {regionName(me.homeRegion)}</span>
+          <span className="spacer" />
+          <div className="tabs view-toggle" role="tablist" aria-label="View">
+            <button role="tab" aria-selected={view === 'table'} className={view === 'table' ? 'on' : ''} onClick={() => setView('table')}>Table</button>
+            <button role="tab" aria-selected={view === 'cards'} className={view === 'cards' ? 'on' : ''} onClick={() => setView('cards')}>Cards</button>
+          </div>
         </div>
         <FilterBar value={filter} onChange={setFilter} />
+        {view === 'cards' && (
+          <>
+            <div className="card-sort">
+              <select className="fsel" aria-label="Order" value={sort.key} onChange={(e) => setSort({ key: e.target.value, dir: textKeys.has(e.target.value) ? 1 : -1 })}>
+                {SORTS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+              </select>
+              <button className="fchip" aria-label={sort.dir === 1 ? 'Ascending' : 'Descending'} title="Flip the order" onClick={() => setSort({ ...sort, dir: sort.dir === 1 ? -1 : 1 })}>{sort.dir === 1 ? 'Low to high' : 'High to low'}</button>
+            </div>
+            <ul className="talent-grid">
+              {sorted.map(({ w, s, asking, ending }) => {
+                const held = Object.values(world.titles).filter((t) => t.holderIds.includes(w.id));
+                const hurt = (w.injuredUntil ?? -1) > world.day;
+                const sub = ending && w.contract
+                  ? (w.preContract?.promotionId === me.id ? `Joins you ${formatDate(world.startDate, w.contract.endDay, false)}` : `${world.promotions[w.contract.promotionId]?.abbr} deal ends ${endsIn(w.contract.endDay - world.day)}`)
+                  : !w.contract ? `Free agent, asks ${formatMoney(asking)}/wk`
+                    : held.length ? held.map((t) => t.name).join(', ')
+                      : `${scope === 'all' ? `${world.promotions[w.contract.promotionId]?.abbr}, ` : ''}${CARD_LABEL[w.cardPosition]}`;
+                return (
+                  <li key={w.id}>
+                    <TalentCard w={w} onOpen={() => go({ name: 'wrestler', id: w.id })} belt={held.length ? held.map((t) => t.name).join(', ') : undefined}
+                      corner={<Score value={s.ovr} />} sub={<>{sub}{hurt ? `, ${outLabel(w).toLowerCase()}` : ''}</>} />
+                  </li>
+                );
+              })}
+            </ul>
+            {sorted.length === 0 && <p className="muted">No one matches these filters.</p>}
+          </>
+        )}
+        {view === 'table' && <>
         <table className="roster">
           <thead>
             <tr>
@@ -120,6 +161,7 @@ export function RosterPage({ world, go }: GameCtx) {
           </tbody>
         </table>
         {sorted.length === 0 && <p className="muted">No one matches these filters.</p>}
+        </>}
       </div>
     </div>
   );

@@ -3,6 +3,7 @@ import type { GameCtx } from '../App';
 import { Avatar, Icon } from '../art';
 import { Panel } from '../components';
 import { PopularityPanel } from '../PopChart';
+import { TalentCard } from '../TalentCard';
 import { useSticky } from '../sticky';
 import { CARD_LABEL } from '../WrestlerFilter';
 import {
@@ -135,14 +136,8 @@ export function PromotionPage({ world, go, id }: GameCtx & { id: string }) {
               const hurt = (w.injuredUntil ?? -1) > world.day;
               return (
                 <li key={w.id}>
-                  <button className="talent-card" onClick={() => go({ name: 'wrestler', id: w.id })}>
-                    <Avatar w={w} size={200} shape="portrait" />
-                    {held.length > 0 && <span className="talent-belt" title={held.map((t) => t.name).join(', ')}><Icon name="belt" size={14} /></span>}
-                    <span className="talent-name">
-                      <strong>{w.name}</strong>
-                      <span className="small">{held.length ? held.map((t) => t.name).join(', ') : CARD_LABEL[w.cardPosition]}{hurt ? ', out' : ''}</span>
-                    </span>
-                  </button>
+                  <TalentCard w={w} belt={held.length ? held.map((t) => t.name).join(', ') : undefined} onOpen={() => go({ name: 'wrestler', id: w.id })}
+                    sub={<>{held.length ? held.map((t) => t.name).join(', ') : CARD_LABEL[w.cardPosition]}{hurt ? ', out' : ''}</>} />
                 </li>
               );
             })}

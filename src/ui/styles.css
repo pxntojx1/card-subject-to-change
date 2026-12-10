@@ -1283,3 +1283,8 @@ select.tour-pick { width: auto; }
   .talent-card:hover .avatar.portrait, .talent-pic:hover .avatar.portrait { transform: scale(1.04); }
 }
 @media (prefers-reduced-motion: reduce) { .talent-card .avatar.portrait { transition: none; } }
+.view-toggle { padding: 3px; }
+.view-toggle button { height: 30px; padding: 0 14px; font-size: 13px; }
+.card-sort { display: flex; gap: 8px; align-items: center; margin: 0 0 16px; }
+.talent-corner { position: absolute; top: 10px; left: 10px; z-index: 1; }
+.talent-corner .score { background-color: rgba(26, 6, 9, 0.82); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
