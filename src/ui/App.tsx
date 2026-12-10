@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { type Segment, outLabel, duePress, quickPress, pressQuestions, delegatePress, unseenAlerts, dismissAlert,
   type World, type Post, needsAnswer, cardIssues, advanceDay, createGame, formatDate, formatMoney, eventsOn, startWorld, migrateWorld, popularityIn,
 } from '../engine';
-import { type SaveMeta, deleteSave, listSaves, loadWorld, newSlot, saveWorld } from './storage';
+import { type SaveMeta, deleteSave, exportSave, importSave, listSaves, loadWorld, newSlot, saveWorld } from './storage';
 import { TitleScreen } from './TitleScreen';
 import { NewGame } from './NewGame';
 import { Dashboard } from './pages/Dashboard';
@@ -142,7 +142,9 @@ export function App() {
   if (!world && !creating) {
     return (
       <TitleScreen saves={saves} onLoad={(s) => void load(s)} onNew={() => setCreating(true)}
-        onDelete={(s) => { void deleteSave(s).then(listSaves).then(setSaves); }} />
+        onDelete={(s) => { void deleteSave(s).then(listSaves).then(setSaves); }}
+        onExport={(s) => void exportSave(s)}
+        onImport={async (f) => { const err = await importSave(f); setSaves(await listSaves()); return err; }} />
     );
   }
   if (!world) {

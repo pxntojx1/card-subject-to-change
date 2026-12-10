@@ -10,7 +10,8 @@
     "test": "vitest run",
     "calibrate": "tsx scripts/calibrate.ts",
     "sheets": "tsx scripts/sheets.ts",
-    "tew": "tsx scripts/tew.ts"
+    "tew": "tsx scripts/tew.ts",
+    "itch": "tsx scripts/itch.ts"
   },
   "dependencies": {
     "buffer": "^6.0.3",

@@ -1147,3 +1147,5 @@ h4.sub { margin: 16px 0 8px; color: var(--muted); font-weight: 600; }
 .create-grid input, .create-grid select { width: 100%; }
 .photo-upload { position: relative; cursor: pointer; align-self: flex-start; }
 .photo-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.file-pill { position: relative; cursor: pointer; }
+.file-pill input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
