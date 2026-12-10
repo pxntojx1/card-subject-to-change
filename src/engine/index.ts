@@ -40,3 +40,4 @@ export * from './ratingswar';
 export * from './teams';
 export * from './potential';
 export * from './tvdeals';
+export * from './cardpos';

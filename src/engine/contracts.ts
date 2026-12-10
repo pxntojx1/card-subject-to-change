@@ -6,6 +6,7 @@ import { addInbox } from './inbox';
 import { formatDate } from './calendar';
 import { personalityOf } from './people';
 import { cardPositionFor } from './generate/wrestler';
+import { updateCardPositions } from './cardpos';
 import { clamp } from './util';
 
 /**
@@ -152,6 +153,7 @@ export function sign(world: World, w: Wrestler, pid: string, offer: ContractOffe
     w.morale = clamp(Math.max(w.morale, 60) + 5);
     const p = world.promotions[pid];
     w.cardPosition = cardPositionFor(w.popularity[p.homeRegion]);
+    updateCardPositions(world, pid);
   } else {
     w.morale = clamp(w.morale + 5);
   }

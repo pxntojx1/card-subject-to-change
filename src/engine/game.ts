@@ -23,6 +23,7 @@ import { formatMoney } from './economy';
 import { clamp, round1 } from './util';
 import { REGION_IDS } from './regions';
 import { ensurePeople, weeklyPeople } from './people';
+import { updateCardPositions } from './cardpos';
 import { weeklyContracts } from './contracts';
 
 export function createGame(opts: NewWorldOptions = {}): World {
@@ -53,6 +54,7 @@ export function defaultWorld(opts: NewWorldOptions = {}): World {
 /** Finish setting up a generated or imported world. */
 export function startWorld(world: World): World {
   ensurePeople(world);
+  updateCardPositions(world);
   if (!world.teams) generateTeams(world);
   generateLegends(world);
   initTvTargets(world);
@@ -157,6 +159,7 @@ function endOfDay(world: World, rng: Rng) {
 }
 
 function weekly(world: World) {
+  updateCardPositions(world);
   weeklyContracts(world);
   weeklyTeams(world);
   aiTurns(world);

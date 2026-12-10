@@ -7,7 +7,6 @@ import { answerTeam } from './teams';
 import { STYLE_BIAS } from './generate/wrestler';
 import { askingSalary, formatMoney } from './economy';
 import { addInbox } from './inbox';
-import { cardPositionFor } from './generate/wrestler';
 import { inRingRating, overallRating } from './ratings/wrestler';
 import { clamp, round1 } from './util';
 import { answerIncident } from './incidents';
@@ -155,7 +154,7 @@ export function afterTalk(world: World, w: Wrestler, rating: number) {
   learn(w, ['starQuality'], 0.03, world.day);
 }
 
-/** Weekly: age catches up with everyone, snapshots for the chart, card position follows popularity. */
+/** Weekly: age catches up with everyone, snapshots for the chart. Card positions are re-ranked in cardpos.ts. */
 function weeklyBody(world: World, w: Wrestler) {
   const age = ageOf(w, world.day);
   if (age >= 33) {
@@ -172,10 +171,6 @@ function weeklyBody(world: World, w: Wrestler) {
     push(s.history, { day: world.day, ovr: round1(overallRating(w.attrs)), pop: round1(w.popularity[home]) }, 26);
   }
 
-  if (w.contract) {
-    const target = cardPositionFor(w.popularity[home]);
-    if (target !== w.cardPosition) w.cardPosition = target;
-  }
 }
 
 /** The region a wrestler's popularity is judged in: their promotion's home, or their own. */
