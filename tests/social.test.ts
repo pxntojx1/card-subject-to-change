@@ -55,3 +55,16 @@ describe('long bad matches', () => {
     expect(posts[0].text).toBe("I was ready to confess to crimes if they'd end this Chinese water torture match eight minutes ago.");
   });
 });
+
+describe('after the show feed', () => {
+  it('leaves out the countdown posts from before the show', async () => {
+    const { createGame, advanceDays, postsAfterShow } = await import('../src/engine');
+    const w = createGame({ seed: 4 });
+    advanceDays(w, 40, { autoBookPlayer: true });
+    const done = Object.values(w.events).filter((e) => e.promotionId === w.playerPromotionId && e.result);
+    expect(done.length).toBeGreaterThan(0);
+    for (const e of done) expect(postsAfterShow(w, e.id).every((p) => p.day >= e.day)).toBe(true);
+    const hyped = done.some((e) => (w.feed ?? []).some((p) => p.eventId === e.id && p.day < e.day));
+    expect(hyped).toBe(true);
+  });
+});

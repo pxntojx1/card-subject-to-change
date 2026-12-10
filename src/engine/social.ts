@@ -1072,7 +1072,9 @@ function afterShow(world: World, rng: Rng, ev: ScheduledEvent, say: Say) {
 
 /** Posts made after a show that aren't about one segment. */
 export function postsAfterShow(world: World, eventId: string): Post[] {
-  return (world.feed ?? []).filter((p) => p.eventId === eventId && !p.segmentId);
+  // Countdown and hype posts before the show are tagged with it too; only reactions from show night on count.
+  const day = world.events[eventId]?.day ?? -Infinity;
+  return (world.feed ?? []).filter((p) => p.eventId === eventId && !p.segmentId && p.day >= day);
 }
 
 const yearsOld = (w: Wrestler, day: number) => Math.floor((day - w.birthDay) / 365.25);
