@@ -1159,3 +1159,6 @@ h4.sub { margin: 16px 0 8px; color: var(--muted); font-weight: 600; }
 .history-btns { display: flex; gap: 6px; align-self: center; }
 .icon-btn { width: 38px; height: 38px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--panel); color: var(--text, #fff); }
 .icon-btn:disabled { opacity: 0.35; cursor: default; }
+.select-screen .filter-bar { margin: 10px 0; padding: 0 22px; }
+.select-screen .filter-bar select { max-width: none; }
+.ss-empty { grid-column: 1 / -1; }

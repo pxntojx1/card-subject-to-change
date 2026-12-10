@@ -1,4 +1,6 @@
 import { type CSSProperties, type DragEvent, Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { useSticky } from '../sticky';
+import { CARD_LABEL, FilterBar, NO_FILTER, feuding, matchesFilter } from '../WrestlerFilter';
 import { Avatar, Icon } from '../art';
 import type { GameCtx } from '../App';
 import { outLabel,
@@ -278,8 +280,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
   const ref = useRef<HTMLDialogElement>(null);
   const [seg, setSeg] = useState<Segment>(draft.seg);
   const [side, setSide] = useState(0);
-  const [filter, setFilter] = useState<'all' | 'male' | 'female'>('all');
-  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useSticky('booking.filter', NO_FILTER);
   const [peek, setPeek] = useState<string | null>(null);
   const me = world.promotions[world.playerPromotionId];
 
@@ -325,11 +326,13 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
     : { ...s, participants: s.participants.filter((y) => y !== wid) });
 
   const hurt = (w: Wrestler) => w.injuredUntil !== undefined && w.injuredUntil >= ev.day;
+  const inFeud = useMemo(() => feuding(world), [world]);
   // Free wrestlers first, then those already on the card, then the injured.
   const rank = (w: Wrestler) => (hurt(w) ? 2 : blocked(w.id) ? 1 : 0);
   const roster = Object.values(world.wrestlers)
     .filter((w) => w.contract?.promotionId === me.id)
-    .filter((w) => (filter === 'all' || w.gender === filter) && w.name.toLowerCase().includes(query.toLowerCase()))
+    // Anyone already picked for this segment stays visible whatever the filter.
+    .filter((w) => sideOf(w.id) >= 0 || matchesFilter(world, w, filter, inFeud))
     .sort((a, b) => rank(a) - rank(b) || popularityIn(b, ev.region) - popularityIn(a, ev.region));
   const randomPick = () => {
     const pool = roster.filter((w) => !hurt(w) && !elsewhere.has(w.id) && sideOf(w.id) < 0);
@@ -414,6 +417,8 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
             <strong>{shown.name}</strong>
             <span className={`small side-${shown.alignment}`}>{shown.alignment}</span>
             <span className="small muted">{shown.style}</span>
+            <span className="small muted">{CARD_LABEL[shown.cardPosition]}</span>
+            {inFeud.has(shown.id) && <span className="small gold">In a feud</span>}
             <span className="ss-info-stats">
               <span className="small muted">Ring</span><Score value={inRingRating(shown.attrs)} />
               <span className="small muted">Mic</span><Score value={promoRating(shown.attrs)} />
@@ -428,14 +433,8 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
             {seg.kind === 'match' ? 'Picking for the highlighted side. ' : ''}Point at a wrestler to see their ratings. Click to pick, click again to drop them.
           </span>
         )}
-        <span className="spacer" />
-        <input className="ss-search" placeholder="Search" aria-label="Search the roster" value={query} onChange={(e) => setQuery(e.target.value)} />
-        <div className="segmented" role="radiogroup" aria-label="Filter">
-          {(['all', 'male', 'female'] as const).map((f) => (
-            <button key={f} role="radio" aria-checked={filter === f} className={filter === f ? 'on' : ''} onClick={() => setFilter(f)}>{f === 'all' ? 'All' : f === 'male' ? 'Men' : 'Women'}</button>
-          ))}
-        </div>
       </div>
+      <FilterBar value={filter} onChange={setFilter} compact />
 
       {seg.kind === 'match' && perSide >= 2 && (
         <TeamPicks world={world} perSide={perSide} groups={groups} blocked={(ids) => ids.some((id) => blocked(id) || hurt(world.wrestlers[id]))}
@@ -470,6 +469,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
             </button>
           );
         })}
+        {roster.length === 0 && <p className="small muted ss-empty">No one on your roster matches these filters.</p>}
         <button className="ss-tile random" onClick={randomPick} aria-label="Random pick">
           <span className="ss-unknown">?</span><span className="ss-tile-name">Random</span>
         </button>
