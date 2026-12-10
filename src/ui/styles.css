@@ -1149,3 +1149,10 @@ h4.sub { margin: 16px 0 8px; color: var(--muted); font-weight: 600; }
 .photo-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .file-pill { position: relative; cursor: pointer; }
 .file-pill input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.filter-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+.filter-bar input[type=search] { min-width: 180px; flex: 0 1 220px; }
+.filter-bar select { max-width: 200px; }
+.filter-bar.compact select { max-width: 170px; }
+.roster th.sortable::after { content: ''; display: inline-block; width: 1em; }
+.roster th.sorted.asc::after { content: ' ▲'; font-size: 9px; }
+.roster th.sorted.desc::after { content: ' ▼'; font-size: 9px; }
