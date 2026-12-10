@@ -46,7 +46,8 @@ const wrestlerSchema = z.object({
   hidden: z.object({ potential: score, consistency: score, professionalism: score, ego: score, injuryProneness: score }).partial().optional(),
   morale: score.optional(),
   /** Picture link (https). */
-  photo: z.string().regex(/^https?:\/\/\S+$/, 'use a full link starting with https://').optional(),
+  /** A link (https://...) or a small picture embedded as a data: URI. */
+  photo: z.string().regex(/^(https?:\/\/\S+|data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+)$/, 'use a full link starting with https://, or an embedded picture').optional(),
   momentum: z.number().min(-100).max(100).optional(),
   /** Personality, 0-100 each. wildness = off-screen risk (controversies, arrests, failed tests). */
   personality: z.object({ ambition: score, loyalty: score, temperament: score, wildness: score }).partial().optional(),

@@ -594,31 +594,63 @@ function RetirementPanel({ world, w, onChange, onBook }: {
 }
 
 /** Set or remove a wrestler's picture by link. */
+/** Shrink a picture from the device to a small JPEG kept inside the save, so it shows anywhere. */
+async function fileToPhoto(file: File): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const scale = Math.min(1, 240 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.82);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 function PhotoEditor({ w, onChange }: { w: Wrestler; onChange: () => void }) {
   const [open, setOpen] = useState(false);
-  const [url, setUrl] = useState(w.photo ?? '');
+  const [url, setUrl] = useState('');
   const [error, setError] = useState('');
+  const embedded = w.photo?.startsWith('data:');
   if (!open) {
-    return <button className="ghost small photo-btn" onClick={() => { setUrl(w.photo ?? ''); setError(''); setOpen(true); }}>{w.photo ? 'Change photo' : 'Add photo'}</button>;
+    return <button className="ghost small photo-btn" onClick={() => { setUrl(embedded ? '' : w.photo ?? ''); setError(''); setOpen(true); }}>{w.photo ? 'Change photo' : 'Add photo'}</button>;
   }
   const save = () => {
     const v = url.trim();
     if (v && !/^https?:\/\/\S+$/i.test(v)) { setError('Paste a full link that starts with https://'); return; }
-    if (v) w.photo = v; else delete w.photo;
+    if (v) w.photo = v; else if (!embedded) delete w.photo;
     setOpen(false);
     onChange();
   };
+  const upload = async (file: File) => {
+    try {
+      w.photo = await fileToPhoto(file);
+      setOpen(false);
+      onChange();
+    } catch {
+      setError('That file is not a picture this browser can open. Try a JPEG or PNG.');
+    }
+  };
   return (
     <div className="photo-edit">
-      <input type="url" placeholder="https://… link to a picture" value={url} autoFocus aria-label="Photo link"
+      <label className="pill small-pill primary photo-upload">
+        Upload a picture
+        <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
+      </label>
+      <div className="small muted">Or paste a link. Links to other sites don't load on claude.ai, so uploading is the safe choice there.</div>
+      <input type="url" placeholder="https://… link to a picture" value={url} aria-label="Photo link"
         onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') save(); if (e.key === 'Escape') setOpen(false); }} />
       <div className="row">
-        <button className="pill small-pill primary" onClick={save}>Save</button>
-        {w.photo && <button className="pill small-pill ghost" onClick={() => { delete w.photo; setOpen(false); onChange(); }}>Remove</button>}
+        <button className="pill small-pill ghost" onClick={save}>Save link</button>
+        {w.photo && <button className="pill small-pill ghost" onClick={() => { delete w.photo; setOpen(false); onChange(); }}>Remove photo</button>}
         <button className="pill small-pill ghost" onClick={() => setOpen(false)}>Cancel</button>
       </div>
       {error && <div className="small neg">{error}</div>}
-      <div className="small muted">If the picture can't load, the drawn portrait stays.</div>
     </div>
   );
 }

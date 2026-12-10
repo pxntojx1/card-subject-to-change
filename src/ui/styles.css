@@ -1145,3 +1145,5 @@ h4.sub { margin: 16px 0 8px; color: var(--muted); font-weight: 600; }
 .create-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 16px; }
 .create-grid label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 .create-grid input, .create-grid select { width: 100%; }
+.photo-upload { position: relative; cursor: pointer; align-self: flex-start; }
+.photo-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
