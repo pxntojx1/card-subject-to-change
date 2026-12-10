@@ -1049,7 +1049,8 @@ h4.sub { margin: 16px 0 8px; color: var(--muted); font-weight: 600; }
 .team-picker button.on { border-color: var(--coral); background: var(--panel2); }
 .team-picker button:disabled { opacity: 0.45; }
 .ss-team { display: block; text-align: center; max-width: 240px; font-weight: 600; line-height: 1.35; }
-.ss-teams { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 0 18px 8px; }
+.ss-teams { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 0 18px 10px; }
+.team-select { max-width: 360px; min-width: 240px; }
 .team-chip { border: none; background: var(--panel2); color: var(--text); border-radius: 999px; padding: 4px 12px; font-size: 13px; }
 .team-chip.on { background: var(--coral); color: #fff; }
 .team-chip:disabled { opacity: 0.45; }
