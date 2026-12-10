@@ -31,6 +31,24 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
     return () => clearTimeout(t);
   }, [idx]);
 
+  // Space moves the show along: reveal the result, then on to the next segment, then the after-show.
+  useEffect(() => {
+    if (after) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (document.querySelector('dialog[open], [aria-modal="true"]')) return;
+      const t = e.target as HTMLElement | null;
+      if (t?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      e.preventDefault();
+      (document.activeElement as HTMLElement | null)?.blur?.();
+      if (!revealed) setRevealed(true);
+      else if (idx < card.length - 1) setIdx((i) => i + 1);
+      else setAfter(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [revealed, idx, after, card.length]);
+
   if (!ev || !res) return <p className="muted">Show not found.</p>;
 
   if (after) return <AfterShow world={world} go={go} id={id} label={(i) => (i === card.length - 1 ? 'Main event' : i === 0 ? 'Opener' : `Segment ${i + 1}`)} />;
