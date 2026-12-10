@@ -584,7 +584,17 @@ export type MatchType =
   | 'ladder'
   | 'cage'
   | 'submission'
-  | 'battle_royal';
+  | 'battle_royal'
+  | 'six_man'
+  | 'triple_threat_tag'
+  | 'fatal_four_way_tag'
+  | 'street_fight'
+  | 'tables'
+  | 'last_man_standing'
+  | 'falls_count_anywhere'
+  | 'i_quit'
+  | 'iron_man'
+  | 'tlc';
 
 export type Finish =
   | 'clean'
@@ -610,6 +620,31 @@ export interface MatchSegment {
   turn?: TurnPlan;
   /** This is their last match: they retire right after it. */
   farewellOf?: string;
+  /** A match in a tournament bracket. */
+  tournament?: { id: string; round: number; slot: number };
+}
+
+export interface TournamentMatch {
+  /** The two entrants; null until the earlier round decides them. */
+  sides: [string[] | null, string[] | null];
+  winner?: 0 | 1;
+  /** Won without a match: the other side couldn't go on. */
+  forfeit?: boolean;
+  eventId?: string;
+  rating?: number;
+}
+
+export interface Tournament {
+  id: string;
+  promotionId: string;
+  name: string;
+  matchType: MatchType;
+  /** rounds[0] is the first round; the last round holds the final. */
+  rounds: TournamentMatch[][];
+  prize?: { titleId: string };
+  startDay: number;
+  winner?: string[];
+  endedDay?: number;
 }
 
 export interface TalkSegment {
@@ -724,6 +759,7 @@ export interface World {
   /** The player's Hall of Fame, in order of induction. */
   hallOfFame?: HallOfFamer[];
   feuds: Record<string, Feud>;
+  tournaments?: Record<string, Tournament>;
   events: Record<string, ScheduledEvent>;
   inbox: InboxMessage[];
   nextId: number;

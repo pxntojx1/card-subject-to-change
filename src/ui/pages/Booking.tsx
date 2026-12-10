@@ -1,5 +1,6 @@
 import { type CSSProperties, type DragEvent, Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useSticky } from '../sticky';
+import { readyMatches, roundName, entrantName, tournamentSegment } from '../../engine';
 import { CARD_LABEL, FilterBar, NO_FILTER, feuding, matchesFilter } from '../WrestlerFilter';
 import { Avatar, Icon } from '../art';
 import type { GameCtx } from '../App';
@@ -104,6 +105,19 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
           <div className="add-row">
             <button className="pill primary" onClick={() => setDraft({ seg: newMatch(world), index: null })}><Icon name="plus" size={16} /> Add match</button>
             <button className="pill" onClick={() => setDraft({ seg: newTalk(world, 'promo'), index: null })}><Icon name="plus" size={16} /> Add segment</button>
+            {(() => {
+              const ready = readyMatches(world, world.playerPromotionId);
+              if (!ready.length) return null;
+              return (
+                <select className="pill tour-pick" aria-label="Add a tournament match" value="" onChange={(e) => {
+                  const r = ready[Number(e.target.value)];
+                  if (r) setDraft({ seg: tournamentSegment(world, r.t, r.round, r.slot), index: null });
+                }}>
+                  <option value="">Add tournament match ({ready.length})</option>
+                  {ready.map((r, i) => <option key={`${r.t.id}${r.round}${r.slot}`} value={i}>{r.t.name}, {roundName(r.t, r.round).toLowerCase()}: {entrantName(world, r.m.sides[0])} vs {entrantName(world, r.m.sides[1])}</option>)}
+                </select>
+              );
+            })()}
           </div>
           {issues.filter((x) => !x.segmentId).map((x) => <div key={x.text} className={`small ${x.level === 'error' ? 'neg' : 'warn'}`}>{issueMark(x.level)} {x.text}</div>)}
         </section>
@@ -192,7 +206,10 @@ function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, on
   const headline = seg.kind === 'match'
     ? (seg.sides.some((s) => s.length) ? seg.sides.map((s) => (s.length ? sideName(world, s) : 'TBD')).join(' vs ') : 'Nobody booked yet')
     : (seg.participants.length ? who(seg.participants).map((w) => w.name).join(', ') : 'Nobody booked yet');
-  const kind = seg.kind === 'match' ? MATCH_TYPES[seg.matchType].label : seg.kind === 'promo' ? 'Promo' : 'Angle';
+  const tour = seg.kind === 'match' && seg.tournament ? world.tournaments?.[seg.tournament.id] : undefined;
+  const kind = seg.kind === 'match'
+    ? `${MATCH_TYPES[seg.matchType].label}${tour && seg.kind === 'match' && seg.tournament ? `, ${tour.name} ${roundName(tour, seg.tournament.round).toLowerCase()}` : ''}`
+    : seg.kind === 'promo' ? 'Promo' : 'Angle';
   const faces = who(participantsOf(seg)).slice(0, 4);
   const worst = issues.find((x) => x.level === 'error') ?? issues[0];
   const bodyId = `seg-body-${seg.id}`;

@@ -1,3 +1,5 @@
+import { MATCH_RISK } from './card';
+import { afterTournamentMatch } from './tournaments';
 import type {
   EventResult, MatchSegment, RegionId, ScheduledEvent, SegmentResult, TalkSegment, World, Wrestler,
 } from './types';
@@ -129,7 +131,7 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
     changes[w.id] = round1(popularityIn(w, ev.region) - before);
 
     // Wear and tear.
-    const risk = seg.matchType === 'ladder' || seg.matchType === 'no_dq' || seg.matchType === 'cage' ? 1.6 : 1;
+    const risk = MATCH_RISK[seg.matchType] ?? 1;
     w.condition = clamp(w.condition - seg.minutes * 0.5 * risk);
     const others = sides.flat().filter((o) => o !== w);
     const safety = others.length ? mean(others.map((o) => o.attrs.safety)) : 70;
@@ -176,6 +178,8 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
     // Great title matches raise prestige, bad ones lower it.
     title.prestige = round1(clamp(title.prestige + (r.rating - 55) / 40));
   }
+  const bracket = afterTournamentMatch(world, seg, ev, r.rating);
+  if (bracket) notes.push(bracket);
   afterTeamMatch(world, seg, r.rating, decisive);
   const unified = unifyAfterMatch(world, seg, ev.id);
   if (unified) notes.push(unified);

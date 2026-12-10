@@ -13,7 +13,7 @@ import { formatDate } from './calendar';
 import { incidentPost } from './social';
 import { adjustConfidence } from './progression';
 import { popularityIn } from './ratings/wrestler';
-import { participantsOf } from './card';
+import { HARDCORE_TYPES, participantsOf } from './card';
 import { clamp, mean, newId, round1 } from './util';
 
 export const TV_LENGTHS = [26, 52, 104];
@@ -241,7 +241,7 @@ export function afterTvShow(world: World, ev: ScheduledEvent) {
   const p = me(world);
   const broken: string[] = [];
   for (const k of c.clauses ?? []) {
-    if (k === 'family' && ev.card.some((s) => s.kind === 'match' && (s.matchType === 'no_dq' || s.matchType === 'cage'))) broken.push('there was a no-DQ or cage match on a family-friendly show');
+    if (k === 'family' && ev.card.some((s) => s.kind === 'match' && HARDCORE_TYPES.includes(s.matchType))) broken.push('there was a weapons or cage match on a family-friendly show');
     if (k === 'star_power') {
       const top = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === p.id && !w.retired && (w.injuredUntil ?? -1) <= ev.day)
         .sort((a, b) => popularityIn(b, p.homeRegion) - popularityIn(a, p.homeRegion)).slice(0, 3).map((w) => w.id);

@@ -27,13 +27,30 @@ export const MATCH_TYPES: Record<MatchType, { label: string; sides: number; perS
   cage: { label: 'Steel cage', sides: 2, perSide: 1 },
   submission: { label: 'Submission match', sides: 2, perSide: 1 },
   battle_royal: { label: 'Battle royal', sides: 8, perSide: 1 },
+  six_man: { label: 'Six-man tag', sides: 2, perSide: 3 },
+  triple_threat_tag: { label: 'Triple threat tag', sides: 3, perSide: 2 },
+  fatal_four_way_tag: { label: 'Four-way tag', sides: 4, perSide: 2 },
+  street_fight: { label: 'Street fight', sides: 2, perSide: 1 },
+  tables: { label: 'Tables match', sides: 2, perSide: 1 },
+  last_man_standing: { label: 'Last man standing', sides: 2, perSide: 1 },
+  falls_count_anywhere: { label: 'Falls count anywhere', sides: 2, perSide: 1 },
+  i_quit: { label: '"I quit" match', sides: 2, perSide: 1 },
+  iron_man: { label: 'Iron man match', sides: 2, perSide: 1 },
+  tlc: { label: 'Tables, ladders & chairs', sides: 2, perSide: 1 },
+};
+
+/** Matches with weapons and big bumps: harder on the body, not for family-friendly TV. */
+export const HARDCORE_TYPES: MatchType[] = ['no_dq', 'cage', 'ladder', 'street_fight', 'tables', 'last_man_standing', 'falls_count_anywhere', 'i_quit', 'tlc'];
+/** How much harder each type is on the body than a normal match. */
+export const MATCH_RISK: Partial<Record<MatchType, number>> = {
+  no_dq: 1.6, cage: 1.6, ladder: 1.6, street_fight: 1.6, tables: 1.5, last_man_standing: 1.7, falls_count_anywhere: 1.5, i_quit: 1.5, tlc: 2, iron_man: 1.3,
 };
 
 export function newMatch(world: World, type: MatchType = 'singles'): MatchSegment {
   const info = MATCH_TYPES[type];
   return {
     kind: 'match', id: newId(world, 's'), matchType: type, sides: Array.from({ length: info.sides }, () => []),
-    minutes: type === 'battle_royal' ? 15 : 10, winner: 0, finish: 'clean',
+    minutes: type === 'battle_royal' ? 15 : type === 'iron_man' ? 30 : 10, winner: 0, finish: 'clean',
   };
 }
 

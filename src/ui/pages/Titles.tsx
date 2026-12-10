@@ -6,6 +6,7 @@ import {
 } from '../../engine';
 import { Avatar, Icon } from '../art';
 import { Bar } from '../components';
+import { TournamentsSection } from '../Tournaments';
 
 const GENDER_LABEL = { male: 'Men', female: 'Women', any: 'Anyone' } as const;
 const NEW_DIVISIONS: Title['division'][] = ['world', 'secondary', 'women', 'tag', 'cruiser'];
@@ -39,6 +40,8 @@ export function TitlesPage({ world, refresh, go }: GameCtx) {
         {active.map((t) => <TitleCard key={t.id} world={world} t={t} canBook={Boolean(next)} onBook={() => book(t)} onChange={refresh}
           onOpen={(id) => go({ name: 'wrestler', id })} />)}
       </div>
+
+      <TournamentsSection world={world} refresh={refresh} go={go} />
 
       {retired.length > 0 && (
         <section className="panel retired-titles">

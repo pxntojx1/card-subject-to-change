@@ -103,6 +103,16 @@ const TYPE_SKILL: Record<MatchType, { weight: number; skill: (w: Wrestler) => nu
   cage: { weight: 0.2, skill: (w) => (w.attrs.brawling + w.attrs.psychology) / 2, riskBonus: 3 },
   submission: { weight: 0.3, skill: (w) => (w.attrs.technical + w.attrs.selling) / 2, riskBonus: 0 },
   battle_royal: { weight: 0.1, skill: (w) => (w.attrs.charisma + w.attrs.brawling) / 2, riskBonus: -3 },
+  six_man: { weight: 0.15, skill: (w) => (w.attrs.agility + w.attrs.selling + w.attrs.psychology) / 3, riskBonus: 1 },
+  triple_threat_tag: { weight: 0.15, skill: (w) => (w.attrs.agility + w.attrs.psychology) / 2, riskBonus: 1 },
+  fatal_four_way_tag: { weight: 0.15, skill: (w) => (w.attrs.agility + w.attrs.aerial) / 2, riskBonus: 1 },
+  street_fight: { weight: 0.25, skill: (w) => (w.attrs.brawling + w.attrs.toughness + w.attrs.charisma) / 3, riskBonus: 2 },
+  tables: { weight: 0.2, skill: (w) => (w.attrs.brawling + w.attrs.strength + w.attrs.toughness) / 3, riskBonus: 3 },
+  last_man_standing: { weight: 0.3, skill: (w) => (w.attrs.toughness + w.attrs.selling + w.attrs.psychology) / 3, riskBonus: 3 },
+  falls_count_anywhere: { weight: 0.25, skill: (w) => (w.attrs.brawling + w.attrs.charisma) / 2, riskBonus: 2 },
+  i_quit: { weight: 0.3, skill: (w) => (w.attrs.selling + w.attrs.psychology + w.attrs.charisma) / 3, riskBonus: 2 },
+  iron_man: { weight: 0.35, skill: (w) => (w.attrs.stamina + w.attrs.psychology + w.attrs.technical) / 3, riskBonus: 0 },
+  tlc: { weight: 0.35, skill: (w) => (w.attrs.aerial + w.attrs.toughness + w.attrs.agility) / 3, riskBonus: 5 },
 };
 
 /** Style clash bonus, symmetric. Classic pairings (big vs small, flyer vs flyer) work. */
