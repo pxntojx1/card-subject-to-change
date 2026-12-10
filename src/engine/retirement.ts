@@ -33,8 +33,9 @@ const yearOf = (world: World, day = world.day) => dateOf(world.startDate, day).g
 export function retirementRisk(world: World, w: Wrestler): { chance: number; reasons: string[] } {
   const age = ageOf(w, world.day);
   const reasons: string[] = [];
-  if (w.retired || age < 34) return { chance: 0, reasons };
-  let chance = age >= 46 ? 0.035 : age >= 43 ? 0.018 : age >= 40 ? 0.008 : age >= 37 ? 0.0035 : 0.001;
+  if (w.retired || age < 35) return { chance: 0, reasons };
+  // Weekly odds: about 3% a year in the late thirties, a quarter at 45-47, most past 50.
+  let chance = age >= 51 ? 0.025 : age >= 48 ? 0.012 : age >= 45 ? 0.006 : age >= 42 ? 0.003 : age >= 39 ? 0.0015 : 0.0006;
   reasons.push(`${age} years old`);
   const mul = (m: number, why: string) => { chance *= m; reasons.push(why); };
   if (inRingRating(w.attrs) < 45) mul(1.5, 'the body is slowing down');
@@ -44,6 +45,9 @@ export function retirementRisk(world: World, w: Wrestler): { chance: number; rea
   if (w.momentum < -30) mul(1.3, 'going nowhere');
   const region = w.contract ? world.promotions[w.contract.promotionId]?.homeRegion : w.nationality;
   if (popularityIn(w, region) >= 60) mul(0.6, 'still a big star');
+  // Wrestlers near the top of the card have the most reason to keep going.
+  if (w.contract && w.cardPosition === 'main') mul(0.2, 'still in the main event');
+  else if (w.contract && w.cardPosition === 'upper') mul(0.3, 'still near the top of the card');
   if (personalityOf(w).ambition >= 70) mul(0.8, 'still hungry');
   return { chance: Math.min(0.5, chance), reasons };
 }
