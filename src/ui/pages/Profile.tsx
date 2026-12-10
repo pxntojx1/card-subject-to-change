@@ -270,7 +270,7 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
               <p className="small pos">Agreed to join {me.name} when this deal ends: {termsText(w.preContract)}.</p>
             )}
             {canPoach(world, w, me.id) && (
-              <p className="small muted">Their deal ends in {Math.max(0, w.contract!.endDay - world.day)} days. You can agree terms now that start when it ends.</p>
+              <p className="small muted">Their deal ends {(() => { const d = w.contract!.endDay - world.day; return d <= 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`; })()}. You can agree terms now that start when it ends.</p>
             )}
             {w.rivalOffer && w.contract?.promotionId === me.id && (
               <p className="nego-rival small">{world.promotions[w.rivalOffer.promotionId].name} offered {termsText(w.rivalOffer)}. If the deal runs out, they leave.</p>

@@ -214,6 +214,16 @@ function joinPreContract(world: World, w: Wrestler) {
   }
 }
 
+/** Daily: deals end on the day they run out, not at the next weekly upkeep. */
+export function dailyContracts(world: World) {
+  let rng: Rng | undefined;
+  for (const w of Object.values(world.wrestlers)) {
+    if (!w.contract || w.retired || w.contract.endDay > world.day) continue;
+    rng ??= new Rng(hashString(`${world.seed}:expiry:${world.day}`));
+    expire(world, w, rng);
+  }
+}
+
 const weeksLeft = (world: World, w: Wrestler) => Math.ceil(((w.contract?.endDay ?? world.day) - world.day) / 7);
 
 /**

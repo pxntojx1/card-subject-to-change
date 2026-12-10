@@ -25,7 +25,7 @@ import { REGION_IDS } from './regions';
 import { ensurePeople, weeklyPeople } from './people';
 import { updateCardPositions } from './cardpos';
 import { finishCamp, weeklyTraining } from './training';
-import { weeklyContracts } from './contracts';
+import { dailyContracts, weeklyContracts } from './contracts';
 
 export function createGame(opts: NewWorldOptions = {}): World {
   // A different roster seed (calibration runs) still means a generated world.
@@ -137,6 +137,7 @@ function endOfDay(world: World, rng: Rng) {
   dailyPress(world);
   dailyProgression(world);
   dailyAcademy(world);
+  dailyContracts(world);
   // Daily recovery.
   for (const w of Object.values(world.wrestlers)) {
     w.condition = clamp(w.condition + 4);

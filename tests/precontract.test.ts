@@ -68,3 +68,15 @@ describe('entrances', () => {
     expect(estimateCard(w, ev, card).used).toBe(12);
   });
 });
+
+describe('contract expiry', () => {
+  it('ends deals on the day they run out, not at the weekend', () => {
+    const w = createGame({ seed: 6 });
+    const x = Object.values(w.wrestlers).find((y) => y.contract && y.contract.promotionId !== w.playerPromotionId && !Object.values(w.titles).some((t) => t.holderIds.includes(y.id)))!;
+    const end = w.day + 2;
+    x.contract!.endDay = end;
+    advanceDays(w, 3, { autoBookPlayer: true });
+    // Either renewed from today or let go: never still on the old, finished deal.
+    expect(!x.contract || x.contract.endDay > end).toBe(true);
+  });
+});

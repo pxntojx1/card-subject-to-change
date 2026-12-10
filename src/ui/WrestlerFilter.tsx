@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CardPosition, World, Wrestler } from '../engine';
 import { ageOf, summarize, teamsOf } from '../engine';
 
@@ -73,68 +73,114 @@ export function matchesFilter(world: World, w: Wrestler, f: WrestlerFilter, inFe
 export const activeFilters = (f: WrestlerFilter) =>
   (Object.keys(NO_FILTER) as (keyof WrestlerFilter)[]).filter((k) => f[k] !== NO_FILTER[k]).length + rangeCount(f);
 
-/** One row of search box and drop-downs. */
+const BOUNDS: Record<RangeKey, [number, number]> = { age: [16, 60], ovr: [0, 100], inRing: [0, 100], promo: [0, 100], starPower: [0, 100], popularity: [0, 100], draw: [0, 100] };
+const LONG: Record<RangeKey, string> = { age: 'Age', ovr: 'Overall', inRing: 'In-ring', promo: 'Mic', starPower: 'Star power', popularity: 'Popularity', draw: 'Drawing power' };
+
+/** Short text for a range: "50+", "up to 25", "18-25". */
+function rangeText(k: RangeKey, r: [number | null, number | null]) {
+  if (r[0] !== null && r[1] !== null) return `${LONG[k]} ${r[0]}-${r[1]}`;
+  if (r[0] !== null) return `${LONG[k]} ${r[0]}+`;
+  return `${LONG[k]} up to ${r[1]}`;
+}
+
+/** Two-handle slider: min and max on one track. The ends mean "no limit". */
+function DualSlider({ k, value, onChange }: { k: RangeKey; value: [number | null, number | null]; onChange: (v: [number | null, number | null]) => void }) {
+  const [lo, hi] = BOUNDS[k];
+  const a = value[0] ?? lo, b = value[1] ?? hi;
+  const pct = (v: number) => ((v - lo) / (hi - lo)) * 100;
+  const set = (x: number, y: number) => onChange([x <= lo ? null : x, y >= hi ? null : y]);
+  return (
+    <div className={`dual ${value[0] !== null || value[1] !== null ? 'on' : ''}`}>
+      <div className="dual-track"><span style={{ left: `${pct(a)}%`, right: `${100 - pct(b)}%` }} /></div>
+      <input type="range" min={lo} max={hi} value={a} aria-label={`${LONG[k]} minimum`} onChange={(e) => set(Math.min(Number(e.target.value), b), b)} />
+      <input type="range" min={lo} max={hi} value={b} aria-label={`${LONG[k]} maximum`} onChange={(e) => set(a, Math.max(Number(e.target.value), a))} />
+    </div>
+  );
+}
+
+/** Search box, drop-downs, a feud toggle and a popover of rating and age ranges. Active ranges show as removable chips. */
 export function FilterBar({ value, onChange, compact }: { value: WrestlerFilter; onChange: (f: WrestlerFilter) => void; compact?: boolean }) {
   const set = <K extends keyof WrestlerFilter>(k: K, v: WrestlerFilter[K]) => onChange({ ...value, [k]: v });
   const n = activeFilters(value);
   const ranged = rangeCount(value);
-  const [showRanges, setShowRanges] = useState(ranged > 0);
-  const setRange = (k: RangeKey, end: 0 | 1, raw: string) => {
-    const cur = value.ranges?.[k] ?? [null, null];
-    const next: [number | null, number | null] = [...cur];
-    next[end] = raw === '' ? null : Math.max(0, Math.min(99, Math.round(Number(raw))));
-    const ranges = { ...value.ranges, [k]: next };
-    if (next[0] === null && next[1] === null) delete ranges[k];
+  const [open, setOpen] = useState(false);
+  const pop = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => { if (!pop.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  const setRange = (k: RangeKey, r: [number | null, number | null]) => {
+    const ranges = { ...value.ranges, [k]: r };
+    if (r[0] === null && r[1] === null) delete ranges[k];
     onChange({ ...value, ranges });
   };
+  const sel = (on: boolean) => `fsel ${on ? 'on' : ''}`;
+  const active = (Object.entries(value.ranges ?? {}) as [RangeKey, [number | null, number | null]][]).filter(([, r]) => r && (r[0] !== null || r[1] !== null));
   return (
     <div className={`filter-bar ${compact ? 'compact' : ''}`}>
-      <input type="search" placeholder="Search by name" aria-label="Search by name" value={value.q} onChange={(e) => set('q', e.target.value)} />
-      <select aria-label="Card position" value={value.card} onChange={(e) => set('card', e.target.value as WrestlerFilter['card'])}>
+      <input className="fsearch" type="search" placeholder="Search by name" aria-label="Search by name" value={value.q} onChange={(e) => set('q', e.target.value)} />
+      <select className={sel(!!value.card)} aria-label="Card position" value={value.card} onChange={(e) => set('card', e.target.value as WrestlerFilter['card'])}>
         <option value="">Any spot on the card</option>
         <option value="top">Main and upper card</option>
         {CARDS.map((c) => <option key={c} value={c}>{CARD_LABEL[c]}</option>)}
       </select>
-      <select aria-label="Gender" value={value.gender} onChange={(e) => set('gender', e.target.value as WrestlerFilter['gender'])}>
+      <select className={sel(!!value.gender)} aria-label="Gender" value={value.gender} onChange={(e) => set('gender', e.target.value as WrestlerFilter['gender'])}>
         <option value="">Men and women</option><option value="male">Men</option><option value="female">Women</option>
       </select>
-      <select aria-label="Teams" value={value.team} onChange={(e) => set('team', e.target.value as WrestlerFilter['team'])}>
+      <select className={sel(!!value.team)} aria-label="Teams" value={value.team} onChange={(e) => set('team', e.target.value as WrestlerFilter['team'])}>
         <option value="">Any team status</option><option value="tag">In a tag team</option><option value="stable">In a faction</option><option value="none">Not in a group</option>
       </select>
       {!compact && (
         <>
-          <select aria-label="Style" value={value.style} onChange={(e) => set('style', e.target.value)}>
+          <select className={sel(!!value.style)} aria-label="Style" value={value.style} onChange={(e) => set('style', e.target.value)}>
             <option value="">Any style</option>
-            {STYLES.map((s) => <option key={s} value={s}>{s}</option>)}
+            {STYLES.map((st) => <option key={st} value={st}>{st.charAt(0).toUpperCase() + st.slice(1)}</option>)}
           </select>
-          <select aria-label="Side" value={value.side} onChange={(e) => set('side', e.target.value)}>
+          <select className={sel(!!value.side)} aria-label="Side" value={value.side} onChange={(e) => set('side', e.target.value)}>
             <option value="">Faces and heels</option><option value="face">Faces</option><option value="heel">Heels</option><option value="tweener">Tweeners</option>
           </select>
         </>
       )}
-      <select aria-label="Health" value={value.status} onChange={(e) => set('status', e.target.value as WrestlerFilter['status'])}>
+      <select className={sel(!!value.status)} aria-label="Health" value={value.status} onChange={(e) => set('status', e.target.value as WrestlerFilter['status'])}>
         <option value="">Healthy and injured</option><option value="healthy">Healthy</option><option value="injured">Injured</option>
       </select>
-      <label className="check-row small"><input type="checkbox" checked={value.feud} onChange={(e) => set('feud', e.target.checked)} /> In a feud</label>
-      <button className={`pill ghost small-pill ${showRanges ? 'on' : ''}`} aria-expanded={showRanges} onClick={() => setShowRanges(!showRanges)}>
-        Min and max{ranged ? ` (${ranged})` : ''}
-      </button>
-      {n > 0 && <button className="pill ghost small-pill" onClick={() => { onChange(NO_FILTER); setShowRanges(false); }}>Clear {n === 1 ? 'filter' : `${n} filters`}</button>}
-      {showRanges && (
-        <div className="range-row">
-          {RANGES.map(({ key, label }) => {
-            const r = value.ranges?.[key] ?? [null, null];
-            return (
-              <span key={key} className="range-field">
-                <span className="small">{label}</span>
-                <input type="number" inputMode="numeric" min={0} max={99} placeholder="min" aria-label={`${label} minimum`}
-                  value={r[0] ?? ''} onChange={(e) => setRange(key, 0, e.target.value)} />
-                <span className="muted small" aria-hidden="true">to</span>
-                <input type="number" inputMode="numeric" min={0} max={99} placeholder="max" aria-label={`${label} maximum`}
-                  value={r[1] ?? ''} onChange={(e) => setRange(key, 1, e.target.value)} />
-              </span>
-            );
-          })}
+      <button className={`fchip ${value.feud ? 'on' : ''}`} aria-pressed={value.feud} onClick={() => set('feud', !value.feud)}>In a feud</button>
+      <div className="frange" ref={pop}>
+        <button className={`fchip ${ranged || open ? 'on' : ''}`} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(!open)}>
+          Ratings and age{ranged ? ` · ${ranged}` : ''}
+        </button>
+        {open && (
+          <div className="frange-pop" role="dialog" aria-label="Ratings and age">
+            {RANGES.map(({ key }) => {
+              const r = value.ranges?.[key] ?? [null, null];
+              const [lo, hi] = BOUNDS[key];
+              return (
+                <div key={key} className="frange-row">
+                  <span className="frange-label">{LONG[key]}</span>
+                  <DualSlider k={key} value={r} onChange={(v) => setRange(key, v)} />
+                  <span className={`frange-val ${r[0] !== null || r[1] !== null ? 'on' : ''}`}>{r[0] ?? lo}-{r[1] ?? hi}</span>
+                </div>
+              );
+            })}
+            <div className="frange-foot">
+              <span className="small muted">Drag both ends. Ratings as shown in the tables.</span>
+              {ranged > 0 && <button className="linkish small" onClick={() => onChange({ ...value, ranges: {} })}>Reset</button>}
+            </div>
+          </div>
+        )}
+      </div>
+      {n > 0 && <button className="linkish small fclear" onClick={() => { onChange(NO_FILTER); setOpen(false); }}>Clear all</button>}
+      {active.length > 0 && (
+        <div className="fchips">
+          {active.map(([k, r]) => (
+            <button key={k} className="fpill" aria-label={`Remove ${rangeText(k, r)}`} onClick={() => setRange(k, [null, null])}>
+              {rangeText(k, r)} <span aria-hidden="true">×</span>
+            </button>
+          ))}
         </div>
       )}
     </div>
