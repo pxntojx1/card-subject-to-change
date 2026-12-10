@@ -1,14 +1,16 @@
 import { type CSSProperties, type DragEvent, Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useSticky } from '../sticky';
 import { readyMatches, roundName, entrantName, tournamentSegment, entranceMinutes } from '../../engine';
+import { SideTeam, TeamPicks } from '../TeamPicks';
+import { StorylinesPanel } from '../FeudDialog';
 import { CARD_LABEL, FilterBar, NO_FILTER, feuding, matchesFilter } from '../WrestlerFilter';
 import { Avatar, Icon } from '../art';
 import type { GameCtx } from '../App';
 import { outLabel,
   type Finish, type MatchSegment, type MatchType, type Segment, type TalkSegment, type World, type ScheduledEvent, type Wrestler,
-  MATCH_TYPES, Rng, activeFeuds, autoBook, cardIssues, contractForTemplate, endFeud, estimateCard, findFeud,
+  MATCH_TYPES, Rng, activeFeuds, autoBook, cardIssues, contractForTemplate, estimateCard, findFeud,
   formatDate, inRingRating, owed, promiseProgress, promiseText, newMatch, newTalk, participantsOf, popularityIn, promoRating, retypeMatch, startFeud,
-  promotionTitles, sideName, teamForSide, teamsIn, teamwork,
+  promotionTitles, sideName,
   turnOutlook, outlookLabel, type TurnPlan, type Alignment,
   adCost, adProblem, advertOf, advertiseMatch, announces, appealLabel, matchAppeal, toggleAnnounce, upcomingMatches, televised, formatMoney,
   rivalsOn, allOutCost, goAllOut, warRecord,
@@ -30,9 +32,6 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
   const me = world.promotions[world.playerPromotionId];
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [draft, setDraft] = useState<Draft | null>(fromIdea ? { seg: fromIdea.seg, index: null } : null);
-  const [feudA, setFeudA] = useState('');
-  const [feudB, setFeudB] = useState('');
-  const [feudTitle, setFeudTitle] = useState('');
   const card: Segment[] = ev?.card ?? [];
 
   const est = useMemo(() => estimateCard(world, ev, card), [world, ev, card, world.nextId]);
@@ -50,7 +49,6 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
   const tv = contractForTemplate(world, ev.templateId);
   const isToday = ev.day === world.day;
   const errors = issues.filter((i) => i.level === 'error');
-  const name = (wid: string) => world.wrestlers[wid]?.name ?? '?';
   const toggle = (segId: string) => setOpen((s) => { const n = new Set(s); if (n.has(segId)) n.delete(segId); else n.add(segId); return n; });
 
   const save = (d: Draft) => {
@@ -143,23 +141,7 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
           )}
           <HeadToHead world={world} ev={ev} onChange={refresh} />
           <AnnouncePanel world={world} ev={ev} onChange={refresh} onOpen={(e) => go({ name: 'booking', id: e })} />
-          <Panel title="Storylines">
-            {feuds.length === 0 && <p className="small muted">No active feuds. Feuds build heat with promos and matches, and pay off on specials.</p>}
-            {feuds.map((f) => (
-              <div key={f.id} className="feud">
-                <div>{f.sideA.map(name).join(' & ')} <span className="muted">vs</span> {f.sideB.map(name).join(' & ')}{f.titleId && <div className="gold small">{world.titles[f.titleId].name}</div>}</div>
-                <div className="feud-heat"><Bar value={f.heat} /><span className="small">heat {Math.round(f.heat)}</span><button className="ghost small" onClick={() => { endFeud(world, f.id); refresh(); }}>End</button></div>
-              </div>
-            ))}
-            <h4>Start a feud</h4>
-            <div className="feud-form">
-              <select value={feudA} onChange={(e) => setFeudA(e.target.value)}><option value="">Wrestler…</option>{roster.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>
-              <span className="muted small">vs</span>
-              <select value={feudB} onChange={(e) => setFeudB(e.target.value)}><option value="">Wrestler…</option>{roster.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>
-              <select value={feudTitle} onChange={(e) => setFeudTitle(e.target.value)}><option value="">No title</option>{titles.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
-              <button disabled={!feudA || !feudB || feudA === feudB} onClick={() => { startFeud(world, me.id, [feudA], [feudB], feudTitle || undefined); setFeudA(''); setFeudB(''); setFeudTitle(''); refresh(); }}>Start</button>
-            </div>
-          </Panel>
+          <StorylinesPanel world={world} refresh={refresh} go={go} />
         </aside>
       </div>
 
@@ -575,51 +557,6 @@ function MatchFeud({ world, seg, onMakeFeud }: { world: World; seg: MatchSegment
   return feud
     ? <span className="small muted">Feud heat {Math.round(feud.heat)}</span>
     : <button className="pill ghost" onClick={() => onMakeFeud(seg.sides[0], seg.sides.slice(1).flat(), seg.titleId)}>Make it a feud</button>;
-}
-
-/** Under a side on the select screen: the team it is, and how well they work together. */
-function SideTeam({ world, ids }: { world: World; ids: string[] }) {
-  const t = teamForSide(world, ids);
-  const bonus = teamwork(world, ids);
-  return (
-    <span className="ss-team small">
-      {t ? <>{t.kind === 'tag' ? t.name : `From ${t.name}`}<span className="muted">, chemistry {Math.round(t.chemistry)}</span></> : <span className="muted">Not a regular team</span>}
-      <span className={bonus < 0 ? 'neg' : 'pos'}> {bonus > 0 ? '+' : ''}{bonus}</span>
-    </span>
-  );
-}
-
-/** One-click teams for multi-person sides: fills the side being picked. */
-function TeamPicks({ world, perSide, groups, blocked, onPick }: {
-  world: World; perSide: number; groups: string[][]; blocked: (ids: string[]) => boolean; onPick: (ids: string[]) => void;
-}) {
-  const teams = teamsIn(world, world.playerPromotionId)
-    .filter((t) => t.memberIds.length >= perSide || t.kind === 'tag')
-    .sort((a, b) => (a.kind === b.kind ? b.chemistry - a.chemistry : a.kind === 'tag' ? -1 : 1));
-  if (!teams.length) return null;
-  const idsOf = (t: (typeof teams)[number]) => (t.kind === 'tag' ? t.memberIds.slice(0, perSide) : [t.leaderId!, ...t.memberIds.filter((id) => id !== t.leaderId)].slice(0, perSide));
-  const option = (t: (typeof teams)[number]) => {
-    const ids = idsOf(t);
-    const on = groups.some((g) => g.length === ids.length && ids.every((id) => g.includes(id)));
-    return (
-      <option key={t.id} value={t.id} disabled={!on && blocked(ids)}>
-        {on ? '✓ ' : ''}{t.name} ({ids.map((id) => world.wrestlers[id]?.name.split(' ').slice(-1)[0]).join(' & ')})
-      </option>
-    );
-  };
-  const tags = teams.filter((t) => t.kind === 'tag');
-  const stables = teams.filter((t) => t.kind !== 'tag');
-  return (
-    <div className="ss-teams">
-      <select className="fsel team-select" aria-label="Add a team to the highlighted side" value=""
-        onChange={(e) => { const t = teams.find((x) => x.id === e.target.value); if (t) onPick(idsOf(t)); }}>
-        <option value="">Add a team to this side…</option>
-        {tags.length > 0 && <optgroup label="Tag teams">{tags.map(option)}</optgroup>}
-        {stables.length > 0 && <optgroup label="Factions">{stables.map(option)}</optgroup>}
-      </select>
-      <span className="small muted">{tags.length} tag teams{stables.length ? `, ${stables.length} factions` : ''}. ✓ marks teams already in the match.</span>
-    </div>
-  );
 }
 
 /** How much fans want this match, and paying to sell it ahead of the show. */

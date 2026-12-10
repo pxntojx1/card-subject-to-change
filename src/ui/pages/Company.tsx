@@ -8,6 +8,7 @@ import {
 import { Bar, Panel, Stars } from '../components';
 import { Avatar, Icon } from '../art';
 import { PopularityPanel } from '../PopChart';
+import { StorylinesPanel } from '../FeudDialog';
 
 export function confidenceLabel(c: number) {
   return c >= 75 ? 'Thrilled' : c >= 55 ? 'Happy' : c >= 40 ? 'Watching closely' : c >= 25 ? 'Losing patience' : 'Your job is on the line';
@@ -74,6 +75,8 @@ export function CompanyPage({ world, refresh, go }: GameCtx) {
       </Panel>
 
       <PopularityPanel world={world} p={me} />
+
+      <StorylinesPanel world={world} refresh={refresh} go={go} />
 
       <Finances world={world} go={go} />
 
