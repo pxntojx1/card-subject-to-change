@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { type Segment, outLabel, duePress, quickPress, pressQuestions, delegatePress, unseenAlerts, dismissAlert,
-  type World, type Post, needsAnswer, cardIssues, advanceDay, createGame, formatDate, formatMoney, eventsOn, startWorld, migrateWorld, popularityIn,
+import { type Segment, duePress, quickPress, pressQuestions, delegatePress, unseenAlerts, dismissAlert,
+  type World, type Post, needsAnswer, cardIssues, advanceDay, createGame, formatDate, formatMoney, eventsOn, startWorld, migrateWorld,
 } from '../engine';
 import { type SaveMeta, deleteSave, exportSave, importSave, listSaves, loadWorld, newSlot, saveWorld } from './storage';
 import { TitleScreen } from './TitleScreen';
@@ -22,7 +22,7 @@ import { TitlesPage } from './pages/Titles';
 import { TeamsPage } from './pages/Teams';
 import { LegendsPage } from './pages/Legends';
 import { AcademyPage } from './pages/Academy';
-import { Avatar, Icon } from './art';
+import { Icon } from './art';
 import { AlertStack, TalkDialog, type TalkAbout } from './TalkDialog';
 import { GameOver } from './GameOver';
 import { PressDialog } from './PressDialog';
@@ -42,8 +42,11 @@ export interface GameCtx {
 }
 
 const NAV: [Page['name'], string, string][] = [
-  ['dashboard', 'Office', 'home'], ['inbox', 'Inbox', 'inbox'], ['social', 'Social', 'chat'], ['calendar', 'Calendar', 'calendar'], ['roster', 'Roster', 'roster'], ['academy', 'Academy', 'school'], ['company', 'Company', 'trophy'], ['titles', 'Titles', 'belt'], ['teams', 'Teams', 'team'], ['legends', 'Legends', 'star'],
-  ['tv', 'Television', 'tv'], ['world', 'World', 'world'], ['lab', 'Ratings Lab', 'lab'],
+  ['dashboard', 'Office', 'home'], ['inbox', 'Inbox', 'inbox'], ['social', 'Social', 'chat'], ['calendar', 'Calendar', 'calendar'], ['roster', 'Roster', 'roster'], ['academy', 'Academy', 'school'], ['company', 'Company', 'trophy'], ['titles', 'Titles', 'belt'], ['teams', 'Teams', 'team'],
+];
+/** Pages used less often, behind the gear button so the rail fits any screen. */
+const MORE: [Page['name'], string, string][] = [
+  ['legends', 'Legends', 'star'], ['tv', 'Television', 'tv'], ['world', 'World', 'world'], ['lab', 'Ratings Lab', 'lab'],
 ];
 
 export function App() {
@@ -198,9 +201,6 @@ export function App() {
     setPage({ name: 'live', id }); refresh();
   };
 
-  const roster = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === me.id && !w.retired);
-  const champs = new Set(Object.values(world.titles).filter((t) => t.promotionId === me.id).flatMap((t) => t.holderIds));
-  const rail = [...roster].sort((a, b) => popularityIn(b, me.homeRegion) - popularityIn(a, me.homeRegion)).slice(0, 9);
 
   return (
     <div className="app">
@@ -215,9 +215,7 @@ export function App() {
           </button>
         ))}
         <span className="spacer" />
-        <button className="rail-btn" aria-label="Save and go to main menu" onClick={() => void toMenu()}>
-          <Icon name="exit" size={21} /><span className="rail-tip">Main menu</span>
-        </button>
+        <MoreMenu current={page.name} onPick={(name) => setPage({ name } as Page)} onMenu={() => void toMenu()} />
       </nav>
 
       <div className="stage">
@@ -301,25 +299,39 @@ export function App() {
         <TalkDialog world={world} w={world.wrestlers[talking.id]} about={talking.about} onClose={() => setTalking(null)} onDone={refresh} />
       )}
 
-      <aside className="people" aria-label="Top stars">
-        <button className="people-btn" aria-label="Inbox" onClick={() => setPage({ name: 'inbox' })}>
-          <Icon name="bell" size={20} />{unread > 0 && <span className="dot-new" />}
-        </button>
-        <div className="people-list">
-          {rail.map((w) => {
-            const hurt = (w.injuredUntil ?? -1) > world.day;
-            const status = hurt ? 'injured' : champs.has(w.id) ? 'champion' : 'available';
-            return (
-              <button key={w.id} className="person" onClick={() => setPage({ name: 'wrestler', id: w.id })}
-                aria-label={`${w.name}, ${hurt ? outLabel(w).toLowerCase() : champs.has(w.id) ? 'champion' : 'available'}`}>
-                <Avatar w={w} size={44} />
-                <span className={`status status-${status}`} />
-                <span className="rail-tip left">{w.name}{hurt ? ` (${outLabel(w).toLowerCase()})` : champs.has(w.id) ? ' (champion)' : ''}</span>
-              </button>
-            );
-          })}
+    </div>
+  );
+}
+
+/** The gear button: less-used pages and the way back to the main menu. */
+function MoreMenu({ current, onPick, onMenu }: { current: Page['name']; onPick: (name: Page['name']) => void; onMenu: () => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  const inside = MORE.some(([n]) => n === current);
+  return (
+    <div className="more-menu" ref={ref}>
+      <button className={`rail-btn ${inside || open ? 'active' : ''}`} aria-label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon name="gear" size={21} />{!open && <span className="rail-tip">More</span>}
+      </button>
+      {open && (
+        <div className="more-pop" role="menu">
+          {MORE.map(([name, label, icon]) => (
+            <button key={name} role="menuitem" className={current === name ? 'on' : ''} onClick={() => { setOpen(false); onPick(name); }}>
+              <Icon name={icon} size={18} /> {label}
+            </button>
+          ))}
+          <hr />
+          <button role="menuitem" onClick={() => { setOpen(false); onMenu(); }}><Icon name="exit" size={18} /> Save and go to main menu</button>
         </div>
-      </aside>
+      )}
     </div>
   );
 }
