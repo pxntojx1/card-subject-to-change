@@ -134,7 +134,7 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
           <p className="profile-meta">
             {age} years old, {w.style}, from {regionName(w.nationality)}.{' '}
             {promo && w.contract
-              ? <>{promo.abbr}: {formatMoney(w.contract.amount)} {w.contract.type === 'written' ? 'a week' : 'per show'}, until {formatDate(world.startDate, w.contract.endDay, false)}.</>
+              ? <><button className="linkish" onClick={() => go({ name: 'promotion', id: promo.id })}>{promo.abbr}</button>: {formatMoney(w.contract.amount)} {w.contract.type === 'written' ? 'a week' : 'per show'}, until {formatDate(world.startDate, w.contract.endDay, false)}.</>
               : w.retired ? '' : 'Free agent.'}
           </p>
           {w.contract?.promotionId === world.playerPromotionId && (
@@ -258,7 +258,7 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
             <div className="panel-head"><h3>Contract</h3></div>
             {w.contract ? (
               <>
-                <p className="contract-terms">{world.promotions[w.contract.promotionId].name}<br />
+                <p className="contract-terms"><button className="linkish" onClick={() => go({ name: 'promotion', id: w.contract!.promotionId })}>{world.promotions[w.contract.promotionId].name}</button><br />
                   <strong>{formatMoney(w.contract.amount)}</strong> {w.contract.type === 'written' ? 'a week' : 'per show'}</p>
                 {(() => {
                   const left = Math.ceil((w.contract.endDay - world.day) / 7);

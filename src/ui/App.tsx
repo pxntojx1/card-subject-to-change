@@ -23,6 +23,7 @@ import { TeamsPage } from './pages/Teams';
 import { LegendsPage } from './pages/Legends';
 import { AcademyPage } from './pages/Academy';
 import { Icon } from './art';
+import { PromotionPage } from './pages/PromotionPage';
 import { AlertStack, TalkDialog, type TalkAbout } from './TalkDialog';
 import { GameOver } from './GameOver';
 import { PressDialog } from './PressDialog';
@@ -31,7 +32,7 @@ import { DayPassing, dayPosts } from './DayTicker';
 
 export type Page =
   | { name: 'dashboard' } | { name: 'inbox'; id?: string } | { name: 'calendar' } | { name: 'roster' } | { name: 'tv' }
-  | { name: 'event'; id: string } | { name: 'booking'; id: string; fromIdea?: { seg: Segment; postId: string } } | { name: 'live'; id: string } | { name: 'lab' } | { name: 'world' } | { name: 'company' } | { name: 'titles' } | { name: 'teams' } | { name: 'legends' } | { name: 'academy' } | { name: 'social' } | { name: 'wrestler'; id: string; negotiate?: boolean };
+  | { name: 'event'; id: string } | { name: 'booking'; id: string; fromIdea?: { seg: Segment; postId: string } } | { name: 'live'; id: string } | { name: 'lab' } | { name: 'world' } | { name: 'company' } | { name: 'titles' } | { name: 'teams' } | { name: 'legends' } | { name: 'academy' } | { name: 'social' } | { name: 'wrestler'; id: string; negotiate?: boolean } | { name: 'promotion'; id: string };
 
 export interface GameCtx {
   world: World;
@@ -267,6 +268,7 @@ export function App() {
           {page.name === 'teams' && <TeamsPage {...ctx} />}
           {page.name === 'legends' && <LegendsPage {...ctx} />}
           {page.name === 'academy' && <AcademyPage {...ctx} />}
+          {page.name === 'promotion' && <PromotionPage {...ctx} id={page.id} key={page.id} />}
         </main>
       </div>
 

@@ -1233,3 +1233,53 @@ select.tour-pick { width: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) { .frange-pop { animation-name: fade-in; } }
+
+/* ---------- Promotion page ---------- */
+.promo-page { display: grid; gap: 18px; }
+.promo-hero { display: flex; align-items: center; gap: 22px; padding: 24px 26px; border-radius: var(--r-lg); background: linear-gradient(120deg, var(--panel2), var(--panel)); }
+.promo-badge { width: 92px; height: 92px; flex: none; border-radius: 26px; display: grid; place-items: center; background: var(--red); color: #fff; font-family: var(--display); font-weight: 800; font-size: 22px; letter-spacing: -0.02em; }
+.promo-id { flex: 1; min-width: 0; }
+.promo-id h2 { margin: 0 0 4px; font-size: 28px; }
+.promo-id p { margin: 0 0 14px; }
+.promo-facts { display: flex; flex-wrap: wrap; gap: 28px; margin: 0; }
+.promo-facts dt { font-size: 12px; color: var(--muted); }
+.promo-facts dd { margin: 2px 0 0; font-family: var(--display); font-size: 20px; font-weight: 700; }
+.promo-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: 18px; align-items: start; }
+.promo-side { display: grid; gap: 18px; }
+@media (max-width: 1000px) { .promo-grid { grid-template-columns: 1fr; } }
+.pop-panel .panel-head .fsel { height: 32px; font-size: 13px; }
+.pop-regions { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 22px; }
+.pop-regions li { display: grid; grid-template-columns: 112px minmax(0, 1fr) 26px; align-items: center; gap: 10px; font-size: 13px; }
+.pop-regions .linkish { color: var(--muted); text-align: left; font-size: 13px; }
+.pop-regions li.on .linkish { color: var(--text); font-weight: 600; }
+.pop-regions b { text-align: right; font-variant-numeric: tabular-nums; }
+.pop-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.pop-bar span { display: block; height: 100%; border-radius: 3px; background: var(--coral); }
+.promo-champs, .promo-shows { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.promo-champs li { display: flex; align-items: center; gap: 12px; }
+.promo-champ-text { display: grid; gap: 1px; min-width: 0; }
+.vacant-face { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--bg2); color: var(--muted); }
+.promo-shows li { display: grid; gap: 2px; }
+
+.promo-roster-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 22px; background: var(--bg2); }
+.tabs button { height: 36px; padding: 0 16px; border-radius: 18px; background: transparent; color: var(--muted); font-size: 14px; font-weight: 600; }
+.tabs button.on { background: var(--panel2); color: var(--text); }
+.tab-n { margin-left: 4px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.talent-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 16px; }
+.talent-grid.teams { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.talent-card { position: relative; display: block; width: 100%; padding: 0; border-radius: 18px; overflow: hidden; background: var(--panel); color: var(--text); text-align: left; aspect-ratio: 4 / 5; }
+.talent-card .avatar.portrait { display: block; width: 100%; height: 100%; border-radius: 0; transition: transform 250ms var(--ease-out); }
+.talent-name { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 2px; padding: 40px 14px 12px; background: linear-gradient(to top, rgba(26, 6, 9, 0.92) 30%, rgba(26, 6, 9, 0)); pointer-events: none; }
+.talent-name strong { font-family: var(--display); font-size: 15px; line-height: 1.2; letter-spacing: -0.01em; }
+.talent-name .small { color: var(--muted); }
+.talent-belt { position: absolute; top: 10px; right: 10px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: #2a0d11; z-index: 1; }
+.team-card { aspect-ratio: 8 / 5; }
+.talent-pics { display: flex; height: 100%; }
+.talent-pic { flex: 1; min-width: 0; padding: 0; border-radius: 0; background: none; }
+.talent-pic + .talent-pic { border-left: 2px solid var(--bg); }
+.team-card .talent-name { padding-top: 34px; }
+@media (hover: hover) and (pointer: fine) {
+  .talent-card:hover .avatar.portrait, .talent-pic:hover .avatar.portrait { transform: scale(1.04); }
+}
+@media (prefers-reduced-motion: reduce) { .talent-card .avatar.portrait { transition: none; } }

@@ -94,7 +94,7 @@ export function RosterPage({ world, go }: GameCtx) {
             {sorted.map(({ w, s, pot, asking, trend, ending }) => (
               <tr key={w.id} className="link" onClick={() => go({ name: 'wrestler', id: w.id })}>
                 <td><span className="who"><Avatar w={w} size={30} />{w.name}</span></td>
-                {scope === 'all' && <td className="small">{w.contract ? world.promotions[w.contract.promotionId]?.abbr : <span className="muted">Free agent</span>}</td>}
+                {scope === 'all' && <td className="small">{w.contract ? <button className="linkish" onClick={(e) => { e.stopPropagation(); go({ name: 'promotion', id: w.contract!.promotionId }); }}>{world.promotions[w.contract.promotionId]?.abbr}</button> : <span className="muted">Free agent</span>}</td>}
                 <td className="small">{w.contract ? CARD_LABEL[w.cardPosition] : <span className="muted">–</span>}</td>
                 <td className="small">{w.style}</td>
                 <td className={`small side-${w.alignment}`}>{w.alignment}</td>

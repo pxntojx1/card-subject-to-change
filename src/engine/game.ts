@@ -26,6 +26,7 @@ import { ensurePeople, weeklyPeople } from './people';
 import { updateCardPositions } from './cardpos';
 import { finishCamp, weeklyTraining } from './training';
 import { dailyContracts, weeklyContracts } from './contracts';
+import { ensurePromotionHistory, recordPromotionHistory } from './promohistory';
 
 export function createGame(opts: NewWorldOptions = {}): World {
   // A different roster seed (calibration runs) still means a generated world.
@@ -62,6 +63,7 @@ export function startWorld(world: World): World {
   ensureSchedule(world);
   ensurePress(world);
   ensureBoard(world);
+  ensurePromotionHistory(world);
   world.onboarded = false;
   const p = world.promotions[world.playerPromotionId];
   addInbox(world, {
@@ -164,6 +166,7 @@ function endOfDay(world: World, rng: Rng) {
 
 function weekly(world: World) {
   weeklyTraining(world);
+  recordPromotionHistory(world);
   updateCardPositions(world);
   weeklyContracts(world);
   weeklyTeams(world);
@@ -211,6 +214,7 @@ export function migrateWorld(world: World): World {
     for (const f of Object.values(world.feuds)) if (!f.endedDay && f.heat < 30) f.endedDay = world.day;
   }
   world.recentMatchups ??= {};
+  ensurePromotionHistory(world);
   // Saves from before tag teams and factions get a starting set.
   if (!world.teams) generateTeams(world);
   generateLegends(world);

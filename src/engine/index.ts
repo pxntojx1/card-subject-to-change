@@ -44,3 +44,4 @@ export * from './cardpos';
 export * from './shows';
 export * from './tournaments';
 export * from './training';
+export * from './promohistory';

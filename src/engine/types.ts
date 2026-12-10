@@ -384,6 +384,8 @@ export interface Promotion {
   academy?: Academy;
   /** Days on which an off-screen event hit this promotion (last ~2 months). */
   incidentDays?: number[];
+  /** Weekly popularity per region, oldest first. */
+  popHistory?: { day: number; pop: Record<RegionId, number> }[];
 }
 
 export type EventKind = 'weekly_tv' | 'special' | 'house_show';
