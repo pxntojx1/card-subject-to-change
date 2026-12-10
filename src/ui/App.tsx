@@ -232,13 +232,14 @@ export function App() {
               {todayOurs && <button className="tag hot" onClick={() => setPage({ name: 'booking', id: todayOurs.id })}>{todayOurs.name} is tonight</button>}
             </div>
           </div>
-          <div className="advance">
+          {page.name !== 'live' && <div className="advance">
             {todayOurs ? (
-              // Show day: the calendar only moves by running the show.
+              // Show day: the calendar only moves once the show runs, and it only runs from its booking page,
+              // so pressing Advance (or Space) can never start a show by accident.
               <button ref={nextBtn} className="pill primary" disabled={busy || !!dayFx || !!world.gameOver}
-                title={showReady ? `Run ${todayOurs.name}` : 'Book the card first'}
-                onClick={() => (showReady ? runShow(todayOurs.id) : setPage({ name: 'booking', id: todayOurs.id }))}>
-                {showReady ? 'Run show' : 'Book the show'} <Icon name="next" size={16} />
+                title={showReady ? `${todayOurs.name} is tonight: review the card and run it` : 'Book the card first'}
+                onClick={() => setPage({ name: 'booking', id: todayOurs.id })}>
+                {showReady ? 'Advance' : 'Book the show'} <Icon name="next" size={16} />
               </button>
             ) : (
               <button ref={nextBtn} className="pill primary" disabled={busy || !!dayFx || !!world.gameOver} onClick={advance}
@@ -246,7 +247,7 @@ export function App() {
                 Advance <Icon name="next" size={16} />
               </button>
             )}
-          </div>
+          </div>}
         </header>
         <main>
           {page.name === 'dashboard' && <Dashboard {...ctx} />}

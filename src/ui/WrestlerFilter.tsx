@@ -151,10 +151,10 @@ export function FilterBar({ value, onChange, compact }: { value: WrestlerFilter;
       <button className={`fchip ${value.feud ? 'on' : ''}`} aria-pressed={value.feud} onClick={() => set('feud', !value.feud)}>In a feud</button>
       <div className="frange" ref={pop}>
         <button className={`fchip ${ranged || open ? 'on' : ''}`} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(!open)}>
-          Ratings and age{ranged ? ` · ${ranged}` : ''}
+          Filter{ranged ? ` · ${ranged}` : ''}
         </button>
         {open && (
-          <div className="frange-pop" role="dialog" aria-label="Ratings and age">
+          <div className="frange-pop" role="dialog" aria-label="Filter by ratings and age">
             {RANGES.map(({ key }) => {
               const r = value.ranges?.[key] ?? [null, null];
               const [lo, hi] = BOUNDS[key];
