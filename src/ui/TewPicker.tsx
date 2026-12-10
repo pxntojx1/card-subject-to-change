@@ -24,14 +24,13 @@ export async function readMdb(file: File): Promise<{ get: TewTables; title: stri
 
 const regionLabel = (r: string) => (r === 'other' ? 'Other' : regionName(r as never));
 
-/** Choose which companies of a TEW database come into the game, and which one you run. */
-export function TewPicker({ get, title, onStart, onCancel }: {
+/** Choose which companies of a TEW database come into the game. The next step picks the one you run. */
+export function TewPicker({ get, title, onNext, onCancel }: {
   get: TewTables; title: string;
-  onStart: (db: Record<string, unknown>) => void; onCancel: () => void;
+  onNext: (db: Record<string, unknown>) => void; onCancel: () => void;
 }) {
   const companies = useMemo(() => tewCompanies(get), [get]);
   const [chosen, setChosen] = useState<Set<number>>(new Set());
-  const [player, setPlayer] = useState<number | null>(null);
   const [closed, setClosed] = useState(false);
   const [error, setError] = useState('');
   const shown = companies.filter((c) => c.active || closed);
@@ -41,25 +40,21 @@ export function TewPicker({ get, title, onStart, onCancel }: {
     const next = new Set(chosen);
     if (next.has(c.uid)) next.delete(c.uid); else next.add(c.uid);
     setChosen(next);
-    if (!next.has(player ?? -1)) setPlayer(next.size ? [...next][0] : null);
-    else if (player === null) setPlayer(c.uid);
   };
-  const build = () => tewToDatabase(get, { companies: [...chosen], player: player ?? [...chosen][0] }).db;
+  const build = () => tewToDatabase(get, { companies: [...chosen], player: [...chosen][0] }).db;
   const run = (f: () => void) => { try { setError(''); f(); } catch (e) { setError((e as Error).message); } };
-  const me = companies.find((c) => c.uid === player);
 
   return (
     <div className="tew-picker">
       <h3>{title}</h3>
-      <p className="muted small">Pick the companies to bring into the game and the one you run. Anyone still wrestling who isn't signed to one of them becomes a free agent.</p>
+      <p className="muted small">Pick the companies to bring into the game. Next you choose the one you run, or create your own. Anyone still wrestling who isn't signed to one of them becomes a free agent.</p>
       <div className="tew-list">
         <table>
-          <thead><tr><th>Include</th><th>You run</th><th>Company</th><th>Based in</th><th>Prestige</th><th>Roster</th></tr></thead>
+          <thead><tr><th>Include</th><th>Company</th><th>Based in</th><th>Prestige</th><th>Roster</th></tr></thead>
           <tbody>
             {shown.map((c) => (
               <tr key={c.uid} className={chosen.has(c.uid) ? 'on' : ''}>
                 <td><input type="checkbox" aria-label={`Include ${c.name}`} checked={chosen.has(c.uid)} onChange={() => toggle(c)} /></td>
-                <td><input type="radio" name="tew-player" aria-label={`Run ${c.name}`} disabled={!chosen.has(c.uid)} checked={player === c.uid} onChange={() => setPlayer(c.uid)} /></td>
                 <td><b>{c.abbr}</b> <span className="muted small">{c.name}{c.womenOnly ? ', women\'s' : ''}{c.active ? '' : ', closed'}</span></td>
                 <td className="small">{regionLabel(c.region)}</td>
                 <td>{c.prestige}</td>
@@ -73,10 +68,10 @@ export function TewPicker({ get, title, onStart, onCancel }: {
         <label className="check-row small"><input type="checkbox" checked={closed} onChange={(e) => setClosed(e.target.checked)} /> Show closed companies ({nClosed})</label>
       )}
       <p className="small">
-        {chosen.size === 0 ? 'No companies picked yet.' : `${chosen.size} ${chosen.size === 1 ? 'company' : 'companies'}. You run ${me?.name ?? '?'}.`}
+        {chosen.size === 0 ? 'No companies picked yet.' : `${chosen.size} ${chosen.size === 1 ? 'company' : 'companies'} picked.`}
       </p>
       <div className="row">
-        <button className="primary" disabled={!chosen.size} onClick={() => run(() => onStart(build()))}>Start new game</button>
+        <button className="primary" disabled={!chosen.size} onClick={() => run(() => onNext(build()))}>Next: pick your promotion</button>
         <button className="pill ghost" disabled={!chosen.size} onClick={() => run(() => void download('tew-world.xlsx', writeXlsx(databaseToSheets(build()))))}>Download as a spreadsheet</button>
         <button className="pill ghost" onClick={onCancel}>Cancel</button>
       </div>

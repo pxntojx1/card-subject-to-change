@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { download } from './storage';
 import { TewPicker, readMdb } from './TewPicker';
+import { CreatePromotion, PromotionGrid, type PickablePromotion } from './PromotionPicker';
 import type { TewTables } from '../engine';
-import { MATCH_STYLE_IDS, defaultDatabase, defaultPromotions, formatJson, ROSTER_SEED, STYLE_PROFILES, formatMoney, importDatabase, regionName, readXlsx, writeXlsx, databaseToSheets, sheetsToDatabase, type MatchStyle, type World } from '../engine';
+import { MATCH_STYLE_IDS, defaultDatabase, defaultPromotions, formatJson, ROSTER_SEED, STYLE_PROFILES, importDatabase, withOwnPromotion, readXlsx, writeXlsx, databaseToSheets, sheetsToDatabase, type MatchStyle, type OwnPromotion, type World } from '../engine';
 
 interface Props {
   onBack: () => void;
@@ -13,25 +14,45 @@ interface Props {
 
 const PROMOTIONS = defaultPromotions();
 
+/** The promotions of a database the player loaded, for the picker. */
+function pickable(w: World): PickablePromotion[] {
+  const roster: Record<string, number> = {};
+  for (const x of Object.values(w.wrestlers)) if (x.contract) roster[x.contract.promotionId] = (roster[x.contract.promotionId] ?? 0) + 1;
+  const order = { global: 0, national: 1, regional: 2, local: 3 };
+  return Object.values(w.promotions)
+    .map((p) => ({
+      id: p.id, name: p.name, abbr: p.abbr, size: p.size, homeRegion: p.homeRegion, homePop: Math.round(p.popularity[p.homeRegion] ?? 0),
+      money: p.money, matchStyle: p.matchStyle ?? 'workrate', roster: roster[p.id] ?? 0, womenOnly: p.womenOnly,
+    }))
+    .sort((a, b) => order[a.size] - order[b.size] || b.homePop - a.homePop);
+}
+
+interface Loaded { db: Record<string, unknown>; name: string; promotions: PickablePromotion[]; warnings: string[] }
+
 export function NewGame({ onBack, onStart, createDefault, startImported }: Props) {
   const [choice, setChoice] = useState('p_anw');
   // Luck of this save; the roster itself is always the same.
   const [seed] = useState(() => Math.floor(Math.random() * 2 ** 31));
-  const houseStyle = (id: string): MatchStyle => PROMOTIONS.find((p) => p.id === id)?.matchStyle ?? 'workrate';
-  const [style, setStyle] = useState<MatchStyle>(houseStyle('p_anw'));
   const [errors, setErrors] = useState<string[]>([]);
   const [warnings, setWarnings] = useState<string[]>([]);
-  // Only override an imported database's own crowd style if the player picked one.
+  // Only override a promotion's own crowd style if the player picked one.
   const [styleTouched, setStyleTouched] = useState(false);
   const [tew, setTew] = useState<{ get: TewTables; title: string } | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [loading, setLoading] = useState('');
+  const list: PickablePromotion[] = loaded?.promotions ?? PROMOTIONS;
+  const houseStyle = (id: string): MatchStyle => list.find((p) => p.id === id)?.matchStyle ?? 'workrate';
+  const [style, setStyle] = useState<MatchStyle>(houseStyle('p_anw'));
 
-  const startFromDb = (json: unknown, extra: string[] = []) => {
+  const choose = (id: string) => { setChoice(id); setStyle(houseStyle(id)); setStyleTouched(false); };
+
+  /** Build the world and start. A promotion the player just made keeps the style they gave it. */
+  const startFromDb = (json: unknown, extra: string[] = [], own = false) => {
     const res = importDatabase(json, ROSTER_SEED);
     setWarnings([...extra, ...res.warnings]);
     if (res.errors.length || !res.world) { setErrors(res.errors); return; }
     const mine = res.world.promotions[res.world.playerPromotionId];
-    const ms = styleTouched ? style : mine.matchStyle ?? style;
+    const ms = styleTouched && !own ? style : mine.matchStyle ?? style;
     mine.matchStyle = ms;
     res.world.settings = { matchStyle: ms, stylesVersion: 2 };
     res.world.rosterSeed = ROSTER_SEED;
@@ -40,22 +61,41 @@ export function NewGame({ onBack, onStart, createDefault, startImported }: Props
     onStart(startImported(res.world));
   };
 
+  /** Read a database's promotions so the player can pick one, without starting yet. */
+  const preview = (db: Record<string, unknown>, name: string, extra: string[] = []) => {
+    setLoading('Reading the promotions…');
+    // Let the message paint before the import blocks the page.
+    setTimeout(() => {
+      const res = importDatabase(db, ROSTER_SEED);
+      setLoading('');
+      if (res.errors.length || !res.world) { setErrors(res.errors); setWarnings(extra); return; }
+      const promotions = pickable(res.world);
+      setLoaded({ db, name, promotions, warnings: [...extra, ...res.warnings] });
+      setTew(null);
+      setWarnings([]);
+      // Nothing is picked for the player: they choose.
+      setChoice('');
+      setStyleTouched(false);
+      window.scrollTo({ top: 0 });
+    }, 20);
+  };
+
   const onFile = async (file: File) => {
     setErrors([]);
     setWarnings([]);
-    let json: unknown;
-    let sheetWarnings: string[] = [];
     if (/\.(mdb|accdb)$/i.test(file.name)) {
-      setLoading(true);
+      setLoading('Reading the database…');
       try {
         setTew(await readMdb(file));
       } catch (e) {
         setErrors([`Could not read the database: ${(e as Error).message}`]);
       } finally {
-        setLoading(false);
+        setLoading('');
       }
       return;
     }
+    let json: unknown;
+    let sheetWarnings: string[] = [];
     if (/\.xlsx$/i.test(file.name)) {
       try {
         const r = sheetsToDatabase(await readXlsx(new Uint8Array(await file.arrayBuffer())));
@@ -73,47 +113,62 @@ export function NewGame({ onBack, onStart, createDefault, startImported }: Props
         return;
       }
     }
-    startFromDb(json, sheetWarnings);
+    if (!json || typeof json !== 'object' || Array.isArray(json)) { setErrors(['The file has to describe a database: an object with "promotions" and "wrestlers".']); return; }
+    const name = typeof (json as { name?: unknown }).name === 'string' ? (json as { name: string }).name : file.name;
+    preview(json as Record<string, unknown>, name, sheetWarnings);
   };
+
+  const create = (own: OwnPromotion) => {
+    if (loaded) startFromDb(withOwnPromotion(loaded.db, own), loaded.warnings, true);
+    else startFromDb(withOwnPromotion({ extends: 'default' }, own), [], true);
+  };
+  const start = () => {
+    if (loaded) startFromDb({ ...loaded.db, playerPromotion: choice }, loaded.warnings);
+    else onStart(createDefault(seed, choice, style));
+  };
+  const back = () => { setLoaded(null); setErrors([]); setWarnings([]); choose('p_anw'); };
 
   return (
     <div className="newgame">
-      <button className="pill ghost" onClick={onBack}>Back</button>
+      <button className="pill ghost" onClick={loaded ? back : onBack}>Back</button>
       <h1>New save</h1>
-      <p className="muted">Pick the promotion you will run.</p>
-      <div className="promo-grid">
-        {PROMOTIONS.map((p) => (
-          <button key={p.id} className={`promo-card ${choice === p.id ? 'selected' : ''}`} onClick={() => { setChoice(p.id); setStyle(houseStyle(p.id)); setStyleTouched(false); }}>
-            <div className="promo-abbr">{p.abbr}</div>
-            <div className="promo-name">{p.name}</div>
-            <div className="muted small">{p.size}, {regionName(p.homeRegion)}</div>
-            <div className="small">Popularity {p.homePop}, {formatMoney(p.money)}</div>
-            <div className="small muted">{STYLE_PROFILES[p.matchStyle].label} crowd</div>
-            <div className="small muted">Difficulty: {p.size === 'global' ? 'Sandbox' : p.size === 'national' ? 'Normal' : p.size === 'regional' ? 'Hard' : 'Very hard'}</div>
-          </button>
-        ))}
-      </div>
-      <div className="row">
-        <label title="How your crowds judge a match. Every other promotion keeps its own house style.">Your match ratings <select value={style} onChange={(e) => { setStyle(e.target.value as MatchStyle); setStyleTouched(true); }}>
-          {MATCH_STYLE_IDS.map((k) => <option key={k} value={k}>{STYLE_PROFILES[k].label}{k === houseStyle(choice) ? ' (house style)' : ''}</option>)}
-        </select></label>
-        <button className="primary" onClick={() => onStart(createDefault(seed, choice, style))}>Start new game</button>
-      </div>
-      <p className="muted small style-blurb">{STYLE_PROFILES[style].blurb}</p>
+      <p className="muted">{loaded ? <>Pick the promotion you will run in <b>{loaded.name}</b>, or create your own.</> : 'Pick the promotion you will run, or create your own.'}</p>
+      <PromotionGrid promotions={list} chosen={choice} onChoose={choose} />
+      {choice === 'new' ? (
+        <CreatePromotion taken={list} onCreate={create} />
+      ) : !choice ? null : (
+        <>
+          <div className="row">
+            <label title="How your crowds judge a match. Every other promotion keeps its own house style.">Your match ratings <select value={style} onChange={(e) => { setStyle(e.target.value as MatchStyle); setStyleTouched(true); }}>
+              {MATCH_STYLE_IDS.map((k) => <option key={k} value={k}>{STYLE_PROFILES[k].label}{k === houseStyle(choice) ? ' (house style)' : ''}</option>)}
+            </select></label>
+            <button className="primary" onClick={start}>Start new game</button>
+          </div>
+          <p className="muted small style-blurb">{STYLE_PROFILES[style].blurb}</p>
+        </>
+      )}
+      {loaded && errors.length > 0 && <ul className="errors">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
+      {loaded && loaded.warnings.length > 0 && (
+        <details className="small muted"><summary>{loaded.warnings.length} notes about this database</summary>
+          <ul className="warnings">{loaded.warnings.map((e) => <li key={e}>{e}</li>)}</ul>
+        </details>
+      )}
+      {!loaded && (
       <div className="panel">
         <h3>Or load a custom database</h3>
-        <p className="muted small">A Total Extreme Wrestling database (.mdb), a spreadsheet (.xlsx) or a JSON file. From a TEW database you pick which companies come in and which one you run. A spreadsheet or JSON file describes promotions, wrestlers, shows and TV networks. To edit the built-in world, download it as a spreadsheet, open it in Google Sheets or Excel, change what you like, and load it back here as .xlsx. The Help tab explains every column. Anything missing is generated. Add <code>"extends": "default"</code> to change the built-in world instead of replacing it. See <code>docs/custom-database.md</code> and <code>examples/custom-database.json</code>.</p>
-        {tew ? <TewPicker get={tew.get} title={tew.title} onCancel={() => setTew(null)} onStart={(db) => startFromDb(db)} /> : (
+        <p className="muted small">A Total Extreme Wrestling database (.mdb), a spreadsheet (.xlsx) or a JSON file. After loading it you pick the promotion you run, or create your own. From a TEW database you first pick which companies come in. A spreadsheet or JSON file describes promotions, wrestlers, shows and TV networks. To edit the built-in world, download it as a spreadsheet, open it in Google Sheets or Excel, change what you like, and load it back here as .xlsx. The Help tab explains every column. Anything missing is generated. Add <code>"extends": "default"</code> to change the built-in world instead of replacing it. See <code>docs/custom-database.md</code> and <code>examples/custom-database.json</code>.</p>
+        {tew ? <TewPicker get={tew.get} title={tew.title} onCancel={() => setTew(null)} onNext={(db) => preview(db, tew.title)} /> : (
         <div className="row">
           <input type="file" accept="application/json,.json,.xlsx,.mdb,.accdb,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
           <button className="pill ghost" onClick={() => download('card-subject-to-change-world.xlsx', writeXlsx(databaseToSheets(defaultDatabase())))}>Download as a spreadsheet</button>
           <button className="pill ghost" onClick={() => download('card-subject-to-change-world.json', formatJson(defaultDatabase()))}>Download as JSON</button>
         </div>
         )}
-        {loading && <p className="small muted">Reading the database…</p>}
+        {loading && <p className="small muted">{loading}</p>}
         {errors.length > 0 && <ul className="errors">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
         {warnings.length > 0 && <ul className="warnings">{warnings.map((e) => <li key={e}>{e}</li>)}</ul>}
       </div>
+      )}
     </div>
   );
 }

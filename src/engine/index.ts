@@ -18,6 +18,7 @@ export { exportDatabase, formatJson } from './db/export';
 export { readXlsx, writeXlsx } from './db/xlsx';
 export { databaseToSheets, sheetsToDatabase } from './db/sheets';
 export { tewCompanies, tewToDatabase, type TewCompany, type TewTables } from './db/tew';
+export { withOwnPromotion, ownPromotionProblem, type OwnPromotion } from './db/own';
 export { defaultDatabase, defaultPromotions, type PromotionSummary } from './db/defaults';
 export { Rng, hashString } from './rng';
 export { mean, clamp } from './util';

@@ -83,7 +83,7 @@ This creates a regional US promotion with a weekly show and a monthly special, y
 | `extends` | | `"default"` to make the file a mod of the built-in world |
 | `remove` | | With `extends`: `{ "networks": [], "promotions": [], "wrestlers": [], "teams": [] }` ids or names to take out |
 | `startDate` | `2027-01-04` | First day of the game (YYYY-MM-DD) |
-| `playerPromotion` | first promotion | id, abbreviation or name of the promotion you run |
+| `playerPromotion` | first promotion | id, abbreviation or name of the promotion you run. In the game you still pick one (or create your own) after loading the file; this is only the default for the command line |
 | `includeDefaultNetworks` | `true` | Keep the built-in TV networks |
 | `fillRosters` | `true` | Top up thin rosters with generated wrestlers (local 12, regional 18, national 30, global 45) |
 | `generateFreeAgents` | `40` | Extra random free agents |
@@ -98,6 +98,7 @@ Regions: `usa`, `canada`, `mexico`, `latam`, `uk`, `europe`, `japan`, `oceania`.
 | `id` | `p_` + abbr | Stable reference (`p_stw`) |
 | `name`, `abbr` | required | Wrestlers and titles can refer to a promotion by id, abbreviation or name |
 | `prestige` | home popularity | 0-100 |
+| `fillRoster` | the database's `fillRosters` | `true` or `false` for this promotion only. With `true` and no `titles`, it also gets the usual belts |
 | `size` | `regional` | `local`, `regional`, `national`, `global` |
 | `homeRegion` | `usa` | |
 | `popularity` | 30 | One number (home region) or `{ "usa": 40, "mexico": 10 }` |

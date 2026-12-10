@@ -4,7 +4,7 @@ import { Rng } from '../rng';
 import { personalityFor } from '../people';
 import { REGION_IDS } from '../regions';
 import { generateWrestler, cardPositionFor } from '../generate/wrestler';
-import { emptyWorld, signWrestler } from '../generate/world';
+import { createTitles, emptyWorld, signWrestler } from '../generate/world';
 import { clamp } from '../util';
 import { dayOf } from '../calendar';
 import { defaultDatabase } from './defaults';
@@ -92,6 +92,8 @@ const promotionSchema = z.object({
   ticketPrice: z.number().min(0).optional(),
   /** Women's promotion: only women can sign. */
   womenOnly: z.boolean().optional(),
+  /** Overrides the database's fillRosters for this promotion. */
+  fillRoster: z.boolean().optional(),
   matchStyle: z.enum(['workrate', 'strong_style', 'lucha', 'entertainment', 'comedy', 'hardcore', 'technical', 'old_school', 'spotfest']).optional(),
   shows: z.array(showSchema).optional(),
   titles: z.array(z.object({
@@ -383,7 +385,7 @@ export function importDatabase(json: unknown, seed = 12345): ImportResult {
     }
     let rosterCount = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === p.id).length;
     const minimum = { local: 12, regional: 18, national: 30, global: 45 }[p.size];
-    if (db.fillRosters && rosterCount < minimum) {
+    if ((pd.fillRoster ?? db.fillRosters) && rosterCount < minimum) {
       const level = { local: 40, regional: 46, national: 55, global: 62 }[p.size];
       for (; rosterCount < minimum; rosterCount++) {
         const w = generateWrestler(rng, {
@@ -394,6 +396,8 @@ export function importDatabase(json: unknown, seed = 12345): ImportResult {
         world.wrestlers[w.id] = w;
       }
     }
+    // A promotion without a title list that was given a generated roster gets the usual belts.
+    if (pd.fillRoster && !pd.titles) createTitles(world, p);
     if (rosterCount < 8) warnings.push(`${p.name} has only ${rosterCount} wrestlers; shows will be thin.`);
   }
 
