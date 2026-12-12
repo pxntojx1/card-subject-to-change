@@ -6,6 +6,8 @@ import { drawRating, promoRating } from './ratings/wrestler';
 import { newId } from './util';
 import { SHOW_TIME_SHARE, entranceMinutes, slotMinutes } from './ratings/show';
 import { matchupKey } from './matchups';
+import { bestAim } from './ratings/aim';
+import { matchStyleOf } from './ratings/match';
 
 /** Wrestlers a promotion can use on a given day. */
 export function availableRoster(world: World, promotionId: string): Wrestler[] {
@@ -281,6 +283,15 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
     if (special && (m.feudId || m.titleId)) m.minutes = Math.max(m.minutes, Math.min(mainMinutes - 3, 20));
   });
   if (freshMain) freshMain.minutes = mainMinutes;
+
+  // Agents call the approach: usually what suits the workers and the crowd, sometimes just a regular match.
+  const style = matchStyleOf(world, ev.promotionId);
+  for (const m of ordered) {
+    if (!fresh.has(m) || m.finish === 'squash' || !rng.chance(0.6)) continue;
+    const workers = m.sides.flat().map((id) => world.wrestlers[id]);
+    const aim = bestAim(workers, style, m.minutes, m.feudId ? world.feuds[m.feudId]?.heat ?? 25 : 25);
+    if (aim !== 'balanced') m.aim = aim;
+  }
 
   // Interleave promos after the opener and before the main event.
   const card: Segment[] = [...ordered];

@@ -1,4 +1,5 @@
-import type { Alignment, Finish, MatchStyle, MatchType, Style, Wrestler, RegionId } from '../types';
+import type { Alignment, Finish, MatchAim, MatchStyle, MatchType, Style, Wrestler, RegionId } from '../types';
+import { aimEffect } from './aim';
 import { STYLE_PROFILES, styleFit } from './styles';
 import type { Rng } from '../rng';
 import { hashString } from '../rng';
@@ -43,6 +44,8 @@ export interface MatchInput {
   crowdWeight?: number;
   /** The match that ends its feud, and whether it's on a special. */
   blowoff?: { special: boolean };
+  /** The approach the workers take. */
+  aim?: MatchAim;
 }
 
 /**
@@ -310,7 +313,9 @@ export function rateMatch(input: MatchInput, rng: Rng): MatchRating {
     if (blowoff >= 5) notes.push('The blowoff delivered. Years of fans will remember this one.');
     else if (blowoff < 0) notes.push('The feud was not hot enough. The blowoff fell flat.');
   }
-  const raw = (1 - cw) * performance + cw * crowd + chemistry + teamwork + clash + fit + prof.offset + finishMod + noise + classic + blowoff;
+  const aim = aimEffect(input.aim, all, styleId, minutes, heat);
+  if (aim.note) notes.push(aim.note);
+  const raw = (1 - cw) * performance + cw * crowd + chemistry + teamwork + clash + fit + prof.offset + finishMod + noise + classic + blowoff + aim.value;
   const cap = durationCap(minutes);
   if (raw > cap) notes.push('Not enough time to build to something special.');
   // Two ceilings: time (a short match can't be great) and the top of the scale, which bends
@@ -329,6 +334,7 @@ export function rateMatch(input: MatchInput, rng: Rng): MatchRating {
       noise: round1(noise),
       classic,
       ...(input.blowoff ? { blowoff: round1(blowoff) } : {}),
+      ...(input.aim && input.aim !== 'balanced' ? { aim: aim.value } : {}),
       heat,
       raw: round1(raw),
       cap: round1(cap),

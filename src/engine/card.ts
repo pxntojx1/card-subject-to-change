@@ -116,7 +116,7 @@ export function estimateSegment(world: World, ev: ScheduledEvent, seg: Segment, 
         sides, matchType: seg.matchType, minutes: seg.minutes, finish: seg.finish, feudHeat: feud?.heat,
         titlePrestige: title?.prestige, region, chemistry: () => 0, teamwork: sideTeamwork(world, seg.sides), atmosphere: atmosphereFor(ev.kind, ev.flagship, isMain),
         style: matchStyleOf(world, ev.promotionId),
-        repeat: repeatWeight(daysSinceMatch(world, seg.sides), Boolean(feud || title)),
+        repeat: repeatWeight(daysSinceMatch(world, seg.sides), Boolean(feud || title)), aim: seg.aim,
       }, rng));
     const r = runs.map((x) => x.rating).sort((a, b) => a - b);
     const notes = [...new Set(runs.flatMap((x) => x.notes).filter((n) => !n.startsWith('An instant') && !n.includes('chemistry')))];

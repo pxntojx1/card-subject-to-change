@@ -54,3 +54,4 @@ export * from './assistant';
 export * from './production';
 export * from './growth';
 export * from './housekeeping';
+export * from './ratings/aim';

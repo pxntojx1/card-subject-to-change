@@ -41,6 +41,9 @@ export type Style =
   | 'hardcore';
 
 /** How a promotion's crowd judges a match. See ratings/styles.ts. */
+/** What the workers are told to go out and do. */
+export type MatchAim = 'balanced' | 'storytelling' | 'hardcore' | 'slow_burn' | 'high_spots';
+
 export type MatchStyle =
   | 'workrate'
   | 'strong_style'
@@ -650,6 +653,8 @@ export interface MatchSegment {
   /** Index into sides; null = no winner (draw / no contest). */
   winner: number | null;
   finish: Finish;
+  /** The approach the workers take; balanced when unset. */
+  aim?: MatchAim;
   titleId?: string;
   feudId?: string;
   /** Someone turns after the match. */

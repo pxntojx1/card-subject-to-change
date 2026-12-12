@@ -22,6 +22,7 @@ import { competition, habit, recentQuality } from './ratingswar';
 import { farewellBonus, retireAfterFarewell } from './retirement';
 import { deliverAnnouncements, punishBroken, showBuzz, suggestFollowUp } from './promote';
 import { formatDate } from './calendar';
+import { MATCH_AIMS } from './ratings/aim';
 import { afterMatch, afterTalk } from './people';
 import { applyTalkOutcome, matchStory } from './segments';
 import { TALK_STYLES, styleOf, talkContext } from './talkstyles';
@@ -101,6 +102,7 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
       repeat,
       style: matchStyleOf(world, ev.promotionId),
       ...(seg.blowoff && seg.feudId ? { blowoff: { special: ev.kind === 'special' } } : {}),
+      aim: seg.aim,
       ...(world.chemistryBoost ? { chemistry: (a: Wrestler, b: Wrestler) => defaultChemistry(a, b, String(world.rosterSeed ?? world.seed)) + chemistryBoost(world, a, b) } : {}),
     },
     rng,
@@ -135,7 +137,7 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
     changes[w.id] = round1(popularityIn(w, ev.region) - before);
 
     // Wear and tear.
-    const risk = MATCH_RISK[seg.matchType] ?? 1;
+    const risk = (MATCH_RISK[seg.matchType] ?? 1) * MATCH_AIMS[seg.aim ?? 'balanced'].risk;
     w.condition = clamp(w.condition - seg.minutes * 0.5 * risk);
     const others = sides.flat().filter((o) => o !== w);
     const safety = others.length ? mean(others.map((o) => o.attrs.safety)) : 70;
