@@ -168,7 +168,7 @@ function RatingsWar({ world, onChange }: { world: World; onChange: () => void })
   );
 }
 
-const US = '#f25a47', THEM = '#5b94f0';
+const US = '#0a9e98', THEM = '#e8833a';
 
 function WarChart({ world, nights, us, them }: { world: World; nights: RatingsWarNight[]; us: string; them: string }) {
   const [hover, setHover] = useState<number | null>(null);

@@ -1,3 +1,4 @@
+import logoDark from './assets/logo-dark.png';
 import { useState } from 'react';
 import type { SaveMeta } from './storage';
 
@@ -32,6 +33,7 @@ export function TitleScreen({ saves, onLoad, onNew, onDelete, onExport, onImport
   return (
     <div className="title-screen">
       <div className="title-card">
+        <img className="title-logo" src={logoDark} alt="" width={92} height={100} />
         <p className="title-kicker">A wrestling booking game</p>
         <h1 className="title-word">Card Subject<br />To Change</h1>
 

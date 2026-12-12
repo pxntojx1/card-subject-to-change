@@ -1,7 +1,7 @@
 import type React from 'react';
 import type { GameCtx } from '../App';
 import { TALK_STYLES, formatDate, formatMoney, sideName, styleOf, talkSides, type Segment } from '../../engine';
-import { Panel, Score, Stars } from '../components';
+import { CountScore, Panel, Score, Stars } from '../components';
 
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
 
@@ -44,7 +44,7 @@ export function EventPage({ world, id }: GameCtx & { id: string }) {
           <h2>{ev.name}</h2>
           <div className="muted">{world.promotions[ev.promotionId].name}, {formatDate(world.startDate, ev.day)}</div>
         </div>
-        <div className="event-score reveal-pop"><Score value={r.rating} /><Stars rating={r.rating} /></div>
+        <div className="event-score reveal-pop"><CountScore value={r.rating} /><Stars rating={r.rating} /></div>
       </div>
       <div className="grid">
         <Panel title="Card" wide>

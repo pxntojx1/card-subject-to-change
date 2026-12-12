@@ -11,8 +11,8 @@ import {
   reignsOf, teamsOf, announceRetirement, careerLine, farewellDraft, inHallOfFame, legacyOf, turnOutlook, outlookLabel, quietTurn, turnDraft, nextPlayerShow, daysSinceTurn, type Alignment,
 } from '../../engine';
 
-const OVR_COLOR = '#f25a47';
-const POP_COLOR = '#5b94f0';
+const OVR_COLOR = '#0a9e98';
+const POP_COLOR = '#e8833a';
 
 const GROUPS: [string, (keyof Attributes)[]][] = [
   ['In-ring', ['technical', 'brawling', 'aerial', 'psychology', 'selling', 'safety']],

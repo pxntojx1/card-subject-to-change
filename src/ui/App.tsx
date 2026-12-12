@@ -1,3 +1,5 @@
+import logoDark from './assets/logo-dark.png';
+import { usePageEnter } from './motion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type Segment, duePress, quickPress, pressQuestions, delegatePress, unseenAlerts, dismissAlert,
   type World, type Post, needsAnswer, cardIssues, advanceDay, createGame, formatDate, formatMoney, eventsOn, startWorld, migrateWorld,
@@ -162,6 +164,9 @@ export function App() {
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('pointerdown', onPointer, true); };
   }, []);
 
+  const mainRef = useRef<HTMLElement>(null);
+  usePageEnter(mainRef, page.name === 'live' ? 'live' : `${loading}:${page.name}:${'id' in page ? page.id : ''}`);
+
   if (loading) return <div className="splash">Loading…</div>;
   if (!world && !creating) {
     return (
@@ -206,11 +211,15 @@ export function App() {
   return (
     <div className="app">
       <nav className="rail" aria-label="Sections">
-        <div className="rail-logo" title={me.name}>{me.abbr}</div>
+        <div className="rail-brand">
+          <img className="rail-logo-img" src={logoDark} alt="Card Subject To Change" width={44} height={48} />
+          <span className="rail-company" title={me.name}><span className="rail-abbr">{me.abbr}</span><span className="rail-name">{me.name}</span></span>
+        </div>
         {NAV.map(([name, label, icon]) => (
           <button key={name} className={`rail-btn ${page.name === name ? 'active' : ''}`} onClick={() => setPage({ name } as Page)}
             aria-label={label} aria-current={page.name === name ? 'page' : undefined}>
             <Icon name={icon} size={21} />
+            <span className="rail-label">{label}</span>
             <span className="rail-tip">{label}</span>
             {name === 'inbox' && unread > 0 && <span className="rail-badge">{unread > 99 ? '99+' : unread}</span>}
           </button>
@@ -250,7 +259,7 @@ export function App() {
             )}
           </div>}
         </header>
-        <main>
+        <main ref={mainRef}>
           {page.name === 'dashboard' && <Dashboard {...ctx} />}
           {page.name === 'inbox' && <InboxPage {...ctx} openId={page.id} key={page.id ?? 'inbox'} />}
           {page.name === 'calendar' && <CalendarPage {...ctx} />}
@@ -322,7 +331,7 @@ function MoreMenu({ current, onPick, onMenu }: { current: Page['name']; onPick: 
   return (
     <div className="more-menu" ref={ref}>
       <button className={`rail-btn ${inside || open ? 'active' : ''}`} aria-label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Icon name="gear" size={21} />{!open && <span className="rail-tip">More</span>}
+        <Icon name="gear" size={21} /><span className="rail-label">More</span>{!open && <span className="rail-tip">More</span>}
       </button>
       {open && (
         <div className="more-pop" role="menu">

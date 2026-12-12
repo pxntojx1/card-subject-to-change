@@ -15,7 +15,7 @@ const pick = <T,>(xs: readonly T[], n: number) => xs[n % xs.length];
 const SKIN = ['#f6d3b3', '#e8b48c', '#c98c62', '#a8693f', '#7d4a2b', '#5a3420'];
 const HAIR = ['#1d1012', '#3b2216', '#6b3b1f', '#b0773a', '#e3c27a', '#d8d2cc', '#9b2b35'];
 const GEAR = ['#ff6b57', '#f2b84b', '#8e6cff', '#4fc3c7', '#f7e8e2', '#2b1a40', '#5fd38d', '#e0446a'];
-const BACK = ['#7a2d36', '#6a2440', '#83352c', '#5b2a4f', '#8a3b2a', '#642333'];
+const BACK = ['#2f6f78', '#3b5b8a', '#4a7b6a', '#5a5f8f', '#2d7a8c', '#40607a'];
 
 const SKIN_BY_REGION: Record<string, number[]> = {
   usa: [0, 1, 2, 3, 4, 5], canada: [0, 0, 1, 2], mexico: [1, 2, 2, 3], latam: [1, 2, 3, 4],
@@ -189,15 +189,15 @@ export function StatBlob({ value, label, size = 230 }: { value: string; label: s
       <svg viewBox="0 0 200 200" width={size} height={size} aria-hidden="true">
         <defs>
           <linearGradient id="blobA" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#ffb38a" /><stop offset="0.5" stopColor="#ff6b57" /><stop offset="1" stopColor="#8e6cff" />
+            <stop offset="0" stopColor="#8ff3e6" /><stop offset="0.5" stopColor="#0fb5ae" /><stop offset="1" stopColor="#3b7fe0" />
           </linearGradient>
           <linearGradient id="blobB" x1="1" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#f2b84b" /><stop offset="1" stopColor="#c7343b" />
+            <stop offset="0" stopColor="#f5c04f" /><stop offset="1" stopColor="#0b5f73" />
           </linearGradient>
         </defs>
         <path d="M100 14c22 0 30 16 48 22s32 22 30 44-14 30-12 52-16 42-40 44-34-10-52-8-40-8-46-32 8-34 4-54 6-40 26-50 20-18 42-18z" fill="url(#blobA)" opacity="0.9" />
         <path d="M104 30c18 2 24 14 38 20s24 20 22 38-12 24-10 42-14 32-32 34-28-8-42-6-32-8-36-26 6-28 2-44 6-32 22-40 18-20 36-18z" fill="url(#blobB)" opacity="0.55" />
-        <circle cx="100" cy="100" r="58" fill="#3a1418" />
+        <circle cx="100" cy="100" r="58" fill="#ffffff" />
       </svg>
       <div className="blob-text"><span className="small">{label}</span><strong>{value}</strong></div>
     </div>

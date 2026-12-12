@@ -1,8 +1,8 @@
 import { type PointerEvent, useState } from 'react';
 import { type Promotion, type RegionId, type World, REGIONS, formatDate, popularitySeries, regionName } from '../engine';
 
-const MAIN = '#f25a47';
-const OTHER = '#5b94f0';
+const MAIN = '#0a9e98';
+const OTHER = '#e8833a';
 
 interface Series { label: string; color: string; points: { day: number; pop: number }[] }
 

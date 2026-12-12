@@ -1,3 +1,4 @@
+import { useCountUp } from './motion';
 import type { ReactNode } from 'react';
 import { grade, starsLabel } from '../engine';
 
@@ -5,6 +6,13 @@ import { grade, starsLabel } from '../engine';
 export function Score({ value, letter = false }: { value: number; letter?: boolean }) {
   const tier = value >= 85 ? 's' : value >= 70 ? 'a' : value >= 55 ? 'b' : value >= 40 ? 'c' : 'd';
   return <span className={`score tier-${tier}`}>{letter ? grade(value) : Math.round(value)}</span>;
+}
+
+/** A score that counts up when it appears (results, reveals). */
+export function CountScore({ value }: { value: number }) {
+  const tier = value >= 85 ? 's' : value >= 70 ? 'a' : value >= 55 ? 'b' : value >= 40 ? 'c' : 'd';
+  const ref = useCountUp<HTMLSpanElement>(Math.round(value));
+  return <span ref={ref} className={`score tier-${tier}`}>{Math.round(value)}</span>;
 }
 
 export function Stars({ rating }: { rating: number }) {

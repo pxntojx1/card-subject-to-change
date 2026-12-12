@@ -1,8 +1,9 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { GameCtx } from '../App';
 import { MATCH_TYPES, TALK_STYLES, formatDate, sideName, participantsOf, starsLabel, postsForSegment, postsAfterShow, styleOf, talkSides, type Segment } from '../../engine';
 import { Avatar } from '../art';
-import { Score } from '../components';
+import { CountScore, Score } from '../components';
+import { celebrate, useVersusEntrance } from '../motion';
 import { PostCard } from '../PostCard';
 
 const FINISH_TEXT: Record<string, string> = {
@@ -21,6 +22,10 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
   const [idx, setIdx] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [after, setAfter] = useState(false);
+  const stageRef = useRef<HTMLElement>(null);
+  useVersusEntrance(stageRef, `${idx}:${after}`);
+  // The winner's corner lifts when the result comes in.
+  useEffect(() => { if (revealed) celebrate(stageRef.current?.querySelector('.live-side.won') ?? null); }, [revealed, idx]);
   const card = ev?.card ?? [];
   const res = ev?.result;
 
@@ -83,7 +88,7 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
       </div>
 
       <div className="live-grid">
-        <section className="live-stage" key={seg.id}>
+        <section className="live-stage" key={seg.id} ref={stageRef}>
           <div className="live-label">
             <span className={idx === card.length - 1 ? 'gold' : 'muted'}>{label(idx)}</span>
             <span className="muted">{kindText(seg)}, {seg.minutes} min</span>
@@ -131,7 +136,7 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
               {sr.story && sr.story.length > 0 && (
                 <div className="live-story">{sr.story.map((line, i) => <p key={i} style={{ '--i': i } as CSSProperties}>{line}</p>)}</div>
               )}
-              <div className="live-rating">{seg.kind === 'match' && <span className="live-stars">{starsLabel(sr.rating)}</span>}<Score value={sr.rating} /></div>
+              <div className="live-rating">{seg.kind === 'match' && <span className="live-stars">{starsLabel(sr.rating)}</span>}<CountScore value={sr.rating} /></div>
               {special.map((n) => <p key={n} className={good(n) ? 'gold live-note' : 'neg live-note'}>{n}</p>)}
             </div>
           )}
