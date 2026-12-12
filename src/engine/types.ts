@@ -659,10 +659,17 @@ export interface Tournament {
   endedDay?: number;
 }
 
+export type TalkStyle = 'promo' | 'interview' | 'faceoff' | 'challenge' | 'celebration' | 'angle' | 'attack' | 'signing' | 'debut';
+
 export interface TalkSegment {
   kind: 'promo' | 'angle';
   id: string;
+  /** What kind of segment it is; older saves only have kind. */
+  style?: TalkStyle;
+  /** Everyone in it. */
   participants: string[];
+  /** For two-sided styles: the people on the receiving end (a subset of participants). */
+  targets?: string[];
   minutes: number;
   feudId?: string;
   /** Someone turns in this segment. */
@@ -707,6 +714,10 @@ export interface SegmentResult {
   breakdown: Record<string, number>;
   popularityChanges: Record<string, number>;
   notes: string[];
+  /** What happened, told in a few lines for the live show and the report. */
+  story?: string[];
+  /** Two-sided segments: 0 = the first side came out on top, 1 = the other. */
+  upperHand?: 0 | 1;
 }
 
 export interface EventResult {

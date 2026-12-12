@@ -14,6 +14,7 @@ import { outLabel,
   turnOutlook, outlookLabel, type TurnPlan, type Alignment,
   adCost, adProblem, advertOf, advertiseMatch, announces, appealLabel, matchAppeal, toggleAnnounce, upcomingMatches, televised, formatMoney,
   rivalsOn, allOutCost, goAllOut, warRecord,
+  TALK_GROUPS, TALK_STYLES, estimateSegment, restyleTalk, styleOf, talkSides,
 } from '../../engine';
 import { Bar, Panel, Score } from '../components';
 
@@ -187,11 +188,11 @@ function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, on
   const who = (ids: string[]) => ids.map((id) => world.wrestlers[id]).filter(Boolean);
   const headline = seg.kind === 'match'
     ? (seg.sides.some((s) => s.length) ? seg.sides.map((s) => (s.length ? sideName(world, s) : 'TBD')).join(' vs ') : 'Nobody booked yet')
-    : (seg.participants.length ? who(seg.participants).map((w) => w.name).join(', ') : 'Nobody booked yet');
+    : (seg.participants.length ? talkHeadline(world, seg) : 'Nobody booked yet');
   const tour = seg.kind === 'match' && seg.tournament ? world.tournaments?.[seg.tournament.id] : undefined;
   const kind = seg.kind === 'match'
     ? `${MATCH_TYPES[seg.matchType].label}${tour && seg.kind === 'match' && seg.tournament ? `, ${tour.name} ${roundName(tour, seg.tournament.round).toLowerCase()}` : ''}`
-    : seg.kind === 'promo' ? 'Promo' : 'Angle';
+    : TALK_STYLES[styleOf(seg)].label;
   const faces = who(participantsOf(seg)).slice(0, 4);
   const worst = issues.find((x) => x.level === 'error') ?? issues[0];
   const bodyId = `seg-body-${seg.id}`;
@@ -305,12 +306,22 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
   const [rival, setRival] = useState('');
   const [rivalTitle, setRivalTitle] = useState('');
   const set = (patch: Partial<MatchSegment> | Partial<TalkSegment>) => setSeg((s) => ({ ...s, ...patch }) as Segment);
-  const groups: string[][] = seg.kind === 'match' ? seg.sides : [seg.participants];
+  const talkInfo = seg.kind === 'match' ? undefined : TALK_STYLES[styleOf(seg)];
+  const twoSided = Boolean(talkInfo?.twoSided);
+  const groups: string[][] = seg.kind === 'match' ? seg.sides : twoSided ? talkSides(seg) : [seg.participants];
   const sideOf = (wid: string) => groups.findIndex((g) => g.includes(wid));
   const perSide = seg.kind === 'match' ? MATCH_TYPES[seg.matchType].perSide : 6;
+  const estimate = useMemo(() => estimateSegment(world, ev, seg, draft.index === card.length - 1 || (draft.index === null && seg.kind === 'match')), [world, ev, seg, draft.index, card.length]);
 
   const add = (wid: string) => setSeg((s) => {
-    if (s.kind !== 'match') return s.participants.includes(wid) ? s : { ...s, participants: [...s.participants, wid] };
+    if (s.kind !== 'match') {
+      const participants = s.participants.includes(wid) ? s.participants : [...s.participants, wid];
+      if (!TALK_STYLES[styleOf(s)].twoSided) return { ...s, participants };
+      const targets = (s.targets ?? []).filter((y) => y !== wid);
+      // Like a match: once the first side has someone, the cursor moves to the other side if it's empty.
+      if (side === 0 && targets.length === 0) setSide(1);
+      return { ...s, participants, targets: side === 1 ? [...targets, wid] : targets };
+    }
     const sides = s.sides.map((x) => x.filter((y) => y !== wid));
     sides[side] = [...sides[side], wid];
     // Like a select screen: once a side is full, the cursor hands over to the next side with room.
@@ -322,7 +333,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
   });
   const remove = (wid: string) => setSeg((s) => s.kind === 'match'
     ? { ...s, sides: s.sides.map((x) => x.filter((y) => y !== wid)) }
-    : { ...s, participants: s.participants.filter((y) => y !== wid) });
+    : { ...s, participants: s.participants.filter((y) => y !== wid), targets: s.targets?.filter((y) => y !== wid) });
 
   const hurt = (w: Wrestler) => w.injuredUntil !== undefined && w.injuredUntil >= ev.day;
   const inFeud = useMemo(() => feuding(world), [world]);
@@ -358,11 +369,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
             {Object.entries(MATCH_TYPES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </select>
         ) : (
-          <div className="segmented" role="radiogroup" aria-label="Segment type">
-            {(['promo', 'angle'] as const).map((k) => (
-              <button key={k} role="radio" aria-checked={seg.kind === k} className={seg.kind === k ? 'on' : ''} onClick={() => set({ kind: k })}>{k === 'promo' ? 'Promo' : 'Angle'}</button>
-            ))}
-          </div>
+          null
         )}
         <label className="ss-mins">
           <span className="sr-only">Minutes</span>
@@ -376,13 +383,30 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
         <button className="rail-btn ss-close" aria-label="Close" onClick={onCancel}><span aria-hidden="true">✕</span></button>
       </div>
 
+      {seg.kind !== 'match' && (
+        <div className="ss-styles" role="radiogroup" aria-label="Segment type">
+          {TALK_GROUPS.map(([group, styles]) => (
+            <div key={group} className="ss-style-group">
+              <span className="small muted">{group}</span>
+              {styles.map((k) => (
+                <button key={k} role="radio" aria-checked={styleOf(seg) === k} className={`ss-style ${styleOf(seg) === k ? 'on' : ''}`}
+                  title={TALK_STYLES[k].blurb}
+                  onClick={() => { setSeg((s) => restyleTalk(s as TalkSegment, k)); setSide(0); }}>{TALK_STYLES[k].label}</button>
+              ))}
+            </div>
+          ))}
+          <p className="ss-style-help small"><span>{talkInfo!.blurb}</span> <span className="muted">{talkInfo!.effect} Best at {talkInfo!.ideal[0]}-{talkInfo!.ideal[1]} min.</span></p>
+        </div>
+      )}
+
       {/* The versus stage: one column per side, big portraits, name banners. */}
       <div className={`ss-stage ${groups.length > 2 ? 'many' : ''}`}>
         {groups.map((members, si) => (
           <Fragment key={si}>
-            {si > 0 && <span className="ss-vs" aria-hidden="true">{seg.kind === 'match' ? 'VS' : '&'}</span>}
+            {si > 0 && <span className="ss-vs" aria-hidden="true">{seg.kind === 'match' || twoSided ? 'VS' : '&'}</span>}
             <button className={`ss-side ${sideClass(si)} ${side === si ? 'picking' : ''}`} onClick={() => setSide(si)}
-              aria-pressed={side === si} aria-label={`${seg.kind === 'match' ? `Side ${si + 1}` : 'Involved'}${side === si ? ', picking' : ''}`}>
+              aria-pressed={side === si} aria-label={`${seg.kind === 'match' ? `Side ${si + 1}` : twoSided ? (si === 0 ? talkInfo!.twoSided!.actors : talkInfo!.twoSided!.targets) : 'Involved'}${side === si ? ', picking' : ''}`}>
+              {twoSided && <span className="ss-side-label">{si === 0 ? talkInfo!.twoSided!.actors : talkInfo!.twoSided!.targets}</span>}
               <span className="ss-portraits">
                 {members.map((wid) => world.wrestlers[wid]).filter(Boolean).map((w) => (
                   <span key={w.id} className="ss-fighter">
@@ -429,7 +453,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
           </>
         ) : (
           <span className="small muted">
-            {seg.kind === 'match' ? 'Picking for the highlighted side. ' : ''}Point at a wrestler to see their ratings. Click to pick, click again to drop them.
+            {seg.kind === 'match' || twoSided ? 'Picking for the highlighted side. ' : ''}Point at a wrestler to see their ratings. Click to pick, click again to drop them.
           </span>
         )}
       </div>
@@ -505,12 +529,12 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
           <>
             <label className="grow">Storyline
               <select value={seg.feudId ?? ''} onChange={(e) => set({ feudId: e.target.value || undefined })}>
-                <option value="">None (general promo)</option>
+                <option value="">{twoSided ? 'None (one starts after the segment)' : 'None (general)'}</option>
                 {feuds.filter((f) => seg.participants.length === 0 || seg.participants.some((p) => f.sideA.includes(p) || f.sideB.includes(p)))
                   .map((f) => <option key={f.id} value={f.id}>{f.sideA.map(name).join(' & ')} vs {f.sideB.map(name).join(' & ')}</option>)}
               </select>
             </label>
-            {!seg.feudId && seg.participants.length > 0 && (
+            {!seg.feudId && seg.participants.length > 0 && !twoSided && (
               <div className="new-story" role="group" aria-label="Start a new storyline">
                 <label>Start one against
                   <select value={rival} onChange={(e) => setRival(e.target.value)}>
@@ -536,6 +560,12 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
           </>
         )}
         <span className="spacer" />
+        {estimate && (
+          <span className="ss-estimate" title="Expected rating, with the usual range">
+            <span className="small muted">Expected</span> <Score value={estimate.rating} />
+            <span className="small muted">{Math.round(estimate.low)}-{Math.round(estimate.high)}</span>
+          </span>
+        )}
         <button className="pill ghost" onClick={onCancel}>Cancel</button>
         <button className="pill primary" disabled={empty} title={empty ? 'Pick at least one wrestler' : ''} onClick={() => onSave({ seg, index: draft.index })}>
           {isNew ? `Add ${noun} to the card` : 'Save changes'}
@@ -691,4 +721,11 @@ function HeadToHead({ world, ev, onChange }: { world: World; ev: ScheduledEvent;
       {msg && <div className="small neg">{msg}</div>}
     </Panel>
   );
+}
+
+/** "A vs B" for two-sided segments, otherwise everyone's names. */
+function talkHeadline(world: World, seg: TalkSegment) {
+  const n = (ids: string[]) => ids.map((id) => world.wrestlers[id]?.name).filter(Boolean).join(', ');
+  const [a, b] = talkSides(seg);
+  return TALK_STYLES[styleOf(seg)].twoSided && b.length ? `${n(a) || 'TBD'} vs ${n(b)}` : n(seg.participants);
 }

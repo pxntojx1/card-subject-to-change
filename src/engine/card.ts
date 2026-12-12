@@ -1,5 +1,6 @@
 import { outLabel } from './incidents';
-import type { Feud, MatchSegment, MatchType, Post, PostIdea, ScheduledEvent, Segment, TalkSegment, World } from './types';
+import type { Feud, MatchSegment, MatchType, Post, PostIdea, ScheduledEvent, Segment, TalkSegment, TalkStyle, World } from './types';
+import { SURPRISE_DAYS, TALK_STYLES, styleOf, talkContext } from './talkstyles';
 import { Rng, hashString } from './rng';
 import { atmosphereFor, matchStyleOf, rateMatch, repeatWeight } from './ratings/match';
 import { SHOW_TIME_SHARE, entranceMinutes, rateShow, rateTalkSegment, slotMinutes } from './ratings/show';
@@ -54,8 +55,8 @@ export function newMatch(world: World, type: MatchType = 'singles'): MatchSegmen
   };
 }
 
-export function newTalk(world: World, kind: 'promo' | 'angle'): TalkSegment {
-  return { kind, id: newId(world, 's'), participants: [], minutes: 5 };
+export function newTalk(world: World, kind: 'promo' | 'angle', style: TalkStyle = kind): TalkSegment {
+  return { kind: TALK_STYLES[style].kind, style, id: newId(world, 's'), participants: [], minutes: 5, ...(TALK_STYLES[style].twoSided ? { targets: [] } : {}) };
 }
 
 /** Change a match's type, keeping whoever fits into the new layout. */
@@ -102,7 +103,7 @@ export function estimateSegment(world: World, ev: ScheduledEvent, seg: Segment, 
   if (seg.participants.length === 0) return null;
   const feud = seg.feudId ? world.feuds[seg.feudId] : undefined;
   const runs = Array.from({ length: RUNS }, () =>
-    rateTalkSegment({ kind: seg.kind, participants: seg.participants.map((id) => world.wrestlers[id]), minutes: seg.minutes, feudHeat: feud?.heat, region }, rng));
+    rateTalkSegment({ kind: seg.kind, style: styleOf(seg), participants: seg.participants.map((id) => world.wrestlers[id]), minutes: seg.minutes, feudHeat: feud?.heat, region, context: talkContext(world, seg, ev.day) }, rng));
   const r = runs.map((x) => x.rating).sort((a, b) => a - b);
   return { rating: round1(mean(r)), low: r[Math.floor(RUNS * 0.1)], high: r[Math.floor(RUNS * 0.9)], notes: [...new Set(runs.flatMap((x) => x.notes))] };
 }
@@ -164,8 +165,13 @@ export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): C
         add('warning', `This exact match happened ${days === 7 ? 'last week' : `${days} days ago`}; ${repeatWeight(days, Boolean(seg.feudId || seg.titleId || findFeud(world, seg.sides[0], seg.sides.slice(1).flat()))) >= 0.5 ? 'the crowd will be a bit less into it' : 'the crowd will barely mind'}.`);
       }
       if (seg.winner === null && seg.finish !== 'no_contest') add('warning', 'No winner set: use "No contest" as the finish, or pick a winner.');
-    } else if (seg.minutes > 10) {
-      add('warning', 'Talking segments over 10 minutes usually drag.');
+    } else {
+      const info = TALK_STYLES[styleOf(seg)];
+      const ctx = talkContext(world, seg, ev.day);
+      if (ids.length && !ctx.sidesReady) add('error', `A ${info.label.toLowerCase()} needs someone on both sides: ${info.twoSided!.actors.toLowerCase()} and ${info.twoSided!.targets.toLowerCase()}.`);
+      if (ids.length && ctx.style === 'celebration' && !ctx.champions) add('warning', 'Nobody in this celebration holds a title.');
+      if (ids.length && ctx.style === 'debut' && !ctx.surprises) add('warning', `Everyone here was on TV in the last ${SURPRISE_DAYS} days: it won't feel like a debut or return.`);
+      if (seg.minutes > info.ideal[1] + 2) add('warning', `${info.label} segments work best at ${info.ideal[0]}-${info.ideal[1]} minutes; this one will drag.`);
     }
   }
 

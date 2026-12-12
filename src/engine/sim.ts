@@ -22,6 +22,8 @@ import { farewellBonus, retireAfterFarewell } from './retirement';
 import { deliverAnnouncements, punishBroken, showBuzz, suggestFollowUp } from './promote';
 import { formatDate } from './calendar';
 import { afterMatch, afterTalk } from './people';
+import { applyTalkOutcome, matchStory } from './segments';
+import { TALK_STYLES, styleOf, talkContext } from './talkstyles';
 
 /** How strongly each region "sees" an event (live crowd, TV, PPV). 0-1. */
 export function exposure(world: World, ev: ScheduledEvent): Record<RegionId, number> {
@@ -199,13 +201,13 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
     }
   });
 
-  return { segmentId: seg.id, rating: r.rating, breakdown: r.breakdown, popularityChanges: changes, notes };
+  return { segmentId: seg.id, rating: r.rating, breakdown: r.breakdown, popularityChanges: changes, notes, story: matchStory(world, seg, r.rating) };
 }
 
 function simulateTalk(world: World, ev: ScheduledEvent, seg: TalkSegment, rng: Rng): SegmentResult {
   const ps = seg.participants.map((id) => world.wrestlers[id]);
   const r = rateTalkSegment(
-    { kind: seg.kind, participants: ps, minutes: seg.minutes, feudHeat: getHeat(world, seg.feudId), region: ev.region },
+    { kind: seg.kind, style: styleOf(seg), participants: ps, minutes: seg.minutes, feudHeat: getHeat(world, seg.feudId), region: ev.region, context: talkContext(world, seg, ev.day) },
     rng,
   );
   const exp = exposure(world, ev);
@@ -217,13 +219,15 @@ function simulateTalk(world: World, ev: ScheduledEvent, seg: TalkSegment, rng: R
     changes[w.id] = round1(popularityIn(w, ev.region) - before);
     afterTalk(world, w, r.rating);
   }
-  // Talking builds rivalries: a good promo heats a feud up fast.
+  // Who came out on top, momentum, injuries, matches it booked, the story.
+  const out = applyTalkOutcome(world, ev, seg, r.rating, rng);
+  // Talking builds rivalries: a good promo heats a feud up fast, a face-off or an attack even faster.
   if (seg.feudId && world.feuds[seg.feudId]) {
     const f = world.feuds[seg.feudId];
-    f.heat = clamp(f.heat + 4 + Math.max(0, r.rating - 45) / 8);
+    f.heat = clamp(f.heat + (4 + Math.max(0, r.rating - 45) / 8) * TALK_STYLES[styleOf(seg)].heat);
     f.peakHeat = Math.max(f.peakHeat ?? 0, f.heat);
   }
-  return { segmentId: seg.id, rating: r.rating, breakdown: r.breakdown, popularityChanges: changes, notes: r.notes };
+  return { segmentId: seg.id, rating: r.rating, breakdown: r.breakdown, popularityChanges: changes, notes: [...r.notes, ...out.notes], story: out.story, upperHand: out.upperHand };
 }
 
 /** Recent show quality of a recurring show (for TV share). */

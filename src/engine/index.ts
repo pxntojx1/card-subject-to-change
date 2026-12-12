@@ -23,6 +23,8 @@ export { defaultDatabase, defaultPromotions, type PromotionSummary } from './db/
 export { Rng, hashString } from './rng';
 export { mean, clamp } from './util';
 export * from './card';
+export * from './talkstyles';
+export { talkStory, matchStory } from './segments';
 export * from './social';
 export * from './people';
 export * from './contracts';

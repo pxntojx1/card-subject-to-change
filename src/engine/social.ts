@@ -5,6 +5,7 @@ import type { Promotion,
   MatchSegment, Post, PostAuthor, PostIdea, PostMood, ScheduledEvent, Segment, SegmentResult, TalkSegment, World, Wrestler,
 } from './types';
 import { sideName } from './teams';
+import { TALK_STYLES, styleOf } from './talkstyles';
 import { Rng, hashString } from './rng';
 import { addAlert } from './inbox';
 import { popularityIn, starsLabel } from './ratings/wrestler';
@@ -985,7 +986,8 @@ function segmentPosts(world: World, rng: Rng, ev: ScheduledEvent, seg: Segment, 
 function segLabel(world: World, seg: Segment): string {
   if (seg.kind === 'match') return seg.sides.map((sd) => names(world, sd)).join(' vs ');
   const who = names(world, seg.participants);
-  return seg.kind === 'promo' ? `the ${who} promo` : `the ${who} segment`;
+  const style = styleOf(seg);
+  return style === 'promo' ? `the ${who} promo` : style === 'angle' ? `the ${who} segment` : `the ${who} ${TALK_STYLES[style].label.toLowerCase()}`;
 }
 
 /** React to a finished show. Called right after the event is simulated. */

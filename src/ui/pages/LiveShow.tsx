@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import type { GameCtx } from '../App';
-import { MATCH_TYPES, formatDate, sideName, participantsOf, starsLabel, postsForSegment, postsAfterShow, type Segment } from '../../engine';
+import { MATCH_TYPES, TALK_STYLES, formatDate, sideName, participantsOf, starsLabel, postsForSegment, postsAfterShow, styleOf, talkSides, type Segment } from '../../engine';
 import { Avatar } from '../art';
 import { Score } from '../components';
 import { PostCard } from '../PostCard';
@@ -57,10 +57,13 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
   const sr = res.segments[idx];
   const last = idx === card.length - 1;
   const label = (i: number) => (i === card.length - 1 ? 'Main event' : i === 0 ? 'Opener' : `Segment ${i + 1}`);
-  const groups = seg.kind === 'match' ? seg.sides : [seg.participants];
+  const twoSided = seg.kind !== 'match' && Boolean(TALK_STYLES[styleOf(seg)].twoSided) && talkSides(seg)[1].length > 0;
+  const groups = seg.kind === 'match' ? seg.sides : twoSided ? talkSides(seg) : [seg.participants];
   const posts = revealed ? postsForSegment(world, seg.id) : [];
-  const winner = seg.kind === 'match' && seg.winner !== null ? seg.winner : -1;
-  const special = sr.notes.filter((n) => n.startsWith('NEW CHAMPION') || n.includes('injured') || n.includes('instant classic'));
+  const winner = seg.kind === 'match' ? (seg.winner !== null ? seg.winner : -1) : twoSided ? sr.upperHand ?? -1 : -1;
+  const special = sr.notes.filter((n) => n.startsWith('NEW CHAMPION') || n.includes('injured') || n.includes('instant classic')
+    || n.startsWith('Match made') || n.startsWith('A new rivalry') || n.startsWith('It broke down'));
+  const good = (n: string) => n.startsWith('NEW') || n.startsWith('Match made') || n.startsWith('A new rivalry');
 
   return (
     <div className="live">
@@ -89,7 +92,7 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
           <div className="live-sides">
             {groups.map((g, gi) => (
               <div key={gi} className="live-side-wrap">
-                {gi > 0 && <span className="ss-vs" aria-hidden="true">{seg.kind === 'match' ? 'VS' : '&'}</span>}
+                {gi > 0 && <span className="ss-vs" aria-hidden="true">{seg.kind === 'match' || twoSided ? 'VS' : '&'}</span>}
                 <div className={`live-side ${revealed && winner === gi ? 'won' : ''} ${revealed && winner >= 0 && winner !== gi ? 'lost' : ''}`}>
                   {g.map((wid) => world.wrestlers[wid]).filter(Boolean).map((w) => (
                     <div key={w.id} className="ss-fighter">
@@ -122,8 +125,11 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
                     : 'No winner'}
                 </p>
               )}
+              {sr.story && sr.story.length > 0 && (
+                <div className="live-story">{sr.story.map((line, i) => <p key={i} style={{ '--i': i } as CSSProperties}>{line}</p>)}</div>
+              )}
               <div className="live-rating">{seg.kind === 'match' && <span className="live-stars">{starsLabel(sr.rating)}</span>}<Score value={sr.rating} /></div>
-              {special.map((n) => <p key={n} className={n.startsWith('NEW') ? 'gold live-note' : 'neg live-note'}>{n}</p>)}
+              {special.map((n) => <p key={n} className={good(n) ? 'gold live-note' : 'neg live-note'}>{n}</p>)}
             </div>
           )}
 
@@ -161,13 +167,15 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
 }
 
 function kindText(seg: Segment) {
-  return seg.kind === 'match' ? MATCH_TYPES[seg.matchType].label : seg.kind === 'promo' ? 'Promo' : 'Angle';
+  return seg.kind === 'match' ? MATCH_TYPES[seg.matchType].label : TALK_STYLES[styleOf(seg)].label;
 }
 
 function headline(world: GameCtx['world'], seg: Segment) {
   return seg.kind === 'match'
     ? seg.sides.map((s) => sideName(world, s)).join(' vs ')
-    : participantsOf(seg).map((x) => world.wrestlers[x]?.name).join(', ');
+    : TALK_STYLES[styleOf(seg)].twoSided && talkSides(seg)[1].length
+      ? talkSides(seg).map((ids) => ids.map((x) => world.wrestlers[x]?.name).join(', ')).join(' vs ')
+      : participantsOf(seg).map((x) => world.wrestlers[x]?.name).join(', ');
 }
 
 /** The show is off the air: the verdict and what everyone is saying. */

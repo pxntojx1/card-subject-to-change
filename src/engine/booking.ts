@@ -123,8 +123,11 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
       // On TV the rivals talk (and fight other people); the match is saved for the special.
       const talker = [...a, ...b].sort((x, y) => promoRating(y.attrs) - promoRating(x.attrs))[0];
       const other = [...a, ...b].find((w) => w !== talker && rng.chance(0.5));
+      const kind = rng.chance(0.3) ? 'angle' : 'promo';
+      // Rivals from opposite sides in one promo: that's a face-off.
+      const opposite = other && f.sideA.includes(talker.id) !== f.sideA.includes(other.id);
       feudPromos.push({
-        kind: rng.chance(0.3) ? 'angle' : 'promo', id: newId(world, 's'),
+        kind, id: newId(world, 's'), ...(opposite && kind === 'promo' ? { style: 'faceoff' as const, targets: [other.id] } : {}),
         participants: other ? [talker.id, other.id] : [talker.id], minutes: other ? 6 : 5, feudId: f.id,
       });
     }
