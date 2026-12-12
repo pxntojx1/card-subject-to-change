@@ -895,4 +895,6 @@ export interface WorldSettings {
   matchStyle: MatchStyle;
   /** Version of the default house styles applied to AI promotions. */
   stylesVersion?: number;
+  /** Jobs handed to the assistant (see assistant.ts DUTIES). */
+  assistant?: string[];
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { GameCtx } from '../App';
-import { type Alignment, type Gender, type NewWrestler, type Style, GOD_REGIONS, createWrestler, regionName } from '../../engine';
+import { type Alignment, type Gender, type NewWrestler, type Style, DUTIES, GOD_REGIONS, createWrestler, regionName, rosterGoal, setDuty, standingDuties } from '../../engine';
 import { Panel } from '../components';
 import { setTheme, useTheme } from '../theme';
 import { exportSave, saveWorld } from '../storage';
@@ -32,6 +32,16 @@ export function SettingsPage({ world, refresh, go, slot }: GameCtx & { slot: str
         <p className="small muted">Download this save as a file to keep a backup or move it to another browser. Load it from Load save on the main menu.</p>
         <button className="pill" disabled={!slot} onClick={async () => { if (!slot) return; await saveWorld(world, slot); await exportSave(slot); setExported(true); }}>Export save</button>
         {exported && <p className="small pos">Saved to your downloads.</p>}
+      </Panel>
+
+      <Panel title="Assistant">
+        <p className="small muted">Jobs your assistant handles every day. You get a message each time it acts. On holiday it does all of them.</p>
+        {DUTIES.map(([id, label, text]) => (
+          <label key={id} className="toggle-row">
+            <input type="checkbox" checked={standingDuties(world).has(id)} onChange={(e) => { setDuty(world, id, e.target.checked); refresh(); }} />
+            <span><strong>{label}</strong><br /><span className="small muted">{text}{id === 'signings' ? ` Keeps at least ${rosterGoal(world)} wrestlers.` : ''}</span></span>
+          </label>
+        ))}
       </Panel>
 
       <Panel title="God mode" wide>

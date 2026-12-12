@@ -27,6 +27,7 @@ import { ensurePeople, weeklyPeople } from './people';
 import { updateCardPositions } from './cardpos';
 import { finishCamp, weeklyTraining } from './training';
 import { dailyContracts, weeklyContracts } from './contracts';
+import { DUTIES, assistantDay, emptyLog, logText, noteRosterSize, standingDuties, type AssistantLog } from './assistant';
 import { ensurePromotionHistory, recordPromotionHistory } from './promohistory';
 
 export function createGame(opts: NewWorldOptions = {}): World {
@@ -78,6 +79,8 @@ export function startWorld(world: World): World {
 export interface AdvanceOptions {
   /** Let the AI book the player's shows that have no card yet. */
   autoBookPlayer?: boolean;
+  /** On holiday: the assistant does every job and writes here what it did. */
+  holidayLog?: AssistantLog;
 }
 
 export type AdvanceResult =
@@ -114,6 +117,8 @@ export function advanceDay(world: World, opts: AdvanceOptions = {}): AdvanceResu
   }
 
   endOfDay(world, rng);
+  if (opts.holidayLog) assistantDay(world, new Set(DUTIES.map(([d]) => d)), opts.holidayLog, false);
+  else assistantDay(world, standingDuties(world), emptyLog(), true);
   world.day++;
   ensureSchedule(world);
   world.rngState = rng.state;
@@ -257,8 +262,10 @@ export function migrateWorld(world: World): World {
 export function goOnHoliday(world: World, untilDay: number): { days: number; shows: string[] } {
   const from = world.day;
   const shows: string[] = [];
+  const log = emptyLog();
+  noteRosterSize(world);
   while (world.day < untilDay && !world.gameOver) {
-    const r = advanceDay(world, { autoBookPlayer: true });
+    const r = advanceDay(world, { autoBookPlayer: true, holidayLog: log });
     if (r.status !== 'advanced') break;
     shows.push(...r.simulated.filter((id) => world.events[id]?.promotionId === world.playerPromotionId));
   }
@@ -267,9 +274,9 @@ export function goOnHoliday(world: World, untilDay: number): { days: number; sho
   addInbox(world, {
     category: 'system',
     title: 'Back from holiday',
-    body: shows.length
+    body: (shows.length
       ? `You were away ${world.day - from} days. Your assistant booked ${shows.length} show${shows.length === 1 ? '' : 's'}:\n${shows.map((id) => `  ${world.events[id].name}: ${Math.round(world.events[id].result?.rating ?? 0)}`).join('\n')}\n\nAverage rating ${Math.round(avg)}.`
-      : `You were away ${world.day - from} days. No shows ran while you were gone.`,
+      : `You were away ${world.day - from} days. No shows ran while you were gone.`) + logText(log),
   });
   return { days: world.day - from, shows };
 }

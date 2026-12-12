@@ -343,7 +343,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   suggestFollowUp(world, ev, segResults);
   retireAfterFarewell(world, ev);
 
-  if (p.id === world.playerPromotionId) {
+  if (p.id === world.playerPromotionId && segResults.length) {
     const best = segResults.reduce((a, b) => (b.rating > a.rating ? b : a));
     const bestSeg = card.find((s) => s.id === best.segmentId)!;
     const label = bestSeg.kind === 'match'

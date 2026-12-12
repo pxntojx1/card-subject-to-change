@@ -118,7 +118,7 @@ function HolidayDialog({ world, onClose, onGo }: { world: GameCtx['world']; onCl
   return (
     <dialog ref={ref} className="seg-dialog nego holiday" aria-labelledby="hol-title" onCancel={(e) => { e.preventDefault(); onClose(); }}>
         <h2 id="hol-title">Go on holiday</h2>
-        <p className="small muted">Your assistant books every show, handles the press and lets the days go by. Messages that need an answer wait for you. You come back on {formatDate(world.startDate, until)}.</p>
+        <p className="small muted">Your assistant books every show, handles the press, renews contracts, signs free agents if the roster runs short, and takes TV and sponsor deals. Messages that need an answer wait for you. You come back on {formatDate(world.startDate, until)}.</p>
         <div className="choice-list" role="radiogroup">
           {options.map(([label], i) => (
             <button key={label} role="radio" aria-checked={pick === i} className={`choice ${pick === i ? 'on' : ''}`} onClick={() => setPick(i)}><strong>{label}</strong></button>
