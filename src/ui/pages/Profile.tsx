@@ -138,9 +138,17 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
               ? <><button className="linkish" onClick={() => go({ name: 'promotion', id: promo.id })}>{promo.abbr}</button>: {formatMoney(w.contract.amount)} {w.contract.type === 'written' ? 'a week' : 'per show'}, until {formatDate(world.startDate, w.contract.endDay, false)}.</>
               : w.retired ? '' : 'Free agent.'}
           </p>
-          {w.contract?.promotionId === world.playerPromotionId && (
-            <button className="pill talk-btn" onClick={() => talk(w.id)}><Icon name="chat" size={16} /> Talk to {w.name.split(' ')[0]}</button>
-          )}
+          {(() => {
+            const canOffer = !w.retired && (!w.contract || w.contract.promotionId === me.id || canPoach(world, w, me.id));
+            const mine = w.contract?.promotionId === world.playerPromotionId;
+            if (!canOffer && !mine) return null;
+            return (
+              <div className="row hero-actions">
+                {canOffer && <button className="pill primary" onClick={() => setTalking(true)}>{w.contract ? 'Negotiate' : 'Offer a contract'}</button>}
+                {mine && <button className="pill" onClick={() => talk(w.id)}><Icon name="chat" size={16} /> Talk to {w.name.split(' ')[0]}</button>}
+              </div>
+            );
+          })()}
           {(() => {
             const e = potentialEstimate(world, w);
             const ovr = overallRating(w.attrs);
@@ -274,9 +282,6 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
               <p className="nego-rival small">{world.promotions[w.rivalOffer.promotionId].name} offered {termsText(w.rivalOffer)}. If the deal runs out, they leave.</p>
             )}
             <div className="row">
-              {!w.retired && (!w.contract || w.contract.promotionId === me.id || canPoach(world, w, me.id)) && (
-                <button className="pill primary" onClick={() => setTalking(true)}>{w.contract ? 'Negotiate' : 'Offer a contract'}</button>
-              )}
               {w.contract?.promotionId === me.id && !confirmRelease && <button className="pill ghost" onClick={() => setConfirmRelease(true)}>Release</button>}
             </div>
             {confirmRelease && w.contract && (

@@ -907,7 +907,7 @@ button.linkish.author-link { font-weight: 600; text-decoration: none; }
 .incident-bad .incident-dot { background: var(--neg); }
 
 /* Talks */
-.talk-btn { margin-top: 8px; }
+.hero-actions { margin-top: 10px; gap: 8px; flex-wrap: wrap; }
 .talk-report { margin: 0 0 12px; padding: 12px 16px; border-radius: 12px; background: var(--bg2); font-size: 14px; }
 .talk-report-src { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
 .talk-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; max-height: 300px; overflow: auto; }
