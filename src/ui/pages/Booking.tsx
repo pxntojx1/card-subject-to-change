@@ -26,7 +26,7 @@ const FINISHES: [Finish, string][] = [
 /** A segment being created (index null) or edited (index into the card). */
 type Draft = { seg: Segment; index: number | null };
 
-const issueMark = (level: string) => (level === 'error' ? '✕' : '!');
+const issueMark = (level: string) => <Icon name={level === 'error' ? 'close' : 'alert'} size={14} />;
 
 export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx & { id: string; onRun: (id: string) => void; fromIdea?: { seg: Segment; postId: string } }) {
   const ev = world.events[id];
@@ -203,7 +203,7 @@ function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, on
       onDrop={(d) => { const from = d.dataTransfer.getData('text/segment'); if (from !== '') { d.preventDefault(); onDropSegment(Number(from)); } }}>
       <span className="seg-grip" draggable title="Drag to reorder" aria-hidden="true"
         onDragStart={(d) => { d.dataTransfer.setData('text/segment', String(index)); dragGhost(d, d.currentTarget.parentElement!); }}
-        onDragEnd={(d) => d.currentTarget.parentElement!.classList.remove('dragging')}>⋮⋮</span>
+        onDragEnd={(d) => d.currentTarget.parentElement!.classList.remove('dragging')}><Icon name="grip" size={16} /></span>
       <button className="seg-summary" onClick={onToggle} aria-expanded={open} aria-controls={bodyId}>
         <span className="seg-faces" aria-hidden="true">
           {faces.length ? faces.map((w) => <Avatar key={w.id} w={w} size={34} />) : <span className="vacant small">?</span>}
@@ -383,7 +383,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
           <output className="ss-mins-val">{seg.minutes} min</output>
         </label>
         <span className="spacer" />
-        <button className="rail-btn ss-close" aria-label="Close" onClick={onCancel}><span aria-hidden="true">✕</span></button>
+        <button className="rail-btn ss-close" aria-label="Close" onClick={onCancel}><Icon name="close" size={18} /></button>
       </div>
 
       {seg.kind !== 'match' && (
@@ -525,7 +525,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
             <button className={`pill ${seg.randomWinner ? 'primary' : 'ghost'} ss-random`} aria-pressed={!!seg.randomWinner} disabled={seg.finish === 'no_contest'}
               title="The winner is drawn when the show runs. Popularity, ability and momentum tilt the odds."
               onClick={() => set({ randomWinner: seg.randomWinner ? undefined : true, winner: seg.winner ?? 0 })}>
-              {seg.randomWinner ? '✓ Random winner' : 'Random winner'}
+              {seg.randomWinner && <Icon name="check" size={16} />}Random winner
             </button>
             <label>Title
               <select value={seg.titleId ?? ''} onChange={(e) => set({ titleId: e.target.value || undefined })}>
@@ -606,7 +606,7 @@ function MatchFeud({ world, seg, onMakeFeud, onBlowoff }: {
     <span className="blowoff-box">
       <span className="small muted">Feud heat {Math.round(feud.heat)}</span>
       <button className={`pill ${seg.blowoff ? 'primary' : 'ghost'}`} aria-pressed={!!seg.blowoff} onClick={() => onBlowoff(!seg.blowoff)}>
-        {seg.blowoff ? '✓ Blowoff match' : 'Blowoff match'}
+        {seg.blowoff && <Icon name="check" size={16} />}Blowoff match
       </button>
       <span className="small muted blowoff-hint">{seg.blowoff ? `Ends the feud. ${blowoffOutlook(feud.heat)}` : 'Make this the match that ends the feud.'}</span>
     </span>

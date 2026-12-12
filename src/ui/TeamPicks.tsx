@@ -1,5 +1,6 @@
 import type { World } from '../engine';
 import { teamForSide, teamsIn, teamwork } from '../engine';
+import { Icon } from './art';
 
 /** Under a side on the select screen: the team it is, and how well they work together. */
 export function SideTeam({ world, ids }: { world: World; ids: string[] }) {
@@ -27,7 +28,7 @@ export function TeamPicks({ world, perSide, groups, blocked, onPick }: {
     const on = groups.some((g) => g.length === ids.length && ids.every((id) => g.includes(id)));
     return (
       <option key={t.id} value={t.id} disabled={!on && blocked(ids)}>
-        {on ? '✓ ' : ''}{t.name} ({ids.map((id) => world.wrestlers[id]?.name.split(' ').slice(-1)[0]).join(' & ')})
+        {on && <Icon name="check" size={14} />}{t.name} ({ids.map((id) => world.wrestlers[id]?.name.split(' ').slice(-1)[0]).join(' & ')})
       </option>
     );
   };
@@ -41,7 +42,7 @@ export function TeamPicks({ world, perSide, groups, blocked, onPick }: {
         {tags.length > 0 && <optgroup label="Tag teams">{tags.map(option)}</optgroup>}
         {stables.length > 0 && <optgroup label="Factions">{stables.map(option)}</optgroup>}
       </select>
-      <span className="small muted">{tags.length} tag teams{stables.length ? `, ${stables.length} factions` : ''}. ✓ marks teams already in the match.</span>
+      <span className="small muted">{tags.length} tag teams{stables.length ? `, ${stables.length} factions` : ''}. A check marks teams already in the match.</span>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import {
 import { Score } from '../components';
 import { Avatar, Icon, ShowTile, StatBlob } from '../art';
 import { PostCard } from '../PostCard';
+import { segmentLabel } from './EventPage';
 
 const VENUE: Record<string, string> = { bar: 'Bar', hall: 'Hall', arena: 'Arena', big_arena: 'Big arena', stadium: 'Stadium' };
 
@@ -49,14 +50,12 @@ export function Dashboard({ world, go }: GameCtx) {
   const roster = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === me.id && !w.retired);
   const byPop = [...roster].sort((a, b) => popularityIn(b, me.homeRegion) - popularityIn(a, me.homeRegion));
   const titles = promotionTitles(world, me.id);
-  const champIds = new Set(titles.flatMap((t) => t.holderIds));
   const avgShow = recent.length ? mean(recent.map((e) => e.result!.rating)) : 0;
   const morale = roster.length ? mean(roster.map((w) => w.morale)) : 0;
 
   const buzz = (world.feed ?? []).filter((p) => p.promotionId === me.id).slice(-3).reverse();
   const mainSeg = next?.card?.length ? next.card[next.card.length - 1] : undefined;
   const heroFaces = mainSeg ? participantsOf(mainSeg).map((id) => world.wrestlers[id]).filter(Boolean).slice(0, 4) : [];
-  const heroStar = heroFaces[0] ?? byPop[0];
 
   return (
     <div className="office">
@@ -75,7 +74,7 @@ export function Dashboard({ world, go }: GameCtx) {
           )}
           {next && (
             <div className="hero-actions">
-              <button className="pill dark" onClick={() => go({ name: 'booking', id: next.id })}>
+              <button className="pill primary" onClick={() => go({ name: 'booking', id: next.id })}>
                 {next.card?.length ? 'Edit the card' : 'Book this show'}
               </button>
               <span className="hero-status">
@@ -86,12 +85,19 @@ export function Dashboard({ world, go }: GameCtx) {
             </div>
           )}
         </div>
-        {heroStar && (
-          <div className="hero-art" aria-hidden="true">
-            <div className="hero-burst" />
-            <Avatar w={heroStar} size={210} belt={champIds.has(heroStar.id)} className="hero-avatar" />
-            {heroFaces[1] && <Avatar w={heroFaces[1]} size={110} className="hero-avatar second" />}
-          </div>
+        {next && (
+          <ol className="card-sheet" aria-label="The card">
+            {(next.card?.length ? next.card : []).map((seg, i, all) => (
+              <li key={seg.id} className={i === all.length - 1 ? 'main' : ''}>
+                <span className="sheet-n">{i === all.length - 1 && all.length > 1 ? 'Main' : i + 1}</span>
+                <span className="sheet-what">{segmentLabel(world, seg)}</span>
+                <span className="sheet-min">{seg.minutes} min</span>
+              </li>
+            ))}
+            {!next.card?.length && ['Opener', 'Midcard', 'Midcard', 'Main event'].map((slot, i) => (
+              <li key={i} className="open"><span className="sheet-n">{i + 1}</span><span className="sheet-what">{slot}</span><span className="sheet-min">open</span></li>
+            ))}
+          </ol>
         )}
       </section>
 

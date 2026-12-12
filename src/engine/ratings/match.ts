@@ -291,7 +291,7 @@ export function rateMatch(input: MatchInput, rng: Rng): MatchRating {
   const eligible = (input.atmosphere ?? 0) >= 8 && mean(rings) >= 72 && Math.min(...rings) >= 60 && heat >= 40 && minutes >= 20;
   if (eligible && rng.chance(CLASSIC_CHANCE)) {
     classic = CLASSIC_BONUS;
-    notes.push('An instant classic! The crowd will talk about this one for years.');
+    notes.push('An instant classic. The crowd will talk about this one for years.');
   }
 
   const cw = input.crowdWeight ?? prof.crowdWeight;

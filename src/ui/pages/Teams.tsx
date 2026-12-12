@@ -121,7 +121,7 @@ function TeamCard({ world, t, canBook, onBook, onChange, onOpen, say }: {
             )}
             {members.length > size.min && (
               <button className="rail-btn small-x" aria-label={`Remove ${w.name}`} title={`Remove ${w.name}`}
-                onClick={() => { removeFromTeam(world, t, w.id); say(`${w.name} left ${t.name}.`); onChange(); }}><span aria-hidden="true">✕</span></button>
+                onClick={() => { removeFromTeam(world, t, w.id); say(`${w.name} left ${t.name}.`); onChange(); }}><Icon name="close" size={18} /></button>
             )}
           </li>
         ))}
@@ -166,7 +166,7 @@ function TeamCard({ world, t, canBook, onBook, onChange, onOpen, say }: {
           </>
         ) : (
           <>
-            <button className="pill primary small-pill" disabled={!canBook} title={canBook ? '' : 'No show scheduled'} onClick={() => onBook(t)}>Book a tag match</button>
+            <button className="pill small-pill" disabled={!canBook} title={canBook ? '' : 'No show scheduled'} onClick={() => onBook(t)}>Book a tag match</button>
             {members.length < size.max && <button className="pill ghost small-pill" onClick={() => setMode('add')}>Add member</button>}
             <button className="pill ghost small-pill" onClick={() => setRenaming(true)}>Rename</button>
             <button className="pill ghost small-pill" onClick={() => setMode('turn')}>Someone turns</button>

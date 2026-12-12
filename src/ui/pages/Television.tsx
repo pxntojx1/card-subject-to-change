@@ -27,7 +27,7 @@ export function TelevisionPage({ world, refresh }: GameCtx) {
             <div key={s.id} className="tv-deal">
               <div className="tv-deal-head">
                 <h4>{s.name} <span className="muted small">{s.kind === 'special' ? 'Special' : `${weekdayName(s.dayOfWeek)}s`}, {s.durationMinutes} minutes</span></h4>
-                {canShop(world, s.id) && <button className="pill small-pill primary" onClick={() => setShopping(s)}>{c ? 'Find a new deal' : s.kind === 'special' ? 'Sell streaming rights' : 'Find a network'}</button>}
+                {canShop(world, s.id) && <button className="pill small-pill" onClick={() => setShopping(s)}>{c ? 'Find a new deal' : s.kind === 'special' ? 'Sell streaming rights' : 'Find a network'}</button>}
               </div>
               {c ? (
                 <>
@@ -38,7 +38,7 @@ export function TelevisionPage({ world, refresh }: GameCtx) {
                   )}
                   {s.kind !== 'special' && <Sparkline values={c.history.slice(-26).map((h) => h.rating)} target={c.targetRating} />}
                 </>
-              ) : <div className={s.kind === 'special' ? 'muted' : 'neg'}>{s.kind === 'special' ? (me.size === 'local' ? 'Live crowd only: local promotions have no PPV.' : 'Sold on PPV.') : 'No TV deal: live crowd only.'}</div>}
+              ) : <div className={s.kind === 'special' ? 'muted' : 'neg'}>{s.kind === 'special' ? (me.size === 'local' ? 'Live crowd only, local promotions have no PPV' : 'Sold on PPV') : 'No TV deal, live crowd only'}</div>}
               {future.map((f) => <div key={f.id} className="small">Next: {world.networks[f.networkId].name} from {formatDate(world.startDate, f.startDay, false)} at {formatMoney(f.feePerEpisode)} per {per}</div>)}
             </div>
           );

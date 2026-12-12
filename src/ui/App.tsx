@@ -54,6 +54,14 @@ const MORE: [Page['name'], string, string][] = [
   ['legends', 'Legends', 'star'], ['world', 'World', 'world'], ['lab', 'Ratings Lab', 'lab'],
 ];
 
+const SUB_TITLES: Partial<Record<Page['name'], string>> = {
+  booking: 'Booking', event: 'Show report', live: 'Live', wrestler: 'Wrestler', promotion: 'Promotion',
+};
+/** The page's own name for the header, so every screen says where you are. */
+function pageTitle(name: Page['name']): string {
+  return [...NAV, ...MORE].find(([n]) => n === name)?.[1] ?? SUB_TITLES[name] ?? 'Office';
+}
+
 export function App() {
   const [world, setWorld] = useState<World | null>(null);
   const [loading, setLoading] = useState(true);
@@ -239,9 +247,9 @@ export function App() {
             <button className="icon-btn" aria-label="Forward" title="Forward (Alt+Right)" disabled={!canForward} onClick={forward}><Icon name="next" size={18} /></button>
           </div>
           <div className="greeting">
-            <h1 className="promo-title">{me.name}</h1>
+            <h1 className="promo-title">{pageTitle(page.name)}</h1>
             <div className="today-line">
-              <span key={world.day} className="muted date-tick">{formatDate(world.startDate, world.day)}</span>
+              <span key={world.day} className="muted date-tick">{me.name}, {formatDate(world.startDate, world.day)}</span>
               {due && <button className="tag hot" onClick={() => setPressId(due.id)}><Icon name="mic" size={14} /> Press conference</button>}
               {todayOurs && <button className="tag hot" onClick={() => setPage({ name: 'booking', id: todayOurs.id })}>{todayOurs.name} is tonight</button>}
             </div>

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { GameCtx } from './App';
-import { Avatar } from './art';
+import { Avatar, Icon } from './art';
 import { Bar, Panel, Score } from './components';
 import { useSticky } from './sticky';
 import { SideTeam, TeamPicks } from './TeamPicks';
@@ -67,7 +67,7 @@ export function FeudDialog({ world, onClose, onCreated }: { world: World; onClos
           {SIZES.map(([n, label]) => <option key={n} value={n}>{label}</option>)}
         </select>
         <span className="spacer" />
-        <button className="rail-btn ss-close" aria-label="Close" onClick={onClose}><span aria-hidden="true">✕</span></button>
+        <button className="rail-btn ss-close" aria-label="Close" onClick={onClose}><Icon name="close" size={18} /></button>
       </div>
 
       <div className="ss-stage">
@@ -172,7 +172,7 @@ export function StorylinesPanel({ world, refresh, go }: Pick<GameCtx, 'world' | 
     <span key={id}>{i ? ' & ' : ''}<button className="linkish" onClick={() => go({ name: 'wrestler', id })}>{name(id)}</button></span>
   ));
   return (
-    <Panel title="Storylines" actions={<button className="pill primary small-pill" onClick={() => setOpen(true)}>Add feud</button>}>
+    <Panel title="Storylines" actions={<button className="pill small-pill" onClick={() => setOpen(true)}>Add feud</button>}>
       {feuds.length === 0 && <p className="small muted">No active feuds. Feuds build heat with promos and matches, and pay off on specials.</p>}
       <ul className="feud-list">
         {feuds.map((f) => (

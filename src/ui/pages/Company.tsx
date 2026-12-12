@@ -114,7 +114,7 @@ export function CompanyPage({ world, refresh, go }: GameCtx) {
             <ul className="checklist">
               {growth.checks.map((c) => (
                 <li key={c.label} className={c.ok ? 'ok' : ''}>
-                  <span className="check" aria-hidden="true">{c.ok ? '✓' : ''}</span>
+                  <span className="check" aria-hidden="true">{c.ok && <Icon name="check" size={14} />}</span>
                   {c.label}
                   {!c.ok && <span className="small muted"> (now {c.label.includes('bank') ? formatMoney(c.value) : Math.round(c.value * 10) / 10})</span>}
                 </li>

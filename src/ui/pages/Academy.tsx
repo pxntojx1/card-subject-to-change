@@ -89,7 +89,7 @@ export function AcademyPage({ world, refresh, go }: GameCtx) {
                   ); })()}
                 </div>
                 <div className="trainee-actions">
-                  <button className="pill primary small-pill" title={`One-year deal, ${formatMoney(rookieSalary(me))} a week`}
+                  <button className="pill small-pill" title={`One-year deal, ${formatMoney(rookieSalary(me))} a week`}
                     onClick={() => { const g = promoteTrainee(world, w.id); refresh(); if (g) go({ name: 'wrestler', id: g.id }); }}>Sign</button>
                   <button className="pill ghost small-pill" onClick={() => { if (confirm(`Release ${w.name} from the academy?`)) { releaseTrainee(world, w.id); refresh(); } }}>Release</button>
                 </div>

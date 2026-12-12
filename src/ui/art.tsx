@@ -147,6 +147,10 @@ export function Avatar({ w, size = 40, belt = false, ring = null, className = ''
 // ---------- Icons (24px stroke set) ----------
 
 const P: Record<string, ReactNode> = {
+  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  close: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />,
+  alert: <><path d="M12 4l9 16H3z" /><path d="M12 10v4M12 17.2v.3" /></>,
+  grip: <><circle cx="9" cy="6" r="1.2" /><circle cx="15" cy="6" r="1.2" /><circle cx="9" cy="12" r="1.2" /><circle cx="15" cy="12" r="1.2" /><circle cx="9" cy="18" r="1.2" /><circle cx="15" cy="18" r="1.2" /></>,
   sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /></>,
   moon: <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />,
   exit: <><path d="M14 4.5h4a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5h-4" /><path d="M10 8l-4 4 4 4M6 12h9" /></>,
@@ -185,23 +189,14 @@ export function Icon({ name, size = 20, filled = false }: { name: keyof typeof P
 }
 
 /** Organic stat blob (reference: the layered petal shape around a number). */
-export function StatBlob({ value, label, size = 230 }: { value: string; label: string; size?: number }) {
+export function StatBlob({ value, label }: { value: string; label: string; size?: number }) {
+  const n = Math.max(0, Math.min(100, Number(value) || 0));
   return (
-    <div className="blob" style={{ width: size, height: size }}>
-      <svg viewBox="0 0 200 200" width={size} height={size} aria-hidden="true">
-        <defs>
-          <linearGradient id="blobA" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#8ff3e6" /><stop offset="0.5" stopColor="#0fb5ae" /><stop offset="1" stopColor="#3b7fe0" />
-          </linearGradient>
-          <linearGradient id="blobB" x1="1" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#f5c04f" /><stop offset="1" stopColor="#0b5f73" />
-          </linearGradient>
-        </defs>
-        <path d="M100 14c22 0 30 16 48 22s32 22 30 44-14 30-12 52-16 42-40 44-34-10-52-8-40-8-46-32 8-34 4-54 6-40 26-50 20-18 42-18z" fill="url(#blobA)" opacity="0.9" />
-        <path d="M104 30c18 2 24 14 38 20s24 20 22 38-12 24-10 42-14 32-32 34-28-8-42-6-32-8-36-26 6-28 2-44 6-32 22-40 18-20 36-18z" fill="url(#blobB)" opacity="0.55" />
-        <circle cx="100" cy="100" r="58" style={{ fill: 'var(--panel)' }} />
-      </svg>
-      <div className="blob-text"><span className="small">{label}</span><strong>{value}</strong></div>
+    <div className="stat-figure">
+      <span className="small muted">{label}</span>
+      <strong>{value}</strong>
+      <span className="stat-track" aria-hidden="true"><span style={{ width: `${n}%` }} /></span>
+      <span className="small muted">out of 100</span>
     </div>
   );
 }

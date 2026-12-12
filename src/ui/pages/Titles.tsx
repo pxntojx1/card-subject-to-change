@@ -91,7 +91,7 @@ function TitleHistoryDialog({ world, t, onClose, onOpen }: { world: GameCtx['wor
           <h2 id={`th-${t.id}`}>{t.name}</h2>
           <p className="small muted">{r.reigns.length} reign{r.reigns.length === 1 ? '' : 's'}{t.retired ? ', retired' : ''}</p>
         </div>
-        <button className="rail-btn" aria-label="Close" onClick={onClose}><span aria-hidden="true">✕</span></button>
+        <button className="rail-btn" aria-label="Close" onClick={onClose}><Icon name="close" size={18} /></button>
       </div>
       <ol className="reign-list">
         {[...r.reigns].reverse().map((h, i) => (

@@ -47,8 +47,10 @@ export function askingSalary(w: Wrestler, size: PromotionSize, region: RegionId 
 export function formatMoney(n: number): string {
   const sign = n < 0 ? '-' : '';
   const a = Math.abs(n);
-  if (a >= 1e6) return `${sign}$${(a / 1e6).toFixed(2)}M`;
-  if (a >= 1e3) return `${sign}$${(a / 1e3).toFixed(1)}K`;
+  // One format everywhere, without trailing zeros: $400K, $1.5M, $1.47M.
+  const trim = (x: string) => (x.includes('.') ? x.replace(/0+$/, '').replace(/\.$/, '') : x);
+  if (a >= 1e6) return `${sign}$${trim((a / 1e6).toFixed(2))}M`;
+  if (a >= 1e3) return `${sign}$${trim((a / 1e3).toFixed(1))}K`;
   return `${sign}$${Math.round(a)}`;
 }
 

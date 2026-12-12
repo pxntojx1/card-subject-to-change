@@ -55,7 +55,7 @@ export function PressDialog({ world, conf, onClose, onDone }: { world: World; co
           return (
             <li key={q.id} className="press-turn">
               <p className="press-q small"><span className="scrum-reporter">{q.reporter}, {q.outlet}:</span> {q.text}</p>
-              <p className="talk-you">{a.byAssistant ? <em>Assistant: </em> : <span className={`tone-dot tone-${a.tone}`} title={TONES[a.tone].label} />}"{a.you}"</p>
+              <p className="talk-you">{a.byAssistant ? <span className="muted">Assistant: </span> : <span className={`tone-dot tone-${a.tone}`} title={TONES[a.tone].label} />}"{a.you}"</p>
               {a.result && <p className="talk-fx small">{a.result} <span className="muted">{a.reaction}</span></p>}
             </li>
           );

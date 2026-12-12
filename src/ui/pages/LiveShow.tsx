@@ -108,7 +108,7 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
                       <span className="ss-banner">{w.name}</span>
                       {revealed && sr.popularityChanges[w.id] !== undefined && (
                         <span className={`small ${sr.popularityChanges[w.id] > 0 ? 'pos' : sr.popularityChanges[w.id] < 0 ? 'neg' : 'muted'}`}>
-                          pop {sr.popularityChanges[w.id] > 0 ? '+' : ''}{sr.popularityChanges[w.id].toFixed(1)}
+                          {Math.abs(sr.popularityChanges[w.id]) < 0.05 ? 'No change in popularity' : `${sr.popularityChanges[w.id] > 0 ? '+' : ''}${sr.popularityChanges[w.id].toFixed(1)} popularity`}
                         </span>
                       )}
                     </div>
