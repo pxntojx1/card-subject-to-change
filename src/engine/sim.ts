@@ -331,8 +331,11 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   const exp = exposure(world, ev);
   for (const r of REGION_IDS) {
     if (!exp[r]) continue;
-    const d = ((show.rating - expectedRating(p.popularity[r])) / 50) * 0.5 * exp[r] * eventWeight(ev);
-    p.popularity[r] = round1(clamp(p.popularity[r] + d * (d > 0 ? shift.growth * (100 - p.popularity[r]) / 60 : p.popularity[r] / 60)));
+    let d = ((show.rating - expectedRating(p.popularity[r])) / 50) * 0.5 * exp[r] * eventWeight(ev);
+    // Word of mouth: a small company's good shows spread through its own scene.
+    if (d > 0 && r === p.homeRegion) d *= 1 + 3 * Math.max(0, 1 - p.popularity[r] / 40);
+    // Not rounded: small companies grow by hundredths of a point a show.
+    p.popularity[r] = clamp(p.popularity[r] + d * (d > 0 ? shift.growth * (100 - p.popularity[r]) / 60 : p.popularity[r] / 60));
   }
 
   const result: EventResult = {

@@ -2,7 +2,7 @@
 // local promotion to a global one, and the year-end awards.
 // Everything runs from the weekly upkeep and never touches the simulation RNG.
 
-import type { Award, Objective, ObjectiveKind, Promotion, PromotionSize, RegionId, VenueSize, World, Wrestler } from './types';
+import type { Award, Objective, ObjectiveKind, Promotion, PromotionSize, RegionId, World, Wrestler } from './types';
 import { Rng, hashString } from './rng';
 import { addInbox } from './inbox';
 import { dateOf } from './calendar';
@@ -10,6 +10,7 @@ import { formatMoney } from './economy';
 import { regionName, REGION_IDS } from './regions';
 import { incidentPost } from './social';
 import { clamp, mean, newId, round1 } from './util';
+import { EXPANSION, resize } from './growth';
 
 export const QUARTER = 91;
 export const FIRED_AT = 10;
@@ -19,9 +20,9 @@ export const sizeLabel = (s: PromotionSize) => SIZE_LABEL[s];
 
 /** What it takes to grow to the next size. */
 export const GROWTH: Record<Exclude<PromotionSize, 'global'>, { next: PromotionSize; homePop: number; otherRegions: number; otherPop: number; money: number }> = {
-  local: { next: 'regional', homePop: 40, otherRegions: 0, otherPop: 0, money: 150_000 },
-  regional: { next: 'national', homePop: 58, otherRegions: 1, otherPop: 25, money: 1_500_000 },
-  national: { next: 'global', homePop: 78, otherRegions: 3, otherPop: 35, money: 15_000_000 },
+  local: { next: 'regional', homePop: 32, otherRegions: 0, otherPop: 0, money: 150_000 },
+  regional: { next: 'national', homePop: 50, otherRegions: 1, otherPop: 20, money: 1_500_000 },
+  national: { next: 'global', homePop: 72, otherRegions: 2, otherPop: 30, money: 15_000_000 },
 };
 const CONFIDENCE_TO_GROW = 50;
 
@@ -166,29 +167,12 @@ export function growthStatus(world: World, p = me(world)) {
   return { next: g.next, checks, ready: checks.every((c) => c.ok) };
 }
 
-const VENUE_UP: Record<VenueSize, VenueSize> = { bar: 'hall', hall: 'arena', arena: 'big_arena', big_arena: 'stadium', stadium: 'stadium' };
-
 function checkGrowth(world: World) {
   const p = me(world);
   const st = growthStatus(world, p);
   if (!st?.ready) return;
-  const from = p.size;
-  p.size = st.next;
-  p.grewDay = world.day;
-  // Bigger company, bigger buildings.
-  for (const s of p.shows) s.venueSize = VENUE_UP[s.venueSize];
-  for (const e of Object.values(world.events)) if (e.promotionId === p.id && !e.result && e.day > world.day) e.venueSize = VENUE_UP[e.venueSize];
-  adjustConfidence(world, 10, `Grew from ${sizeLabel(from)} to ${sizeLabel(p.size)}`);
-  addInbox(world, {
-    category: 'system',
-    title: `${p.name} is now a ${sizeLabel(p.size).toLowerCase()} promotion`,
-    body: `The company has outgrown its ${sizeLabel(from).toLowerCase()} roots. Your shows move to bigger venues, bigger names will take your calls, and costs and salaries go up with it.`,
-  });
-  incidentPost(world, `grow:${world.day}`, p.id, 'insider', [
-    '{promo} has officially gone {size}. Remarkable growth.',
-    'Big news: {promo} is expanding. They are now a {size} promotion.',
-  ], 'positive', { size: sizeLabel(p.size).toLowerCase() });
-  incidentPost(world, `grow:${world.day}`, p.id, 'fan', ['Been watching {promo} since the small rooms. So proud.', '{promo} going {size}? We did it, everyone.'], 'hype', { size: sizeLabel(p.size).toLowerCase() });
+  p.money -= EXPANSION[st.next as keyof typeof EXPANSION];
+  resize(world, p, st.next);
 }
 
 // ------------------------------------------------------------------ awards

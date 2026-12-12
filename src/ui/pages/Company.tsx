@@ -1,6 +1,6 @@
 import type { GameCtx } from '../App';
 import {
-  type Objective, type World, type PressFrequency, DEBT_WEEKS, FIRED_AT, FREQUENCY, formatDate, pressRelationLabel, pressTitle, setPressFrequency, formatMoney, growthStatus,
+  type Objective, type World, type PressFrequency, DEBT_WEEKS, FIRED_AT, FREQUENCY, formatDate, pressRelationLabel, pressTitle, setPressFrequency, formatMoney, growthStatus, EXPANSION, SHRINK_AT, TROUBLE_WEEKS,
   objectiveProgress, sizeLabel, academyCost, contractForTemplate, trainingBill,
 
   MATCH_STYLE_IDS, STYLE_PROFILES, SEVERITY_LABEL, matchStyleOf, styleChangePreview, changeMatchStyle, styleShiftEffect, type MatchStyle,
@@ -110,8 +110,16 @@ export function BoardPage({ world, refresh }: GameCtx) {
                 </li>
               ))}
             </ul>
+            <p className="small muted">You grow as soon as every box is ticked. Expanding costs {formatMoney(EXPANSION[growth.next as keyof typeof EXPANSION])}, taken from the bank.</p>
           </>
         ) : <p className="muted">You're at the top. Stay there.</p>}
+        {me.size !== 'local' && (
+          <p className={`small ${(me.troubleWeeks ?? 0) > 0 ? 'neg' : 'muted'}`}>
+            {(me.troubleWeeks ?? 0) > 0
+              ? `Warning: ${me.troubleWeeks} of ${TROUBLE_WEEKS} weeks in trouble. Half a year with home popularity under ${SHRINK_AT[me.size]} or money in debt and the company shrinks back.`
+              : `If home popularity stays under ${SHRINK_AT[me.size]} or the company sits in debt for half a year, it shrinks back a size.`}
+          </p>
+        )}
       </Panel>
 
       <ProductPanel world={world} refresh={refresh} />

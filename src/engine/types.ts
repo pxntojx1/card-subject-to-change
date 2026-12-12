@@ -398,6 +398,8 @@ export interface Promotion {
   yearStartPop?: number;
   /** Day the promotion last grew a size. */
   grewDay?: number;
+  /** Weeks in a row with fans gone or money in debt; half a year and it shrinks. */
+  troubleWeeks?: number;
   /** Player's recruiting and development set-up. */
   academy?: Academy;
   /** Days on which an off-screen event hit this promotion (last ~2 months). */
