@@ -4,7 +4,7 @@ import type {
   EventResult, Feud, MatchSegment, RegionId, ScheduledEvent, SegmentResult, TalkSegment, World, Wrestler,
 } from './types';
 import type { Rng } from './rng';
-import { atmosphereFor, defaultChemistry, matchStyleOf, rateMatch, repeatWeight } from './ratings/match';
+import { TOP, TOP_KNEE, atmosphereFor, defaultChemistry, matchStyleOf, rateMatch, repeatWeight, softCap } from './ratings/match';
 import { chemistryBoost } from './incidents';
 import { entranceMinutes, rateShow, rateTalkSegment } from './ratings/show';
 import { styleShiftEffect } from './stylechange';
@@ -267,7 +267,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   segResults.forEach((r) => {
     const b = buzz.bonus[r.segmentId];
     if (!b) return;
-    r.rating = Math.min(100, r.rating + b);
+    r.rating = Math.round(softCap(r.rating + b, TOP, TOP_KNEE) * 10) / 10;
     r.breakdown['Advertised'] = b;
     r.notes.push('The crowd came for this one.');
   });
@@ -278,7 +278,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   // Production: a show that looks bigger than fans expect plays better, and a cheap one feels small.
   const level = productionOf(p, p.shows.find((t) => t.id === ev.templateId) ?? {});
   const gap = productionGap(p, level);
-  if (card.length) show.rating = Math.max(0, Math.min(100, show.rating + gap * 2));
+  if (card.length) show.rating = Math.round(Math.max(0, softCap(show.rating + gap * 2, TOP, TOP_KNEE)) * 10) / 10;
 
   // --- Attendance & gate ---
   const participants = [...new Set(card.flatMap((s) => (s.kind === 'match' ? s.sides.flat() : s.participants)))].map((id) => world.wrestlers[id]);

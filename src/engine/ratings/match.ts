@@ -165,6 +165,10 @@ const FINISH_MOD: Record<Finish, number> = {
 };
 
 /** Ceiling by match length: 3 min → 53, 10 → 86, 15 → 96, 20 → 100, 30 → 104. */
+/** The top of the scale ratings bend toward, and how early they start bending. */
+export const TOP = 98;
+export const TOP_KNEE = 14;
+
 export function durationCap(minutes: number): number {
   return 25 + 80 * (1 - Math.exp(-minutes / 7));
 }
@@ -309,7 +313,9 @@ export function rateMatch(input: MatchInput, rng: Rng): MatchRating {
   const raw = (1 - cw) * performance + cw * crowd + chemistry + teamwork + clash + fit + prof.offset + finishMod + noise + classic + blowoff;
   const cap = durationCap(minutes);
   if (raw > cap) notes.push('Not enough time to build to something special.');
-  const rating = clamp(softCap(raw, cap));
+  // Two ceilings: time (a short match can't be great) and the top of the scale, which bends
+  // early so a perfect 100 stays out of reach and 90+ is rare.
+  const rating = clamp(softCap(softCap(raw, cap), TOP, TOP_KNEE));
 
   return {
     rating: round1(rating),

@@ -186,6 +186,35 @@ export function weeklyTeams(world: World) {
       }
     }
     fallingOut(world, t, rng);
+    // A team nobody books drifts apart for good.
+    if (active(t) && t.promotionId !== world.playerPromotionId && t.chemistry < 25 && world.day - lastTeamed(t) > 120 && rng.chance(0.1)) {
+      disbandTeam(world, t, 'Went their separate ways.');
+    }
+  }
+  aiNewTeams(world, rng);
+}
+
+/** Tag teams each promotion likes to keep around, by size. */
+const TAG_TEAMS_WANTED = { local: 2, regional: 3, national: 4, global: 5 } as const;
+
+/** Computer-run promotions pair up mid-carders when their tag division runs thin. */
+function aiNewTeams(world: World, rng: Rng) {
+  for (const p of Object.values(world.promotions)) {
+    if (p.id === world.playerPromotionId || !rng.chance(0.12)) continue;
+    const tags = teamsIn(world, p.id, 'tag');
+    if (tags.length >= TAG_TEAMS_WANTED[p.size]) continue;
+    const teamed = new Set(teamsIn(world, p.id).flatMap((t) => t.memberIds));
+    const champs = new Set(Object.values(world.titles).filter((t) => t.promotionId === p.id && t.division !== 'tag').flatMap((t) => t.holderIds));
+    const gender = p.womenOnly ? 'female' : 'male';
+    const pool = Object.values(world.wrestlers)
+      .filter((w) => w.contract?.promotionId === p.id && !w.retired && w.gender === gender && !teamed.has(w.id) && !champs.has(w.id)
+        && (w.cardPosition === 'mid' || w.cardPosition === 'lower'))
+      .sort((a, b) => popularityIn(b, p.homeRegion) - popularityIn(a, p.homeRegion));
+    const a = pool[rng.int(0, Math.min(3, pool.length - 1))];
+    const b = a && (pool.find((w) => w !== a && w.alignment === a.alignment) ?? pool.find((w) => w !== a));
+    if (!a || !b) continue;
+    createTeam(world, p.id, { name: teamName(world, rng, 'tag', p.id, gender), kind: 'tag', memberIds: [a.id, b.id], chemistry: rng.int(15, 35) });
+    ensureTagTitle(world, p.id);
   }
 }
 
@@ -197,7 +226,8 @@ function fallingOut(world: World, t: Team, rng: Rng) {
   if (t.kind === 'tag' && ms.length === 2) {
     // One of them has outgrown the team.
     const [a, b] = [...ms].sort((x, y) => popularityIn(y, region) - popularityIn(x, region));
-    if (popularityIn(a, region) - popularityIn(b, region) < 20 || personalityOf(a).ambition < 65 || t.chemistry >= 70 || !rng.chance(0.04)) return;
+    const gap = popularityIn(a, region) - popularityIn(b, region);
+    if (gap < (mine ? 20 : 15) || personalityOf(a).ambition < (mine ? 65 : 55) || t.chemistry >= 70 || !rng.chance(0.04)) return;
     if (!mine) { disbandTeam(world, t, `${a.name} went solo.`); return; }
     addInbox(world, {
       category: 'roster', title: `${a.name} wants to go solo`,

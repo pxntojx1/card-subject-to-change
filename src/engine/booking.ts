@@ -1,6 +1,6 @@
 import { canHoldTitle, promotionTitles } from './titles';
 import { teamsIn } from './teams';
-import type { Feud, Finish, MatchSegment, ScheduledEvent, Segment, TalkSegment, Team, World, Wrestler } from './types';
+import type { Feud, Finish, MatchSegment, ScheduledEvent, Segment, TalkSegment, Team, Title, World, Wrestler } from './types';
 import type { Rng } from './rng';
 import { drawRating, promoRating } from './ratings/wrestler';
 import { newId } from './util';
@@ -69,6 +69,17 @@ const sameMembers = (a: string[], b: string[]) => a.length === b.length && a.eve
  * Book a card for a show. Whatever is already on `ev.card` stays: the assistant only fills
  * the remaining time around it, and never reuses a wrestler or title that is already booked.
  */
+/**
+ * Odds the computer books a title change: new champions get a run first, long reigns
+ * grow stale, and the flagship show is where belts change hands.
+ */
+export function titleChangeOdds(t: Title, ev: ScheduledEvent): number {
+  const won = t.history[t.history.length - 1]?.wonDay ?? -999;
+  const days = ev.day - won;
+  const base = days < 75 ? 0.03 : days < 150 ? 0.12 : days < 270 ? 0.22 : days < 400 ? 0.32 : 0.42;
+  return Math.min(0.6, base + (ev.flagship ? 0.1 : 0));
+}
+
 export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] {
   const region = ev.region;
   const kept = (ev.card ?? []).filter((s) => (s.kind === 'match' ? s.sides.flat() : s.participants).length > 0);
@@ -122,7 +133,7 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
       let winner: number;
       if (champSide >= 0) {
         // The hotter the feud, the likelier the title changes; flagship shows crown new champions.
-        const change = 0.2 + f.heat / 250 + (ev.flagship ? 0.15 : 0);
+        const change = titleChangeOdds(title!, ev) + f.heat / 500;
         winner = rng.chance(change) ? 1 - champSide : champSide;
       } else {
         const gap = drawRating(a[0], region) - drawRating(b[0], region);
@@ -162,9 +173,12 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
   const teamSide = (t: Team) => t.memberIds.slice(0, 2).map((id) => world.wrestlers[id]);
 
   // Remaining title matches on specials: champion vs best available contender of the division.
-  if (special) {
+  // A vacant title can't wait for the next special: any TV show can crown a champion.
+  const crowning = ev.kind !== 'house_show' && ev.promotionId !== world.playerPromotionId && titles.some((t) => !t.holderIds.length);
+  if (special || crowning) {
     for (const t of titles) {
       if (keptTitles.has(t.id)) continue;
+      if (!special && t.holderIds.length) continue;
       if (t.division === 'tag') {
         // Tag titles: the champions (or, if vacant, the best team) against the next best team.
         const champs = t.holderIds.map((id) => world.wrestlers[id]).filter(Boolean);
@@ -176,7 +190,7 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
         if (!sideA || !second) continue;
         const sideB = teamSide(second);
         [...sideA, ...sideB].forEach((w) => used.add(w.id));
-        const retain = rng.chance(holders ? (ev.flagship ? 0.55 : 0.7) : 0.5);
+        const retain = rng.chance(holders ? 1 - titleChangeOdds(t, ev) : 0.5);
         matches.push(makeMatch(world, [sideA, sideB], retain ? 0 : 1, pickFinish(rng, (retain ? sideA : sideB)[0]), t.id));
         continue;
       }
@@ -200,7 +214,7 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
       if (!contender) continue;
       used.add(champ.id);
       used.add(contender.id);
-      const retain = rng.chance(ev.flagship ? 0.55 : 0.7);
+      const retain = rng.chance(1 - titleChangeOdds(t, ev));
       matches.push(makeMatch(world, [[champ], [contender]], retain ? 0 : 1, pickFinish(rng, retain ? champ : contender), t.id));
     }
   }

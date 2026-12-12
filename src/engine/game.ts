@@ -28,6 +28,7 @@ import { updateCardPositions } from './cardpos';
 import { finishCamp, weeklyTraining } from './training';
 import { dailyContracts, weeklyContracts } from './contracts';
 import { aiProduction } from './production';
+import { housekeeping } from './housekeeping';
 import { weeklyGrowth } from './growth';
 import { DUTIES, assistantDay, emptyLog, logText, noteRosterSize, standingDuties, type AssistantLog } from './assistant';
 import { ensurePromotionHistory, recordPromotionHistory } from './promohistory';
@@ -177,6 +178,7 @@ function weekly(world: World) {
   weeklySponsors(world);
   aiProduction(world);
   weeklyGrowth(world);
+  housekeeping(world);
   recordPromotionHistory(world);
   updateCardPositions(world);
   weeklyContracts(world);

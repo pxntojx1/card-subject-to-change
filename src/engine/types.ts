@@ -818,6 +818,8 @@ export interface World {
   feuds: Record<string, Feud>;
   tournaments?: Record<string, Tournament>;
   events: Record<string, ScheduledEvent>;
+  /** Active wrestlers when the world began: new talent keeps the business near this size. */
+  talentBaseline?: number;
   inbox: InboxMessage[];
   nextId: number;
   /** Optional for saves made before settings existed. */

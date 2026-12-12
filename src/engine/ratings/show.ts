@@ -1,6 +1,7 @@
 import type { RegionId, TalkStyle, Wrestler } from '../types';
 import type { Rng } from '../rng';
 import { clamp, mean, round1 } from '../util';
+import { TOP, TOP_KNEE, softCap } from './match';
 import { moraleEffect, popularityIn, starPowerRating } from './wrestler';
 import { TALK_STYLES, styleModifier, type TalkContext } from '../talkstyles';
 
@@ -105,5 +106,5 @@ export function rateShow(
     notes.push('The show ran long and rushed the finish.');
   }
   if (segments[segments.length - 1].kind !== 'match') rating -= 2;
-  return { rating: round1(clamp(rating)), notes };
+  return { rating: round1(clamp(softCap(rating, TOP, TOP_KNEE))), notes };
 }

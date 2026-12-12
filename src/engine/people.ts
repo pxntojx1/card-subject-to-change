@@ -181,6 +181,12 @@ function weeklyBody(world: World, w: Wrestler) {
   }
   // Slow, steady experience for everyone under contract even without matches.
   if (w.contract && !w.injuredUntil) learn(w, ['psychology', 'safety'], 0.015, world.day);
+  // Young free agents keep working the indies and get better, more slowly than under contract.
+  else if (!w.contract && age < 30) {
+    const k = [...IN_RING, ...TALK];
+    const i = Math.abs(Math.floor(world.day / 7) + w.birthDay);
+    learn(w, [k[i % k.length], k[(i + 5) % k.length]], 0.25, world.day);
+  }
 
   const s = stats(w);
   const home = homeRegionOf(world, w);
@@ -246,7 +252,7 @@ export function computeHappiness(world: World, w: Wrestler, usage: Record<string
     const expected = clamp(u.average * USAGE_SHARE[w.cardPosition], 1, u.shows);
     const got = s.appearanceDays.filter((d) => d >= world.day - 28).length;
     const ratio = got / expected;
-    const v = ratio >= 1 ? Math.min(6, (ratio - 1) * 8 + 3) : -(1 - ratio) * 26;
+    const v = ratio >= 1 ? Math.min(6, (ratio - 1) * 8 + 3) : -(1 - ratio) * 18;
     add(ratio >= 1 ? 'Getting plenty of TV time' : ratio < 0.4 ? 'Barely being used' : 'Wants to be used more', v * (0.6 + p.ambition / 100));
   }
   // Push: big names want the top of the card.
@@ -266,7 +272,7 @@ export function computeHappiness(world: World, w: Wrestler, usage: Record<string
   if (promo) {
     const ask = askingSalary(w, promo.size, promo.homeRegion) * (c.type === 'per_appearance' ? 0.6 : 1);
     const ratio = c.amount / Math.max(50, ask);
-    if (ratio < 0.85) add('Feels underpaid', -Math.min(14, (0.85 - ratio) * 30));
+    if (ratio < 0.85) add('Feels underpaid', -Math.min(10, (0.85 - ratio) * 25));
     else if (ratio > 1.15) add('Well paid', Math.min(6, (ratio - 1.15) * 15 + 2));
   }
   add(w.momentum >= 0 ? 'Riding momentum' : 'Cold streak', clamp(w.momentum / 8, -6, 6));
@@ -275,7 +281,7 @@ export function computeHappiness(world: World, w: Wrestler, usage: Record<string
     add('Broken promise', -18 * (1 - (world.day - w.brokenPromiseDay) / 84));
   if (injured) add('Injured', -4);
 
-  const base = 58 + (p.loyalty - 50) / 6;
+  const base = 60 + (p.loyalty - 50) / 6;
   const target = clamp(base + factors.reduce((a, f) => a + f.value, 0), 3, 99);
   factors.sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
   return { target: Math.round(target), factors };
