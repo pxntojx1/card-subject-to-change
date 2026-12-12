@@ -16,7 +16,7 @@ export function PromotionGrid({ promotions, chosen, onChoose }: {
   promotions: PickablePromotion[]; chosen: string; onChoose: (id: string) => void;
 }) {
   return (
-    <div className="promo-grid">
+    <div className="pick-grid">
       {promotions.map((p) => (
         <button key={p.id} className={`promo-card ${chosen === p.id ? 'selected' : ''}`} onClick={() => onChoose(p.id)}>
           <div className="promo-abbr">{p.abbr}</div>

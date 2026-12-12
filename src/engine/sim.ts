@@ -7,6 +7,7 @@ import type { Rng } from './rng';
 import { atmosphereFor, defaultChemistry, matchStyleOf, rateMatch, repeatWeight } from './ratings/match';
 import { chemistryBoost } from './incidents';
 import { entranceMinutes, rateShow, rateTalkSegment } from './ratings/show';
+import { styleShiftEffect } from './stylechange';
 import { drawRating, popularityIn, starsLabel } from './ratings/wrestler';
 import { autoBook, findFeud } from './booking';
 import { endReign, startReign, unifyAfterMatch } from './titles';
@@ -281,7 +282,8 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   const hype = 0.5 * p.popularity[ev.region] + 0.5 * mean(topDraw);
   const venue = VENUES[ev.venueSize];
   const boost = ev.flagship ? 1.3 : ev.kind === 'special' ? 1.15 : 1;
-  const fill = clamp((0.25 + 0.75 * Math.pow(hype / 70, 1.3)) * boost * (1 + buzz.attendance + blowoffDraw) * (0.9 + rng.next() * 0.2), 0.08, 1);
+  const shift = styleShiftEffect(p, world.day);
+  const fill = clamp((0.25 + 0.75 * Math.pow(hype / 70, 1.3)) * boost * (1 + buzz.attendance + blowoffDraw) * shift.attendance * (0.9 + rng.next() * 0.2), 0.08, 1);
   const attendance = Math.round(venue.capacity * fill);
   const price = p.ticketPrice * (ev.kind === 'special' ? 1.5 : 1);
   const gate = Math.round(attendance * price);
@@ -324,7 +326,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   for (const r of REGION_IDS) {
     if (!exp[r]) continue;
     const d = ((show.rating - expectedRating(p.popularity[r])) / 50) * 0.5 * exp[r] * eventWeight(ev);
-    p.popularity[r] = round1(clamp(p.popularity[r] + d * (d > 0 ? (100 - p.popularity[r]) / 60 : p.popularity[r] / 60)));
+    p.popularity[r] = round1(clamp(p.popularity[r] + d * (d > 0 ? shift.growth * (100 - p.popularity[r]) / 60 : p.popularity[r] / 60)));
   }
 
   const result: EventResult = {

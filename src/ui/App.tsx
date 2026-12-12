@@ -1,4 +1,6 @@
 import logoDark from './assets/logo-dark.png';
+import logoLight from './assets/logo-light.png';
+import { setTheme, useTheme } from './theme';
 import { usePageEnter } from './motion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type Segment, duePress, quickPress, pressQuestions, delegatePress, unseenAlerts, dismissAlert,
@@ -166,6 +168,7 @@ export function App() {
 
   const mainRef = useRef<HTMLElement>(null);
   usePageEnter(mainRef, page.name === 'live' ? 'live' : `${loading}:${page.name}:${'id' in page ? page.id : ''}`);
+  const theme = useTheme();
 
   if (loading) return <div className="splash">Loading…</div>;
   if (!world && !creating) {
@@ -212,7 +215,7 @@ export function App() {
     <div className="app">
       <nav className="rail" aria-label="Sections">
         <div className="rail-brand">
-          <img className="rail-logo-img" src={logoDark} alt="Card Subject To Change" width={44} height={48} />
+          <img className="rail-logo-img" src={theme === 'dark' ? logoLight : logoDark} alt="Card Subject To Change" width={44} height={48} />
           <span className="rail-company" title={me.name}><span className="rail-abbr">{me.abbr}</span><span className="rail-name">{me.name}</span></span>
         </div>
         {NAV.map(([name, label, icon]) => (
@@ -328,6 +331,7 @@ function MoreMenu({ current, onPick, onMenu }: { current: Page['name']; onPick: 
     return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
   }, [open]);
   const inside = MORE.some(([n]) => n === current);
+  const theme = useTheme();
   return (
     <div className="more-menu" ref={ref}>
       <button className={`rail-btn ${inside || open ? 'active' : ''}`} aria-label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -341,6 +345,7 @@ function MoreMenu({ current, onPick, onMenu }: { current: Page['name']; onPick: 
             </button>
           ))}
           <hr />
+          <button role="menuitem" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} /> {theme === 'dark' ? 'Light mode' : 'Dark mode'}</button>
           <button role="menuitem" onClick={() => { setOpen(false); onMenu(); }}><Icon name="exit" size={18} /> Save and go to main menu</button>
         </div>
       )}

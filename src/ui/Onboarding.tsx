@@ -85,7 +85,7 @@ export function Onboarding({ world, onDone }: { world: World; onDone: () => void
         {step > 0 && <button className="pill ghost" onClick={() => setStep(step - 1)}>Back</button>}
         <span className="spacer" />
         {!last && <button className="pill ghost" onClick={() => setStep(steps.length - 1)}>Skip to the press</button>}
-        <button className="pill primary" onClick={() => (last ? finish() : setStep(step + 1))}>{last ? "Let's go" : 'Next'}</button>
+        <button className="pill primary" autoFocus onClick={() => (last ? finish() : setStep(step + 1))}>{last ? "Let's go" : 'Next'}</button>
       </div>
     </dialog>
   );

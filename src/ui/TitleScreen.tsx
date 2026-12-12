@@ -1,4 +1,7 @@
 import logoDark from './assets/logo-dark.png';
+import logoLight from './assets/logo-light.png';
+import { Icon } from './art';
+import { setTheme, useTheme } from './theme';
 import { useState } from 'react';
 import type { SaveMeta } from './storage';
 
@@ -29,11 +32,15 @@ export function TitleScreen({ saves, onLoad, onNew, onDelete, onExport, onImport
   const [deleting, setDeleting] = useState<string | null>(null);
   const [importMsg, setImportMsg] = useState('');
   const latest = saves[0];
+  const theme = useTheme();
 
   return (
     <div className="title-screen">
+      <button className="icon-btn theme-toggle" aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+        <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={19} />
+      </button>
       <div className="title-card">
-        <img className="title-logo" src={logoDark} alt="" width={92} height={100} />
+        <img className="title-logo" src={theme === 'dark' ? logoLight : logoDark} alt="" width={92} height={100} />
         <p className="title-kicker">A wrestling booking game</p>
         <h1 className="title-word">Card Subject<br />To Change</h1>
 

@@ -3,7 +3,7 @@ import { download } from './storage';
 import { TewPicker, readMdb } from './TewPicker';
 import { CreatePromotion, PromotionGrid, type PickablePromotion } from './PromotionPicker';
 import type { TewTables } from '../engine';
-import { MATCH_STYLE_IDS, defaultDatabase, defaultPromotions, formatJson, ROSTER_SEED, STYLE_PROFILES, importDatabase, withOwnPromotion, readXlsx, writeXlsx, databaseToSheets, sheetsToDatabase, type MatchStyle, type OwnPromotion, type World } from '../engine';
+import { defaultDatabase, defaultPromotions, formatJson, ROSTER_SEED, STYLE_PROFILES, importDatabase, withOwnPromotion, readXlsx, writeXlsx, databaseToSheets, sheetsToDatabase, type MatchStyle, type OwnPromotion, type World } from '../engine';
 
 interface Props {
   onBack: () => void;
@@ -35,24 +35,20 @@ export function NewGame({ onBack, onStart, createDefault, startImported }: Props
   const [seed] = useState(() => Math.floor(Math.random() * 2 ** 31));
   const [errors, setErrors] = useState<string[]>([]);
   const [warnings, setWarnings] = useState<string[]>([]);
-  // Only override a promotion's own crowd style if the player picked one.
-  const [styleTouched, setStyleTouched] = useState(false);
   const [tew, setTew] = useState<{ get: TewTables; title: string } | null>(null);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [loading, setLoading] = useState('');
   const list: PickablePromotion[] = loaded?.promotions ?? PROMOTIONS;
   const houseStyle = (id: string): MatchStyle => list.find((p) => p.id === id)?.matchStyle ?? 'workrate';
-  const [style, setStyle] = useState<MatchStyle>(houseStyle('p_anw'));
+  const choose = (id: string) => setChoice(id);
 
-  const choose = (id: string) => { setChoice(id); setStyle(houseStyle(id)); setStyleTouched(false); };
-
-  /** Build the world and start. A promotion the player just made keeps the style they gave it. */
-  const startFromDb = (json: unknown, extra: string[] = [], own = false) => {
+  /** Build the world and start. Every promotion keeps its own house style; the player can change theirs later from Company. */
+  const startFromDb = (json: unknown, extra: string[] = []) => {
     const res = importDatabase(json, ROSTER_SEED);
     setWarnings([...extra, ...res.warnings]);
     if (res.errors.length || !res.world) { setErrors(res.errors); return; }
     const mine = res.world.promotions[res.world.playerPromotionId];
-    const ms = styleTouched && !own ? style : mine.matchStyle ?? style;
+    const ms = mine.matchStyle ?? 'workrate';
     mine.matchStyle = ms;
     res.world.settings = { matchStyle: ms, stylesVersion: 2 };
     res.world.rosterSeed = ROSTER_SEED;
@@ -75,7 +71,6 @@ export function NewGame({ onBack, onStart, createDefault, startImported }: Props
       setWarnings([]);
       // Nothing is picked for the player: they choose.
       setChoice('');
-      setStyleTouched(false);
       window.scrollTo({ top: 0 });
     }, 20);
   };
@@ -119,12 +114,12 @@ export function NewGame({ onBack, onStart, createDefault, startImported }: Props
   };
 
   const create = (own: OwnPromotion) => {
-    if (loaded) startFromDb(withOwnPromotion(loaded.db, own), loaded.warnings, true);
-    else startFromDb(withOwnPromotion({ extends: 'default' }, own), [], true);
+    if (loaded) startFromDb(withOwnPromotion(loaded.db, own), loaded.warnings);
+    else startFromDb(withOwnPromotion({ extends: 'default' }, own), []);
   };
   const start = () => {
     if (loaded) startFromDb({ ...loaded.db, playerPromotion: choice }, loaded.warnings);
-    else onStart(createDefault(seed, choice, style));
+    else onStart(createDefault(seed, choice, houseStyle(choice)));
   };
   const back = () => { setLoaded(null); setErrors([]); setWarnings([]); choose('p_anw'); };
 
@@ -138,13 +133,10 @@ export function NewGame({ onBack, onStart, createDefault, startImported }: Props
         <CreatePromotion taken={list} onCreate={create} />
       ) : !choice ? null : (
         <>
-          <div className="row">
-            <label title="How your crowds judge a match. Every other promotion keeps its own house style.">Your match ratings <select value={style} onChange={(e) => { setStyle(e.target.value as MatchStyle); setStyleTouched(true); }}>
-              {MATCH_STYLE_IDS.map((k) => <option key={k} value={k}>{STYLE_PROFILES[k].label}{k === houseStyle(choice) ? ' (house style)' : ''}</option>)}
-            </select></label>
+          <div className="row newgame-start">
             <button className="primary" onClick={start}>Start new game</button>
+            <p className="muted small style-blurb">{STYLE_PROFILES[houseStyle(choice)].label} crowd: {STYLE_PROFILES[houseStyle(choice)].blurb} You can change the product later from Company.</p>
           </div>
-          <p className="muted small style-blurb">{STYLE_PROFILES[style].blurb}</p>
         </>
       )}
       {loaded && errors.length > 0 && <ul className="errors">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}

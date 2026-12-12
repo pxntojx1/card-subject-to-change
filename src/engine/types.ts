@@ -372,6 +372,8 @@ export interface Promotion {
   matchStyle?: MatchStyle;
   /** Women's promotion: only women can sign. */
   womenOnly?: boolean;
+  /** Last change of crowd style and how long the fans take to adjust. */
+  styleShift?: { from: MatchStyle; to: MatchStyle; day: number; until: number; severity: 1 | 2 | 3 };
   /** Last day the monthly roster report was sent. */
   lastDevReportDay?: number;
   /** Roster size the AI tries to keep by signing free agents. */

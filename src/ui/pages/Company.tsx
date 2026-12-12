@@ -3,8 +3,9 @@ import {
   type Objective, type World, type PressFrequency, FIRED_AT, FREQUENCY, formatDate, pressRelationLabel, pressTitle, setPressFrequency, formatMoney, growthStatus,
   objectiveProgress, sizeLabel, academyCost, contractForTemplate, trainingBill,
   promotionTitles,
-  sideName,
+  sideName, MATCH_STYLE_IDS, STYLE_PROFILES, SEVERITY_LABEL, matchStyleOf, styleChangePreview, changeMatchStyle, styleShiftEffect, type MatchStyle,
 } from '../../engine';
+import { useState } from 'react';
 import { Bar, Panel, Stars } from '../components';
 import { Avatar, Icon } from '../art';
 import { PopularityPanel } from '../PopChart';
@@ -75,6 +76,8 @@ export function CompanyPage({ world, refresh, go }: GameCtx) {
       </Panel>
 
       <PopularityPanel world={world} p={me} />
+
+      <ProductPanel world={world} refresh={refresh} />
 
       <StorylinesPanel world={world} refresh={refresh} go={go} />
 
@@ -251,6 +254,59 @@ function Finances({ world, go }: Pick<GameCtx, 'world' | 'go'>) {
         </table>
       )}
       <p className="small muted">Salaries go out every Saturday. Wrestlers paid per show cost money only when they work, and that's included in each show's costs.</p>
+    </Panel>
+  );
+}
+
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+
+/** The crowd style the company books for. Changing it costs fans, more the further it moves. */
+function ProductPanel({ world, refresh }: { world: World; refresh: () => void }) {
+  const me = world.promotions[world.playerPromotionId];
+  const current = matchStyleOf(world, me.id);
+  const [pick, setPick] = useState<MatchStyle>(current);
+  const pre = styleChangePreview(world, pick);
+  const shift = me.styleShift && world.day < me.styleShift.until ? me.styleShift : undefined;
+  const now = styleShiftEffect(me, world.day);
+  const [sure, setSure] = useState(false);
+  const choose = (k: MatchStyle) => { setPick(k); setSure(false); };
+  const change = () => {
+    if (!sure) { setSure(true); return; }
+    setSure(false);
+    if (changeMatchStyle(world, pick)) refresh();
+  };
+  return (
+    <Panel title="The product" actions={<span className="small muted">How your crowds judge a match</span>}>
+      <p className="product-now"><strong>{STYLE_PROFILES[current].label}</strong> <span className="muted">{STYLE_PROFILES[current].blurb}</span></p>
+      {shift && (
+        <p className="small product-shift">
+          Fans are still getting used to the change from {STYLE_PROFILES[shift.from].label}. For {shift.until - world.day} more days the company grows at {pct(now.growth)} of its pace and crowds are at {pct(now.attendance)}.
+        </p>
+      )}
+      <div className="product-styles" role="radiogroup" aria-label="Crowd style">
+        {MATCH_STYLE_IDS.map((k) => (
+          <button key={k} role="radio" aria-checked={pick === k} className={`ss-style ${pick === k ? 'on' : ''}`} onClick={() => choose(k)}>
+            {STYLE_PROFILES[k].label}{k === current ? ' (now)' : ''}
+          </button>
+        ))}
+      </div>
+      {pick !== current && (
+        <div className={`product-preview sev${pre.severity}`}>
+          <p><strong>{SEVERITY_LABEL[pre.severity]}.</strong> {STYLE_PROFILES[pick].blurb}</p>
+          <ul className="small">
+            {pre.popLoss > 0 && <li>You lose {pre.popLoss} popularity at home right away, and some abroad.</li>}
+            <li>For about {Math.round(pre.days / 30) || 1} {pre.days >= 45 ? 'months' : 'month'}, growth starts at {pct(pre.growth)} and crowds at {pct(pre.attendance)}. Both recover as fans settle in.</li>
+            {pre.confidence < 0 && <li>The owner doesn't like it: confidence {pre.confidence}.</li>}
+            <li>You can't change the product again for 180 days.</li>
+          </ul>
+          {pre.blocked ? <p className="small neg">{pre.blocked}</p> : (
+            <div className="row">
+              <button className="pill primary" onClick={change}>{sure ? `Yes, switch to ${STYLE_PROFILES[pick].label}` : `Change to ${STYLE_PROFILES[pick].label}`}</button>
+              {sure && <button className="pill ghost" onClick={() => setSure(false)}>Keep {STYLE_PROFILES[current].label}</button>}
+            </div>
+          )}
+        </div>
+      )}
     </Panel>
   );
 }
