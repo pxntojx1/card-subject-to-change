@@ -1,4 +1,5 @@
 import type { EventKind, ScheduledEvent, ShowTemplate, VenueSize, World } from './types';
+import { productionOf, type ProductionLevel } from './economy';
 import { contractForTemplate } from './tv';
 import { ensureSchedule } from './schedule';
 import { moveShowNight } from './ratingswar';
@@ -19,6 +20,7 @@ export interface ShowDraft {
   month: number;
   durationMinutes: number;
   venueSize: VenueSize;
+  production: ProductionLevel;
 }
 
 const mine = (world: World) => world.promotions[world.playerPromotionId];
@@ -53,7 +55,7 @@ export function createShow(world: World, d: ShowDraft): string {
     id: `${p.id}_show${n}`, name: d.name.trim(), kind: d.kind, dayOfWeek: d.dayOfWeek, frequency: d.frequency,
     ...(d.frequency === 'weekly' ? {} : { weekOfMonth: d.weekOfMonth }),
     ...(d.frequency === 'yearly' ? { month: d.month } : {}),
-    durationMinutes: d.durationMinutes, venueSize: d.venueSize,
+    durationMinutes: d.durationMinutes, venueSize: d.venueSize, production: d.production,
   };
   p.shows.push(t);
   ensureSchedule(world);
@@ -87,7 +89,7 @@ export function updateShow(world: World, templateId: string, d: ShowDraft): stri
     e.venueSize = d.venueSize;
     e.kind = d.kind;
   }
-  Object.assign(t, { name, kind: d.kind, durationMinutes: d.durationMinutes, venueSize: d.venueSize, frequency: d.frequency, dayOfWeek: d.dayOfWeek });
+  Object.assign(t, { name, kind: d.kind, durationMinutes: d.durationMinutes, venueSize: d.venueSize, production: d.production, frequency: d.frequency, dayOfWeek: d.dayOfWeek });
   if (d.frequency === 'weekly') { delete t.weekOfMonth; delete t.month; } else t.weekOfMonth = d.weekOfMonth;
   if (d.frequency === 'yearly') t.month = d.month; else delete t.month;
   if (dateChanged) {
@@ -118,7 +120,8 @@ export function nextDate(world: World, templateId: string): number | undefined {
   return t ? occurrences(world.startDate, t, world.day, world.day + 400)[0] : undefined;
 }
 
-export const draftOf = (t: ShowTemplate): ShowDraft => ({
+export const draftOf = (t: ShowTemplate, world?: World): ShowDraft => ({
   name: t.name, kind: t.kind, frequency: t.frequency, dayOfWeek: t.dayOfWeek, weekOfMonth: t.weekOfMonth ?? -1,
   month: t.month ?? 0, durationMinutes: t.durationMinutes, venueSize: t.venueSize,
+  production: world ? productionOf(world.promotions[world.playerPromotionId], t) : t.production ?? 3,
 });

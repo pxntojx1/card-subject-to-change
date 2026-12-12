@@ -13,7 +13,7 @@ import { autoBook, findFeud } from './booking';
 import { endReign, startReign, unifyAfterMatch } from './titles';
 import { afterTeamMatch, sideName, sideTeamwork } from './teams';
 import { contractForTemplate, estimateViewers, tvRating } from './tv';
-import { MERCH_PER_HEAD, EVENT_OPERATIONS, PPV_PRICE, PPV_PROMOTION_SHARE, TV_PRODUCTION_PER_HOUR, VENUES, formatMoney, ppvBuysFor } from './economy';
+import { MERCH_PER_HEAD, PPV_PRICE, PPV_PROMOTION_SHARE, VENUES, formatMoney, ppvBuysFor, productionGap, productionOf, showCosts } from './economy';
 import { REGION_IDS } from './regions';
 import { clamp, mean, round1 } from './util';
 import { addInbox } from './inbox';
@@ -275,6 +275,10 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   card.forEach((seg, i) => { if (seg.turn) resolveTurn(world, ev, seg, segResults[i]); });
   card.forEach((seg, i) => { if (seg.kind === 'match' && seg.farewellOf) farewellBonus(world, seg, segResults[i]); });
   const show = rateShow(card.map((s, i) => ({ kind: s.kind, minutes: s.minutes, entrance: entranceMinutes(s), rating: segResults[i].rating })), ev.durationMinutes);
+  // Production: a show that looks bigger than fans expect plays better, and a cheap one feels small.
+  const level = productionOf(p, p.shows.find((t) => t.id === ev.templateId) ?? {});
+  const gap = productionGap(p, level);
+  if (card.length) show.rating = Math.max(0, Math.min(100, show.rating + gap * 2));
 
   // --- Attendance & gate ---
   const participants = [...new Set(card.flatMap((s) => (s.kind === 'match' ? s.sides.flat() : s.participants)))].map((id) => world.wrestlers[id]);
@@ -283,12 +287,12 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   const venue = VENUES[ev.venueSize];
   const boost = ev.flagship ? 1.3 : ev.kind === 'special' ? 1.15 : 1;
   const shift = styleShiftEffect(p, world.day);
-  const fill = clamp((0.25 + 0.75 * Math.pow(hype / 70, 1.3)) * boost * (1 + buzz.attendance + blowoffDraw) * shift.attendance * (0.9 + rng.next() * 0.2), 0.08, 1);
+  const fill = clamp((0.25 + 0.75 * Math.pow(hype / 70, 1.3)) * boost * (1 + gap * 0.04) * (1 + buzz.attendance + blowoffDraw) * shift.attendance * (0.9 + rng.next() * 0.2), 0.08, 1);
   const attendance = Math.round(venue.capacity * fill);
   const price = p.ticketPrice * (ev.kind === 'special' ? 1.5 : 1);
   const gate = Math.round(attendance * price);
   // Merch at the building: more when the stars on the card are hot.
-  const merch = Math.round(attendance * MERCH_PER_HEAD[p.size] * (0.6 + mean(topDraw) / 100) * (ev.kind === 'special' ? 1.3 : 1));
+  const merch = Math.round(attendance * MERCH_PER_HEAD[p.size] * (0.6 + mean(topDraw) / 100) * (ev.kind === 'special' ? 1.3 : 1) * (1 + (level - 3) * 0.08));
 
   // --- TV ---
   let tvRevenue = 0;
@@ -299,7 +303,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   if (contract) {
     const net = world.networks[contract.networkId];
     comp = competition(world, ev);
-    viewers = Math.round(estimateViewers(p, net, recentQuality(world, ev.templateId)) * (1 + buzz.viewers) * comp * habit(world, ev) * (ev.allOut ? 1.05 : 1) * (0.93 + rng.next() * 0.14));
+    viewers = Math.round(estimateViewers(p, net, recentQuality(world, ev.templateId)) * (1 + buzz.viewers) * comp * habit(world, ev) * (ev.allOut ? 1.05 : 1) * (1 + gap * 0.04) * (0.93 + rng.next() * 0.14));
     tvR = tvRating(viewers, net);
     tvRevenue = contract.feePerEpisode;
     contract.history.push({ day: world.day, rating: tvR, viewers });
@@ -317,9 +321,9 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
 
   // --- Expenses ---
   const televised = Boolean(contract) || (ev.kind === 'special' && p.size !== 'local');
-  let expenses = venue.cost + EVENT_OPERATIONS[p.size] * (ev.kind === 'house_show' ? 0.5 : 1) + (televised ? (ev.durationMinutes / 60) * TV_PRODUCTION_PER_HOUR[p.size] : 0);
-  for (const w of participants) if (w.contract?.type === 'per_appearance') expenses += w.contract.amount;
-  expenses = Math.round(expenses);
+  const costs = showCosts(p, { production: level, venueSize: ev.venueSize, kind: ev.kind, durationMinutes: ev.durationMinutes }, televised);
+  for (const w of participants) if (w.contract?.type === 'per_appearance') costs.talent += w.contract.amount;
+  const expenses = Math.round(costs.venue + costs.crew + costs.tv + costs.talent);
 
   p.money += gate + merch + tvRevenue + ppvRevenue - expenses;
 
@@ -333,7 +337,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
 
   const result: EventResult = {
     rating: show.rating, segments: segResults, attendance, gate, tvRating: tvR, viewers, tvRevenue,
-    ppvBuys, ppvRevenue, merch, expenses,
+    ppvBuys, ppvRevenue, merch, expenses, costs, production: level,
     ...(comp !== undefined && comp < 1 ? { competition: Math.round(comp * 1000) / 1000 } : {}),
     ...(ev.adverts?.length ? { buzz: { attendance: buzz.attendance, viewers: buzz.viewers, broken: buzz.broken } } : {}),
   };

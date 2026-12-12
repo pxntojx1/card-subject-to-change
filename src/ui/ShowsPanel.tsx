@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  MAX_SHOWS, SHOW_MINUTES, VENUES, cancelShow, contractForTemplate, createShow, draftOf, formatDate, formatMoney, monthName, nextDate, showProblem, updateShow,
+  MAX_SHOWS, SHOW_MINUTES, VENUES, PRODUCTION, PRODUCTION_LEVELS, expectedProduction, productionOf, showCosts, type ProductionLevel, type Promotion, cancelShow, contractForTemplate, createShow, draftOf, formatDate, formatMoney, monthName, nextDate, showProblem, updateShow,
   type ShowDraft, type ShowTemplate, type VenueSize, type World,
 } from '../engine';
 
@@ -19,9 +19,10 @@ export function whenText(t: { frequency: ShowTemplate['frequency']; dayOfWeek: n
 
 function ShowForm({ world, editing, onDone }: { world: World; editing?: ShowTemplate; onDone: () => void }) {
   const me = world.promotions[world.playerPromotionId];
-  const [d, setD] = useState<ShowDraft>(editing ? draftOf(editing) : {
+  const [d, setD] = useState<ShowDraft>(editing ? draftOf(editing, world) : {
     name: '', kind: 'special', frequency: 'monthly', dayOfWeek: 0, weekOfMonth: -1, month: 0,
     durationMinutes: 150, venueSize: me.size === 'local' ? 'bar' : me.size === 'regional' ? 'hall' : 'arena',
+    production: productionOf(me, {}),
   });
   const [problem, setProblem] = useState('');
   const set = <K extends keyof ShowDraft>(k: K, v: ShowDraft[K]) => { setD({ ...d, [k]: v }); setProblem(''); };
@@ -59,13 +60,38 @@ function ShowForm({ world, editing, onDone }: { world: World; editing?: ShowTemp
         <label>Venue <select value={d.venueSize} onChange={(e) => set('venueSize', e.target.value as VenueSize)}>
           {(Object.keys(VENUES) as VenueSize[]).map((v) => <option key={v} value={v}>{VENUES[v].label}, {VENUES[v].capacity.toLocaleString('en-US')} seats, {formatMoney(VENUES[v].cost)}</option>)}
         </select></label>
+        <label>Production <select value={d.production} onChange={(e) => set('production', Number(e.target.value) as ProductionLevel)}>
+          {PRODUCTION_LEVELS.map((l) => <option key={l} value={l}>{l}. {PRODUCTION[l].label}</option>)}
+        </select></label>
       </div>
+      <CostLine me={me} d={d} televised={Boolean(tv) || (d.kind === 'special' && me.size !== 'local')} />
       <p className="small muted">{whenText(d)}. {tv ? 'Its TV deal fixes the type and how often it runs. ' : ''}Changes apply to every date still to come; a new date for a special only moves dates that have no card yet.</p>
       <div className="row">
         <button className="primary" onClick={save}>{editing ? 'Save changes' : 'Add show'}</button>
         <button className="pill ghost" onClick={onDone}>Cancel</button>
       </div>
       {problem && <div className="neg small">{problem}</div>}
+    </div>
+  );
+}
+
+/** What fans expect from the production, in words. */
+export function productionVerdict(p: Promotion, level: ProductionLevel) {
+  const gap = level - expectedProduction(p);
+  if (gap <= -1.5) return 'Fans expect a lot more: it will feel cheap and hurt the show.';
+  if (gap <= -0.5) return 'A bit below what fans expect.';
+  if (gap < 0.5) return 'About what fans expect.';
+  if (gap < 1.5) return 'Above what fans expect: the show feels bigger.';
+  return 'Far beyond what fans expect: impressive, but costly for what it adds.';
+}
+
+function CostLine({ me, d, televised }: { me: Promotion; d: ShowDraft; televised: boolean }) {
+  const c = showCosts(me, d, televised);
+  return (
+    <div className="cost-line small">
+      <span>{PRODUCTION[d.production].blurb}</span>
+      <span>Each show costs about <b>{formatMoney(c.venue + c.crew + c.tv)}</b>: venue {formatMoney(c.venue)}, crew {formatMoney(c.crew)}{televised ? `, TV production ${formatMoney(c.tv)}` : ''}, plus wrestlers paid per appearance.</span>
+      <span className="muted">{productionVerdict(me, d.production)}</span>
     </div>
   );
 }
@@ -86,18 +112,20 @@ export function ShowsPanel({ world, refresh }: { world: World; refresh: () => vo
       </div>
       {editing === 'new' && <ShowForm world={world} onDone={done} />}
       <table className="shows-table">
-        <thead><tr><th>Show</th><th>When</th><th>Length</th><th>Venue</th><th>TV</th><th>Next</th><th /></tr></thead>
+        <thead><tr><th>Show</th><th>When</th><th>Length</th><th>Venue</th><th>Production</th><th>Cost per show</th><th>TV</th><th>Next</th><th /></tr></thead>
         <tbody>
           {me.shows.map((t) => {
             const deal = contractForTemplate(world, t.id);
             const next = nextDate(world, t.id);
-            if (editing === t.id) return <tr key={t.id}><td colSpan={7}><ShowForm world={world} editing={t} onDone={done} /></td></tr>;
+            if (editing === t.id) return <tr key={t.id}><td colSpan={9}><ShowForm world={world} editing={t} onDone={done} /></td></tr>;
             return (
               <tr key={t.id}>
                 <td><b>{t.name}</b>{t.flagship ? <span className="small gold"> flagship</span> : ''}<div className="small muted">{KINDS.find(([k]) => k === t.kind)?.[1]}</div></td>
                 <td className="small">{whenText(t)}</td>
                 <td className="small">{hours(t.durationMinutes)}</td>
                 <td className="small">{VENUES[t.venueSize].label}</td>
+                <td className="small">{PRODUCTION[productionOf(me, t)].label}</td>
+                <td className="small">{(() => { const c = showCosts(me, t, Boolean(deal) || (t.kind === 'special' && me.size !== 'local')); return formatMoney(c.venue + c.crew + c.tv); })()}</td>
                 <td className="small">{deal ? world.networks[deal.networkId]?.name : <span className="muted">No TV</span>}</td>
                 <td className="small">{next !== undefined ? formatDate(world.startDate, next, false) : '–'}</td>
                 <td><div className="show-actions">

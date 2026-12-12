@@ -43,7 +43,7 @@ export function NewGame({ onBack, onStart, createDefault, startImported }: Props
   const choose = (id: string) => setChoice(id);
 
   /** Build the world and start. Every promotion keeps its own house style; the player can change theirs later from Company. */
-  const startFromDb = (json: unknown, extra: string[] = []) => {
+  const startFromDb = (json: unknown, extra: string[] = [], glory = false) => {
     const res = importDatabase(json, ROSTER_SEED);
     setWarnings([...extra, ...res.warnings]);
     if (res.errors.length || !res.world) { setErrors(res.errors); return; }
@@ -54,7 +54,9 @@ export function NewGame({ onBack, onStart, createDefault, startImported }: Props
     res.world.rosterSeed = ROSTER_SEED;
     res.world.seed = seed;
     res.world.rngState = seed;
-    onStart(startImported(res.world));
+    const started = startImported(res.world);
+    if (glory && started.board) started.board.selfOwned = true;
+    onStart(started);
   };
 
   /** Read a database's promotions so the player can pick one, without starting yet. */
@@ -114,8 +116,8 @@ export function NewGame({ onBack, onStart, createDefault, startImported }: Props
   };
 
   const create = (own: OwnPromotion) => {
-    if (loaded) startFromDb(withOwnPromotion(loaded.db, own), loaded.warnings);
-    else startFromDb(withOwnPromotion({ extends: 'default' }, own), []);
+    if (loaded) startFromDb(withOwnPromotion(loaded.db, own), loaded.warnings, own.glory);
+    else startFromDb(withOwnPromotion({ extends: 'default' }, own), [], own.glory);
   };
   const start = () => {
     if (loaded) startFromDb({ ...loaded.db, playerPromotion: choice }, loaded.warnings);

@@ -10,7 +10,12 @@ export interface OwnPromotion {
   womenOnly: boolean;
   /** true: start with generated wrestlers; false: an empty roster to fill from free agents. */
   roster: boolean;
+  /** Road to Glory: start from nothing, a local outfit with a few thousand dollars, no TV and shows in a bar. */
+  glory?: boolean;
 }
+
+/** Road to Glory starting money. */
+export const GLORY_MONEY = 5_000;
 
 /** Starting popularity and prestige for a new promotion of each size. */
 const START: Record<PromotionSize, { popularity: number; prestige: number }> = {
@@ -23,7 +28,22 @@ const START: Record<PromotionSize, { popularity: number; prestige: number }> = {
 /** Add the player's own promotion to a database (or mod) and make it the one they run. */
 export function withOwnPromotion(db: Record<string, unknown>, own: OwnPromotion): Record<string, unknown> {
   const promotions = Array.isArray(db.promotions) ? db.promotions : [];
-  const { roster, ...rest } = own;
+  const { roster, glory, ...rest } = own;
+  if (glory) {
+    const abbr = own.abbr.trim();
+    return {
+      ...db,
+      promotions: [...promotions, {
+        ...rest, size: 'local', name: own.name.trim(), abbr, popularity: 5, prestige: 5, money: GLORY_MONEY, ticketPrice: 10,
+        fillRoster: roster,
+        shows: [
+          { name: `${abbr} Live`, kind: 'weekly_tv', day: 'saturday', minutes: 90, venue: 'bar', production: 1 },
+          { name: `${abbr} Showdown`, kind: 'special', day: 'sunday', frequency: 'monthly', minutes: 120, venue: 'bar', production: 1 },
+        ],
+      }],
+      playerPromotion: abbr,
+    };
+  }
   return {
     ...db,
     promotions: [...promotions, {

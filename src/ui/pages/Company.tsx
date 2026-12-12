@@ -1,6 +1,6 @@
 import type { GameCtx } from '../App';
 import {
-  type Objective, type World, type PressFrequency, FIRED_AT, FREQUENCY, formatDate, pressRelationLabel, pressTitle, setPressFrequency, formatMoney, growthStatus,
+  type Objective, type World, type PressFrequency, DEBT_WEEKS, FIRED_AT, FREQUENCY, formatDate, pressRelationLabel, pressTitle, setPressFrequency, formatMoney, growthStatus,
   objectiveProgress, sizeLabel, academyCost, contractForTemplate, trainingBill,
 
   MATCH_STYLE_IDS, STYLE_PROFILES, SEVERITY_LABEL, matchStyleOf, styleChangePreview, changeMatchStyle, styleShiftEffect, type MatchStyle,
@@ -52,7 +52,10 @@ export function BoardPage({ world, refresh }: GameCtx) {
   const growth = growthStatus(world);
   return (
     <div className="grid company">
-      <Panel title="The owner">
+      <Panel title={board.selfOwned ? 'Your company' : 'The owner'}>
+        {board.selfOwned ? (
+          <p className="small">You own {me.name}. Nobody can fire you; the objectives are targets to aim for. If the company spends {DEBT_WEEKS} weeks in a row in debt, the bank closes it.{board.debtWeeks ? <span className="neg"> In debt for {board.debtWeeks} week{board.debtWeeks === 1 ? '' : 's'}.</span> : null}</p>
+        ) : <>
         <div className="confidence">
           <div className="confidence-num"><strong>{Math.round(board.confidence)}</strong><span className="small muted">confidence</span></div>
           <div className="confidence-body">
@@ -67,6 +70,7 @@ export function BoardPage({ world, refresh }: GameCtx) {
           ))}
           {board.log.length === 0 && <li className="muted small">Nothing yet. The owner is watching.</li>}
         </ul>
+        </>}
       </Panel>
 
       <Panel title="This quarter's objectives">

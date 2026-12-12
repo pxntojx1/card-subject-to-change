@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cancelShow, contractForTemplate, createGame, createShow, draftOf, updateShow, weekday, type ShowDraft } from '../src/engine';
 
-const special: ShowDraft = { name: 'ANW Uprising', kind: 'special', frequency: 'monthly', dayOfWeek: 0, weekOfMonth: 2, month: 0, durationMinutes: 180, venueSize: 'hall' };
+const special: ShowDraft = { name: 'ANW Uprising', kind: 'special', frequency: 'monthly', dayOfWeek: 0, weekOfMonth: 2, month: 0, durationMinutes: 180, venueSize: 'hall', production: 2 };
 
 describe('managing shows', () => {
   it('creates a show and puts its dates on the calendar', () => {

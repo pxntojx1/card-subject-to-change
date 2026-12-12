@@ -123,6 +123,7 @@ export function adjustConfidence(world: World, delta: number, text: string) {
   if (b.log.length > 60) b.log.splice(0, b.log.length - 60);
   if (before > 30 && b.confidence <= 30 && b.confidence > FIRED_AT)
     addInbox(world, { category: 'system', title: 'The owner is losing patience', body: `Confidence in you is down to ${Math.round(b.confidence)}. If it falls to ${FIRED_AT}, you're out. Meet your objectives and keep the books in order.` });
+  if (b.selfOwned) return;
   if (b.confidence <= FIRED_AT && !world.gameOver) {
     world.gameOver = { day: world.day, reason: 'The owner has lost confidence in you and let you go.' };
     addInbox(world, { category: 'system', title: "You've been fired", body: world.gameOver.reason });
@@ -271,6 +272,9 @@ function giveAwards(world: World, year: number) {
 // ------------------------------------------------------------------ upkeep
 
 /** Make sure a save has a board (old saves, new games). */
+/** Road to Glory: weeks in debt before the bank closes the company. */
+export const DEBT_WEEKS = 12;
+
 export function ensureBoard(world: World) {
   if (world.board) return;
   world.board = { confidence: 60, objectives: [], lastSetDay: -999, log: [] };
@@ -290,6 +294,16 @@ export function weeklyProgression(world: World) {
   const b = world.board!;
   checkObjectives(world);
   if (world.day - b.lastSetDay >= QUARTER) setObjectives(world);
+  if (b.selfOwned) {
+    // Your own money: the bank gives you a few months to get out of debt.
+    b.debtWeeks = me(world).money < 0 ? (b.debtWeeks ?? 0) + 1 : 0;
+    if (b.debtWeeks === 4) addInbox(world, { category: 'finance', title: 'The bank is calling', body: `You have been in debt for a month. After ${DEBT_WEEKS} weeks in the red the bank closes the company.` });
+    if (b.debtWeeks >= DEBT_WEEKS) {
+      world.gameOver = { day: world.day, reason: `${me(world).name} spent ${DEBT_WEEKS} weeks in debt and the bank closed it down.` };
+      addInbox(world, { category: 'system', title: 'Out of business', body: world.gameOver.reason });
+      return;
+    }
+  }
   if (me(world).money < 0) adjustConfidence(world, -3, 'The company is in debt');
   // Without news either way, the owner's mood drifts back towards neutral.
   else b.confidence = round1(b.confidence + (50 - b.confidence) * 0.04);

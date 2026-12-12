@@ -1,6 +1,6 @@
 import type React from 'react';
 import type { GameCtx } from '../App';
-import { TALK_STYLES, formatDate, formatMoney, sideName, styleOf, talkSides, type Segment } from '../../engine';
+import { PRODUCTION, TALK_STYLES, formatDate, formatMoney, sideName, styleOf, talkSides, type Segment } from '../../engine';
 import { CountScore, Panel, Score, Stars } from '../components';
 
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
@@ -35,6 +35,7 @@ export function EventPage({ world, id }: GameCtx & { id: string }) {
   const ev = world.events[id];
   if (!ev?.result || !ev.card) return <p className="muted">This show has not happened yet.</p>;
   const r = ev.result;
+  const profit = r.gate + r.tvRevenue + r.ppvRevenue + (r.merch ?? 0) - r.expenses;
   const name = (wid: string) => world.wrestlers[wid]?.name ?? '?';
 
   return (
@@ -80,8 +81,15 @@ export function EventPage({ world, id }: GameCtx & { id: string }) {
             {r.tvRating !== undefined && <><dt>TV rating</dt><dd>{r.tvRating.toFixed(2)} ({Math.round(r.viewers! / 1000)}K viewers)</dd><dt>TV fee</dt><dd>{formatMoney(r.tvRevenue)}</dd></>}
             {r.ppvBuys !== undefined && <><dt>PPV buys</dt><dd>{r.ppvBuys.toLocaleString('en-US')} ({formatMoney(r.ppvRevenue)})</dd></>}
             {r.buzz && <><dt>Advertising</dt><dd>{r.buzz.attendance > 0 ? `+${Math.round(r.buzz.attendance * 100)}% crowd${r.tvRating !== undefined ? `, +${Math.round(r.buzz.viewers * 100)}% viewers` : ''}` : 'No effect'}{r.buzz.broken.length ? <span className="neg">. Broken promise: {r.buzz.broken.join(', ')}</span> : null}</dd></>}
-            <dt>Expenses</dt><dd className="neg">-{formatMoney(r.expenses)}</dd>
-            <dt>Show profit</dt><dd>{formatMoney(r.gate + r.tvRevenue + r.ppvRevenue - r.expenses)}</dd>
+            {r.merch !== undefined && <><dt>Merch</dt><dd>{formatMoney(r.merch)}</dd></>}
+            {r.production && <><dt>Production</dt><dd>{PRODUCTION[r.production].label}</dd></>}
+            {r.costs ? <>
+              <dt>Venue</dt><dd className="neg">-{formatMoney(r.costs.venue)}</dd>
+              <dt>Crew</dt><dd className="neg">-{formatMoney(r.costs.crew)}</dd>
+              {r.costs.tv > 0 && <><dt>TV production</dt><dd className="neg">-{formatMoney(r.costs.tv)}</dd></>}
+              {r.costs.talent > 0 && <><dt>Paid per appearance</dt><dd className="neg">-{formatMoney(r.costs.talent)}</dd></>}
+            </> : <><dt>Expenses</dt><dd className="neg">-{formatMoney(r.expenses)}</dd></>}
+            <dt>Show profit</dt><dd className={profit < 0 ? 'neg' : ''}>{formatMoney(profit)}</dd>
           </dl>
         </Panel>
         <Panel title="Popularity movers">

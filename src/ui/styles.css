@@ -1567,3 +1567,5 @@ b, strong { font-weight: 600; }
 .interest.i-lo { color: var(--muted); }
 .more-link { margin-top: 12px; display: inline-block; }
 @media (max-width: 700px) { .profile-grid { grid-template-columns: 1fr; } }
+.cost-line { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 12px; }
+.cost-dl { display: grid; grid-template-columns: auto auto; gap: 4px 16px; margin: 0; }

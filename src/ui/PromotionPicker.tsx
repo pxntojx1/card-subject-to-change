@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MATCH_STYLE_IDS, REGIONS, STYLE_PROFILES, formatMoney, ownPromotionProblem, regionName, type MatchStyle, type OwnPromotion, type PromotionSize, type RegionId } from '../engine';
+import { DEBT_WEEKS, GLORY_MONEY, MATCH_STYLE_IDS, REGIONS, STYLE_PROFILES, formatMoney, ownPromotionProblem, regionName, type MatchStyle, type OwnPromotion, type PromotionSize, type RegionId } from '../engine';
 
 export interface PickablePromotion {
   id: string; name: string; abbr: string; size: PromotionSize; homeRegion: RegionId;
@@ -55,9 +55,13 @@ export function CreatePromotion({ taken, onCreate }: {
       <div className="create-grid">
         <label>Name <input value={own.name} maxLength={60} placeholder="Atlantic Coast Wrestling" onChange={(e) => set('name', e.target.value)} /></label>
         <label>Abbreviation <input value={own.abbr} maxLength={8} placeholder="ACW" onChange={(e) => set('abbr', e.target.value.toUpperCase())} /></label>
-        <label>Size <select value={own.size} onChange={(e) => set('size', e.target.value as PromotionSize)}>
-          {SIZES.map((s) => <option key={s} value={s}>{s[0].toUpperCase() + s.slice(1)} ({difficulty(s).toLowerCase()})</option>)}
+        <label>Start <select value={own.glory ? 'glory' : 'funded'} onChange={(e) => set('glory', e.target.value === 'glory')}>
+          <option value="funded">Funded</option>
+          <option value="glory">Road to Glory</option>
         </select></label>
+        {!own.glory && <label>Size <select value={own.size} onChange={(e) => set('size', e.target.value as PromotionSize)}>
+          {SIZES.map((s) => <option key={s} value={s}>{s[0].toUpperCase() + s.slice(1)} ({difficulty(s).toLowerCase()})</option>)}
+        </select></label>}
         <label>Based in <select value={own.homeRegion} onChange={(e) => set('homeRegion', e.target.value as RegionId)}>
           {REGIONS.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </select></label>
@@ -69,6 +73,7 @@ export function CreatePromotion({ taken, onCreate }: {
           <option value="no">Empty, sign free agents</option>
         </select></label>
       </div>
+      {own.glory && <p className="small muted">You start a local company out of your own pocket: a {formatMoney(GLORY_MONEY)} bank balance, no TV deal, a weekly show and a monthly special in a bar with bare-bones production. You own it, so nobody can fire you, but {DEBT_WEEKS} weeks in a row in debt and the bank closes it. Grow it show by show.</p>}
       <label className="check-row small"><input type="checkbox" checked={own.womenOnly} onChange={(e) => set('womenOnly', e.target.checked)} /> Women's promotion (only women can sign)</label>
       <div className="row">
         <button className="primary" onClick={start}>Start new game</button>

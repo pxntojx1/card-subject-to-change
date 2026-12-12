@@ -207,6 +207,10 @@ export interface BoardState {
   objectives: Objective[];
   lastSetDay: number;
   log: { day: number; text: string; delta: number }[];
+  /** Road to Glory: the player owns the company. No one can fire them; only debt ends the game. */
+  selfOwned?: boolean;
+  /** Weeks in a row the company has been in debt (self-owned). */
+  debtWeeks?: number;
 }
 
 export interface Award {
@@ -421,6 +425,8 @@ export interface ShowTemplate {
   flagship?: boolean;
   /** Day the show last moved to a new night; viewers take a few weeks to follow. */
   movedDay?: number;
+  /** Production budget, 1 (bare bones) to 5 (blockbuster). Defaults by company size. */
+  production?: import('./economy').ProductionLevel;
 }
 
 export type VenueSize = 'bar' | 'hall' | 'arena' | 'big_arena' | 'stadium';
@@ -753,6 +759,10 @@ export interface EventResult {
   /** Merchandise sold at the building. */
   merch?: number;
   expenses: number;
+  /** Where the money went. */
+  costs?: import('./economy').ShowCosts;
+  /** Production level the show ran at. */
+  production?: import('./economy').ProductionLevel;
   /** What advertising did: extra crowd/viewers (share), and promised matches that didn't happen. */
   buzz?: { attendance: number; viewers: number; broken: string[] };
   /** Share of the audience kept against shows on the same night (1 = no competition). */

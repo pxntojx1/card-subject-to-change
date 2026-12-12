@@ -75,6 +75,8 @@ const showSchema = z.object({
   minutes: z.number().int().min(30).max(360).optional(),
   venue: z.enum(['bar', 'hall', 'arena', 'big_arena', 'stadium']).optional(),
   flagship: z.boolean().optional(),
+  /** Production budget 1-5 (bare bones to blockbuster). */
+  production: z.number().int().min(1).max(5).optional(),
   network: z.string().optional(),
   feePerEpisode: z.number().min(0).optional(),
   contractStart: date.optional(),
@@ -272,6 +274,7 @@ export function importDatabase(json: unknown, seed = 12345): ImportResult {
         durationMinutes: s.minutes ?? (s.kind === 'special' ? 180 : 120),
         venueSize: s.venue ?? (s.kind === 'special' ? 'arena' : 'hall'),
         ...(s.flagship ? { flagship: true } : {}),
+        ...(s.production ? { production: s.production as ShowTemplate['production'] } : {}),
       };
     });
     const p: Promotion = {
