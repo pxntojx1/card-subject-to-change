@@ -184,6 +184,7 @@ function TitleCard({ world, t, canBook, onBook, onChange, onOpen }: {
         </div>
       )}
 
+      {t.contender && <p className="small">No. 1 contender: <strong><SideLink ids={t.contender.ids} /></strong></p>}
       {interim && <p className="small">Interim champion: <strong>{interim.holderIds.length ? <SideLink ids={interim.holderIds} /> : 'not crowned yet'}</strong></p>}
 
       {r.reigns.length > 1 && (

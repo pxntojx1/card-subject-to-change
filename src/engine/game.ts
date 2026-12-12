@@ -1,3 +1,4 @@
+import { ensureMasks } from './stakes';
 import { weeklyIncidents } from './incidents';
 import { afterShowPress, checkMediaPromises, dailyPress, delegatePress, duePress, ensurePress } from './media';
 import { dailyAcademy, weeklyAcademy } from './academy';
@@ -69,6 +70,7 @@ export function startWorld(world: World): World {
   ensurePress(world);
   ensureBoard(world);
   ensurePromotionHistory(world);
+  ensureMasks(world);
   world.onboarded = false;
   const p = world.promotions[world.playerPromotionId];
   addInbox(world, {
@@ -228,6 +230,7 @@ export function migrateWorld(world: World): World {
   }
   world.recentMatchups ??= {};
   ensurePromotionHistory(world);
+  ensureMasks(world);
   // Saves from before tag teams and factions get a starting set.
   if (!world.teams) generateTeams(world);
   generateLegends(world);

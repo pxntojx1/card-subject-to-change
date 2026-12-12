@@ -1,6 +1,7 @@
-import type { Alignment, Finish, MatchAim, MatchStyle, MatchType, Style, Wrestler, RegionId } from '../types';
+import type { Alignment, Finish, MatchAim, MatchFormat, MatchStake, MatchStyle, MatchType, Style, Wrestler, RegionId } from '../types';
 import { aimEffect } from './aim';
 import { STYLE_PROFILES, styleFit } from './styles';
+import { FORMATS, RULES, STAKES } from '../matchrules';
 import type { Rng } from '../rng';
 import { hashString } from '../rng';
 import { clamp, mean, round1 } from '../util';
@@ -21,6 +22,10 @@ import { inRingRating, moraleEffect, popularityIn, starPowerRating } from './wre
 export interface MatchInput {
   sides: Wrestler[][];
   matchType: MatchType;
+  /** Format when the rules are booked outside their default shape. */
+  format?: MatchFormat;
+  /** What is on the line: the crowd cares more. */
+  stakes?: MatchStake;
   minutes: number;
   finish: Finish;
   feudHeat?: number; // 0-100
@@ -115,7 +120,7 @@ export interface MatchRating {
 }
 
 /** Extra weight a match type puts on specific skills (blended with in-ring). */
-const TYPE_SKILL: Record<MatchType, { weight: number; skill: (w: Wrestler) => number; riskBonus: number }> = {
+const TYPE_SKILL: Partial<Record<MatchType, { weight: number; skill: (w: Wrestler) => number; riskBonus: number }>> = {
   singles: { weight: 0, skill: () => 0, riskBonus: 0 },
   tag: { weight: 0.1, skill: (w) => (w.attrs.psychology + w.attrs.selling) / 2, riskBonus: 0 },
   triple_threat: { weight: 0.1, skill: (w) => (w.attrs.agility + w.attrs.aerial) / 2, riskBonus: 1 },
@@ -152,6 +157,23 @@ const STYLE_CLASH: Partial<Record<`${Style}|${Style}`, number>> = {
   'powerhouse|powerhouse': -2,
   'hardcore|technician': -2,
 };
+
+/** Matches each crowd judges new rules by: a hardcore crowd treats barbed wire like a street fight. */
+const VIBE_EXEMPLAR: Record<string, MatchType | undefined> = { hardcore: 'street_fight', brawl: 'last_man_standing', spectacle: 'ladder', technical: 'submission', gimmick: 'battle_royal', normal: undefined };
+const FORMAT_EXEMPLAR: Partial<Record<MatchFormat, MatchType>> = { tag: 'tag', trios: 'six_man', eight_man: 'six_man', ten_man: 'six_man', triple_threat: 'triple_threat', four_way: 'fatal_four_way', five_way: 'fatal_four_way', six_way: 'fatal_four_way', three_way_tag: 'triple_threat_tag', four_way_tag: 'fatal_four_way_tag', battle_royal: 'battle_royal' };
+
+function typeFit(prefs: Partial<Record<MatchType, number>>, k: MatchType, format?: MatchFormat): number {
+  const r = RULES[k];
+  const own = prefs[k] ?? (r ? prefs[VIBE_EXEMPLAR[r.vibe] as MatchType] ?? 0 : 0) * (prefs[k] === undefined && r ? 0.8 : 1);
+  const shape = format && FORMATS[format] && FORMAT_EXEMPLAR[format] && FORMAT_EXEMPLAR[format] !== k ? (prefs[FORMAT_EXEMPLAR[format]!] ?? 0) * 0.5 : 0;
+  return own + shape;
+}
+
+/** Skill profile for rules only described in the catalogue. */
+function ruleSkill(k: MatchType): { weight: number; skill: (w: Wrestler) => number; riskBonus: number } {
+  const r = RULES[k] ?? RULES.standard;
+  return { weight: r.weight, riskBonus: r.riskBonus, skill: (w) => (r.skill.length ? r.skill.reduce((a, s) => a + w.attrs[s], 0) / r.skill.length : 0) };
+}
 
 export function styleClash(a: Style, b: Style): number {
   return STYLE_CLASH[`${a}|${b}`] ?? STYLE_CLASH[`${b}|${a}`] ?? 0;
@@ -214,7 +236,7 @@ export function rateMatch(input: MatchInput, rng: Rng): MatchRating {
   const { sides, matchType, minutes, finish } = input;
   const all = sides.flat();
   const notes: string[] = [];
-  const type = TYPE_SKILL[matchType];
+  const type = TYPE_SKILL[matchType] ?? ruleSkill(matchType);
   const prof = STYLE_PROFILES[input.style ?? 'workrate'];
   const styleId = input.style ?? 'workrate';
 
@@ -257,12 +279,15 @@ export function rateMatch(input: MatchInput, rng: Rng): MatchRating {
   const heat = input.feudHeat ?? 25;
   const title = input.titlePrestige ?? 0;
   const mix = prof.crowdMix;
+  // Something on the line: the crowd leans in, more with a hot feud behind it.
+  const stake = input.stakes ? STAKES[input.stakes].interest * (0.7 + heat / 120) : 0;
+  if (stake >= 6) notes.push('With so much on the line, the crowd hung on every near fall.');
   const crowd = clamp(
-    mix.pop * popTerm + mix.star * star + mix.heat * heat + mix.align * alignmentDynamic(sides) + mix.title * title + (input.atmosphere ?? 0),
+    mix.pop * popTerm + mix.star * star + mix.heat * heat + mix.align * alignmentDynamic(sides) + mix.title * title + (input.atmosphere ?? 0) + stake,
   );
 
   // --- What this crowd came to see --------------------------------------
-  let fit = mean(all.map((w) => prof.wrestlerStyles[w.style] ?? 0)) + (prof.matchTypes[matchType] ?? 0);
+  let fit = mean(all.map((w) => prof.wrestlerStyles[w.style] ?? 0)) + typeFit(prof.matchTypes, matchType, input.format);
   if (prof.longMatch && minutes > 20) fit += Math.min(3, (minutes - 20) * prof.longMatch * 2);
   fit = round1(fit);
   if (fit >= 2.5) notes.push(`Right up this ${prof.short.toLowerCase()} crowd's alley.`);
@@ -341,4 +366,9 @@ export function rateMatch(input: MatchInput, rng: Rng): MatchRating {
     },
     notes,
   };
+}
+
+/** How much a crowd of this style likes these rules in this format (about -4 to +4). */
+export function matchTypeFit(style: MatchStyle, matchType: MatchType, format?: MatchFormat): number {
+  return round1(typeFit(STYLE_PROFILES[style].matchTypes, matchType, format));
 }

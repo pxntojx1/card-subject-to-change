@@ -23,6 +23,7 @@ export { defaultDatabase, defaultPromotions, type PromotionSummary } from './db/
 export { Rng, hashString } from './rng';
 export { mean, clamp } from './util';
 export * from './card';
+export * from './matchrules';
 export * from './talkstyles';
 export { talkStory, matchStory, bookBlowoff, bookedBlowoff } from './segments';
 export * from './social';
@@ -55,3 +56,4 @@ export * from './production';
 export * from './growth';
 export * from './housekeeping';
 export * from './ratings/aim';
+export * from './stakes';

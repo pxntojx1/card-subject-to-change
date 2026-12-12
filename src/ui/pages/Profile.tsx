@@ -132,9 +132,17 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
             <span className="tag">{POSITION[w.cardPosition]}</span>
             {titles.map((t) => <span key={t.id} className="tag gold"><Icon name="belt" size={14} /> {t.name}</span>)}
             {hurt && <span className="tag bad">{outLabel(w)} until {formatDate(world.startDate, w.injuredUntil!, false)}</span>}
+            {w.masked && <span className="tag">Masked</span>}
+            {w.barred && w.barred.until > world.day && <span className="tag bad">Barred from {world.promotions[w.barred.promotionId]?.abbr} until {formatDate(world.startDate, w.barred.until, false)}</span>}
           </div>
           <h2 className="profile-name">{w.name}</h2>
           {w.retired && <RetiredLine world={world} w={w} onOpen={() => go({ name: 'legends' })} />}
+          {(w.unmasked || w.shaved) && (
+            <p className="small muted stake-line">
+              {w.unmasked && <>Lost the mask to <WLinks ids={w.unmasked.by} /> on {formatDate(world.startDate, w.unmasked.day, false)}. </>}
+              {w.shaved && <>Head shaved after losing to <WLinks ids={w.shaved.by} /> on {formatDate(world.startDate, w.shaved.day, false)}.</>}
+            </p>
+          )}
           <p className="profile-meta">
             {age} years old, {w.style}, from {regionName(w.nationality)}.{' '}
             {promo && w.contract
@@ -731,6 +739,7 @@ function GodPanel({ world, w, refresh }: Pick<GameCtx, 'world' | 'refresh'> & { 
       {!open ? <p className="small muted">Edit skills, hidden traits, popularity, morale and condition.</p> : (
         <div className="god-edit">
           <label className="god-field"><span className="small muted">Ring name</span><input value={w.name} onChange={(e) => { w.name = e.target.value; refresh(); }} /></label>
+          <label className="god-field god-check"><input type="checkbox" checked={Boolean(w.masked)} onChange={(e) => { w.masked = e.target.checked; refresh(); }} /> <span className="small">Wears a mask</span></label>
           {GROUPS.map(([g, keys]) => (
             <div key={g}><h4 className="sub">{g}</h4>{keys.map((k) => slider(k, label(k), w.attrs[k], (v) => godSet(w, 'attrs', k, v)))}</div>
           ))}

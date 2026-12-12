@@ -108,6 +108,14 @@ export interface Wrestler {
   name: string;
   /** Picture link (https) chosen by the player; the drawn avatar is used when empty or broken. */
   photo?: string;
+  /** Works under a mask. Lost for good in a mask match. */
+  masked?: boolean;
+  /** Lost their mask: day and to whom. */
+  unmasked?: { day: number; by: string[] };
+  /** Head shaved after losing a hair match. */
+  shaved?: { day: number; by: string[] };
+  /** Lost a loser-leaves-town match: can't work for this company until the day. */
+  barred?: { promotionId: string; until: number };
   gender: Gender;
   birthDay: number; // game day number (negative = before start)
   nationality: RegionId;
@@ -541,6 +549,10 @@ export interface Title {
   interimOf?: string;
   /** Unified into its parent title; no longer defended. */
   retired?: boolean;
+  /** Earned the next shot at the title. */
+  contender?: { ids: string[]; since: number };
+  /** Lost a last-chance match: no more shots while this champion holds it. */
+  lastChance?: { ids: string[]; holderIds: string[] }[];
   /** Who can hold it. Unset: men's titles by division, women's division is women only. */
   gender?: 'male' | 'female' | 'any';
   /** Day the title was retired or created by the player. */
@@ -633,7 +645,22 @@ export type MatchType =
   | 'falls_count_anywhere'
   | 'i_quit'
   | 'iron_man'
-  | 'tlc';
+  | 'tlc'
+  | 'standard' | 'two_out_of_three' | 'elimination' | 'gauntlet' | 'lumberjack' | 'rumble' | 'team_elimination' | 'tornado'
+  | 'extreme_rules' | 'backstage_brawl' | 'barbed_wire' | 'deathmatch' | 'first_blood' | 'arena_brawl'
+  | 'weapons' | 'pole' | 'king_of_mountain' | 'strap'
+  | 'cell' | 'chamber' | 'war_cage' | 'bamboo_prison' | 'escape_cage'
+  | 'ambulance' | 'stretcher' | 'casket' | 'buried_alive' | 'inferno' | 'blindfold' | 'flag' | 'mud_pit' | 'scaffold' | 'x_ropes'
+  | 'scramble' | 'reverse_royal' | 'lottery_royal' | 'underground' | 'cinematic';
+
+/** Who is in a match: how many sides and how many on each. */
+export type MatchFormat =
+  | 'one_on_one' | 'tag' | 'trios' | 'eight_man' | 'ten_man'
+  | 'triple_threat' | 'four_way' | 'five_way' | 'six_way' | 'three_way_tag' | 'four_way_tag'
+  | 'handicap_2v1' | 'handicap_3v1' | 'handicap_3v2' | 'battle_royal';
+
+/** What the loser (or winner) gets: luchas de apuestas and other stipulations. */
+export type MatchStake = 'mask' | 'hair' | 'mask_hair' | 'career' | 'loser_leaves' | 'contender' | 'humiliation' | 'last_chance';
 
 export type Finish =
   | 'clean'
@@ -649,6 +676,12 @@ export interface MatchSegment {
   id: string;
   sides: string[][];
   matchType: MatchType;
+  /** Format when the match type alone doesn't say it (rules in a non-default format). */
+  format?: MatchFormat;
+  /** What is on the line. */
+  stakes?: MatchStake;
+  /** For a No. 1 contender's match: the title at stake. */
+  contenderFor?: string;
   minutes: number;
   /** Index into sides; null = no winner (draw / no contest). */
   winner: number | null;
@@ -823,6 +856,8 @@ export interface World {
   feuds: Record<string, Feud>;
   tournaments?: Record<string, Tournament>;
   events: Record<string, ScheduledEvent>;
+  /** Masks handed out to older worlds' luchadores. */
+  masksAssigned?: boolean;
   /** Active wrestlers when the world began: new talent keeps the business near this size. */
   talentBaseline?: number;
   inbox: InboxMessage[];

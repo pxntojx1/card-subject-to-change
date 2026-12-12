@@ -1,13 +1,14 @@
 import { canHoldTitle, promotionTitles } from './titles';
 import { teamsIn } from './teams';
-import type { Feud, Finish, MatchSegment, ScheduledEvent, Segment, TalkSegment, Team, Title, World, Wrestler } from './types';
+import type { Feud, Finish, MatchSegment, MatchStake, MatchStyle, MatchType, ScheduledEvent, Segment, TalkSegment, Team, Title, World, Wrestler } from './types';
 import type { Rng } from './rng';
 import { drawRating, promoRating } from './ratings/wrestler';
 import { newId } from './util';
 import { SHOW_TIME_SHARE, entranceMinutes, slotMinutes } from './ratings/show';
 import { matchupKey } from './matchups';
 import { bestAim } from './ratings/aim';
-import { matchStyleOf } from './ratings/match';
+import { matchStyleOf, matchTypeFit } from './ratings/match';
+import { RULES, formatOf, matchKey, stakeProblem } from './matchrules';
 
 /** Wrestlers a promotion can use on a given day. */
 export function availableRoster(world: World, promotionId: string): Wrestler[] {
@@ -293,10 +294,38 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
     if (aim !== 'balanced') m.aim = aim;
   }
 
+  // Big feud matches on specials get a stipulation, and in lucha libre country, something on the line.
+  if (special) for (const m of ordered) aiStipulation(world, ev, m, style, rng);
+
   // Interleave promos after the opener and before the main event.
   const card: Segment[] = [...ordered];
   promos.forEach((p, i) => card.splice(Math.min(card.length - 1, 1 + i * 2), 0, p));
   return card;
+}
+
+/** Feud-ender rules the AI reaches for, by what suits the crowd. */
+const FEUD_RULES: MatchType[] = ['street_fight', 'cage', 'ladder', 'last_man_standing', 'no_dq', 'i_quit', 'tables', 'cell', 'two_out_of_three', 'submission', 'falls_count_anywhere', 'strap', 'tlc', 'extreme_rules', 'iron_man'];
+
+function aiStipulation(world: World, ev: ScheduledEvent, m: MatchSegment, style: MatchStyle, rng: Rng) {
+  const feud = m.feudId ? world.feuds[m.feudId] : undefined;
+  if (!feud || feud.heat < 55 || m.finish === 'squash' || m.matchType !== 'singles' && m.matchType !== 'tag') return;
+  const format = formatOf(m);
+  if (rng.chance(0.45)) {
+    const options = FEUD_RULES.filter((k) => RULES[k].formats.includes(format) && m.minutes >= (RULES[k].minMinutes ?? 0));
+    const scored = options.map((k) => [k, Math.max(0.2, 2 + matchTypeFit(style, k, format))] as [MatchType, number]);
+    if (scored.length) { const k = rng.weighted(scored); Object.assign(m, matchKey(k, format)); }
+  }
+  if (m.sides.length !== 2 || m.titleId || feud.heat < 70) return;
+  const p = world.promotions[ev.promotionId];
+  const lucha = p.homeRegion === 'mexico' || p.homeRegion === 'latam';
+  const ws = m.sides.map((s) => s.map((id) => world.wrestlers[id]));
+  const masked = ws.map((s) => s.every((w) => w.masked));
+  const pick = (k: MatchStake) => { if (!stakeProblem(m, k, world.wrestlers)) m.stakes = k; };
+  if (lucha && rng.chance(0.5)) {
+    if (masked[0] && masked[1]) pick('mask');
+    else if (masked[0] !== masked[1]) pick('mask_hair');
+    else pick('hair');
+  } else if (rng.chance(0.08)) pick(rng.chance(0.5) ? 'loser_leaves' : 'hair');
 }
 
 function makeMatch(world: World, sides: Wrestler[][], winner: number | null, finish: Finish, titleId?: string): MatchSegment {

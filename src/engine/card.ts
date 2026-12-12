@@ -1,5 +1,6 @@
 import { outLabel } from './incidents';
-import type { Feud, MatchSegment, MatchType, Post, PostIdea, RegionId, ScheduledEvent, Segment, TalkSegment, TalkStyle, World } from './types';
+import { FORMATS, RULES, STAKES, formatOf, matchKey, ruleOf } from './matchrules';
+import type { Feud, MatchFormat, MatchSegment, MatchType, Post, PostIdea, RegionId, ScheduledEvent, Segment, TalkSegment, TalkStyle, World } from './types';
 import { SURPRISE_DAYS, TALK_STYLES, styleOf, talkContext } from './talkstyles';
 import { Rng, hashString } from './rng';
 import { atmosphereFor, matchStyleOf, rateMatch, repeatWeight } from './ratings/match';
@@ -19,34 +20,30 @@ import { inRingRating, popularityIn } from './ratings/wrestler';
  * hidden chemistry as neutral (the booker can't know it in advance).
  */
 
-export const MATCH_TYPES: Record<MatchType, { label: string; sides: number; perSide: number }> = {
+const LEGACY_TYPES = {
   singles: { label: 'Singles', sides: 2, perSide: 1 },
   tag: { label: 'Tag team', sides: 2, perSide: 2 },
   triple_threat: { label: 'Triple threat', sides: 3, perSide: 1 },
   fatal_four_way: { label: 'Fatal four-way', sides: 4, perSide: 1 },
-  no_dq: { label: 'No disqualification', sides: 2, perSide: 1 },
-  ladder: { label: 'Ladder match', sides: 2, perSide: 1 },
-  cage: { label: 'Steel cage', sides: 2, perSide: 1 },
-  submission: { label: 'Submission match', sides: 2, perSide: 1 },
   battle_royal: { label: 'Battle royal', sides: 8, perSide: 1 },
   six_man: { label: 'Six-man tag', sides: 2, perSide: 3 },
   triple_threat_tag: { label: 'Triple threat tag', sides: 3, perSide: 2 },
   fatal_four_way_tag: { label: 'Four-way tag', sides: 4, perSide: 2 },
-  street_fight: { label: 'Street fight', sides: 2, perSide: 1 },
-  tables: { label: 'Tables match', sides: 2, perSide: 1 },
-  last_man_standing: { label: 'Last man standing', sides: 2, perSide: 1 },
-  falls_count_anywhere: { label: 'Falls count anywhere', sides: 2, perSide: 1 },
-  i_quit: { label: '"I quit" match', sides: 2, perSide: 1 },
-  iron_man: { label: 'Iron man match', sides: 2, perSide: 1 },
-  tlc: { label: 'Tables, ladders & chairs', sides: 2, perSide: 1 },
+};
+
+/** Every match type with its default shape. Rules can also be booked in other formats (see matchrules). */
+export const MATCH_TYPES: Record<MatchType, { label: string; sides: number; perSide: number }> = {
+  ...(Object.fromEntries(Object.entries(RULES).map(([k, r]) => {
+    const f = FORMATS[r.formats[0]];
+    return [k, { label: r.label, sides: f.slots.length, perSide: f.slots[0] }];
+  })) as Record<MatchType, { label: string; sides: number; perSide: number }>),
+  ...LEGACY_TYPES,
 };
 
 /** Matches with weapons and big bumps: harder on the body, not for family-friendly TV. */
-export const HARDCORE_TYPES: MatchType[] = ['no_dq', 'cage', 'ladder', 'street_fight', 'tables', 'last_man_standing', 'falls_count_anywhere', 'i_quit', 'tlc'];
+export const HARDCORE_TYPES: MatchType[] = (Object.keys(RULES) as MatchType[]).filter((k) => RULES[k].hardcore);
 /** How much harder each type is on the body than a normal match. */
-export const MATCH_RISK: Partial<Record<MatchType, number>> = {
-  no_dq: 1.6, cage: 1.6, ladder: 1.6, street_fight: 1.6, tables: 1.5, last_man_standing: 1.7, falls_count_anywhere: 1.5, i_quit: 1.5, tlc: 2, iron_man: 1.3,
-};
+export const MATCH_RISK: Partial<Record<MatchType, number>> = Object.fromEntries(Object.entries(RULES).filter(([, r]) => r.risk !== 1).map(([k, r]) => [k, r.risk]));
 
 /** Each side's chance (0-1) of winning a match whose winner is left to chance. */
 export function randomWinnerOdds(world: World, seg: MatchSegment, region?: RegionId): number[] {
@@ -71,9 +68,10 @@ export function drawWinner(world: World, seg: MatchSegment, region: RegionId | u
 
 export function newMatch(world: World, type: MatchType = 'singles'): MatchSegment {
   const info = MATCH_TYPES[type];
+  const rule = RULES[type];
   return {
     kind: 'match', id: newId(world, 's'), matchType: type, sides: Array.from({ length: info.sides }, () => []),
-    minutes: type === 'battle_royal' ? 15 : type === 'iron_man' ? 30 : 10, winner: 0, finish: 'clean',
+    minutes: type === 'battle_royal' ? 15 : rule && type !== 'standard' ? rule.minutes : 10, winner: 0, finish: 'clean',
   };
 }
 
@@ -83,11 +81,26 @@ export function newTalk(world: World, kind: 'promo' | 'angle', style: TalkStyle 
 
 /** Change a match's type, keeping whoever fits into the new layout. */
 export function retypeMatch(seg: MatchSegment, type: MatchType): MatchSegment {
-  const info = MATCH_TYPES[type];
-  const sides = Array.from({ length: Math.max(info.sides, type === 'battle_royal' ? seg.sides.length : 0) }, (_, i) => seg.sides[i] ?? []);
+  // Keep the format when the new rules allow it, otherwise take the rules' default.
+  const rule = ruleOf({ matchType: type });
+  const info = RULES[rule] ?? RULES.standard;
+  const cur = formatOf(seg);
+  const format = rule === 'standard' && type !== 'standard' ? formatOf({ matchType: type, sides: seg.sides }) : info.formats.includes(cur) ? cur : info.formats[0];
+  return reformatMatch({ ...seg, ...matchKey(rule, format), format: matchKey(rule, format).format }, format);
+}
+
+/** Change who is in the match (1 vs 1, tag, handicap...) keeping the rules. */
+export function reformatMatch(seg: MatchSegment, format: MatchFormat): MatchSegment {
+  const key = matchKey(ruleOf(seg), format);
+  const f = FORMATS[format];
+  const count = f.variable ? Math.max(f.slots.length, formatOf(seg) === format ? seg.sides.length : 0) : f.slots.length;
+  const sides = Array.from({ length: count }, (_, i) => [...(seg.sides[i] ?? [])]);
   // Overflow from removed sides goes to the last side so nobody silently disappears.
   for (let i = sides.length; i < seg.sides.length; i++) sides[sides.length - 1].push(...seg.sides[i]);
-  return { ...seg, matchType: type, sides, winner: seg.winner !== null && seg.winner < sides.length ? seg.winner : 0 };
+  const next: MatchSegment = { ...seg, matchType: key.matchType, sides, winner: seg.winner !== null && seg.winner < sides.length ? seg.winner : 0 };
+  if (key.format) next.format = key.format; else delete next.format;
+  if (next.stakes && STAKES[next.stakes].twoSides && sides.length !== 2) delete next.stakes;
+  return next;
 }
 
 export function participantsOf(seg: Segment): string[] {

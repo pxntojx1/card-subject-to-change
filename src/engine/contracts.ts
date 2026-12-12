@@ -109,6 +109,7 @@ export function negotiate(world: World, wid: string, pid: string, offer: Contrac
     return { status: 'refused', message: `${w.name} is under contract with ${world.promotions[w.contract!.promotionId].name} until ${formatDate(world.startDate, w.contract!.endDay, false)}. You can talk to them in the last four weeks of the deal.` };
   }
   if (!canWorkFor(world.promotions[pid], w)) return { status: 'refused', message: `${world.promotions[pid].name} is a women's promotion.` };
+  if (w.barred && w.barred.promotionId === pid && w.barred.until > world.day) return { status: 'refused', message: `${w.name} lost a loser-leaves-town match and can't come back until ${formatDate(world.startDate, w.barred.until, false)}.` };
   // Making an offer answers the inbox messages asking us to talk to them.
   if (pid === world.playerPromotionId) settleContractMessages(world, w.id, 'offered');
   const t = (w.talks ??= { rounds: 0, lastDay: world.day });
@@ -184,6 +185,19 @@ export function sign(world: World, w: Wrestler, pid: string, offer: ContractOffe
   } else {
     w.morale = clamp(w.morale + 5);
   }
+}
+
+/** Leave the company with no payout (lost a loser-leaves-town match). */
+export function leaveCompany(world: World, w: Wrestler) {
+  const c = w.contract;
+  if (!c) return;
+  dropFromCards(world, w.id, c.promotionId);
+  delete w.contract;
+  delete w.promise;
+  delete w.rivalOffer;
+  delete w.preContract;
+  for (const t of Object.values(world.titles)) if (t.holderIds.includes(w.id)) endReign(world, t, 'left');
+  for (const f of Object.values(world.feuds)) if (!f.endedDay && (f.sideA.includes(w.id) || f.sideB.includes(w.id))) f.endedDay = world.day;
 }
 
 /** Let a wrestler go. Written deals pay out four weeks. */
@@ -350,7 +364,7 @@ function aiSignings(world: World, rng: Rng) {
     const size = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === p.id).length;
     if (size >= (p.rosterTarget ?? size) || !rng.chance(0.5)) continue;
     const pick = free
-      .filter((w) => !w.contract && canWorkFor(p, w) && interestIn(world, w, p.id) >= 30 && askingSalary(w, p.size, p.homeRegion) * 40 < p.money)
+      .filter((w) => !w.contract && canWorkFor(p, w) && !(w.barred && w.barred.promotionId === p.id && w.barred.until > world.day) && interestIn(world, w, p.id) >= 30 && askingSalary(w, p.size, p.homeRegion) * 40 < p.money)
       .sort((a, b) => b.popularity[p.homeRegion] - a.popularity[p.homeRegion])[0];
     if (!pick) continue;
     const talkedToUs = pick.talks && world.day - pick.talks.lastDay < 30;

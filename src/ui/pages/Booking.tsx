@@ -1,3 +1,4 @@
+import { MatchTypeField, StakesField } from '../MatchPicker';
 import { Linked, PLink, TLink, WLinks } from '../links';
 import { type CSSProperties, type DragEvent, Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useSticky } from '../sticky';
@@ -8,9 +9,9 @@ import { CARD_LABEL, FilterBar, NO_FILTER, feuding, matchesFilter } from '../Wre
 import { Avatar, Icon } from '../art';
 import type { GameCtx } from '../App';
 import { outLabel,
-  type Finish, type MatchSegment, type MatchType, type Segment, type TalkSegment, type World, type ScheduledEvent, type Wrestler,
-  MATCH_TYPES, Rng, activeFeuds, autoBook, cardIssues, contractForTemplate, estimateCard, findFeud,
-  formatDate, inRingRating, owed, promiseProgress, promiseText, newMatch, newTalk, participantsOf, popularityIn, promoRating, retypeMatch, startFeud,
+  type Finish, type MatchSegment, type Segment, type TalkSegment, type World, type ScheduledEvent, type Wrestler,
+  FORMATS, RULES, Rng, STAKES, formatOf, matchLabel, ruleOf, slotsOf, activeFeuds, autoBook, cardIssues, contractForTemplate, estimateCard, findFeud,
+  formatDate, inRingRating, owed, promiseProgress, promiseText, newMatch, newTalk, participantsOf, popularityIn, promoRating, startFeud,
   promotionTitles, sideName,
   turnOutlook, outlookLabel, type TurnPlan, type Alignment,
   adCost, adProblem, advertOf, advertiseMatch, announces, appealLabel, matchAppeal, toggleAnnounce, upcomingMatches, televised, formatMoney,
@@ -192,7 +193,7 @@ function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, on
     : (seg.participants.length ? talkHeadline(world, seg) : 'Nobody booked yet');
   const tour = seg.kind === 'match' && seg.tournament ? world.tournaments?.[seg.tournament.id] : undefined;
   const kind = seg.kind === 'match'
-    ? `${MATCH_TYPES[seg.matchType].label}${seg.blowoff ? ', blowoff' : ''}${seg.randomWinner ? ', random winner' : ''}${tour && seg.kind === 'match' && seg.tournament ? `, ${tour.name} ${roundName(tour, seg.tournament.round).toLowerCase()}` : ''}`
+    ? `${matchLabel(seg)}${seg.stakes ? `, ${STAKES[seg.stakes].label.toLowerCase()}` : ''}${seg.blowoff ? ', blowoff' : ''}${seg.randomWinner ? ', random winner' : ''}${tour && seg.kind === 'match' && seg.tournament ? `, ${tour.name} ${roundName(tour, seg.tournament.round).toLowerCase()}` : ''}`
     : TALK_STYLES[styleOf(seg)].label;
   const faces = who(participantsOf(seg)).slice(0, 4);
   const worst = issues.find((x) => x.level === 'error') ?? issues[0];
@@ -315,7 +316,9 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
   const twoSided = Boolean(talkInfo?.twoSided);
   const groups: string[][] = seg.kind === 'match' ? seg.sides : twoSided ? talkSides(seg) : [seg.participants];
   const sideOf = (wid: string) => groups.findIndex((g) => g.includes(wid));
-  const perSide = seg.kind === 'match' ? MATCH_TYPES[seg.matchType].perSide : 6;
+  const slots = seg.kind === 'match' ? slotsOf(seg) : [6, 6];
+  const perSide = slots[side] ?? 1;
+  const cap = (i: number) => (seg.kind === 'match' ? slotsOf(seg)[i] ?? 1 : 6);
   const odds = seg.kind === 'match' && seg.randomWinner ? randomWinnerOdds(world, seg, ev.region) : [];
   const estimate = useMemo(() => estimateSegment(world, ev, seg, draft.index === card.length - 1 || (draft.index === null && seg.kind === 'match')), [world, ev, seg, draft.index, card.length]);
 
@@ -331,8 +334,8 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
     const sides = s.sides.map((x) => x.filter((y) => y !== wid));
     sides[side] = [...sides[side], wid];
     // Like a select screen: once a side is full, the cursor hands over to the next side with room.
-    if (sides[side].length >= perSide) {
-      const next = sides.findIndex((x, i) => i !== side && x.length < perSide);
+    if (sides[side].length >= (slotsOf(s)[side] ?? 1)) {
+      const next = sides.findIndex((x, i) => i !== side && x.length < (slotsOf(s)[i] ?? 1));
       if (next >= 0) setSide(next);
       else setPicking(false);
     }
@@ -422,7 +425,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
                     </span>
                   </span>
                 ))}
-                {Array.from({ length: Math.max(0, (seg.kind === 'match' ? perSide : 1) - members.length) }, (_, k) => (
+                {Array.from({ length: Math.max(0, (seg.kind === 'match' ? cap(si) : 1) - members.length) }, (_, k) => (
                   <span key={`e${k}`} className="ss-fighter empty"><span className="ss-unknown" style={{ width: groups.length > 2 ? 76 : 104, height: (groups.length > 2 ? 76 : 104) * 1.25 }}>?</span>
                     <span className="ss-banner">{picking && side === si ? 'Choose' : 'Add wrestler'}</span></span>
                 ))}
@@ -438,7 +441,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
             </button>
           </Fragment>
         ))}
-        {seg.kind === 'match' && seg.matchType === 'battle_royal' && <button className="pill ghost" onClick={() => setSeg((s) => ({ ...(s as MatchSegment), sides: [...(s as MatchSegment).sides, []] }))}>Add entrant</button>}
+        {seg.kind === 'match' && FORMATS[formatOf(seg)].variable && seg.sides.length < 30 && <button className="pill ghost" onClick={() => setSeg((s) => ({ ...(s as MatchSegment), sides: [...(s as MatchSegment).sides, []] }))}>Add entrant</button>}
       </div>
 
       {picking ? (
@@ -475,8 +478,8 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
               onPick={(ids) => setSeg((s) => {
                 if (s.kind !== 'match') return s;
                 const sides = s.sides.map((x) => x.filter((y) => !ids.includes(y)));
-                sides[side] = ids.slice(0, perSide);
-                const next = sides.findIndex((x, i) => i !== side && x.length < perSide);
+                sides[side] = ids.slice(0, slotsOf(s)[side] ?? 1);
+                const next = sides.findIndex((x, i) => i !== side && x.length < (slotsOf(s)[i] ?? 1));
                 if (next >= 0) setSide(next);
                 return { ...s, sides };
               })} />
@@ -501,9 +504,10 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
         <div className="ss-plan">
           <div className="ss-plan-row">
               {seg.kind === 'match' ? (
-                <label className="ss-field">Stipulation<select aria-label="Match type" value={seg.matchType} onChange={(x) => { setSeg((s) => retypeMatch(s as MatchSegment, x.target.value as MatchType)); setSide(0); }}>
-                  {Object.entries(MATCH_TYPES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-                </select></label>
+                <MatchTypeField seg={seg} style={matchStyleOf(world, ev.promotionId)} onChange={(m) => {
+                  const min = RULES[ruleOf(m)]?.minMinutes;
+                  setSeg(min && m.minutes < min ? { ...m, minutes: RULES[ruleOf(m)].minutes } : m); setSide(0);
+                }} />
               ) : (
                 null
               )}
@@ -533,6 +537,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
         </div>
       )}
 
+          {seg.kind === 'match' && <StakesField world={world} seg={seg} titles={titles} onChange={(patch) => set(patch)} />}
           {seg.kind === 'match' && (
             <div className="ss-aims" role="radiogroup" aria-label="Match aim">
               <span className="ss-field-label">Aim</span>

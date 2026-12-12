@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import type { Wrestler } from '../engine';
+import { type Wrestler, isMasked } from '../engine';
 
 // Procedural, illustrated portraits. Everything derives from the wrestler's id
 // and traits, so a portrait never changes between sessions.
@@ -21,11 +21,6 @@ const SKIN_BY_REGION: Record<string, number[]> = {
   usa: [0, 1, 2, 3, 4, 5], canada: [0, 0, 1, 2], mexico: [1, 2, 2, 3], latam: [1, 2, 3, 4],
   uk: [0, 0, 1, 4], europe: [0, 0, 1, 2], japan: [0, 1, 1], oceania: [1, 2, 3, 4],
 };
-
-export function isMasked(w: Wrestler): boolean {
-  if (w.nationality !== 'mexico' && w.nationality !== 'latam') return false;
-  return /^(El|La) /.test(w.name) || (w.style === 'highflyer' && hash(w.id) % 3 === 0);
-}
 
 interface AvatarProps {
   w: Wrestler;

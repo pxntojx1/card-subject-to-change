@@ -20,6 +20,7 @@ import { addInbox } from './inbox';
 import { resolveTurn } from './turns';
 import { competition, habit, recentQuality } from './ratingswar';
 import { farewellBonus, retireAfterFarewell } from './retirement';
+import { clearContenders, settleStakes } from './stakes';
 import { deliverAnnouncements, punishBroken, showBuzz, suggestFollowUp } from './promote';
 import { formatDate } from './calendar';
 import { MATCH_AIMS } from './ratings/aim';
@@ -95,7 +96,7 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
   world.recentMatchups[key] = world.day;
   const r = rateMatch(
     {
-      sides, matchType: seg.matchType, minutes: seg.minutes, finish: seg.finish,
+      sides, matchType: seg.matchType, format: seg.format, stakes: seg.stakes, minutes: seg.minutes, finish: seg.finish,
       feudHeat: getHeat(world, seg.feudId), titlePrestige: title?.prestige, region: ev.region, seed: String(world.rosterSeed ?? world.seed),
       atmosphere: atmosphereFor(ev.kind, ev.flagship, isMain),
       teamwork: sideTeamwork(world, seg.sides),
@@ -185,6 +186,8 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
     // Great title matches raise prestige, bad ones lower it.
     title.prestige = round1(clamp(title.prestige + (r.rating - 55) / 40));
   }
+  clearContenders(world, seg);
+  settleStakes(world, ev, seg, decisive, notes);
   const bracket = afterTournamentMatch(world, seg, ev, r.rating);
   if (bracket) notes.push(bracket);
   afterTeamMatch(world, seg, r.rating, decisive);

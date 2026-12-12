@@ -1,7 +1,7 @@
 import { SegmentLabel } from './EventPage';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { GameCtx } from '../App';
-import { MATCH_TYPES, TALK_STYLES, formatDate, sideName, participantsOf, starsLabel, postsForSegment, postsAfterShow, styleOf, talkSides, type Segment } from '../../engine';
+import { STAKES, TALK_STYLES, matchLabel, formatDate, sideName, participantsOf, starsLabel, postsForSegment, postsAfterShow, styleOf, talkSides, type Segment } from '../../engine';
 import { Avatar } from '../art';
 import { CountScore, Score } from '../components';
 import { celebrate, useVersusEntrance } from '../motion';
@@ -178,7 +178,7 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
 }
 
 function kindText(seg: Segment) {
-  return seg.kind === 'match' ? MATCH_TYPES[seg.matchType].label : TALK_STYLES[styleOf(seg)].label;
+  return seg.kind === 'match' ? matchLabel(seg) + (seg.stakes ? `, ${STAKES[seg.stakes].label.toLowerCase()}` : '') : TALK_STYLES[styleOf(seg)].label;
 }
 
 function headline(world: GameCtx['world'], seg: Segment) {
