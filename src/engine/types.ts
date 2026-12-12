@@ -583,6 +583,8 @@ export interface Feud {
   lastMatchDay?: number;
   /** Highest heat the feud reached. */
   peakHeat?: number;
+  /** Ended by a blowoff match: who won it, and where. */
+  blowoff?: { winner: string[]; eventId: string; rating: number };
 }
 
 // ---------- Booking ----------
@@ -632,6 +634,8 @@ export interface MatchSegment {
   turn?: TurnPlan;
   /** This is their last match: they retire right after it. */
   farewellOf?: string;
+  /** The match that ends its feud: the hotter the feud, the bigger the payoff. */
+  blowoff?: boolean;
   /** A match in a tournament bracket. */
   tournament?: { id: string; round: number; slot: number };
 }

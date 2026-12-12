@@ -41,6 +41,25 @@ export interface MatchInput {
   style?: MatchStyle;
   /** Override the style's crowd share (Ratings Lab experiments). */
   crowdWeight?: number;
+  /** The match that ends its feud, and whether it's on a special. */
+  blowoff?: { special: boolean };
+}
+
+/**
+ * What a blowoff adds to a match: a hot feud pays off big, a cold one disappoints.
+ * Full on a special, half on weekly TV.
+ */
+export function blowoffBonus(heat: number, special: boolean): number {
+  const b = Math.max(-8, Math.min(12, (heat - 45) / 4));
+  return round1(special ? b : b / 2);
+}
+
+/** A short verdict on a blowoff before it happens. */
+export function blowoffOutlook(heat: number): string {
+  if (heat >= 70) return 'The crowd is desperate to see this end.';
+  if (heat >= 55) return 'Hot enough to pay off well.';
+  if (heat >= 45) return 'It will do the job, nothing more.';
+  return 'Too cold: the payoff will feel flat. Build it more first.';
 }
 
 /** Most rating points lost when the same match runs again a week later. */
@@ -279,7 +298,15 @@ export function rateMatch(input: MatchInput, rng: Rng): MatchRating {
   const teamwork = input.teamwork ?? 0;
   if (teamwork >= 3) notes.push('The teams worked like they had done it a hundred times.');
   else if (teamwork <= -1) notes.push('Thrown-together teams never quite got in sync.');
-  const raw = (1 - cw) * performance + cw * crowd + chemistry + teamwork + clash + fit + prof.offset + finishMod + noise + classic;
+  // A blowoff pays off the feud's heat, and it needs a clear winner.
+  let blowoff = 0;
+  if (input.blowoff) {
+    blowoff = blowoffBonus(heat, input.blowoff.special);
+    if (finish !== 'clean' && finish !== 'squash') { blowoff -= 4; notes.push('A blowoff needs a clear finish. This one left fans cold.'); }
+    if (blowoff >= 5) notes.push('The blowoff delivered. Years of fans will remember this one.');
+    else if (blowoff < 0) notes.push('The feud was not hot enough. The blowoff fell flat.');
+  }
+  const raw = (1 - cw) * performance + cw * crowd + chemistry + teamwork + clash + fit + prof.offset + finishMod + noise + classic + blowoff;
   const cap = durationCap(minutes);
   if (raw > cap) notes.push('Not enough time to build to something special.');
   const rating = clamp(softCap(raw, cap));
@@ -295,6 +322,7 @@ export function rateMatch(input: MatchInput, rng: Rng): MatchRating {
       finish: finishMod,
       noise: round1(noise),
       classic,
+      ...(input.blowoff ? { blowoff: round1(blowoff) } : {}),
       heat,
       raw: round1(raw),
       cap: round1(cap),

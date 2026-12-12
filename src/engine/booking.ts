@@ -27,6 +27,18 @@ export function findFeud(world: World, a: string[], b: string[]) {
   );
 }
 
+/** Days after a blowoff during which running the same feud again feels stale. */
+export const BLOWOFF_COOLDOWN = 120;
+
+/** A feud between these sides that already ended in a blowoff not long ago. */
+export function recentBlowoff(world: World, a: string[], b: string[]) {
+  return Object.values(world.feuds).find((f) => f.blowoff && f.endedDay !== undefined && world.day - f.endedDay < BLOWOFF_COOLDOWN
+    && ((a.some((x) => f.sideA.includes(x)) && b.some((x) => f.sideB.includes(x))) || (a.some((x) => f.sideB.includes(x)) && b.some((x) => f.sideA.includes(x)))));
+}
+
+/** Starting heat for a new feud: fans don't care much about a rivalry that was just settled. */
+export const freshFeudHeat = (world: World, a: string[], b: string[]) => (recentBlowoff(world, a, b) ? 8 : 20);
+
 function pickFinish(rng: Rng, winner: Wrestler | undefined): Finish {
   const heel = winner?.alignment === 'heel';
   return rng.weighted<Finish>([
@@ -118,6 +130,8 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
       }
       const m = makeMatch(world, [a, b], winner, pickFinish(rng, (winner === 0 ? a : b)[0]), champSide >= 0 ? f.titleId : undefined);
       m.feudId = f.id;
+      // A clean finish on a special ends the feud; a screwy one sets up a rematch.
+      if (m.finish === 'clean') m.blowoff = true;
       matches.push(m);
     } else if (feudPromos.length < promoTarget + 1) {
       // On TV the rivals talk (and fight other people); the match is saved for the special.

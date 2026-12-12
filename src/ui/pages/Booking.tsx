@@ -14,7 +14,7 @@ import { outLabel,
   turnOutlook, outlookLabel, type TurnPlan, type Alignment,
   adCost, adProblem, advertOf, advertiseMatch, announces, appealLabel, matchAppeal, toggleAnnounce, upcomingMatches, televised, formatMoney,
   rivalsOn, allOutCost, goAllOut, warRecord,
-  TALK_GROUPS, TALK_STYLES, estimateSegment, restyleTalk, styleOf, talkSides,
+  TALK_GROUPS, TALK_STYLES, blowoffOutlook, recentBlowoff, estimateSegment, restyleTalk, styleOf, talkSides,
 } from '../../engine';
 import { Bar, Panel, Score } from '../components';
 
@@ -191,7 +191,7 @@ function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, on
     : (seg.participants.length ? talkHeadline(world, seg) : 'Nobody booked yet');
   const tour = seg.kind === 'match' && seg.tournament ? world.tournaments?.[seg.tournament.id] : undefined;
   const kind = seg.kind === 'match'
-    ? `${MATCH_TYPES[seg.matchType].label}${tour && seg.kind === 'match' && seg.tournament ? `, ${tour.name} ${roundName(tour, seg.tournament.round).toLowerCase()}` : ''}`
+    ? `${MATCH_TYPES[seg.matchType].label}${seg.blowoff ? ', blowoff' : ''}${tour && seg.kind === 'match' && seg.tournament ? `, ${tour.name} ${roundName(tour, seg.tournament.round).toLowerCase()}` : ''}`
     : TALK_STYLES[styleOf(seg)].label;
   const faces = who(participantsOf(seg)).slice(0, 4);
   const worst = issues.find((x) => x.level === 'error') ?? issues[0];
@@ -523,7 +523,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
                 <option value="">Non-title</option>{titles.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
               </select>
             </label>
-            <MatchFeud world={world} seg={seg} onMakeFeud={onMakeFeud} />
+            <MatchFeud world={world} seg={seg} onMakeFeud={onMakeFeud} onBlowoff={(on) => set({ blowoff: on || undefined })} />
           </>
         ) : (
           <>
@@ -580,13 +580,28 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
   );
 }
 
-function MatchFeud({ world, seg, onMakeFeud }: { world: World; seg: MatchSegment; onMakeFeud: (a: string[], b: string[], titleId?: string) => string }) {
+function MatchFeud({ world, seg, onMakeFeud, onBlowoff }: {
+  world: World; seg: MatchSegment; onMakeFeud: (a: string[], b: string[], titleId?: string) => string; onBlowoff: (on: boolean) => void;
+}) {
   const ready = seg.sides.length >= 2 && seg.sides.every((s) => s.length);
   if (!ready) return null;
   const feud = findFeud(world, seg.sides[0], seg.sides.slice(1).flat());
-  return feud
-    ? <span className="small muted">Feud heat {Math.round(feud.heat)}</span>
-    : <button className="pill ghost" onClick={() => onMakeFeud(seg.sides[0], seg.sides.slice(1).flat(), seg.titleId)}>Make it a feud</button>;
+  const stale = !feud && recentBlowoff(world, seg.sides[0], seg.sides.slice(1).flat());
+  if (!feud) return (
+    <span className="blowoff-box">
+      <button className="pill ghost" onClick={() => onMakeFeud(seg.sides[0], seg.sides.slice(1).flat(), seg.titleId)}>Make it a feud</button>
+      {stale && <span className="small warn">Their feud ended recently. A new one starts cold.</span>}
+    </span>
+  );
+  return (
+    <span className="blowoff-box">
+      <span className="small muted">Feud heat {Math.round(feud.heat)}</span>
+      <button className={`pill ${seg.blowoff ? 'primary' : 'ghost'}`} aria-pressed={!!seg.blowoff} onClick={() => onBlowoff(!seg.blowoff)}>
+        {seg.blowoff ? '✓ Blowoff match' : 'Blowoff match'}
+      </button>
+      <span className="small muted blowoff-hint">{seg.blowoff ? `Ends the feud. ${blowoffOutlook(feud.heat)}` : 'Make this the match that ends the feud.'}</span>
+    </span>
+  );
 }
 
 /** How much fans want this match, and paying to sell it ahead of the show. */

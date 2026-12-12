@@ -1,7 +1,7 @@
-import type { MatchSegment, MatchType, ScheduledEvent, Segment, TalkSegment, World, Wrestler } from './types';
+import type { Feud, MatchSegment, MatchType, ScheduledEvent, Segment, TalkSegment, World, Wrestler } from './types';
 import { Rng, hashString } from './rng';
 import { TALK_STYLES, isSurprise, styleOf, talkSides } from './talkstyles';
-import { findFeud } from './booking';
+import { findFeud, freshFeudHeat } from './booking';
 import { clamp, mean, newId, round1 } from './util';
 import { formatDate } from './calendar';
 
@@ -107,29 +107,56 @@ function matchTypeFor(a: number, b: number): MatchType {
   return n >= 3 ? 'six_man' : n === 2 ? 'tag' : 'singles';
 }
 
+/** Put a match between two sides on an upcoming show of the promotion. */
+function bookFeudMatch(world: World, promotionId: string, a: string[], b: string[], opts: { after: number; skip?: string; preferSpecial: boolean; blowoff?: boolean }) {
+  const upcoming = Object.values(world.events)
+    .filter((e) => e.promotionId === promotionId && !e.result && e.id !== opts.skip && e.day > opts.after)
+    .sort((x, y) => x.day - y.day);
+  const target = (opts.preferSpecial ? upcoming.find((e) => e.kind === 'special' && e.day - opts.after <= 42) : undefined) ?? upcoming[0];
+  if (!target) return undefined;
+  const card = (target.card ??= []);
+  const all = [...a, ...b];
+  const existing = card.find((s: Segment) => s.kind === 'match' && all.every((id) => s.sides.flat().includes(id))) as MatchSegment | undefined;
+  if (existing) {
+    if (!opts.blowoff) return undefined;
+    existing.blowoff = true;
+    return { event: target, seg: existing };
+  }
+  const feud = findFeud(world, a, b);
+  const title = feud?.titleId ? world.titles[feud.titleId] : undefined;
+  const m: MatchSegment = {
+    kind: 'match', id: newId(world, 's'), matchType: matchTypeFor(a.length, b.length), sides: [[...a], [...b]], minutes: target.kind === 'special' ? 18 : 12,
+    winner: 0, finish: 'clean', feudId: feud?.id, ...(opts.blowoff ? { blowoff: true } : {}),
+    titleId: title && all.some((id) => title.holderIds.includes(id)) ? title.id : undefined,
+  };
+  // A blowoff closes the show; anything else goes before the main event.
+  if (opts.blowoff) card.push(m); else card.splice(Math.max(0, card.length - 1), 0, m);
+  return { event: target, seg: m };
+}
+
 function bookFollowUp(world: World, ev: ScheduledEvent, seg: TalkSegment, preferSpecial: boolean): string | undefined {
   if (ev.promotionId !== world.playerPromotionId) return undefined;
   const [a, b] = talkSides(seg);
   if (!a.length || !b.length) return undefined;
-  const upcoming = Object.values(world.events)
-    .filter((e) => e.promotionId === ev.promotionId && !e.result && e.id !== ev.id && e.day > ev.day)
-    .sort((x, y) => x.day - y.day);
-  const target = (preferSpecial ? upcoming.find((e) => e.kind === 'special' && e.day - ev.day <= 42) : undefined) ?? upcoming[0];
-  if (!target) return undefined;
-  const card = (target.card ??= []);
-  const all = [...a, ...b];
-  if (card.some((s: Segment) => s.kind === 'match' && all.every((id) => s.sides.flat().includes(id)))) return undefined;
-  const feud = findFeud(world, a, b);
-  const title = feud?.titleId ? world.titles[feud.titleId] : undefined;
-  const type = matchTypeFor(a.length, b.length);
-  const m: MatchSegment = {
-    kind: 'match', id: newId(world, 's'), matchType: type, sides: [[...a], [...b]], minutes: target.kind === 'special' ? 18 : 12,
-    winner: 0, finish: 'clean', feudId: feud?.id,
-    titleId: title && all.some((id) => title.holderIds.includes(id)) ? title.id : undefined,
-  };
-  // Keep the main event last.
-  card.splice(Math.max(0, card.length - 1), 0, m);
-  return `Match made: ${names(world, a)} vs ${names(world, b)} at ${target.name}, ${formatDate(world.startDate, target.day, false)}.`;
+  const made = bookFeudMatch(world, ev.promotionId, a, b, { after: ev.day, skip: ev.id, preferSpecial });
+  if (!made) return undefined;
+  return `Match made: ${names(world, a)} vs ${names(world, b)} at ${made.event.name}, ${formatDate(world.startDate, made.event.day, false)}.`;
+}
+
+/** The blowoff already booked for a feud, if any. */
+export function bookedBlowoff(world: World, feud: Feud) {
+  for (const e of Object.values(world.events)) {
+    if (e.result || e.promotionId !== feud.promotionId) continue;
+    const seg = e.card?.find((s): s is MatchSegment => s.kind === 'match' && !!s.blowoff
+      && (s.feudId === feud.id || (feud.sideA.some((x) => s.sides.flat().includes(x)) && feud.sideB.some((x) => s.sides.flat().includes(x)))));
+    if (seg) return { event: e, seg };
+  }
+  return undefined;
+}
+
+/** Book the match that ends a feud: on the next special within six weeks, otherwise the next show. */
+export function bookBlowoff(world: World, feud: Feud) {
+  return bookedBlowoff(world, feud) ?? bookFeudMatch(world, feud.promotionId, feud.sideA, feud.sideB, { after: world.day - 1, preferSpecial: true, blowoff: true });
 }
 
 export interface TalkOutcome {
@@ -156,7 +183,7 @@ export function applyTalkOutcome(world: World, ev: ScheduledEvent, seg: TalkSegm
     const existing = findFeud(world, a, b);
     if (existing) seg.feudId = existing.id;
     else {
-      const f = { id: newId(world, 'f'), promotionId: ev.promotionId, sideA: [...a], sideB: [...b], heat: 20, startDay: world.day };
+      const f = { id: newId(world, 'f'), promotionId: ev.promotionId, sideA: [...a], sideB: [...b], heat: freshFeudHeat(world, a, b), startDay: world.day };
       world.feuds[f.id] = f;
       seg.feudId = f.id;
       notes.push(`A new rivalry: ${names(world, a)} vs ${names(world, b)}.`);

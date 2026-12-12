@@ -17,6 +17,7 @@ function factors(b: Record<string, number>, match: boolean): [string, string, st
     ['Luck', signed(b.noise), ''],
   ];
   if (b.classic) out.push(['Instant classic', `+${b.classic}`, 'gold']);
+  if (b.blowoff !== undefined) out.push(['Blowoff', signed(b.blowoff), b.blowoff < 0 ? 'neg' : 'gold']);
   if (b.raw > b.cap - 8) out.push(['Time limit', String(Math.round(b.cap)), 'neg']);
   return out;
 }

@@ -62,8 +62,9 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
   const posts = revealed ? postsForSegment(world, seg.id) : [];
   const winner = seg.kind === 'match' ? (seg.winner !== null ? seg.winner : -1) : twoSided ? sr.upperHand ?? -1 : -1;
   const special = sr.notes.filter((n) => n.startsWith('NEW CHAMPION') || n.includes('injured') || n.includes('instant classic')
-    || n.startsWith('Match made') || n.startsWith('A new rivalry') || n.startsWith('It broke down'));
-  const good = (n: string) => n.startsWith('NEW') || n.startsWith('Match made') || n.startsWith('A new rivalry');
+    || n.startsWith('Match made') || n.startsWith('A new rivalry') || n.startsWith('It broke down')
+    || n.startsWith('FEUD OVER') || n.startsWith('The blowoff') || n.startsWith('The feud'));
+  const good = (n: string) => n.startsWith('NEW') || n.startsWith('Match made') || n.startsWith('A new rivalry') || n.startsWith('FEUD OVER') || n.startsWith('The blowoff delivered');
 
   return (
     <div className="live">
@@ -86,6 +87,7 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
           <div className="live-label">
             <span className={idx === card.length - 1 ? 'gold' : 'muted'}>{label(idx)}</span>
             <span className="muted">{kindText(seg)}, {seg.minutes} min</span>
+            {seg.kind === 'match' && seg.blowoff && <span className="gold">Blowoff</span>}
             {seg.kind === 'match' && seg.titleId && <span className="gold">{world.titles[seg.titleId]?.name}</span>}
           </div>
 

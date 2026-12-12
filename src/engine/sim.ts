@@ -1,7 +1,7 @@
 import { MATCH_RISK } from './card';
 import { afterTournamentMatch } from './tournaments';
 import type {
-  EventResult, MatchSegment, RegionId, ScheduledEvent, SegmentResult, TalkSegment, World, Wrestler,
+  EventResult, Feud, MatchSegment, RegionId, ScheduledEvent, SegmentResult, TalkSegment, World, Wrestler,
 } from './types';
 import type { Rng } from './rng';
 import { atmosphereFor, defaultChemistry, matchStyleOf, rateMatch, repeatWeight } from './ratings/match';
@@ -10,7 +10,7 @@ import { entranceMinutes, rateShow, rateTalkSegment } from './ratings/show';
 import { drawRating, popularityIn, starsLabel } from './ratings/wrestler';
 import { autoBook, findFeud } from './booking';
 import { endReign, startReign, unifyAfterMatch } from './titles';
-import { afterTeamMatch, sideTeamwork } from './teams';
+import { afterTeamMatch, sideName, sideTeamwork } from './teams';
 import { contractForTemplate, estimateViewers, tvRating } from './tv';
 import { EVENT_OPERATIONS, PPV_PRICE, PPV_PROMOTION_SHARE, TV_PRODUCTION_PER_HOUR, VENUES, formatMoney, ppvBuysFor } from './economy';
 import { REGION_IDS } from './regions';
@@ -99,6 +99,7 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
       teamwork: sideTeamwork(world, seg.sides),
       repeat,
       style: matchStyleOf(world, ev.promotionId),
+      ...(seg.blowoff && seg.feudId ? { blowoff: { special: ev.kind === 'special' } } : {}),
       ...(world.chemistryBoost ? { chemistry: (a: Wrestler, b: Wrestler) => defaultChemistry(a, b, String(world.rosterSeed ?? world.seed)) + chemistryBoost(world, a, b) } : {}),
     },
     rng,
@@ -155,8 +156,9 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
     feud.heat = clamp(feud.heat + (4 + Math.max(0, r.rating - 50) / 8 + (decisive ? 0 : 4)) * (tooSoon ? 0.5 : 1));
     feud.peakHeat = Math.max(feud.peakHeat ?? 0, feud.heat);
     feud.lastMatchDay = world.day;
-    // A decisive match on a special is the blow-off; a screwy finish demands a rematch.
-    if (ev.kind === 'special' && decisive) feud.endedDay = world.day;
+    if (seg.blowoff) endWithBlowoff(world, ev, seg, feud, r.rating, sides, notes);
+    // AI promotions: a decisive match on a special is the blow-off; a screwy finish demands a rematch.
+    else if (ev.promotionId !== world.playerPromotionId && ev.kind === 'special' && decisive) feud.endedDay = world.day;
   }
 
   // Title changes.
@@ -204,6 +206,18 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
   return { segmentId: seg.id, rating: r.rating, breakdown: r.breakdown, popularityChanges: changes, notes, story: matchStory(world, seg, r.rating) };
 }
 
+/** The feud is over: the winners ride it, the losers pay for it. */
+function endWithBlowoff(world: World, ev: ScheduledEvent, seg: MatchSegment, feud: Feud, rating: number, sides: Wrestler[][], notes: string[]) {
+  feud.endedDay = world.day;
+  if (seg.winner === null) { notes.push('The feud ended with no winner. Fans feel cheated.'); return; }
+  const win = seg.sides[seg.winner];
+  feud.blowoff = { winner: [...win], eventId: ev.id, rating };
+  const payoff = Math.max(0, (feud.heat - 40) / 6);
+  for (const w of sides[seg.winner]) w.momentum = clamp(w.momentum + 6 + payoff, -100, 100);
+  for (const w of sides.filter((_, i) => i !== seg.winner).flat()) w.momentum = clamp(w.momentum - 3 - payoff / 2, -100, 100);
+  notes.push(`FEUD OVER: ${sideName(world, win)} won the feud${feud.heat >= 55 ? ', and it meant something' : ''}.`);
+}
+
 function simulateTalk(world: World, ev: ScheduledEvent, seg: TalkSegment, rng: Rng): SegmentResult {
   const ps = seg.participants.map((id) => world.wrestlers[id]);
   const r = rateTalkSegment(
@@ -238,6 +252,9 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   const card = ev.card;
 
   const buzz = showBuzz(world, ev);
+  // Fans buy tickets to see a hot feud end.
+  const blowoffHeat = Math.max(0, ...card.map((s) => (s.kind === 'match' && s.blowoff && s.feudId ? world.feuds[s.feudId]?.heat ?? 0 : 0)));
+  const blowoffDraw = Math.max(0, blowoffHeat - 40) / 300;
   const segResults: SegmentResult[] = card.map((seg, i) =>
     seg.kind === 'match' ? simulateMatch(world, ev, seg, rng, i === card.length - 1) : simulateTalk(world, ev, seg, rng),
   );
@@ -260,7 +277,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   const hype = 0.5 * p.popularity[ev.region] + 0.5 * mean(topDraw);
   const venue = VENUES[ev.venueSize];
   const boost = ev.flagship ? 1.3 : ev.kind === 'special' ? 1.15 : 1;
-  const fill = clamp((0.25 + 0.75 * Math.pow(hype / 70, 1.3)) * boost * (1 + buzz.attendance) * (0.9 + rng.next() * 0.2), 0.08, 1);
+  const fill = clamp((0.25 + 0.75 * Math.pow(hype / 70, 1.3)) * boost * (1 + buzz.attendance + blowoffDraw) * (0.9 + rng.next() * 0.2), 0.08, 1);
   const attendance = Math.round(venue.capacity * fill);
   const price = p.ticketPrice * (ev.kind === 'special' ? 1.5 : 1);
   const gate = Math.round(attendance * price);
@@ -286,7 +303,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   let ppvRevenue = 0;
   if (ev.kind === 'special' && p.size !== 'local' && !contract) {
     const buys = ppvBuysFor(p.popularity);
-    ppvBuys = Math.round(buys * (ev.flagship ? 1.8 : 1) * (0.6 + mean(topDraw) / 100) * (1 + buzz.ppv));
+    ppvBuys = Math.round(buys * (ev.flagship ? 1.8 : 1) * (0.6 + mean(topDraw) / 100) * (1 + buzz.ppv + blowoffDraw * 1.5));
     ppvRevenue = Math.round(ppvBuys * PPV_PRICE * PPV_PROMOTION_SHARE);
   }
 

@@ -6,7 +6,7 @@ import { useSticky } from './sticky';
 import { SideTeam, TeamPicks } from './TeamPicks';
 import { CARD_LABEL, FilterBar, NO_FILTER, feuding, matchesFilter } from './WrestlerFilter';
 import {
-  type Feud, type World, type Wrestler, activeFeuds, endFeud, findFeud, formatDate, inRingRating, outLabel, popularityIn, promoRating,
+  type Feud, type World, type Wrestler, activeFeuds, blowoffOutlook, bookBlowoff, bookedBlowoff, endFeud, recentBlowoff, findFeud, formatDate, inRingRating, outLabel, popularityIn, promoRating,
   promotionTitles, startFeud,
 } from '../engine';
 
@@ -151,6 +151,7 @@ export function FeudDialog({ world, onClose, onCreated }: { world: World; onClos
           </select>
         </label>
         {existing && <span className="small warn">These two are already feuding (heat {Math.round(existing.heat)}).</span>}
+        {!existing && ready && recentBlowoff(world, sides[0], sides[1]) && <span className="small warn">Their last feud ended in a blowoff recently. Fans won't care much yet: it starts cold.</span>}
         {title && ready && !sides.flat().some((id) => title.holderIds.includes(id)) && title.holderIds.length > 0 && (
           <span className="small muted">The champion isn't in this feud: it will be about who gets the shot.</span>
         )}
@@ -186,7 +187,15 @@ export function StorylinesPanel({ world, refresh, go }: Pick<GameCtx, 'world' | 
               <span className="small muted">{f.titleId && world.titles[f.titleId] ? <span className="gold">{world.titles[f.titleId].name}, </span> : null}since {formatDate(world.startDate, f.startDay, false)}</span>
             </span>
             <span className="feud-heat"><Bar value={f.heat} /><span className="small">heat {Math.round(f.heat)}</span></span>
-            <button className="pill ghost small-pill" onClick={() => { endFeud(world, f.id); refresh(); }}>End</button>
+            <span className="feud-actions">
+              {(() => {
+                const b = bookedBlowoff(world, f);
+                return b
+                  ? <button className="linkish feud-blowoff" title={blowoffOutlook(f.heat)} onClick={() => go({ name: 'booking', id: b.event.id })}>Blowoff at {b.event.name}, {formatDate(world.startDate, b.event.day, false)}</button>
+                  : <button className="pill small-pill" title={blowoffOutlook(f.heat)} onClick={() => { const m = bookBlowoff(world, f); refresh(); if (m) go({ name: 'booking', id: m.event.id }); }}>Book blowoff</button>;
+              })()}
+              <button className="pill ghost small-pill" onClick={() => { endFeud(world, f.id); refresh(); }}>End</button>
+            </span>
           </li>
         ))}
       </ul>

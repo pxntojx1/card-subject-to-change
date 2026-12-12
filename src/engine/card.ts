@@ -4,7 +4,7 @@ import { SURPRISE_DAYS, TALK_STYLES, styleOf, talkContext } from './talkstyles';
 import { Rng, hashString } from './rng';
 import { atmosphereFor, matchStyleOf, rateMatch, repeatWeight } from './ratings/match';
 import { SHOW_TIME_SHARE, entranceMinutes, rateShow, rateTalkSegment, slotMinutes } from './ratings/show';
-import { findFeud, seenRecently } from './booking';
+import { findFeud, freshFeudHeat, seenRecently } from './booking';
 import { matchupKey } from './matchups';
 import { canHoldTitle, titleGender } from './titles';
 import { sideTeamwork } from './teams';
@@ -165,6 +165,16 @@ export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): C
         add('warning', `This exact match happened ${days === 7 ? 'last week' : `${days} days ago`}; ${repeatWeight(days, Boolean(seg.feudId || seg.titleId || findFeud(world, seg.sides[0], seg.sides.slice(1).flat()))) >= 0.5 ? 'the crowd will be a bit less into it' : 'the crowd will barely mind'}.`);
       }
       if (seg.winner === null && seg.finish !== 'no_contest') add('warning', 'No winner set: use "No contest" as the finish, or pick a winner.');
+      if (seg.blowoff) {
+        const feud = seg.feudId ? world.feuds[seg.feudId] : seg.sides.length >= 2 ? findFeud(world, seg.sides[0], seg.sides.slice(1).flat()) : undefined;
+        if (!feud || feud.endedDay !== undefined) add('error', 'A blowoff match needs an active feud between these wrestlers.');
+        else {
+          if (seg.winner === null) add('error', 'A blowoff needs a winner: it decides who won the feud.');
+          else if (seg.finish !== 'clean' && seg.finish !== 'squash') add('warning', 'Blowoffs work best with a clean finish.');
+          if (ev.kind !== 'special') add('warning', 'Blowoffs pay off far better on a special than on weekly TV.');
+          if (feud.heat < 45) add('warning', `The feud is only at heat ${Math.round(feud.heat)}: the payoff will feel flat.`);
+        }
+      }
     } else {
       const info = TALK_STYLES[styleOf(seg)];
       const ctx = talkContext(world, seg, ev.day);
@@ -190,7 +200,7 @@ export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): C
 export function startFeud(world: World, promotionId: string, sideA: string[], sideB: string[], titleId?: string): Feud {
   const existing = findFeud(world, sideA, sideB);
   if (existing) return existing;
-  const f: Feud = { id: newId(world, 'f'), promotionId, sideA, sideB, heat: 20, titleId, startDay: world.day };
+  const f: Feud = { id: newId(world, 'f'), promotionId, sideA, sideB, heat: freshFeudHeat(world, sideA, sideB), titleId, startDay: world.day };
   world.feuds[f.id] = f;
   return f;
 }

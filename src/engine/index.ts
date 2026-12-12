@@ -24,7 +24,7 @@ export { Rng, hashString } from './rng';
 export { mean, clamp } from './util';
 export * from './card';
 export * from './talkstyles';
-export { talkStory, matchStory } from './segments';
+export { talkStory, matchStory, bookBlowoff, bookedBlowoff } from './segments';
 export * from './social';
 export * from './people';
 export * from './contracts';
