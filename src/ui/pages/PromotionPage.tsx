@@ -9,6 +9,7 @@ import { CARD_LABEL } from '../WrestlerFilter';
 import {
   type Wrestler, STYLE_PROFILES, contractForTemplate, formatMoney, matchStyleOf, popularityIn, promotionTitles, regionName, sizeLabel, teamsIn,
   activeFeuds, formatDate, sideName, starsLabel, overallRating,
+  productionLabel,
 } from '../../engine';
 
 type Tab = 'all' | 'male' | 'female' | 'tag' | 'champions';
@@ -93,7 +94,7 @@ export function PromotionPage({ world, go, id }: GameCtx & { id: string }) {
                   <li key={s.id}>
                     <strong>{s.name}</strong>
                     <span className="small muted">
-                      {s.frequency === 'weekly' ? WEEKDAY[s.dayOfWeek] : s.frequency === 'monthly' ? 'Monthly' : 'Yearly'}, {s.durationMinutes} min{tv ? `, on ${world.networks[tv.networkId].name}` : s.kind === 'special' ? ', PPV' : ''}
+                      {s.frequency === 'weekly' ? WEEKDAY[s.dayOfWeek] : s.frequency === 'monthly' ? 'Monthly' : 'Yearly'}, {s.durationMinutes} min, {productionLabel(p, s).toLowerCase()} production{tv ? `, on ${world.networks[tv.networkId].name}` : s.kind === 'special' ? ', PPV' : ''}
                     </span>
                   </li>
                 );

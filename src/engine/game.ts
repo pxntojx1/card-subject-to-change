@@ -27,6 +27,7 @@ import { ensurePeople, weeklyPeople } from './people';
 import { updateCardPositions } from './cardpos';
 import { finishCamp, weeklyTraining } from './training';
 import { dailyContracts, weeklyContracts } from './contracts';
+import { aiProduction } from './production';
 import { DUTIES, assistantDay, emptyLog, logText, noteRosterSize, standingDuties, type AssistantLog } from './assistant';
 import { ensurePromotionHistory, recordPromotionHistory } from './promohistory';
 
@@ -173,6 +174,7 @@ function endOfDay(world: World, rng: Rng) {
 function weekly(world: World) {
   weeklyTraining(world);
   weeklySponsors(world);
+  aiProduction(world);
   recordPromotionHistory(world);
   updateCardPositions(world);
   weeklyContracts(world);

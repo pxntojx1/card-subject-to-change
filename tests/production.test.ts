@@ -32,3 +32,23 @@ describe('production budget', () => {
     expect(w.gameOver?.reason).toContain('bank');
   });
 });
+
+describe('AI production', () => {
+  it('companies cut production when broke and spend more when rich', async () => {
+    const { aiProduction, productionOf, createGame: make } = await import('../src/engine');
+    const w = make({ seed: 22 });
+    const ai = Object.values(w.promotions).filter((p) => p.id !== w.playerPromotionId);
+    const poor = ai.find((p) => p.size === 'national')!;
+    const rich = ai.find((p) => p.size === 'regional')!;
+    const before = (p: typeof poor) => p.shows.map((t) => productionOf(p, t));
+    const poorBefore = before(poor), richBefore = before(rich);
+    poor.money = 1_000;
+    rich.money = 1e10;
+    // Monthly review falls on a Saturday every fourth week.
+    while (!(new Date(Date.parse(w.startDate) + w.day * 864e5).getUTCDay() === 6 && Math.floor(w.day / 7) % 4 === 0)) w.day++;
+    aiProduction(w);
+    expect(before(poor).every((l, i) => l <= poorBefore[i])).toBe(true);
+    expect(before(poor).some((l, i) => l < poorBefore[i])).toBe(true);
+    expect(before(rich).some((l, i) => l > richBefore[i])).toBe(true);
+  });
+});
