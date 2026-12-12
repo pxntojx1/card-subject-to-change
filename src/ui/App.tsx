@@ -10,7 +10,7 @@ import { type SaveMeta, deleteSave, exportSave, importSave, listSaves, loadWorld
 import { TitleScreen } from './TitleScreen';
 import { NewGame } from './NewGame';
 import { Dashboard } from './pages/Dashboard';
-import { CalendarPage } from './pages/Calendar';
+import { CalendarPage, HistoryPage, ShowsPage } from './pages/Calendar';
 import { RosterPage } from './pages/Roster';
 import { TelevisionPage } from './pages/Television';
 import { EventPage } from './pages/EventPage';
@@ -42,7 +42,7 @@ export type Page =
   | { name: 'dashboard' } | { name: 'inbox'; id?: string } | { name: 'calendar' } | { name: 'roster' } | { name: 'tv' }
   | { name: 'event'; id: string } | { name: 'booking'; id: string; fromIdea?: { seg: Segment; postId: string } } | { name: 'live'; id: string } | { name: 'lab' } | { name: 'world' } | { name: 'company' } | { name: 'titles' } | { name: 'teams' } | { name: 'legends' } | { name: 'academy' } | { name: 'social' } | { name: 'wrestler'; id: string; negotiate?: boolean } | { name: 'promotion'; id: string }
   | { name: 'freeagents' } | { name: 'feuds' } | { name: 'medical' } | { name: 'morale' } | { name: 'recruitment' }
-  | { name: 'finances' } | { name: 'board' } | { name: 'press' } | { name: 'networks' } | { name: 'settings' };
+  | { name: 'finances' } | { name: 'board' } | { name: 'press' } | { name: 'networks' } | { name: 'settings' } | { name: 'shows' } | { name: 'history' };
 
 export interface GameCtx {
   world: World;
@@ -58,7 +58,7 @@ const SECTIONS: Section[] = [
   { id: 'office', label: 'Office', icon: 'home', pages: [['dashboard', 'Office']] },
   { id: 'inbox', label: 'Inbox', icon: 'inbox', pages: [['inbox', 'Inbox']] },
   { id: 'social', label: 'Social', icon: 'chat', pages: [['social', 'Social']] },
-  { id: 'calendar', label: 'Calendar', icon: 'calendar', pages: [['calendar', 'Calendar']] },
+  { id: 'calendar', label: 'Calendar', icon: 'calendar', pages: [['calendar', 'Calendar'], ['shows', 'Shows'], ['history', 'History']] },
   { id: 'roster', label: 'Roster', icon: 'roster', pages: [['roster', 'My roster'], ['freeagents', 'Free agents'], ['feuds', 'Feuds'], ['medical', 'Medical'], ['morale', 'Morale'], ['titles', 'Titles'], ['teams', 'Teams']] },
   { id: 'academy', label: 'Academy', icon: 'school', pages: [['recruitment', 'Recruitment'], ['academy', 'Development']] },
   { id: 'company', label: 'Company', icon: 'trophy', pages: [['company', 'Profile'], ['finances', 'Finances'], ['board', 'Board'], ['press', 'Press']] },
@@ -305,6 +305,8 @@ export function App() {
           {page.name === 'dashboard' && <Dashboard {...ctx} />}
           {page.name === 'inbox' && <InboxPage {...ctx} openId={page.id} key={page.id ?? 'inbox'} />}
           {page.name === 'calendar' && <CalendarPage {...ctx} />}
+          {page.name === 'shows' && <ShowsPage {...ctx} />}
+          {page.name === 'history' && <HistoryPage {...ctx} />}
           {page.name === 'roster' && <RosterPage {...ctx} key="mine" />}
           {page.name === 'freeagents' && <RosterPage {...ctx} free key="free" />}
           {page.name === 'feuds' && <FeudsPage {...ctx} />}

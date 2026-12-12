@@ -2,7 +2,43 @@ import { useEffect, useRef, useState } from 'react';
 import type { GameCtx } from '../App';
 import { ShowsPanel } from '../ShowsPanel';
 import { Icon } from '../art';
-import { dateOf, dayOf, formatDate, goOnHoliday, monthName, upcomingEvents } from '../../engine';
+import { Stars } from '../components';
+import { dateOf, dayOf, formatDate, formatMoney, goOnHoliday, monthName, upcomingEvents } from '../../engine';
+
+export function ShowsPage({ world, refresh }: GameCtx) {
+  return <ShowsPanel world={world} refresh={refresh} />;
+}
+
+/** The last ten shows the player ran, each opening its show report. */
+export function HistoryPage({ world, go }: GameCtx) {
+  const me = world.playerPromotionId;
+  const shows = Object.values(world.events).filter((e) => e.promotionId === me && e.result).sort((a, b) => b.day - a.day).slice(0, 10);
+  if (!shows.length) return <section className="panel"><p className="muted">No shows yet. Once your first show runs, its report shows up here.</p></section>;
+  return (
+    <section className="panel">
+      <div className="panel-head"><h3>Your last {shows.length} shows</h3></div>
+      <table className="plain-table history-table">
+        <thead><tr><th>Date</th><th>Show</th><th>Rating</th><th className="num">Crowd</th><th className="num">Viewers</th><th className="num">Profit</th></tr></thead>
+        <tbody>
+          {shows.map((e) => {
+            const r = e.result!;
+            const profit = r.gate + r.tvRevenue + r.ppvRevenue + (r.merch ?? 0) - r.expenses;
+            return (
+              <tr key={e.id} className="history-row" onClick={() => go({ name: 'event', id: e.id })}>
+                <td className="small muted">{formatDate(world.startDate, e.day)}</td>
+                <td><button className="linkish name-link" onClick={(ev) => { ev.stopPropagation(); go({ name: 'event', id: e.id }); }}>{e.name}</button></td>
+                <td><Stars rating={r.rating} /></td>
+                <td className="num">{r.attendance.toLocaleString('en-US')}</td>
+                <td className="num">{r.viewers ? r.viewers.toLocaleString('en-US') : '-'}</td>
+                <td className={`num ${profit < 0 ? 'loss' : ''}`}>{formatMoney(profit)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </section>
+  );
+}
 
 export function CalendarPage({ world, go, refresh }: GameCtx) {
   const [onlyMine, setOnlyMine] = useState(true);
@@ -27,7 +63,6 @@ export function CalendarPage({ world, go, refresh }: GameCtx) {
 
   return (
     <div>
-      <ShowsPanel world={world} refresh={refresh} />
       <div className="row cal-title">
         <div className="cal-nav">
           <button className="icon-btn" aria-label="Previous month" onClick={() => setOffset(offset - 1)}><Icon name="prev" size={18} /></button>
