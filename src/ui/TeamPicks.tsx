@@ -8,8 +8,7 @@ export function SideTeam({ world, ids }: { world: World; ids: string[] }) {
   const bonus = teamwork(world, ids);
   return (
     <span className="ss-team small">
-      {t ? <>{t.kind === 'tag' ? t.name : `From ${t.name}`}<span className="muted">, chemistry {Math.round(t.chemistry)}</span></> : <span className="muted">Not a regular team</span>}
-      <span className={bonus < 0 ? 'neg' : 'pos'}> {bonus > 0 ? '+' : ''}{bonus}</span>
+      {t ? <><strong className="ss-team-name">{t.kind === 'tag' ? t.name : `From ${t.name}`}</strong><span className="muted">Chemistry {Math.round(t.chemistry)}, <span className={bonus < 0 ? 'neg' : 'pos'}>{bonus > 0 ? '+' : ''}{bonus}</span> to the rating</span></> : <span className="muted">Not a regular team, <span className="neg">{bonus}</span> to the rating</span>}
     </span>
   );
 }

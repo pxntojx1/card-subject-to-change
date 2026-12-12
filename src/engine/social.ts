@@ -299,6 +299,22 @@ const T = {
     "{a} talking is must-see TV.",
     "That {a} promo is going to be quoted for weeks",
   ],
+  angleGreat: [
+    'That {a} segment was chaos in the best way.',
+    'Did NOT see that coming. {a}, what a moment.',
+    'The building lost it when {a} did that.',
+    '{a} just made me need the next show right now.',
+  ],
+  angleMeh: [
+    'That {a} angle was fine, I guess.',
+    'Okay, {a}. Noted. Moving on.',
+  ],
+  angleBad: [
+    'That {a} segment looked slow and staged.',
+    'Nobody bought that {a} segment.',
+    'You could see {a} waiting for their cues.',
+    'That angle with {a} fell flat. Dead crowd.',
+  ],
   promoBad: [
     'That promo from {a} was rough. Cue cards, maybe?',
     'Fast forward button got a workout during that talking segment.',
@@ -977,9 +993,11 @@ function segmentPosts(world: World, rng: Rng, ev: ScheduledEvent, seg: Segment, 
     const t = seg as TalkSegment;
     if (!t.participants.length) return;
     const v = { a: names(world, t.participants) };
-    if (r >= 65) say(T.promoGreat, 'positive', v);
-    else if (r < 42) say(T.promoBad, 'negative', v);
-    else if (mine && rng.chance(0.3)) say(T.promoMeh, 'neutral', v);
+    // Angles are things that happen, not speeches: fans talk about them differently.
+    const angle = t.kind === 'angle';
+    if (r >= 65) say(angle ? T.angleGreat : T.promoGreat, 'positive', v);
+    else if (r < 42) say(angle ? T.angleBad : T.promoBad, 'negative', v);
+    else if (mine && rng.chance(0.3)) say(angle ? T.angleMeh : T.promoMeh, 'neutral', v);
   }
 }
 

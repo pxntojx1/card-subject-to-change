@@ -1,6 +1,6 @@
 import { type CSSProperties, type DragEvent, Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useSticky } from '../sticky';
-import { readyMatches, roundName, entrantName, tournamentSegment, entranceMinutes, AIM_ORDER, MATCH_AIMS, aimEffect, matchStyleOf } from '../../engine';
+import { readyMatches, roundName, entrantName, tournamentSegment, entranceMinutes, AIM_ORDER, MATCH_AIMS, aimEffect, matchStyleOf, tagTeamOf } from '../../engine';
 import { SideTeam, TeamPicks } from '../TeamPicks';
 import { StorylinesPanel } from '../FeudDialog';
 import { CARD_LABEL, FilterBar, NO_FILTER, feuding, matchesFilter } from '../WrestlerFilter';
@@ -350,6 +350,31 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
     // Anyone already picked for this segment stays visible whatever the filter.
     .filter((w) => sideOf(w.id) >= 0 || matchesFilter(world, w, filter, inFeud))
     .sort((a, b) => rank(a) - rank(b) || popularityIn(b, ev.region) - popularityIn(a, ev.region));
+  // With the tag-team filter on, partners sit together under their team's name.
+  const byTeam = filter.team === 'tag'
+    ? [...new Set(roster.map((w) => tagTeamOf(world, w.id)?.name ?? ''))].sort()
+      .map((name) => ({ name: name || 'Other', members: roster.filter((w) => (tagTeamOf(world, w.id)?.name ?? '') === name) }))
+    : undefined;
+  const tile = (w: Wrestler) => {
+    const s = sideOf(w.id);
+    const out = hurt(w);
+    const busy = blocked(w.id);
+    const onCard = !busy && elsewhere.has(w.id);
+    return (
+      <button key={w.id} className={`ss-tile ${s >= 0 ? `picked ${sideClass(s)}` : ''} ${busy ? 'busy' : ''}`} disabled={out}
+        onPointerEnter={() => setPeek(w.id)} onFocus={() => setPeek(w.id)}
+        onClick={() => (s >= 0 ? remove(w.id) : add(w.id))} aria-pressed={s >= 0}
+        aria-label={`${w.name}${out ? `, ${outLabel(w).toLowerCase()}` : busy ? ', already in a match' : onCard ? ', also on the card' : ''}`}>
+        <Avatar w={w} size={84} shape="portrait" />
+        <span className="ss-tile-name">{w.name}</span>
+        {champOf(w.id) && <span className="ss-belt" title={champOf(w.id)!.name}>★</span>}
+        {w.promise && owed(w, w.promise.kind) && <span className="ss-promise" title={`You promised ${promiseText(w.promise)}`}>Promised</span>}
+        {out && <span className="ss-out">{outLabel(w)}</span>}
+        {busy && !out && <span className="ss-out soft">In a match</span>}
+        {onCard && !out && s < 0 && <span className="ss-out tiny">On card</span>}
+      </button>
+    );
+  };
   const randomPick = () => {
     const pool = roster.filter((w) => !hurt(w) && !elsewhere.has(w.id) && sideOf(w.id) < 0);
     if (!pool.length && seg.kind !== 'match') pool.push(...roster.filter((w) => !hurt(w) && sideOf(w.id) < 0));
@@ -457,26 +482,14 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
           )}
 
           <div className="ss-grid" onPointerLeave={() => setPeek(null)}>
-            {roster.map((w) => {
-              const s = sideOf(w.id);
-              const out = hurt(w);
-              const busy = blocked(w.id);
-              const onCard = !busy && elsewhere.has(w.id);
-              return (
-                <button key={w.id} className={`ss-tile ${s >= 0 ? `picked ${sideClass(s)}` : ''} ${busy ? 'busy' : ''}`} disabled={out}
-                  onPointerEnter={() => setPeek(w.id)} onFocus={() => setPeek(w.id)}
-                  onClick={() => (s >= 0 ? remove(w.id) : add(w.id))} aria-pressed={s >= 0}
-                  aria-label={`${w.name}${out ? `, ${outLabel(w).toLowerCase()}` : busy ? ', already in a match' : onCard ? ', also on the card' : ''}`}>
-                  <Avatar w={w} size={84} shape="portrait" />
-                  <span className="ss-tile-name">{w.name}</span>
-                  {champOf(w.id) && <span className="ss-belt" title={champOf(w.id)!.name}>★</span>}
-                  {w.promise && owed(w, w.promise.kind) && <span className="ss-promise" title={`You promised ${promiseText(w.promise)}`}>Promised</span>}
-                  {out && <span className="ss-out">{outLabel(w)}</span>}
-                  {busy && !out && <span className="ss-out soft">In a match</span>}
-                  {onCard && !out && s < 0 && <span className="ss-out tiny">On card</span>}
-                </button>
-              );
-            })}
+            {byTeam
+              ? byTeam.map((g) => (
+                <div key={g.name} className="ss-team-group" style={{ gridColumn: `span ${Math.min(g.members.length, 4)}` }}>
+                  <span className="ss-team-head">{g.name}</span>
+                  {g.members.map(tile)}
+                </div>
+              ))
+              : roster.map(tile)}
             {roster.length === 0 && <p className="small muted ss-empty">No one on your roster matches these filters.</p>}
             <button className="ss-tile random" onClick={randomPick} aria-label="Random pick">
               <span className="ss-unknown">?</span><span className="ss-tile-name">Random</span>

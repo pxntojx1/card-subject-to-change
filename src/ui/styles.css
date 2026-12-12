@@ -92,6 +92,11 @@ button.pill { display: inline-flex; align-items: center; gap: 8px; padding: 12px
 button.dark { background: #0d2126; color: #fff; padding: 12px 24px; }
 @media (hover: hover) and (pointer: fine) { button.dark:hover:not(:disabled) { background: #0d2126; } }
 input, select { background: var(--bg2); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font: inherit; }
+/* One chevron for every drop-down, drawn the same in both themes and inset from the edge. */
+:root { --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5l4.5 4.5 4.5-4.5' fill='none' stroke='%235a7177' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+:root[data-theme="dark"] { --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5l4.5 4.5 4.5-4.5' fill='none' stroke='%238ba5aa' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+select { appearance: none; -webkit-appearance: none; background-image: var(--chevron); background-repeat: no-repeat; background-position: right 14px center; background-size: 12px 8px; padding-right: 40px !important; cursor: pointer; }
+select[multiple] { background-image: none; padding-right: 12px !important; }
 input[type='range'] { padding: 0; vertical-align: middle; accent-color: var(--coral); }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 8px; border-bottom: 1px solid var(--line); }
@@ -688,6 +693,9 @@ html.modal-open { overflow: hidden; }
 .live-side { display: flex; gap: 8px; padding: 12px; border-radius: 16px; background: var(--bg2); transition: filter 200ms var(--ease-out); }
 .live-side.won { box-shadow: inset 0 0 0 2px var(--pos); }
 .live-side.lost { filter: opacity(0.55) grayscale(0.4); }
+.live-av { position: relative; display: block; line-height: 0; }
+.live-hit { position: absolute; inset: 0; border-radius: 12px; background: rgba(214, 48, 49, 0.45); pointer-events: none; animation: fade 240ms var(--ease-out) both; }
+.live-side.hit { box-shadow: inset 0 0 0 2px rgba(214, 48, 49, 0.7); }
 .live-wait { display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 120px; justify-content: center; }
 .live-bar { width: 220px; height: 6px; border-radius: 3px; background: rgba(var(--ink-rgb), 0.1); overflow: hidden; }
 .live-bar span { display: block; height: 100%; width: 100%; background: var(--coral); transform-origin: left; animation: fill 1.5s linear both; }
@@ -1159,7 +1167,11 @@ h4.sub { margin: 16px 0 8px; color: var(--muted); font-weight: 600; }
 .team-picker button { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; border: 2px solid transparent; background: var(--panel); color: var(--text); border-radius: 10px; padding: 4px 8px 4px 4px; font-size: 14px; }
 .team-picker button.on { border-color: var(--coral); background: var(--panel2); }
 .team-picker button:disabled { opacity: 0.45; }
-.ss-team { display: block; text-align: center; max-width: 240px; font-weight: 600; line-height: 1.35; }
+.ss-team { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; max-width: 260px; line-height: 1.3; }
+.ss-team-name { font-family: var(--display); font-size: 18px; font-weight: 600; color: var(--text); letter-spacing: -0.01em; }
+.ss-team-group { display: grid; grid-template-columns: subgrid; gap: 8px; align-content: start; }
+.ss-team-head { grid-column: 1 / -1; font-family: var(--display); font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ss-tile-team { position: absolute; top: 4px; left: 4px; right: 4px; padding: 2px 6px; border-radius: 6px; font-size: 11px; font-weight: 600; color: #fff; background: rgba(8, 30, 34, 0.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ss-teams { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 0 20px 12px; }
 .team-select { max-width: 360px; min-width: 240px; }
 .team-chip { border: none; background: var(--panel2); color: var(--text); border-radius: 10px; padding: 4px 12px; font-size: 13px; }
@@ -1253,7 +1265,7 @@ h4.sub { margin: 16px 0 8px; color: var(--muted); font-weight: 600; }
 .file-pill input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
 .filter-bar .fsearch { min-width: 180px; flex: 0 1 220px; height: 36px; border-radius: 10px; padding: 0 16px; }
-.fsel { appearance: none; -webkit-appearance: none; height: 36px; max-width: 200px; padding: 0 32px 0 16px; border-radius: 10px; background: var(--bg2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23c9a9ad' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center; color: var(--muted); font-size: 14px; cursor: pointer; }
+.fsel { appearance: none; -webkit-appearance: none; height: 36px; max-width: 200px; padding: 0 32px 0 16px; border-radius: 10px; background-color: var(--bg2); color: var(--muted); font-size: 14px; cursor: pointer; }
 .fsel.on { color: var(--text); border-color: var(--coral); background-color: var(--panel2); }
 .filter-bar.compact .fsel { max-width: 170px; }
 .fchip { height: 36px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg2); color: var(--muted); font-size: 14px; }
@@ -1607,3 +1619,4 @@ b, strong { font-weight: 600; }
 @media (max-width: 700px) { .profile-grid { grid-template-columns: 1fr; } }
 .cost-line { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 12px; }
 .cost-dl { display: grid; grid-template-columns: auto auto; gap: 4px 16px; margin: 0; }
+.frange-pop.hosted { position: absolute; left: auto; z-index: 60; max-height: calc(100% - 24px); overflow: auto; transform-origin: top right; }

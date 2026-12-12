@@ -65,7 +65,9 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
   const twoSided = seg.kind !== 'match' && Boolean(TALK_STYLES[styleOf(seg)].twoSided) && talkSides(seg)[1].length > 0;
   const groups = seg.kind === 'match' ? seg.sides : twoSided ? talkSides(seg) : [seg.participants];
   const posts = revealed ? postsForSegment(world, seg.id) : [];
-  const winner = seg.kind === 'match' ? (seg.winner !== null ? seg.winner : -1) : twoSided ? sr.upperHand ?? -1 : -1;
+  // Matches have a winner. Segments don't: in a sneak attack the victims are marked instead.
+  const winner = seg.kind === 'match' ? (seg.winner !== null ? seg.winner : -1) : -1;
+  const attacked = seg.kind !== 'match' && twoSided && styleOf(seg) === 'attack' ? 1 : -1;
   const special = sr.notes.filter((n) => n.startsWith('NEW CHAMPION') || n.includes('injured') || n.includes('instant classic')
     || n.startsWith('Match made') || n.startsWith('A new rivalry') || n.startsWith('It broke down')
     || n.startsWith('FEUD OVER') || n.startsWith('The blowoff') || n.startsWith('The feud'));
@@ -101,10 +103,10 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
             {groups.map((g, gi) => (
               <div key={gi} className="live-side-wrap">
                 {gi > 0 && <span className="ss-vs" aria-hidden="true">{seg.kind === 'match' || twoSided ? 'VS' : '&'}</span>}
-                <div className={`live-side ${revealed && winner === gi ? 'won' : ''} ${revealed && winner >= 0 && winner !== gi ? 'lost' : ''}`}>
+                <div className={`live-side ${revealed && winner === gi ? 'won' : ''} ${revealed && winner >= 0 && winner !== gi ? 'lost' : ''} ${revealed && attacked === gi ? 'hit' : ''}`}>
                   {g.map((wid) => world.wrestlers[wid]).filter(Boolean).map((w) => (
                     <div key={w.id} className="ss-fighter">
-                      <Avatar w={w} size={g.length > 2 ? 64 : 96} shape="portrait" />
+                      <span className="live-av"><Avatar w={w} size={g.length > 2 ? 64 : 96} shape="portrait" />{revealed && attacked === gi && <span className="live-hit" aria-label="Attacked" />}</span>
                       <span className="ss-banner">{w.name}</span>
                       {revealed && sr.popularityChanges[w.id] !== undefined && (
                         <span className={`small ${sr.popularityChanges[w.id] > 0 ? 'pos' : sr.popularityChanges[w.id] < 0 ? 'neg' : 'muted'}`}>

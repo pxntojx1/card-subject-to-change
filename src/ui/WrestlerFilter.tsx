@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { CardPosition, World, Wrestler } from '../engine';
 import { ageOf, summarize, teamsOf } from '../engine';
 
@@ -105,13 +106,27 @@ export function FilterBar({ value, onChange, compact }: { value: WrestlerFilter;
   const ranged = rangeCount(value);
   const [open, setOpen] = useState(false);
   const pop = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  // Inside a dialog the panel would be cut off by the scrolling area it sits in, so it is
+  // drawn on the dialog itself, lined up under the button.
+  const [host, setHost] = useState<{ el: HTMLElement; top: number; right: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!open) { setHost(null); return; }
+    const dlg = pop.current?.closest('dialog');
+    const btn = pop.current?.querySelector('button');
+    if (!dlg || !btn) return;
+    const d = dlg.getBoundingClientRect();
+    const b = btn.getBoundingClientRect();
+    setHost({ el: dlg, top: b.bottom - d.top + 8, right: d.right - b.right });
+  }, [open]);
   useEffect(() => {
     if (!open) return;
-    const close = (e: MouseEvent) => { if (!pop.current?.contains(e.target as Node)) setOpen(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    const close = (e: MouseEvent) => { if (!pop.current?.contains(e.target as Node) && !panel.current?.contains(e.target as Node)) setOpen(false); };
+    // Escape closes the panel only, not the dialog around it.
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(false); } };
     document.addEventListener('mousedown', close);
-    document.addEventListener('keydown', esc);
-    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
+    document.addEventListener('keydown', esc, true);
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc, true); };
   }, [open]);
   const setRange = (k: RangeKey, r: [number | null, number | null]) => {
     const ranges = { ...value.ranges, [k]: r };
@@ -120,6 +135,25 @@ export function FilterBar({ value, onChange, compact }: { value: WrestlerFilter;
   };
   const sel = (on: boolean) => `fsel ${on ? 'on' : ''}`;
   const active = (Object.entries(value.ranges ?? {}) as [RangeKey, [number | null, number | null]][]).filter(([, r]) => r && (r[0] !== null || r[1] !== null));
+  const rangePanel = (
+    <div ref={panel} className={`frange-pop ${host ? 'hosted' : ''}`} style={host ? { top: host.top, right: host.right } : undefined} role="dialog" aria-label="Filter by ratings and age">
+      {RANGES.map(({ key }) => {
+        const r = value.ranges?.[key] ?? [null, null];
+        const [lo, hi] = BOUNDS[key];
+        return (
+          <div key={key} className="frange-row">
+            <span className="frange-label">{LONG[key]}</span>
+            <DualSlider k={key} value={r} onChange={(v) => setRange(key, v)} />
+            <span className={`frange-val ${r[0] !== null || r[1] !== null ? 'on' : ''}`}>{r[0] ?? lo}-{r[1] ?? hi}</span>
+          </div>
+        );
+      })}
+      <div className="frange-foot">
+        <span className="small muted">Drag both ends. Ratings as shown in the tables.</span>
+        {ranged > 0 && <button className="linkish small" onClick={() => onChange({ ...value, ranges: {} })}>Reset</button>}
+      </div>
+    </div>
+  );
   return (
     <div className={`filter-bar ${compact ? 'compact' : ''}`}>
       <input className="fsearch" type="search" placeholder="Search by name" aria-label="Search by name" value={value.q} onChange={(e) => set('q', e.target.value)} />
@@ -131,9 +165,13 @@ export function FilterBar({ value, onChange, compact }: { value: WrestlerFilter;
       <select className={sel(!!value.gender)} aria-label="Gender" value={value.gender} onChange={(e) => set('gender', e.target.value as WrestlerFilter['gender'])}>
         <option value="">Men and women</option><option value="male">Men</option><option value="female">Women</option>
       </select>
-      <select className={sel(!!value.team)} aria-label="Teams" value={value.team} onChange={(e) => set('team', e.target.value as WrestlerFilter['team'])}>
-        <option value="">Any team status</option><option value="tag">In a tag team</option><option value="stable">In a faction</option><option value="none">Not in a group</option>
-      </select>
+      {compact ? (
+        <button className={`fchip ${value.team === 'tag' ? 'on' : ''}`} aria-pressed={value.team === 'tag'} onClick={() => set('team', value.team === 'tag' ? '' : 'tag')}>Tag teams</button>
+      ) : (
+        <select className={sel(!!value.team)} aria-label="Teams" value={value.team} onChange={(e) => set('team', e.target.value as WrestlerFilter['team'])}>
+          <option value="">Any team status</option><option value="tag">In a tag team</option><option value="stable">In a faction</option><option value="none">Not in a group</option>
+        </select>
+      )}
       {!compact && (
         <>
           <select className={sel(!!value.style)} aria-label="Style" value={value.style} onChange={(e) => set('style', e.target.value)}>
@@ -153,25 +191,7 @@ export function FilterBar({ value, onChange, compact }: { value: WrestlerFilter;
         <button className={`fchip ${ranged || open ? 'on' : ''}`} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(!open)}>
           Filter{ranged ? ` · ${ranged}` : ''}
         </button>
-        {open && (
-          <div className="frange-pop" role="dialog" aria-label="Filter by ratings and age">
-            {RANGES.map(({ key }) => {
-              const r = value.ranges?.[key] ?? [null, null];
-              const [lo, hi] = BOUNDS[key];
-              return (
-                <div key={key} className="frange-row">
-                  <span className="frange-label">{LONG[key]}</span>
-                  <DualSlider k={key} value={r} onChange={(v) => setRange(key, v)} />
-                  <span className={`frange-val ${r[0] !== null || r[1] !== null ? 'on' : ''}`}>{r[0] ?? lo}-{r[1] ?? hi}</span>
-                </div>
-              );
-            })}
-            <div className="frange-foot">
-              <span className="small muted">Drag both ends. Ratings as shown in the tables.</span>
-              {ranged > 0 && <button className="linkish small" onClick={() => onChange({ ...value, ranges: {} })}>Reset</button>}
-            </div>
-          </div>
-        )}
+        {open && (host ? createPortal(rangePanel, host.el) : rangePanel)}
       </div>
       {n > 0 && <button className="linkish small fclear" onClick={() => { onChange(NO_FILTER); setOpen(false); }}>Clear all</button>}
       {active.length > 0 && (
