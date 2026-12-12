@@ -181,7 +181,7 @@ export function Dashboard({ world, go }: GameCtx) {
                   {holders.length ? holders.slice(0, 2).map((w) => <Avatar key={w.id} w={w} size={40} />) : <span className="vacant">?</span>}
                 </span>
                 <span className="show-row-text">
-                  <strong>{holders.map((w) => w.name).join(' & ') || 'Vacant'}</strong>
+                  <strong>{holders.length ? holders.map((w, i) => <span key={w.id}>{i > 0 && ' & '}<button className="linkish name-link" onClick={() => go({ name: 'wrestler', id: w.id })}>{w.name}</button></span>) : 'Vacant'}</strong>
                   <span className="small muted">{t.name}</span>
                 </span>
                 <span className="small muted" title="Title prestige"><Score value={t.prestige} /></span>
@@ -199,7 +199,7 @@ export function Dashboard({ world, go }: GameCtx) {
             <li key={w.id}>
               <Avatar w={w} size={40} />
               <span className="show-row-text">
-                <strong>{w.name}</strong>
+                <strong><button className="linkish name-link" onClick={() => go({ name: 'wrestler', id: w.id })}>{w.name}</button></strong>
                 <span className={`small side-${w.alignment}`}>{w.alignment === 'face' ? 'Face' : w.alignment === 'heel' ? 'Heel' : 'Tweener'}</span>
               </span>
               <span className="duo">
