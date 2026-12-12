@@ -35,16 +35,19 @@ describe('a long save stays healthy', () => {
 });
 
 describe('very old shows', () => {
-  it('drops other promotions’ old weekly shows but keeps specials and the player’s', async () => {
+  it('keeps every show and every match, so match histories stay complete', async () => {
     const { AI_SHOW_DAYS } = await import('../src/engine');
     const w = createGame({ seed: 5 });
     advanceDays(w, 21, { autoBookPlayer: true });
     const done = Object.values(w.events).filter((e) => e.result);
+    const matches = (e: (typeof done)[number]) => (e.card ?? []).filter((s) => s.kind === 'match').map((s) => s.id);
+    const before = new Map(done.map((e) => [e.id, matches(e)]));
     w.day += AI_SHOW_DAYS + 1;
     housekeeping(w);
     for (const e of done) {
-      const kept = e.promotionId === w.playerPromotionId || e.kind === 'special';
-      expect(Boolean(w.events[e.id])).toBe(kept);
+      expect(w.events[e.id]).toBeDefined();
+      expect(matches(e)).toEqual(before.get(e.id));
+      expect(e.result!.segments.length).toBe(e.card!.length);
     }
   });
 });
