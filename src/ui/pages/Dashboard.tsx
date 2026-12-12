@@ -6,7 +6,7 @@ import {
   promotionTitles, sideName, type Segment, type Wrestler,
 } from '../../engine';
 import { Score } from '../components';
-import { Avatar, Icon, ShowTile, StatBlob } from '../art';
+import { Avatar, ShowTile, StatBlob } from '../art';
 
 const VENUE: Record<string, string> = { bar: 'Bar', hall: 'Hall', arena: 'Arena', big_arena: 'Big arena', stadium: 'Stadium' };
 
@@ -171,9 +171,9 @@ export function Dashboard({ world, go }: GameCtx) {
       </section>
 
       <section className="card-panel champions">
-        <div className="panel-head"><h3>Champions</h3><Icon name="belt" size={20} /></div>
+        <div className="panel-head"><h3>Champions</h3><button className="linkish" onClick={() => go({ name: 'titles' })}>Titles</button></div>
         <ul className="champ-list">
-          {titles.map((t) => {
+          {titles.slice(0, 5).map((t) => {
             const holders = t.holderIds.map((id) => world.wrestlers[id]).filter(Boolean);
             return (
               <li key={t.id}>
@@ -189,6 +189,7 @@ export function Dashboard({ world, go }: GameCtx) {
             );
           })}
         </ul>
+        {titles.length > 5 && <button className="linkish small more-link" onClick={() => go({ name: 'titles' })}>All {titles.length} titles</button>}
       </section>
 
       <section className="card-panel stars-panel">

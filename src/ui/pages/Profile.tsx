@@ -163,9 +163,8 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
       </section>
 
       {talking && <NegotiationDialog world={world} w={w} onClose={() => setTalking(false)} onDone={refresh} />}
-      <div className="profile-grid">
-        <div className="profile-main">
-          <section className="panel attrs-panel">
+      <div className="grid profile-grid">
+          <section className="panel attrs-panel span2">
             <div className="panel-head"><h3>Attributes</h3><span className="muted small">Arrows show the change over the last month</span></div>
             <div className="attr-cols">
               {GROUPS.map(([title, keys]) => (
@@ -233,7 +232,7 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
             <DevChart w={w} world={world} />
           </section>
 
-          <section className="panel">
+          <section className="panel span2">
             <div className="panel-head"><h3>Recent matches</h3></div>
             {matches.length ? (
               <table className="matches">
@@ -252,9 +251,7 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
               </table>
             ) : <p className="muted">No matches yet.</p>}
           </section>
-        </div>
 
-        <div className="profile-side">
           <section className="panel contract-panel">
             <div className="panel-head"><h3>Contract</h3></div>
             {w.contract ? (
@@ -382,7 +379,6 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
               </div>
             </section>
           )}
-        </div>
       </div>
     </div>
   );

@@ -19,8 +19,9 @@ const endsIn = (d: number) => (d <= 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d
 
 export function RosterPage({ world, go, free = false }: GameCtx & { free?: boolean }) {
   const me = world.promotions[world.playerPromotionId];
-  const [mineScope, setScope] = useSticky<'mine' | 'all'>('roster.scope2', 'mine');
-  const scope: Scope = free ? 'free' : mineScope;
+  // My roster is just ours; the Free agents page can widen to everyone.
+  const [freeScope, setScope] = useSticky<'free' | 'all'>('roster.freescope', 'free');
+  const scope: Scope = free ? freeScope : 'mine';
   const [sort, setSort] = useSticky<{ key: string; dir: 1 | -1 }>('roster.sort', { key: 'popularity', dir: -1 });
   const [filter, setFilter] = useSticky('roster.filter', NO_FILTER);
   // Your own roster opens as cards, the wider lists as a table.
@@ -74,8 +75,8 @@ export function RosterPage({ world, go, free = false }: GameCtx & { free?: boole
     <div className="roster-page">
       <div>
         <div className="row">
-          {!free && (['mine', 'all'] as const).map((s) => (
-            <button key={s} className={scope === s ? 'active' : ''} onClick={() => setScope(s)}>{s === 'mine' ? 'My roster' : 'Everyone'}</button>
+          {free && (['free', 'all'] as const).map((s) => (
+            <button key={s} className={scope === s ? 'active' : ''} onClick={() => setScope(s)}>{s === 'free' ? 'Free agents' : 'Everyone'}</button>
           ))}
           <span className="muted small">{sorted.length} wrestlers, ratings for {regionName(me.homeRegion)}</span>
           <span className="spacer" />

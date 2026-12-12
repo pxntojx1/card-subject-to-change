@@ -271,13 +271,6 @@ export function App() {
           </div>
           <div className="greeting">
             <h1 className="promo-title">{pageTitle(page.name)}</h1>
-            {(() => { const sec = SECTIONS.find((x) => x.pages.some(([n]) => n === page.name)); return sec && sec.pages.length > 1 && (
-              <div className="subnav" role="tablist" aria-label={sec.label}>
-                {sec.pages.map(([n, label]) => (
-                  <button key={n} role="tab" aria-selected={page.name === n} className={page.name === n ? 'on' : ''} onClick={() => setPage({ name: n } as Page)}>{label}</button>
-                ))}
-              </div>
-            ); })()}
             <div className="today-line">
               <span key={world.day} className="muted date-tick">{me.name}, {formatDate(world.startDate, world.day)}</span>
               {due && <button className="tag hot" onClick={() => setPressId(due.id)}><Icon name="mic" size={14} /> Press conference</button>}
@@ -300,6 +293,13 @@ export function App() {
               </button>
             )}
           </div>}
+          {(() => { const sec = SECTIONS.find((x) => x.pages.some(([n]) => n === page.name)); return sec && sec.pages.length > 1 && (
+              <div className="subnav" role="tablist" aria-label={sec.label}>
+                {sec.pages.map(([n, label]) => (
+                  <button key={n} role="tab" aria-selected={page.name === n} className={page.name === n ? 'on' : ''} onClick={() => setPage({ name: n } as Page)}>{label}</button>
+                ))}
+              </div>
+            ); })()}
         </header>
         <main ref={mainRef}>
           {page.name === 'dashboard' && <Dashboard {...ctx} />}

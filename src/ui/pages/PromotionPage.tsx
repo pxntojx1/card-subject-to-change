@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { GameCtx } from '../App';
 import { Avatar, Icon } from '../art';
 import { Bar, Panel, Stars } from '../components';
@@ -20,6 +20,7 @@ export function PromotionPage({ world, go, id }: GameCtx & { id: string }) {
   const p = world.promotions[id];
   const [tab, setTab] = useSticky<Tab>('promo.tab', 'all');
   const [sort, setSort] = useSticky<'card' | 'pop' | 'name'>('promo.sort', 'card');
+  const [allTitles, setAllTitles] = useState(false);
   const roster = useMemo(() => (p ? Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === p.id && !w.retired) : []), [world, p, world.day]);
   if (!p) return <p className="muted">That promotion doesn't exist.</p>;
   const mine = p.id === world.playerPromotionId;
@@ -63,10 +64,10 @@ export function PromotionPage({ world, go, id }: GameCtx & { id: string }) {
       <div className="promo-grid">
         <PopularityPanel world={world} p={p} />
         <div className="promo-side">
-          <Panel title="Champions">
+          <Panel title="Champions" actions={mine ? <button className="linkish small" onClick={() => go({ name: 'titles' })}>Titles</button> : undefined}>
             {titles.length === 0 ? <p className="muted small">No titles.</p> : (
               <ul className="promo-champs">
-                {titles.map((t) => {
+                {(allTitles ? titles : titles.slice(0, 5)).map((t) => {
                   const holders = t.holderIds.map((h) => world.wrestlers[h]).filter(Boolean);
                   return (
                     <li key={t.id}>
@@ -82,6 +83,7 @@ export function PromotionPage({ world, go, id }: GameCtx & { id: string }) {
                 })}
               </ul>
             )}
+            {titles.length > 5 && !allTitles && <button className="linkish small more-link" onClick={() => (mine ? go({ name: 'titles' }) : setAllTitles(true))}>All {titles.length} titles</button>}
           </Panel>
           <Panel title="Shows">
             <ul className="promo-shows">
