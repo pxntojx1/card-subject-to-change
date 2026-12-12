@@ -35,7 +35,7 @@ export function retirementRisk(world: World, w: Wrestler): { chance: number; rea
   const reasons: string[] = [];
   if (w.retired || age < 35) return { chance: 0, reasons };
   // Weekly odds: about 3% a year in the late thirties, a quarter at 45-47, most past 50.
-  let chance = age >= 51 ? 0.03 : age >= 48 ? 0.016 : age >= 45 ? 0.009 : age >= 42 ? 0.005 : age >= 39 ? 0.0025 : 0.0008;
+  let chance = age >= 51 ? 0.04 : age >= 48 ? 0.022 : age >= 45 ? 0.012 : age >= 42 ? 0.006 : age >= 39 ? 0.003 : 0.0008;
   reasons.push(`${age} years old`);
   const mul = (m: number, why: string) => { chance *= m; reasons.push(why); };
   if (inRingRating(w.attrs) < 45) mul(1.5, 'the body is slowing down');
@@ -123,7 +123,7 @@ export function weeklyRetirements(world: World) {
 }
 
 /** Share of the business under 25 that the training schools keep topping up to. */
-const YOUNG_SHARE = 0.16;
+const YOUNG_SHARE = 0.2;
 
 /**
  * Weekly: schools and indies keep turning out rookies, so the business doesn't grey. More arrive
@@ -132,7 +132,7 @@ const YOUNG_SHARE = 0.16;
 function newTalent(world: World) {
   const active = Object.values(world.wrestlers).filter((w) => !w.retired);
   world.talentBaseline ??= active.length;
-  if (active.length >= world.talentBaseline * 1.08) return;
+  if (active.length >= world.talentBaseline * 1.12) return;
   const young = active.filter((w) => ageOf(w, world.day) < 25).length / Math.max(1, active.length);
   const n = young < YOUNG_SHARE * 0.5 ? 2 : young < YOUNG_SHARE ? 1 : 0;
   const rng = new Rng(hashString(`${world.seed}:talent:${world.day}`));

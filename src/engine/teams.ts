@@ -194,18 +194,36 @@ export function weeklyTeams(world: World) {
   aiNewTeams(world, rng);
 }
 
+/** A heel near the top of the card gathers two or three like-minded mid-carders. */
+function newStable(world: World, pid: string, teamed: Set<string>, rng: Rng) {
+  const p = world.promotions[pid];
+  const roster = Object.values(world.wrestlers)
+    .filter((w) => w.contract?.promotionId === pid && !w.retired && !teamed.has(w.id))
+    .sort((a, b) => popularityIn(b, p.homeRegion) - popularityIn(a, p.homeRegion));
+  const leader = roster.find((w) => w.alignment === 'heel' && (w.cardPosition === 'upper' || w.cardPosition === 'main'));
+  if (!leader) return;
+  const crew = roster.filter((w) => w !== leader && w.alignment === 'heel' && w.gender === leader.gender && (w.cardPosition === 'mid' || w.cardPosition === 'lower')).slice(0, rng.int(2, 3));
+  if (crew.length < 2) return;
+  createTeam(world, pid, { name: teamName(world, rng, 'stable', pid), kind: 'stable', memberIds: [leader.id, ...crew.map((w) => w.id)], leaderId: leader.id, chemistry: rng.int(15, 35) });
+}
+
 /** Tag teams each promotion likes to keep around, by size. */
-const TAG_TEAMS_WANTED = { local: 2, regional: 3, national: 4, global: 5 } as const;
+const TAG_TEAMS_WANTED = { local: 3, regional: 4, national: 5, global: 6 } as const;
+/** Factions each promotion likes to keep around, by size. */
+const STABLES_WANTED = { local: 0, regional: 1, national: 2, global: 2 } as const;
 
 /** Computer-run promotions pair up mid-carders when their tag division runs thin. */
 function aiNewTeams(world: World, rng: Rng) {
   for (const p of Object.values(world.promotions)) {
-    if (p.id === world.playerPromotionId || !rng.chance(0.12)) continue;
+    if (p.id === world.playerPromotionId || !rng.chance(0.2)) continue;
     const tags = teamsIn(world, p.id, 'tag');
-    if (tags.length >= TAG_TEAMS_WANTED[p.size]) continue;
     const teamed = new Set(teamsIn(world, p.id).flatMap((t) => t.memberIds));
     const champs = new Set(Object.values(world.titles).filter((t) => t.promotionId === p.id && t.division !== 'tag').flatMap((t) => t.holderIds));
-    const gender = p.womenOnly ? 'female' : 'male';
+    if (teamsIn(world, p.id, 'stable').length < STABLES_WANTED[p.size] && rng.chance(0.3)) { newStable(world, p.id, teamed, rng); continue; }
+    if (tags.length >= TAG_TEAMS_WANTED[p.size]) continue;
+    // Mostly men's teams; promotions past local size keep a women's team or two going.
+    const women = tags.filter((t) => world.wrestlers[t.memberIds[0]]?.gender === 'female').length;
+    const gender = p.womenOnly || (p.size !== 'local' && women < 2 && rng.chance(0.35)) ? 'female' : 'male';
     const pool = Object.values(world.wrestlers)
       .filter((w) => w.contract?.promotionId === p.id && !w.retired && w.gender === gender && !teamed.has(w.id) && !champs.has(w.id)
         && (w.cardPosition === 'mid' || w.cardPosition === 'lower'))

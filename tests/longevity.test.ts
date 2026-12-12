@@ -33,3 +33,18 @@ describe('a long save stays healthy', () => {
     expect(Object.keys(w.teams ?? {}).length).toBeGreaterThan(before);
   });
 });
+
+describe('very old shows', () => {
+  it('drops other promotions’ old weekly shows but keeps specials and the player’s', async () => {
+    const { AI_SHOW_DAYS } = await import('../src/engine');
+    const w = createGame({ seed: 5 });
+    advanceDays(w, 21, { autoBookPlayer: true });
+    const done = Object.values(w.events).filter((e) => e.result);
+    w.day += AI_SHOW_DAYS + 1;
+    housekeeping(w);
+    for (const e of done) {
+      const kept = e.promotionId === w.playerPromotionId || e.kind === 'special';
+      expect(Boolean(w.events[e.id])).toBe(kept);
+    }
+  });
+});
