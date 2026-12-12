@@ -18,6 +18,7 @@ import { ensureSchedule, eventsOn } from './schedule';
 import { runEvent } from './sim';
 import { initTvTargets, processTv } from './tv';
 import { addInbox } from './inbox';
+import { weeklySponsors } from './sponsors';
 import { weekday, formatDate } from './calendar';
 import { formatMoney } from './economy';
 import { clamp, round1 } from './util';
@@ -166,6 +167,7 @@ function endOfDay(world: World, rng: Rng) {
 
 function weekly(world: World) {
   weeklyTraining(world);
+  weeklySponsors(world);
   recordPromotionHistory(world);
   updateCardPositions(world);
   weeklyContracts(world);

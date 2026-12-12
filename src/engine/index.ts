@@ -49,3 +49,4 @@ export * from './tournaments';
 export * from './training';
 export * from './promohistory';
 export * from './god';
+export * from './sponsors';

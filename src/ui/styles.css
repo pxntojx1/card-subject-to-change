@@ -1530,3 +1530,30 @@ b, strong { font-weight: 600; }
 .cal-end { display: block; width: 100%; text-align: left; font-size: 11px; padding: 4px; margin-bottom: 4px; border-radius: 4px; background: rgba(239, 90, 67, 0.12); color: var(--coral); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cal-end.tv { background: rgba(59, 127, 224, 0.12); color: #3b7fe0; }
 .holiday .choice-list { margin: 12px 0; }
+
+/* Finances */
+.fin-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.fin-kpis > div { display: grid; gap: 4px; padding: 12px 16px; border-radius: 14px; background: var(--panel2); }
+.fin-kpis strong { font-family: var(--display); font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.fin-flows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+@media (max-width: 800px) { .fin-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fin-flows { grid-template-columns: 1fr; } }
+.flow { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.flow li { display: grid; grid-template-columns: 130px minmax(0, 1fr) 80px; align-items: center; gap: 12px; font-size: 14px; }
+.flow-bar { height: 10px; border-radius: 5px; background: rgba(var(--ink-rgb), 0.06); overflow: hidden; }
+.flow-bar > span { display: block; height: 100%; border-radius: 5px; }
+.flow-in .flow-bar > span { background: #0fb5ae; }
+.flow-out .flow-bar > span { background: #ef5a43; }
+.flow-num { text-align: right; font-variant-numeric: tabular-nums; }
+.sponsor-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+@media (max-width: 900px) { .sponsor-cols { grid-template-columns: 1fr; } }
+.sponsor-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; }
+.sponsor-list li { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 0; border-top: 1px solid var(--line); }
+.sponsor-list li:first-child { border-top: none; }
+.sponsor-list .show-row-text { flex: 1; min-width: 180px; }
+.sponsor-fee { font-weight: 600; font-variant-numeric: tabular-nums; }
+.sponsor-nego { flex-basis: 100%; display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: var(--panel2); }
+.nego-ask { width: auto !important; min-width: 64px; }
+.sponsor-said { padding: 8px 12px; border-radius: 10px; background: rgba(15, 181, 174, 0.1); }
+.interest.i-hi { color: var(--pos); }
+.interest.i-mid { color: var(--text); }
+.interest.i-lo { color: var(--muted); }

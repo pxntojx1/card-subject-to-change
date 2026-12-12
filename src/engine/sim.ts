@@ -13,7 +13,7 @@ import { autoBook, findFeud } from './booking';
 import { endReign, startReign, unifyAfterMatch } from './titles';
 import { afterTeamMatch, sideName, sideTeamwork } from './teams';
 import { contractForTemplate, estimateViewers, tvRating } from './tv';
-import { EVENT_OPERATIONS, PPV_PRICE, PPV_PROMOTION_SHARE, TV_PRODUCTION_PER_HOUR, VENUES, formatMoney, ppvBuysFor } from './economy';
+import { MERCH_PER_HEAD, EVENT_OPERATIONS, PPV_PRICE, PPV_PROMOTION_SHARE, TV_PRODUCTION_PER_HOUR, VENUES, formatMoney, ppvBuysFor } from './economy';
 import { REGION_IDS } from './regions';
 import { clamp, mean, round1 } from './util';
 import { addInbox } from './inbox';
@@ -287,6 +287,8 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   const attendance = Math.round(venue.capacity * fill);
   const price = p.ticketPrice * (ev.kind === 'special' ? 1.5 : 1);
   const gate = Math.round(attendance * price);
+  // Merch at the building: more when the stars on the card are hot.
+  const merch = Math.round(attendance * MERCH_PER_HEAD[p.size] * (0.6 + mean(topDraw) / 100) * (ev.kind === 'special' ? 1.3 : 1));
 
   // --- TV ---
   let tvRevenue = 0;
@@ -319,7 +321,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   for (const w of participants) if (w.contract?.type === 'per_appearance') expenses += w.contract.amount;
   expenses = Math.round(expenses);
 
-  p.money += gate + tvRevenue + ppvRevenue - expenses;
+  p.money += gate + merch + tvRevenue + ppvRevenue - expenses;
 
   // --- Promotion popularity follows show quality ---
   const exp = exposure(world, ev);
@@ -331,7 +333,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
 
   const result: EventResult = {
     rating: show.rating, segments: segResults, attendance, gate, tvRating: tvR, viewers, tvRevenue,
-    ppvBuys, ppvRevenue, expenses,
+    ppvBuys, ppvRevenue, merch, expenses,
     ...(comp !== undefined && comp < 1 ? { competition: Math.round(comp * 1000) / 1000 } : {}),
     ...(ev.adverts?.length ? { buzz: { attendance: buzz.attendance, viewers: buzz.viewers, broken: buzz.broken } } : {}),
   };

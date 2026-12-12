@@ -63,3 +63,6 @@ export function ppvBuysFor(popularity: Record<RegionId, number>): number {
   for (const [r, hh] of Object.entries(HOUSEHOLDS)) buys += hh * 1e6 * Math.pow(popularity[r as RegionId] / 100, 4) * 0.0083;
   return buys;
 }
+
+/** What the average fan spends on merch at a show. */
+export const MERCH_PER_HEAD: Record<PromotionSize, number> = { local: 4, regional: 6, national: 9, global: 12 };

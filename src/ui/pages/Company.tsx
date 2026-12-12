@@ -6,6 +6,10 @@ import {
   MATCH_STYLE_IDS, STYLE_PROFILES, SEVERITY_LABEL, matchStyleOf, styleChangePreview, changeMatchStyle, styleShiftEffect, type MatchStyle,
 } from '../../engine';
 import { useState } from 'react';
+import {
+  ensureSponsors, activeDeals, pendingOffers, sponsorInterest, pitchProblem, pitchSponsor, acceptSponsorOffer, declineSponsorOffer, counterSponsor,
+  sponsorValue, sponsorWeekly, sponsorIncome, INDUSTRY_LABEL, SPONSOR_SLOTS, PITCH_COOLDOWN,
+} from '../../engine';
 import { Bar, Panel } from '../components';
 import { Avatar, Icon } from '../art';
 import { PromotionPage } from './PromotionPage';
@@ -189,53 +193,168 @@ export function FinancesPage({ world, go, refresh }: GameCtx) {
   );
 }
 
-/** Money in and out: bank, weekly costs, and what each recent show made. */
-function Finances({ world, go }: Pick<GameCtx, 'world' | 'go' | 'refresh'>) {
+/** Money in and out: where it comes from, where it goes, each show, and the sponsors. */
+function Finances({ world, go, refresh }: Pick<GameCtx, 'world' | 'go' | 'refresh'>) {
   const me = world.promotions[world.playerPromotionId];
   const roster = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === me.id && !w.retired);
   const payroll = roster.filter((w) => w.contract!.type === 'written').reduce((s, w) => s + w.contract!.amount, 0);
   const perShow = roster.filter((w) => w.contract!.type === 'per_appearance').length;
   const academy = academyCost(me);
   const training = trainingBill(world);
+  const sponsorsWeekly = sponsorWeekly(world);
   const weeklyTv = me.shows.filter((s) => s.frequency === 'weekly').reduce((sum, s) => sum + (contractForTemplate(world, s.id)?.feePerEpisode ?? 0), 0);
   const shows = Object.values(world.events)
-    .filter((e) => e.promotionId === me.id && e.result && e.day >= world.day - 28)
+    .filter((e) => e.promotionId === me.id && e.result && e.day > world.day - 28)
     .sort((a, b) => b.day - a.day);
-  const income = (r: NonNullable<(typeof shows)[number]['result']>) => r.gate + r.tvRevenue + r.ppvRevenue;
-  const showNet = shows.reduce((s, e) => s + income(e.result!) - e.result!.expenses, 0);
-  const fixed = (payroll + academy + training) * 4;
+  const sum = (f: (r: NonNullable<(typeof shows)[number]['result']>) => number) => shows.reduce((s, e) => s + f(e.result!), 0);
+  const inflow: [string, number][] = [
+    ['Tickets', sum((r) => r.gate)], ['Merch', sum((r) => r.merch ?? 0)], ['TV', sum((r) => r.tvRevenue)], ['PPV and streaming', sum((r) => r.ppvRevenue)], ['Sponsors', sponsorIncome(world, 28)],
+  ];
+  const outflow: [string, number][] = [
+    ['Salaries', payroll * 4], ['Show costs', sum((r) => r.expenses)], ['Academy', academy * 4], ['Training', training * 4],
+  ];
+  const totalIn = inflow.reduce((s, [, v]) => s + v, 0);
+  const totalOut = outflow.reduce((s, [, v]) => s + v, 0);
+  const top = Math.max(1, ...inflow.map(([, v]) => v), ...outflow.map(([, v]) => v));
   const money = (n: number) => <span className={n < 0 ? 'neg' : ''}>{formatMoney(n)}</span>;
+  const flow = (rows: [string, number][], kind: 'in' | 'out') => (
+    <ul className={`flow flow-${kind}`}>
+      {rows.map(([label, v]) => (
+        <li key={label}><span className="flow-label">{label}</span><span className="flow-bar"><span style={{ width: `${(v / top) * 100}%` }} /></span><span className="flow-num">{formatMoney(v)}</span></li>
+      ))}
+    </ul>
+  );
 
   return (
-    <Panel title="Finances" wide>
-      <dl className="facts">
-        <div><dt>Bank</dt><dd>{money(me.money)}</dd></div>
-        <div><dt>Weekly payroll</dt><dd>{formatMoney(payroll)}</dd></div>
-        <div><dt>Paid per show</dt><dd>{perShow} wrestlers</dd></div>
-        <div><dt>Weekly TV money</dt><dd>{formatMoney(weeklyTv)}</dd></div>
-        <div><dt>Academy, weekly</dt><dd>{formatMoney(academy)}</dd></div>
-        {training > 0 && <div><dt>Training, weekly</dt><dd>{formatMoney(training)}</dd></div>}
-        <div><dt>Last 4 weeks, roughly</dt><dd>{money(showNet - fixed)}</dd></div>
-      </dl>
-      <h4 className="sub">Shows in the last 4 weeks</h4>
-      {shows.length === 0 ? <p className="muted small">No shows yet. Each show's gate, TV and costs will be listed here.</p> : (
-        <table className="finance-table">
-          <thead><tr><th>Show</th><th>Tickets</th><th>TV</th><th>PPV</th><th>Costs</th><th>Profit</th></tr></thead>
-          <tbody>
-            {shows.map((e) => {
-              const r = e.result!;
+    <>
+      <Panel title="The last four weeks" wide>
+        <div className="fin-kpis">
+          <div><span className="small muted">Bank</span><strong>{money(me.money)}</strong></div>
+          <div><span className="small muted">Money in</span><strong>{formatMoney(totalIn)}</strong></div>
+          <div><span className="small muted">Money out</span><strong>{formatMoney(totalOut)}</strong></div>
+          <div><span className="small muted">Net</span><strong>{money(totalIn - totalOut)}</strong></div>
+        </div>
+        <div className="fin-flows">
+          <div><h4 className="sub">Money in</h4>{flow(inflow, 'in')}</div>
+          <div><h4 className="sub">Money out</h4>{flow(outflow, 'out')}</div>
+        </div>
+        <p className="small muted">Salaries, academy and training are this week's bills times four. Wrestlers paid per show are in each show's costs.</p>
+      </Panel>
+
+      <Panel title="Every week">
+        <dl className="facts">
+          <div><dt>Salaries</dt><dd>{formatMoney(payroll)}</dd></div>
+          <div><dt>Paid per show</dt><dd>{perShow} wrestlers</dd></div>
+          <div><dt>TV money</dt><dd>{formatMoney(weeklyTv)}</dd></div>
+          <div><dt>Sponsors</dt><dd>{formatMoney(sponsorsWeekly)}</dd></div>
+          <div><dt>Academy</dt><dd>{formatMoney(academy)}</dd></div>
+          {training > 0 && <div><dt>Training</dt><dd>{formatMoney(training)}</dd></div>}
+        </dl>
+        <p className="small muted">Salaries go out and sponsors pay every Saturday.</p>
+      </Panel>
+
+      <SponsorsPanel world={world} refresh={refresh} />
+
+      <Panel title="Shows in the last 4 weeks" wide>
+        {shows.length === 0 ? <p className="muted small">No shows yet. Each show's gate, merch, TV and costs will be listed here.</p> : (
+          <table className="finance-table">
+            <thead><tr><th>Show</th><th>Tickets</th><th>Merch</th><th>TV</th><th>PPV</th><th>Costs</th><th>Profit</th></tr></thead>
+            <tbody>
+              {shows.map((e) => {
+                const r = e.result!;
+                const income = r.gate + (r.merch ?? 0) + r.tvRevenue + r.ppvRevenue;
+                return (
+                  <tr key={e.id}>
+                    <td><button className="linkish" onClick={() => go({ name: 'event', id: e.id })}>{e.name}</button> <span className="small muted">{formatDate(world.startDate, e.day, false)}</span></td>
+                    <td>{formatMoney(r.gate)}</td><td>{r.merch ? formatMoney(r.merch) : '–'}</td><td>{r.tvRevenue ? formatMoney(r.tvRevenue) : '–'}</td><td>{r.ppvRevenue ? formatMoney(r.ppvRevenue) : '–'}</td>
+                    <td>{formatMoney(r.expenses)}</td><td>{money(income - r.expenses)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </Panel>
+    </>
+  );
+}
+
+/** Our sponsors, the offers on the table, and everyone we could pitch. */
+function SponsorsPanel({ world, refresh }: Pick<GameCtx, 'world' | 'refresh'>) {
+  const sp = ensureSponsors(world);
+  const me = world.promotions[world.playerPromotionId];
+  const deals = activeDeals(world);
+  const offers = pendingOffers(world);
+  const [talking, setTalking] = useState<string | null>(null);
+  const [ask, setAsk] = useState(0);
+  const [said, setSaid] = useState('');
+  const [showAll, setShowAll] = useState(false);
+  const pool = Object.values(sp.sponsors)
+    .map((s) => ({ s, i: sponsorInterest(world, s), why: pitchProblem(world, s) }))
+    .filter((x) => !deals.some((d) => d.sponsorId === x.s.id))
+    .sort((a, b) => b.i.value - a.i.value);
+  const shown = showAll ? pool : pool.slice(0, 8);
+  return (
+    <Panel title="Sponsors" wide actions={<span className="small muted">{deals.length} of {SPONSOR_SLOTS[me.size]} slots</span>}>
+      {said && <p className="small sponsor-said">{said}</p>}
+      <div className="sponsor-cols">
+        <div>
+          <h4 className="sub">Current deals</h4>
+          {deals.length === 0 && <p className="muted small">No sponsors yet. Offers arrive in your inbox, or pitch one yourself.</p>}
+          <ul className="sponsor-list">
+            {deals.map((d) => {
+              const s = sp.sponsors[d.sponsorId];
               return (
-                <tr key={e.id}>
-                  <td><button className="linkish" onClick={() => go({ name: 'event', id: e.id })}>{e.name}</button> <span className="small muted">{formatDate(world.startDate, e.day, false)}</span></td>
-                  <td>{formatMoney(r.gate)}</td><td>{r.tvRevenue ? formatMoney(r.tvRevenue) : '–'}</td><td>{r.ppvRevenue ? formatMoney(r.ppvRevenue) : '–'}</td>
-                  <td>{formatMoney(r.expenses)}</td><td>{money(income(r) - r.expenses)}</td>
-                </tr>
+                <li key={d.id}>
+                  <span className="show-row-text"><strong>{s.name}</strong><span className="small muted">{INDUSTRY_LABEL[s.industry]}{s.family ? ', family brand' : ''}, until {formatDate(world.startDate, d.endDay, false)}</span></span>
+                  <span className="sponsor-fee">{formatMoney(d.weekly)}/wk</span>
+                </li>
               );
             })}
-          </tbody>
-        </table>
-      )}
-      <p className="small muted">Salaries go out every Saturday. Wrestlers paid per show cost money only when they work, and that's included in each show's costs.</p>
+          </ul>
+          {offers.length > 0 && <h4 className="sub">Offers on the table</h4>}
+          <ul className="sponsor-list">
+            {offers.map((o) => {
+              const s = sp.sponsors[o.sponsorId];
+              const open = talking === o.id;
+              return (
+                <li key={o.id} className="sponsor-offer">
+                  <span className="show-row-text"><strong>{s.name}</strong><span className="small muted">{formatMoney(o.weekly)} a week for {o.weeks} weeks, expires {formatDate(world.startDate, o.expiresDay, false)}</span></span>
+                  <span className="row nowrap">
+                    <button className="pill small-pill primary" onClick={() => { setSaid(acceptSponsorOffer(world, o.id)); setTalking(null); refresh(); }}>Accept</button>
+                    <button className="pill small-pill" onClick={() => { setTalking(open ? null : o.id); setAsk(Math.round(o.weekly * 1.15 / 50) * 50); }}>Negotiate</button>
+                    <button className="pill ghost small-pill" onClick={() => { declineSponsorOffer(world, o.id); refresh(); }}>Decline</button>
+                  </span>
+                  {open && (
+                    <div className="sponsor-nego">
+                      <label className="god-field"><span className="small muted">Ask for, per week</span>
+                        <span className="god-range"><input type="range" min={o.weekly} max={Math.round(o.weekly * 1.8)} step={50} value={ask} onChange={(e) => setAsk(Number(e.target.value))} /><strong className="nego-ask">{formatMoney(ask)}</strong></span>
+                      </label>
+                      <p className="small muted">Ask a little more and they may agree or meet you halfway. Ask too much, or haggle three times, and they walk.</p>
+                      <button className="pill small-pill" onClick={() => { const r = counterSponsor(world, o.id, ask); setSaid(r.text); if (r.result !== 'counter') setTalking(null); refresh(); }}>Ask for {formatMoney(ask)}</button>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+        <div>
+          <h4 className="sub">Find a sponsor</h4>
+          <ul className="sponsor-list">
+            {shown.map(({ s, i, why }) => (
+              <li key={s.id}>
+                <span className="show-row-text"><strong>{s.name}</strong><span className="small muted">{INDUSTRY_LABEL[s.industry]}{s.family ? ', family brand' : ''}, around {formatMoney(sponsorValue(world, s))}/wk</span></span>
+                <span className={`small interest i-${i.value >= 50 ? 'hi' : i.value >= 30 ? 'mid' : 'lo'}`}>{i.label}</span>
+                <button className="pill small-pill" disabled={Boolean(why)} title={why || 'Pitch your company to them'}
+                  onClick={() => { const r = pitchSponsor(world, s.id); setSaid(r.text); refresh(); }}>Pitch</button>
+              </li>
+            ))}
+          </ul>
+          {pool.length > 8 && <button className="linkish small" onClick={() => setShowAll(!showAll)}>{showAll ? 'Show fewer' : `Show all ${pool.length}`}</button>}
+          <p className="small muted">Interest grows with your popularity, prestige and show quality. Family brands don't like hardcore matches. A sponsor that says no won't hear another pitch for {PITCH_COOLDOWN / 7} weeks.</p>
+        </div>
+      </div>
     </Panel>
   );
 }

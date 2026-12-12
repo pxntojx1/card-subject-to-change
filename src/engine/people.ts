@@ -1,3 +1,4 @@
+import { answerSponsorMessage } from './sponsors';
 import type { Attributes, CareerStats, InboxMessage, Personality, Promise_, Wrestler, World } from './types';
 import { hashString } from './rng';
 import { answerTitle } from './titles';
@@ -389,6 +390,11 @@ function raiseTopic(world: World, w: Wrestler, topic: Topic, vars: Record<string
 export function answerInbox(world: World, msgId: string, actionId: string): string {
   const msg = world.inbox.find((m) => m.id === msgId);
   if (msg?.topic?.startsWith('incident:')) return answerIncident(world, msg, actionId);
+  if (msg && !msg.answered && msg.topic?.startsWith('sponsor:')) {
+    msg.answered = actionId;
+    msg.read = true;
+    return answerSponsorMessage(world, msg.topic, actionId);
+  }
   if (msg && !msg.answered && msg.topic?.startsWith('team:')) {
     msg.answered = actionId;
     msg.read = true;

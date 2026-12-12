@@ -750,6 +750,8 @@ export interface EventResult {
   tvRevenue: number;
   ppvBuys?: number;
   ppvRevenue: number;
+  /** Merchandise sold at the building. */
+  merch?: number;
   expenses: number;
   /** What advertising did: extra crowd/viewers (share), and promised matches that didn't happen. */
   buzz?: { attendance: number; viewers: number; broken: string[] };
@@ -832,6 +834,8 @@ export interface World {
   teamTalkDay?: number;
   /** God mode: the player can create wrestlers and edit anyone's numbers. */
   godMode?: boolean;
+  /** Sponsors: the pool, our deals and the offers on the table. */
+  sponsorship?: import('./sponsors').Sponsorship;
   /** Chemistry discovered through events, pair key -> bonus. */
   chemistryBoost?: Record<string, number>;
 }
