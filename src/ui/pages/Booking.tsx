@@ -514,6 +514,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
       )}
 
       <div className="ss-bottom">
+        <div className="ss-options">
         {seg.kind === 'match' ? (
           <>
             <label>Finish
@@ -567,7 +568,11 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
             )}
           </>
         )}
-        <span className="spacer" />
+        </div>
+        <div className="ss-actions">
+        <div className="ss-notes">
+          {!empty && issues.map((x) => <span key={x.text} className={`small ${x.level === 'error' ? 'neg' : 'warn'}`}>{issueMark(x.level)} {x.text}</span>)}
+        </div>
         {estimate && (
           <span className="ss-estimate" title="Expected rating, with the usual range">
             <span className="small muted">Expected</span> <Score value={estimate.rating} />
@@ -578,12 +583,8 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
         <button className="pill primary" disabled={empty} title={empty ? 'Pick at least one wrestler' : ''} onClick={() => onSave({ seg, index: draft.index })}>
           {isNew ? `Add ${noun} to the card` : 'Save changes'}
         </button>
-      </div>
-      {!empty && issues.length > 0 && (
-        <div className="ss-notes">
-          {issues.map((x) => <span key={x.text} className={`small ${x.level === 'error' ? 'neg' : 'warn'}`}>{issueMark(x.level)} {x.text}</span>)}
         </div>
-      )}
+      </div>
     </dialog>
   );
 }
