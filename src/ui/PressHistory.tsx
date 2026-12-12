@@ -1,3 +1,4 @@
+import { Linked } from './links';
 import type { GameCtx } from './App';
 import { TONES, formatDate, pressTitle } from '../engine';
 import { Panel } from './components';
@@ -28,7 +29,7 @@ export function PressHistory({ world, go }: Pick<GameCtx, 'world' | 'go'>) {
                   return (
                     <li key={q.id}>
                       <p className="small muted">{q.reporter}, {q.outlet}</p>
-                      <p className="press-q">{q.text}</p>
+                      <p className="press-q"><Linked text={q.text} /></p>
                       <p className="press-a">"{a.you}" <span className="small muted">{a.byAssistant ? 'Your assistant' : TONES[a.tone]?.label}</span></p>
                       {(a.result || a.reaction) && <p className="small muted">{[a.result, a.reaction].filter(Boolean).join(' ')}</p>}
                     </li>

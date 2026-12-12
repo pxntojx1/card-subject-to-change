@@ -1,3 +1,4 @@
+import { Linked, WLink } from '../links';
 import { useState } from 'react';
 import type { GameCtx } from '../App';
 import { type InboxMessage, acceptTvOffer, answerInbox, declineTvOffer, formatDate, moraleLabel, needsAnswer, nextPlayerShow, settleContractMessages, farewellDraft, titleBookingDraft } from '../../engine';
@@ -62,19 +63,19 @@ export function InboxPage({ world, refresh, go, openId }: GameCtx & { openId?: s
           <>
             {who ? (
               <div className="msg-from">
-                <Avatar w={who} size={56} />
+                <WLink id={who.id}><Avatar w={who} size={56} /></WLink>
                 <div>
-                  <h2>{msg.title}</h2>
+                  <h2><Linked text={msg.title} /></h2>
                   <div className="muted small">{formatDate(world.startDate, msg.day)} · now {moraleLabel(who.morale).toLowerCase()}</div>
                 </div>
               </div>
             ) : (
               <>
-                <h2>{msg.title}</h2>
+                <h2><Linked text={msg.title} /></h2>
                 <div className="muted small">{formatDate(world.startDate, msg.day)}</div>
               </>
             )}
-            <pre className="body">{msg.body}</pre>
+            <pre className="body"><Linked text={msg.body} /></pre>
             {msg.actions && (
               msg.answered ? (
                 <p className="answered small">{msg.answered === 'signed' ? 'Settled: they signed.' : msg.answered === 'skip' ? 'No longer relevant.' : msg.answered === 'elsewhere' ? 'No longer relevant: they signed elsewhere.' : msg.answered === 'offered' ? 'You made them an offer.' : msg.answered === 'pass' ? 'You passed on them.' : <>You replied: <b>{msg.actions.find((a) => a.id === msg.answered)?.label ?? msg.answered}</b></>}{outcome[msg.id] ? `. ${outcome[msg.id]}` : ''}</p>

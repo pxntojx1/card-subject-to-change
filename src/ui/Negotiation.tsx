@@ -1,3 +1,4 @@
+import { Linked } from './links';
 import { useEffect, useRef, useState } from 'react';
 import {
   type ContractOffer, type Wrestler, type World, CONTRACT_LENGTHS, demands, formatDate, formatMoney, negotiate, settleContractMessages, termsText,
@@ -91,7 +92,7 @@ export function NegotiationDialog({ world, w, onClose, onDone }: { world: World;
 
       {log.length > 0 && (
         <ul className="nego-log" aria-live="polite">
-          {log.map((l, i) => <li key={i} className={l.tone}>{l.text}</li>)}
+          {log.map((l, i) => <li key={i} className={l.tone}><Linked text={l.text} /></li>)}
         </ul>
       )}
 

@@ -1,3 +1,4 @@
+import { Linked, PLink, WLink } from '../links';
 import type { GameCtx } from '../App';
 import {
   type Wrestler, HOF_CLASS_SIZE, ageOf, careerLine, farewellDraft, formatDate, hofCandidates, hofClass, hofProblem, induct, legacyOf,
@@ -44,7 +45,7 @@ export function LegendsPage({ world, refresh, go }: GameCtx) {
                 <li key={w.id}>
                   <button className="linkish" onClick={() => open(w.id)} aria-label={`Open ${w.name}`}><Avatar w={w} size={44} /></button>
                   <div>
-                    <strong>{w.name}</strong>
+                    <strong><WLink id={w.id} /></strong>
                     <div className="small muted">Retires after their farewell match, or on {formatDate(world.startDate, w.farewell!.byDay, false)}</div>
                   </div>
                   {stage && <button className="pill primary small-pill" onClick={() => go({ name: 'booking', id: stage.id, fromIdea: { seg: farewellDraft(world, w), postId: '' } })}>Book it on {stage.name}</button>}
@@ -68,7 +69,7 @@ export function LegendsPage({ world, refresh, go }: GameCtx) {
                   <button key={h.wrestlerId} className="hof-card" onClick={() => w && open(w.id)}>
                     {w && <Avatar w={w} size={96} shape="portrait" />}
                     <strong>{h.name}</strong>
-                    <span className="small muted">{h.summary}</span>
+                    <span className="small muted"><Linked text={h.summary} /></span>
                   </button>
                 );
               })}
@@ -109,7 +110,7 @@ export function LegendsPage({ world, refresh, go }: GameCtx) {
             {recent.slice(0, 20).map((w) => (
               <li key={w.id}>
                 <button className="linkish" onClick={() => open(w.id)}><strong>{w.name}</strong></button>
-                <span className="small muted"> retired at {ageOf(w, w.retiredDay!)}{w.retiredFrom ? ` from ${world.promotions[w.retiredFrom]?.abbr}` : ''}, {formatDate(world.startDate, w.retiredDay!, false)}. Legacy {legacyOf(world, w).score}.</span>
+                <span className="small muted"> retired at {ageOf(w, w.retiredDay!)}{w.retiredFrom ? <> from <PLink id={w.retiredFrom} abbr /></> : ''}, {formatDate(world.startDate, w.retiredDay!, false)}. Legacy {legacyOf(world, w).score}.</span>
               </li>
             ))}
           </ul>

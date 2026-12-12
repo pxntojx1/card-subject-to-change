@@ -1,3 +1,4 @@
+import { Linked, PLink, WLink, SideLink, SidesLink, TLink, WLinks } from '../links';
 import type React from 'react';
 import type { GameCtx } from '../App';
 import { PRODUCTION, TALK_STYLES, formatDate, formatMoney, sideName, styleOf, talkSides, type Segment } from '../../engine';
@@ -32,6 +33,14 @@ export function segmentLabel(world: GameCtx['world'], s: Segment): string {
   return `${info.label}: ${who}`;
 }
 
+/** The segment's label with every name a link. */
+export function SegmentLabel({ s }: { s: Segment }) {
+  if (s.kind === 'match') return <SidesLink sides={s.sides} />;
+  const [a, b] = talkSides(s);
+  const info = TALK_STYLES[styleOf(s)];
+  return <>{info.label}: {info.twoSided && b.length ? <><WLinks ids={a} sep=", " /> vs. <WLinks ids={b} sep=", " /></> : <WLinks ids={s.participants} sep=", " />}</>;
+}
+
 export function EventPage({ world, id }: GameCtx & { id: string }) {
   const ev = world.events[id];
   if (!ev?.result || !ev.card) return <p className="muted">This show has not happened yet.</p>;
@@ -44,7 +53,7 @@ export function EventPage({ world, id }: GameCtx & { id: string }) {
       <div className="event-head">
         <div>
           <h2>{ev.name}</h2>
-          <div className="muted">{world.promotions[ev.promotionId].name}, {formatDate(world.startDate, ev.day)}</div>
+          <div className="muted"><PLink id={ev.promotionId} />, {formatDate(world.startDate, ev.day)}</div>
         </div>
         <div className="event-score reveal-pop"><CountScore value={r.rating} /><Stars rating={r.rating} /></div>
       </div>
@@ -59,15 +68,15 @@ export function EventPage({ world, id }: GameCtx & { id: string }) {
                 return (
                   <tr key={s.id} className="reveal-row" style={{ '--i': i } as React.CSSProperties}>
                     <td>{i + 1}</td>
-                    <td>{segmentLabel(world, s)}{s.kind === 'match' && s.titleId && <div className="small gold">{world.titles[s.titleId].name}</div>}</td>
-                    <td className="small">{s.kind === 'match' ? (s.winner !== null ? `${sideName(world, s.sides[s.winner])} (${s.finish.replace('_', ' ')})` : 'No winner') : sr.story?.join(' ') ?? ''}</td>
+                    <td><SegmentLabel s={s} />{s.kind === 'match' && s.titleId && <div className="small gold"><TLink id={s.titleId} /></div>}</td>
+                    <td className="small">{s.kind === 'match' ? (s.winner !== null ? <><SideLink ids={s.sides[s.winner]} /> ({s.finish.replace('_', ' ')})</> : 'No winner') : <Linked text={sr.story?.join(' ') ?? ''} />}</td>
                     <td>{s.minutes}</td>
                     <td className="nowrap"><Score value={sr.rating} /> {s.kind === 'match' && <Stars rating={sr.rating} />}</td>
                     <td className="small muted">
                       <span className="factors">
                         {factors(b, s.kind === 'match').map(([k, v, tone]) => <span key={k} className={`factor ${tone}`}>{k} <b>{v}</b></span>)}
                       </span>
-                      {sr.notes.map((n) => <div key={n}>• {n}</div>)}
+                      {sr.notes.map((n) => <div key={n}>• <Linked text={n} /></div>)}
                     </td>
                   </tr>
                 );
@@ -98,7 +107,7 @@ export function EventPage({ world, id }: GameCtx & { id: string }) {
             <tbody>
               {Object.entries(Object.assign({}, ...r.segments.map((s) => s.popularityChanges)) as Record<string, number>)
                 .sort((a, b) => b[1] - a[1]).map(([wid, d]) => (
-                  <tr key={wid}><td>{name(wid)}</td><td className={d >= 0 ? 'pos' : 'neg'}>{d > 0 ? '+' : ''}{d.toFixed(1)}</td></tr>
+                  <tr key={wid}><td><WLink id={wid}>{name(wid)}</WLink></td><td className={d >= 0 ? 'pos' : 'neg'}>{d > 0 ? '+' : ''}{d.toFixed(1)}</td></tr>
                 ))}
             </tbody>
           </table>

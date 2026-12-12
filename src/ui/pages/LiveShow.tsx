@@ -1,3 +1,4 @@
+import { SegmentLabel } from './EventPage';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { GameCtx } from '../App';
 import { MATCH_TYPES, TALK_STYLES, formatDate, sideName, participantsOf, starsLabel, postsForSegment, postsAfterShow, styleOf, talkSides, type Segment } from '../../engine';
@@ -211,7 +212,7 @@ function AfterShow({ world, go, id, label }: Pick<GameCtx, 'world' | 'go'> & { i
           </div>
           <ul className="live-past">
             {card.map((s, i) => (
-              <li key={s.id}><span className="small muted">{label(i)}</span><span className="live-past-name">{headline(world, s)}</span>{s.kind === 'match' ? <span className="stars small">{starsLabel(res.segments[i].rating)}</span> : <Score value={res.segments[i].rating} />}</li>
+              <li key={s.id}><span className="small muted">{label(i)}</span><span className="live-past-name"><SegmentLabel s={s} /></span>{s.kind === 'match' ? <span className="stars small">{starsLabel(res.segments[i].rating)}</span> : <Score value={res.segments[i].rating} />}</li>
             ))}
           </ul>
           <p className="small muted">{res.attendance.toLocaleString('en-US')} in attendance{res.viewers ? `, ${Math.round(res.viewers / 1000)}K watching on TV` : ''}.</p>

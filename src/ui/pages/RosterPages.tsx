@@ -1,3 +1,4 @@
+import { Linked, SideLink, WLink } from '../links';
 import { useState } from 'react';
 import type { GameCtx } from '../App';
 import {
@@ -35,7 +36,7 @@ export function FeudsPage({ world, refresh, go }: GameCtx) {
           <tbody>
             {ended.map((f) => (
               <tr key={f.id}>
-                <td>{sideName(world, f.sideA)} <span className="muted">vs</span> {sideName(world, f.sideB)}</td>
+                <td><SideLink ids={f.sideA} /> <span className="muted">vs</span> <SideLink ids={f.sideB} /></td>
                 <td className="small muted">{formatDate(world.startDate, f.startDay, false)} to {formatDate(world.startDate, f.endedDay!, false)}</td>
                 <td className="small">{Math.round(f.peakHeat ?? f.heat)}</td>
                 <td className="small">{f.blowoff
@@ -109,7 +110,7 @@ export function MedicalPage({ world, go }: GameCtx) {
       {history.length > 0 && (
         <Panel title="Recent medical news" wide>
           <ul className="med-news">
-            {history.map(({ w, r }, i) => <li key={i}><span className="small muted">{formatDate(world.startDate, r.day, false)}</span> <strong>{w.name}</strong>: {r.text}</li>)}
+            {history.map(({ w, r }, i) => <li key={i}><span className="small muted">{formatDate(world.startDate, r.day, false)}</span> <strong><WLink id={w.id} /></strong>: <Linked text={r.text} /></li>)}
           </ul>
         </Panel>
       )}

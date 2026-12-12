@@ -1,3 +1,4 @@
+import { Linked } from '../links';
 import { useEffect, useRef, useState } from 'react';
 import type { GameCtx } from '../App';
 import {
@@ -135,7 +136,7 @@ function TeamCard({ world, t, canBook, onBook, onChange, onOpen, say }: {
       {t.log.length > 1 && (
         <details className="reign-defenses">
           <summary className="small">History</summary>
-          <ul>{[...t.log].reverse().slice(0, 10).map((l, i) => <li key={i} className="small"><span>{formatDate(world.startDate, l.day, false)}</span><span>{l.text}</span></li>)}</ul>
+          <ul>{[...t.log].reverse().slice(0, 10).map((l, i) => <li key={i} className="small"><span>{formatDate(world.startDate, l.day, false)}</span><span><Linked text={l.text} /></span></li>)}</ul>
         </details>
       )}
 

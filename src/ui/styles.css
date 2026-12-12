@@ -853,10 +853,12 @@ html.modal-open { overflow: hidden; }
 /* ---------- Promises, links, inbox filters ---------- */
 .ss-promise { position: absolute; top: 6px; left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--gold-bg); color: #0d2126; }
 .promise-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+span.name-link { cursor: pointer; text-decoration: underline; text-decoration-color: rgba(var(--ink-rgb), 0.3); text-underline-offset: 3px; border-radius: 3px; }
+span.name-link:focus-visible { outline: 2px solid var(--coral); outline-offset: 1px; }
 button.linkish.name-link, button.linkish.author-link { color: inherit; font-size: inherit; font-weight: inherit; text-decoration: underline; text-decoration-color: rgba(var(--ink-rgb), 0.3); text-underline-offset: 3px; }
 button.linkish.author-link { font-weight: 600; text-decoration: none; }
 @media (hover: hover) and (pointer: fine) {
-  button.linkish.name-link:hover, button.linkish.author-link:hover { color: var(--coral); text-decoration-color: currentColor; }
+  span.name-link:hover, button.linkish.name-link:hover, button.linkish.author-link:hover { color: var(--coral); text-decoration-color: currentColor; }
 }
 .inbox-filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
 .inbox-chips { flex-wrap: wrap; }

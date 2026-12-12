@@ -1,3 +1,4 @@
+import { TLink } from './links';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { GameCtx } from './App';
 import { Avatar, Icon } from './art';
@@ -184,7 +185,7 @@ export function StorylinesPanel({ world, refresh, go }: Pick<GameCtx, 'world' | 
             </span>
             <span className="feud-text">
               <span>{link(f.sideA)} <span className="muted">vs</span> {link(f.sideB)}</span>
-              <span className="small muted">{f.titleId && world.titles[f.titleId] ? <span className="gold">{world.titles[f.titleId].name}, </span> : null}since {formatDate(world.startDate, f.startDay, false)}</span>
+              <span className="small muted">{f.titleId && world.titles[f.titleId] ? <span className="gold"><TLink id={f.titleId} />, </span> : null}since {formatDate(world.startDate, f.startDay, false)}</span>
             </span>
             <span className="feud-heat"><Bar value={f.heat} /><span className="small">heat {Math.round(f.heat)}</span></span>
             <span className="feud-actions">

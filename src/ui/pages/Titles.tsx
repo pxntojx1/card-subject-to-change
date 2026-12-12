@@ -1,3 +1,4 @@
+import { SideLink, ELink } from '../links';
 import { useEffect, useRef, useState } from 'react';
 import type { GameCtx } from '../App';
 import {
@@ -63,7 +64,7 @@ function RetiredRow({ world, t, onOpen }: { world: GameCtx['world']; t: Title; o
   return (
     <li>
       <strong>{t.name}</strong>
-      <span className="small muted"> retired {t.retiredDay !== undefined ? formatDate(world.startDate, t.retiredDay, false) : ''}, {r.reigns.length} reign{r.reigns.length === 1 ? '' : 's'}{r.longest ? `, longest: ${reignHolders(world, r.longest)} (${r.longest.days} days)` : ''}</span>
+      <span className="small muted"> retired {t.retiredDay !== undefined ? formatDate(world.startDate, t.retiredDay, false) : ''}, {r.reigns.length} reign{r.reigns.length === 1 ? '' : 's'}{r.longest ? <>, longest: {r.longest.holderIds.length ? <SideLink ids={r.longest.holderIds} /> : reignHolders(world, r.longest)} ({r.longest.days} days)</> : ''}</span>
       {r.reigns.length > 0 && <> <button className="linkish small" onClick={() => setOpen(true)}>Full history</button></>}
       {open && <TitleHistoryDialog world={world} t={t} onClose={() => setOpen(false)} onOpen={onOpen} />}
     </li>
@@ -80,7 +81,7 @@ function TitleHistoryDialog({ world, t, onClose, onOpen }: { world: GameCtx['wor
     document.documentElement.classList.add('modal-open');
     return () => document.documentElement.classList.remove('modal-open');
   }, []);
-  const who = (ids: string[]) => ids.map((id) => world.wrestlers[id]?.name ?? id).join(' & ');
+  const who = (ids: string[]) => <SideLink ids={ids} />;
   const date = (d: number) => formatDate(world.startDate, d, false);
   return (
     <dialog ref={ref} className="seg-dialog title-history" aria-labelledby={`th-${t.id}`}
@@ -106,15 +107,15 @@ function TitleHistoryDialog({ world, t, onClose, onOpen }: { world: GameCtx['wor
               <span className="small">{h.days} days, {h.defenses} defense{h.defenses === 1 ? '' : 's'}</span>
             </div>
             <div className="small muted">
-              Won {date(h.wonDay)}{h.wonAt ? ` at ${h.wonAt.eventName}` : ''}{h.wonAt?.beat.length ? `, beating ${who(h.wonAt.beat)}` : ''}.
-              {' '}{h.lostDay === undefined ? 'Current champion.' : `${h.endedBy ? REIGN_END_LABEL[h.endedBy] : 'Ended'} ${date(h.lostDay)}${h.lostAt ? ` at ${h.lostAt.eventName}` : ''}.`}
+              Won {date(h.wonDay)}{h.wonAt ? <> at <ELink id={h.wonAt.eventId}>{h.wonAt.eventName}</ELink></> : ''}{h.wonAt?.beat.length ? <>, beating {who(h.wonAt.beat)}</> : ''}.
+              {' '}{h.lostDay === undefined ? 'Current champion.' : <>{h.endedBy ? REIGN_END_LABEL[h.endedBy] : 'Ended'} {date(h.lostDay)}{h.lostAt ? <> at <ELink id={h.lostAt.eventId}>{h.lostAt.eventName}</ELink></> : ''}.</>}
             </div>
             {h.defenseLog && h.defenseLog.length > 0 && (
               <details className="reign-defenses">
                 <summary className="small">Defenses</summary>
                 <ul>
                   {h.defenseLog.map((d, k) => (
-                    <li key={k} className="small"><span>{date(d.day)}, {d.eventName}</span><span>vs {who(d.opponents)}</span><span className="muted">{d.rating}</span></li>
+                    <li key={k} className="small"><span>{date(d.day)}, <ELink id={d.eventId}>{d.eventName}</ELink></span><span>vs {who(d.opponents)}</span><span className="muted">{d.rating}</span></li>
                   ))}
                 </ul>
               </details>
@@ -169,7 +170,7 @@ function TitleCard({ world, t, canBook, onBook, onChange, onOpen }: {
         <div className="title-champ">
           <span className="title-faces">{holders.map((w) => <button key={w.id} className="linkish" onClick={() => onOpen(w.id)} aria-label={`Open ${w.name}`}><Avatar w={w} size={52} belt /></button>)}</span>
           <div>
-            <strong>{names(world, t.holderIds)}</strong>
+            <strong><SideLink ids={t.holderIds} /></strong>
             <div className="small muted">
               Champion for {r.current?.days ?? 0} days, {r.current?.defenses ?? 0} defense{r.current?.defenses === 1 ? '' : 's'}
             </div>
@@ -183,7 +184,7 @@ function TitleCard({ world, t, canBook, onBook, onChange, onOpen }: {
         </div>
       )}
 
-      {interim && <p className="small">Interim champion: <strong>{interim.holderIds.length ? names(world, interim.holderIds) : 'not crowned yet'}</strong></p>}
+      {interim && <p className="small">Interim champion: <strong>{interim.holderIds.length ? <SideLink ids={interim.holderIds} /> : 'not crowned yet'}</strong></p>}
 
       {r.reigns.length > 1 && (
         <dl className="title-records">
@@ -196,7 +197,7 @@ function TitleCard({ world, t, canBook, onBook, onChange, onOpen }: {
         <ol className="title-lineage">
           {reigns.slice(0, 3).map((h, i) => (
             <li key={`${h.wonDay}-${i}`}>
-              <span>{reignHolders(world, h)}</span>
+              <span>{h.holderIds.length ? <SideLink ids={h.holderIds} /> : reignHolders(world, h)}</span>
               <span className="small muted">{formatDate(world.startDate, h.wonDay, false)}, {h.days} days, {h.defenses} def.{h.lostDay === undefined && t.holderIds.length ? ' (current)' : ''}</span>
             </li>
           ))}

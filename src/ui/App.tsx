@@ -37,6 +37,7 @@ import { GameOver } from './GameOver';
 import { PressDialog } from './PressDialog';
 import { Onboarding } from './Onboarding';
 import { DayPassing, dayPosts } from './DayTicker';
+import { Linked, NavContext } from './links';
 
 export type Page =
   | { name: 'dashboard' } | { name: 'inbox'; id?: string } | { name: 'calendar' } | { name: 'roster' } | { name: 'tv' }
@@ -239,6 +240,7 @@ export function App() {
 
 
   return (
+    <NavContext.Provider value={{ world, go: setPage }}>
     <div className="app">
       <nav className="rail" aria-label="Sections">
         <div className="rail-brand">
@@ -347,7 +349,7 @@ export function App() {
             return (
               <article key={c.id} className="alert-card quick-card">
                 <header><span className="post-pic insider" aria-hidden="true"><Icon name="mic" size={16} /></span><strong>{q.reporter}, {q.outlet}</strong><span className="post-badge insider">Quick question</span></header>
-                <p>{q.text}</p>
+                <p><Linked text={q.text} /></p>
                 <div className="row">
                   <button className="pill primary small-pill" onClick={() => setPressId(c.id)}>Answer</button>
                   <button className="pill ghost small-pill" onClick={() => { delegatePress(world, c.id); refresh(); }}>No comment</button>
@@ -366,6 +368,7 @@ export function App() {
       )}
 
     </div>
+    </NavContext.Provider>
   );
 }
 

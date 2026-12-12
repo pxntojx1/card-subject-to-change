@@ -1,3 +1,4 @@
+import { Linked } from './links';
 import { useEffect, useRef, useState } from 'react';
 import { type Alert, type TalkResult, type TalkTone, type Wrestler, type World, moraleLabel, talkCooldown, talkTo } from '../engine';
 import { Avatar, Icon } from './art';
@@ -41,7 +42,7 @@ export function TalkDialog({ world, w, about, onClose, onDone }: { world: World;
       {about?.text && (
         <blockquote className="talk-report">
           <span className="talk-report-src"><Icon name="mic" size={14} /> {about.source}</span>
-          {about.text}
+          <Linked text={about.text} />
         </blockquote>
       )}
 
@@ -80,7 +81,7 @@ export function AlertStack({ world, alerts, onTalk, onDismiss, onDismissAll }: {
         return (
           <article key={a.id} className="alert-card">
             <header><span className="post-pic insider" aria-hidden="true"><Icon name="mic" size={16} /></span><strong>{a.source}</strong><span className="post-badge insider">Report</span></header>
-            <p>{a.text}</p>
+            <p><Linked text={a.text} /></p>
             <div className="row">
               {ws.map((w) => <button key={w.id} className="pill primary small-pill" onClick={() => onTalk({ ...a, wrestlerIds: [w.id] })}>Talk to {w.name}</button>)}
               <button className="pill ghost small-pill" onClick={() => onDismiss(a)}>Dismiss</button>

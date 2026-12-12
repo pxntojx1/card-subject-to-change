@@ -1,3 +1,4 @@
+import { PLink } from '../links';
 import { useMemo } from 'react';
 import { Avatar } from '../art';
 import type { GameCtx } from '../App';
@@ -154,7 +155,7 @@ export function RosterPage({ world, go, free = false }: GameCtx & { free?: boole
                 <td className="small">{ending && w.contract
                   ? (w.preContract?.promotionId === me.id
                     ? <span className="pos">Joins you {formatDate(world.startDate, w.contract.endDay, false)}</span>
-                    : <span className="warn" title={`Under contract with ${world.promotions[w.contract.promotionId]?.name} until ${formatDate(world.startDate, w.contract.endDay, false)}. You can agree a deal that starts when it ends.`}>{world.promotions[w.contract.promotionId]?.abbr} deal ends {endsIn(w.contract.endDay - world.day)}</span>)
+                    : <span className="warn" title={`Under contract with ${world.promotions[w.contract.promotionId]?.name} until ${formatDate(world.startDate, w.contract.endDay, false)}. You can agree a deal that starts when it ends.`}><PLink id={w.contract.promotionId} abbr /> deal ends {endsIn(w.contract.endDay - world.day)}</span>)
                   : w.contract
                   ? (() => { const left = Math.ceil((w.contract.endDay - world.day) / 7); return <span className={left <= 8 ? 'warn' : 'muted'}>{left <= 8 ? `${left} wk left` : `${Math.round(left / 4.3)} mo`}{w.rivalOffer && w.contract.promotionId === me.id ? ' · offer' : ''}</span>; })()
                   : <span className="muted">{formatMoney(asking)}/wk</span>}</td>

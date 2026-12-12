@@ -1,9 +1,10 @@
+import { WLinks, TLink, SideLink } from '../links';
 import type { GameCtx } from '../App';
 import { confidenceLabel } from './Company';
 import {
   type ScheduledEvent, type World, contractForTemplate, formatDate, upcomingEvents, popularityIn,
   overallRating, regionName, participantsOf, starsLabel, mean,
-  promotionTitles, sideName, type Segment, type Wrestler,
+  promotionTitles, type Segment, type Wrestler,
 } from '../../engine';
 import { Score } from '../components';
 import { Avatar, ShowTile, StatBlob } from '../art';
@@ -59,7 +60,7 @@ function Billboard({ world, seg, fallback }: { world: World; seg?: Segment; fall
               {i > 0 && versus && <span className="bill-vs" aria-hidden="true">vs</span>}
               <div className="bill-side">
                 <div className="bill-pics">{ws.slice(0, 3).map((w) => <Avatar key={w.id} w={w} size={size} shape="portrait" belt={Boolean(title)} />)}</div>
-                <strong className="bill-name">{ws.length > 1 ? sideName(world, ids) : ws[0]?.name}</strong>
+                <strong className="bill-name"><SideLink ids={ws.map((w) => w.id)} /></strong>
               </div>
             </div>
           );
@@ -106,7 +107,7 @@ export function Dashboard({ world, go }: GameCtx) {
               </button>
               <span className="hero-status">
                 {next.card?.length
-                  ? <>{next.card.length} segments booked{heroFaces.length > 0 && <>, main event: {heroFaces.map((w) => w.name).join(' vs ')}</>}</>
+                  ? <>{next.card.length} segments booked{heroFaces.length > 0 && <>, main event: <WLinks ids={heroFaces.map((w) => w.id)} sep=" vs " /></>}</>
                   : 'The card is empty'}
               </span>
             </div>
@@ -182,7 +183,7 @@ export function Dashboard({ world, go }: GameCtx) {
                 </span>
                 <span className="show-row-text">
                   <strong>{holders.length ? holders.map((w, i) => <span key={w.id}>{i > 0 && ' & '}<button className="linkish name-link" onClick={() => go({ name: 'wrestler', id: w.id })}>{w.name}</button></span>) : 'Vacant'}</strong>
-                  <span className="small muted">{t.name}</span>
+                  <span className="small muted"><TLink id={t.id} /></span>
                 </span>
                 <span className="small muted" title="Title prestige"><Score value={t.prestige} /></span>
               </li>

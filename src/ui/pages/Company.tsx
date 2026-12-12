@@ -1,3 +1,4 @@
+import { Linked } from '../links';
 import type { GameCtx } from '../App';
 import {
   type Objective, type World, type PressFrequency, DEBT_WEEKS, FIRED_AT, FREQUENCY, formatDate, pressRelationLabel, pressTitle, setPressFrequency, formatMoney, growthStatus, EXPANSION, SHRINK_AT, TROUBLE_WEEKS,
@@ -66,7 +67,7 @@ export function BoardPage({ world, refresh }: GameCtx) {
         </div>
         <ul className="board-log">
           {board.log.slice(-6).reverse().map((l, i) => (
-            <li key={i}><span className={l.delta >= 0 ? 'pos' : 'neg'}>{l.delta >= 0 ? '+' : ''}{Math.round(l.delta)}</span> {l.text} <span className="small muted">{formatDate(world.startDate, l.day, false)}</span></li>
+            <li key={i}><span className={l.delta >= 0 ? 'pos' : 'neg'}>{l.delta >= 0 ? '+' : ''}{Math.round(l.delta)}</span> <Linked text={l.text} /> <span className="small muted">{formatDate(world.startDate, l.day, false)}</span></li>
           ))}
           {board.log.length === 0 && <li className="muted small">Nothing yet. The owner is watching.</li>}
         </ul>
@@ -79,7 +80,7 @@ export function BoardPage({ world, refresh }: GameCtx) {
             const met = objectiveProgress(world, o).met;
             return (
               <li key={o.id} className={met ? 'met' : ''}>
-                <div className="objective-head"><strong>{o.text}</strong>{met && <span className="tag gold">On track</span>}</div>
+                <div className="objective-head"><strong><Linked text={o.text} /></strong>{met && <span className="tag gold">On track</span>}</div>
                 <Bar value={progressPct(world, o)} />
                 <div className="small muted">{progressText(world, o)}. Due {formatDate(world.startDate, o.dueDay, false)}, reward {formatMoney(o.reward)}</div>
               </li>
@@ -90,7 +91,7 @@ export function BoardPage({ world, refresh }: GameCtx) {
           <>
             <h4 className="sub">Earlier</h4>
             <ul className="objectives past">
-              {past.map((o) => <li key={o.id}><span className={`tag ${o.status === 'met' ? 'gold' : 'bad'}`}>{o.status === 'met' ? 'Met' : 'Missed'}</span> {o.text}</li>)}
+              {past.map((o) => <li key={o.id}><span className={`tag ${o.status === 'met' ? 'gold' : 'bad'}`}>{o.status === 'met' ? 'Met' : 'Missed'}</span> <Linked text={o.text} /></li>)}
             </ul>
           </>
         )}
@@ -183,10 +184,10 @@ export function PressPage({ world, refresh, go }: GameCtx) {
         {open.length > 0 && <h4 className="sub">Open promises</h4>}
         <ul className="promises">
           {open.map((m) => (
-            <li key={m.id}><strong>{m.text}</strong> <span className="small muted">by {formatDate(world.startDate, m.dueDay, false)}</span></li>
+            <li key={m.id}><strong><Linked text={m.text} /></strong> <span className="small muted">by {formatDate(world.startDate, m.dueDay, false)}</span></li>
           ))}
           {closed.map((m) => (
-            <li key={m.id}><span className={`tag ${m.status === 'kept' ? 'gold' : 'bad'}`}>{m.status === 'kept' ? 'Kept' : 'Broken'}</span> {m.text}</li>
+            <li key={m.id}><span className={`tag ${m.status === 'kept' ? 'gold' : 'bad'}`}>{m.status === 'kept' ? 'Kept' : 'Broken'}</span> <Linked text={m.text} /></li>
           ))}
           {promises.length === 0 && <li className="muted small">No promises made yet.</li>}
         </ul>

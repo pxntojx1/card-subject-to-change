@@ -1,3 +1,4 @@
+import { Linked, PLink, TLink, WLinks } from '../links';
 import { type CSSProperties, type DragEvent, Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useSticky } from '../sticky';
 import { readyMatches, roundName, entrantName, tournamentSegment, entranceMinutes, AIM_ORDER, MATCH_AIMS, aimEffect, matchStyleOf, tagTeamOf } from '../../engine';
@@ -118,7 +119,7 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
               );
             })()}
           </div>
-          {issues.filter((x) => !x.segmentId).map((x) => <div key={x.text} className={`small ${x.level === 'error' ? 'neg' : 'warn'}`}>{issueMark(x.level)} {x.text}</div>)}
+          {issues.filter((x) => !x.segmentId).map((x) => <div key={x.text} className={`small ${x.level === 'error' ? 'neg' : 'warn'}`}>{issueMark(x.level)} <Linked text={x.text} /></div>)}
         </section>
 
         <aside>
@@ -219,7 +220,7 @@ function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, on
         <div className="seg-body-inner"><div className="seg-body-pad">
           <SegmentDetails world={world} ev={ev} seg={seg} onOpen={onOpen} />
           {seg.kind === 'match' && <AdvertRow world={world} ev={ev} seg={seg} onAdvertise={onAdvertise} />}
-          {issues.map((x) => <div key={x.text} className={`small ${x.level === 'error' ? 'neg' : 'warn'}`}>{issueMark(x.level)} {x.text}</div>)}
+          {issues.map((x) => <div key={x.text} className={`small ${x.level === 'error' ? 'neg' : 'warn'}`}>{issueMark(x.level)} <Linked text={x.text} /></div>)}
           <div className="seg-actions">
             <button className="pill primary" onClick={onEdit}>Edit</button>
             <button className="pill" disabled={index === 0} onClick={() => onMove(index - 1)}>Move up</button>
@@ -237,7 +238,7 @@ function SegmentDetails({ world, ev, seg, onOpen }: { world: World; ev: Schedule
   const people = (ids: string[]) => ids.map((id) => world.wrestlers[id]).filter(Boolean);
   const feudName = (fid?: string) => {
     const f = fid ? world.feuds[fid] : undefined;
-    return f ? `${people(f.sideA).map((w) => w.name).join(' & ')} vs ${people(f.sideB).map((w) => w.name).join(' & ')}` : undefined;
+    return f ? <><WLinks ids={people(f.sideA).map((w) => w.id)} /> vs <WLinks ids={people(f.sideB).map((w) => w.id)} /></> : undefined;
   };
   return (
     <div className="seg-details">
@@ -262,7 +263,7 @@ function SegmentDetails({ world, ev, seg, onOpen }: { world: World; ev: Schedule
       )}
       <dl className="facts compact">
         {seg.kind === 'match' && <div><dt>Finish</dt><dd>{FINISHES.find(([k]) => k === seg.finish)?.[1]}</dd></div>}
-        {seg.kind === 'match' && <div><dt>Title</dt><dd>{seg.titleId ? world.titles[seg.titleId]?.name : 'Non-title'}</dd></div>}
+        {seg.kind === 'match' && <div><dt>Title</dt><dd>{seg.titleId ? <TLink id={seg.titleId} /> : 'Non-title'}</dd></div>}
         {seg.kind !== 'match' && <div><dt>About</dt><dd>{feudName(seg.feudId) ?? 'No feud'}</dd></div>}
       </dl>
     </div>
@@ -624,7 +625,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
         </div>
         <div className="ss-actions">
         <div className="ss-notes">
-          {!empty && issues.map((x) => <span key={x.text} className={`small ${x.level === 'error' ? 'neg' : 'warn'}`}>{issueMark(x.level)} {x.text}</span>)}
+          {!empty && issues.map((x) => <span key={x.text} className={`small ${x.level === 'error' ? 'neg' : 'warn'}`}>{issueMark(x.level)} <Linked text={x.text} /></span>)}
         </div>
         {estimate && (
           <span className="ss-estimate" title="Expected rating, with the usual range">
@@ -782,7 +783,7 @@ function HeadToHead({ world, ev, onChange }: { world: World; ev: ScheduledEvent;
         const rec = warRecord(world, rp.id);
         return (
           <div key={r.ev.id} className="h2h-row">
-            <div><b>{r.ev.name}</b> <span className="muted small">{rp.name}</span></div>
+            <div><b>{r.ev.name}</b> <span className="muted small"><PLink id={rp.id} /></span></div>
             <div className="small muted">
               {r.overlap >= 0.6 ? 'Same audience' : r.overlap >= 0.3 ? 'Much of the same audience' : 'Some of the same audience'}
               {rec.nights.length > 0 && <>, record {rec.wins}-{rec.losses}</>}

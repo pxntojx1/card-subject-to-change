@@ -1,3 +1,4 @@
+import { ELink, SideLink, TLink } from './links';
 import { useMemo, useState } from 'react';
 import {
   MATCH_TYPES, TOURNAMENT_SIZES, cancelTournament, createTournament, drawRating, entrantName, forfeitMatch, formatDate, isBooked,
@@ -30,13 +31,13 @@ function Bracket({ world, t, onChange, go }: { world: World; t: Tournament; onCh
                     return (
                       <div key={i} className={`bracket-side ${m.winner === i ? 'won' : m.winner !== undefined ? 'lost' : ''}`}>
                         {w ? <Avatar w={w} size={22} /> : <span className="bracket-blank" />}
-                        <span className={side ? '' : 'muted'}>{entrantName(world, side)}</span>
+                        <span className={side ? '' : 'muted'}>{side ? <SideLink ids={side} /> : entrantName(world, side)}</span>
                       </div>
                     );
                   })}
                   <div className="bracket-meta small muted">
                     {m.winner !== undefined
-                      ? (m.forfeit ? 'Forfeit' : m.rating !== undefined ? `Rated ${m.rating}${m.eventId && world.events[m.eventId] ? `, ${world.events[m.eventId].name}` : ''}` : '')
+                      ? (m.forfeit ? 'Forfeit' : m.rating !== undefined ? <>Rated {m.rating}{m.eventId && world.events[m.eventId] ? <>, <ELink id={m.eventId} /></> : ''}</> : '')
                       : booked ? 'On the card' : ready ? (
                         <span className="bracket-actions">
                           {next && <button className="link-btn" onClick={() => go({ name: 'booking', id: next.id, fromIdea: { seg: tournamentSegment(world, t, r, slot), postId: '' } })}>Book on {next.name}</button>}
@@ -158,9 +159,9 @@ export function TournamentsSection({ world, refresh, go }: { world: World; refre
         <div key={t.id} className="panel tournament">
           <div className="row">
             <h3>{t.name}</h3>
-            <span className="small muted">{MATCH_TYPES[t.matchType].label}, started {formatDate(world.startDate, t.startDay, false)}{t.prize && world.titles[t.prize.titleId] ? `, prize: a shot at the ${world.titles[t.prize.titleId].name}` : ''}</span>
+            <span className="small muted">{MATCH_TYPES[t.matchType].label}, started {formatDate(world.startDate, t.startDay, false)}{t.prize && world.titles[t.prize.titleId] ? <>, prize: a shot at the <TLink id={t.prize.titleId} /></> : ''}</span>
             <span className="spacer" />
-            {t.winner ? <span className="gold small">Won by {entrantName(world, t.winner)}</span>
+            {t.winner ? <span className="gold small">Won by <SideLink ids={t.winner} /></span>
               : confirm === t.id ? (
                 <>
                   <span className="small">Cancel this tournament?</span>

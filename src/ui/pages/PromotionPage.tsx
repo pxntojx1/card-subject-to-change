@@ -1,3 +1,4 @@
+import { WLink, WLinks, ELink } from '../links';
 import { useMemo, useState } from 'react';
 import type { GameCtx } from '../App';
 import { Avatar, Icon } from '../art';
@@ -76,7 +77,7 @@ export function PromotionPage({ world, go, id }: GameCtx & { id: string }) {
                       <span className="promo-champ-text">
                         <span className="small gold">{t.name}</span>
                         {holders.length
-                          ? <span>{holders.map((w, i) => <span key={w.id}>{i ? ' & ' : ''}<button className="linkish" onClick={() => go({ name: 'wrestler', id: w.id })}>{w.name}</button></span>)}</span>
+                          ? <span>{holders.map((w, i) => <span key={w.id}>{i ? ' & ' : ''}<WLink id={w.id} /></span>)}</span>
                           : <span className="muted">Vacant</span>}
                       </span>
                     </li>
@@ -150,7 +151,7 @@ export function PromotionPage({ world, go, id }: GameCtx & { id: string }) {
               {best.map(({ e, s, sides }) => (
                 <li key={e.id + s.segmentId}>
                   <button className="linkish" onClick={() => go({ name: 'event', id: e.id })}><strong>{sides.map((x) => sideName(world, x)).join(' vs ')}</strong></button>
-                  <span className="small muted"> {e.name}, {formatDate(world.startDate, e.day, false)}</span>
+                  <span className="small muted"> <ELink id={e.id} />, {formatDate(world.startDate, e.day, false)}</span>
                   <Stars rating={s.rating} />
                 </li>
               ))}
@@ -189,7 +190,7 @@ export function PromotionPage({ world, go, id }: GameCtx & { id: string }) {
                     <div className="talent-name">
                       {champ && <span className="talent-belt" title="Champions"><Icon name="belt" size={14} /></span>}
                       <strong>{t.name}</strong>
-                      <span className="small">{members.map((w) => w.name).join(' & ')}</span>
+                      <span className="small"><WLinks ids={members.map((w) => w.id)} /></span>
                     </div>
                   </li>
                 );

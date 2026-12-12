@@ -1,3 +1,4 @@
+import { ELink, Linked, PLink, TLink, TeamLink, WLinks } from '../links';
 import { type PointerEvent, useMemo, useState } from 'react';
 import type { GameCtx } from '../App';
 import { Avatar, Icon } from '../art';
@@ -55,7 +56,7 @@ function describe(w: Wrestler): string[] {
   return out;
 }
 
-interface MatchRow { id: string; day: number; show: string; opponents: string; result: 'W' | 'L' | 'D'; rating: number; title?: string }
+interface MatchRow { id: string; day: number; show: string; opponents: string; opp: string[][]; titleId?: string; result: 'W' | 'L' | 'D'; rating: number; title?: string }
 
 function recentMatches(world: World, w: Wrestler, limit = 8): MatchRow[] {
   const rows: MatchRow[] = [];
@@ -69,6 +70,8 @@ function recentMatches(world: World, w: Wrestler, limit = 8): MatchRow[] {
       rows.push({
         id: ev.id, day: ev.day, show: ev.name,
         opponents: m.sides.filter((_, j) => j !== side).map((s) => s.map((id) => world.wrestlers[id]?.name ?? '?').join(' & ')).join(', '),
+        opp: m.sides.filter((_, j) => j !== side),
+        titleId: m.titleId,
         result: m.winner === null ? 'D' : m.winner === side ? 'W' : 'L',
         rating: ev.result!.segments[i]?.rating ?? 0,
         title: m.titleId ? world.titles[m.titleId]?.name : undefined,
@@ -213,8 +216,8 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
               <ul className="title-reigns">
                 {reigns.map(({ title, reign, days }, i) => (
                   <li key={`${title.id}-${reign.wonDay}-${i}`}>
-                    <span><span className="gold">{title.name}</span>{reign.holderIds.length > 1 ? <span className="small muted"> with {reign.holderIds.filter((id) => id !== w.id).map((id) => world.wrestlers[id]?.name ?? '?').join(' & ')}</span> : null}</span>
-                    <span className="small muted">{formatDate(world.startDate, reign.wonDay, false)}{reign.wonAt ? ` at ${reign.wonAt.eventName}` : ''}, {days} days, {reign.defenses} def.{reign.lostDay === undefined ? ' (current)' : ''}</span>
+                    <span><span className="gold"><TLink id={title.id} /></span>{reign.holderIds.length > 1 ? <span className="small muted"> with <WLinks ids={reign.holderIds.filter((id) => id !== w.id)} /></span> : null}</span>
+                    <span className="small muted">{formatDate(world.startDate, reign.wonDay, false)}{reign.wonAt ? <> at <ELink id={reign.wonAt.eventId}>{reign.wonAt.eventName}</ELink></> : ''}, {days} days, {reign.defenses} def.{reign.lostDay === undefined ? ' (current)' : ''}</span>
                   </li>
                 ))}
               </ul>
@@ -227,7 +230,7 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
               <ul className="title-reigns">
                 {groups.map((t) => (
                   <li key={t.id}>
-                    <span><strong>{t.name}</strong><span className="small muted"> {t.kind === 'tag' ? 'tag team' : t.leaderId === w.id ? 'faction, leader' : 'faction'} with {t.memberIds.filter((id) => id !== w.id).map((id) => world.wrestlers[id]?.name ?? '?').join(', ')}</span></span>
+                    <span><strong><TeamLink id={t.id} /></strong><span className="small muted"> {t.kind === 'tag' ? 'tag team' : t.leaderId === w.id ? 'faction, leader' : 'faction'} with <WLinks ids={t.memberIds.filter((id) => id !== w.id)} sep=", " /></span></span>
                     <span className="small muted">{t.wins}-{t.losses}, chemistry {Math.round(t.chemistry)}</span>
                   </li>
                 ))}
@@ -249,8 +252,8 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
                   {matches.map((m, i) => (
                     <tr key={i} className="link" onClick={() => go({ name: 'event', id: m.id })}>
                       <td className="small muted">{formatDate(world.startDate, m.day, false)}</td>
-                      <td className="small">{m.show}{m.title && <span className="muted"> · {m.title}</span>}</td>
-                      <td>{m.opponents}</td>
+                      <td className="small"><ELink id={m.id}>{m.show}</ELink>{m.title && <span className="muted">, <TLink id={m.titleId}>{m.title}</TLink></span>}</td>
+                      <td>{m.opp.map((s, k) => <span key={k}>{k > 0 && ', '}<WLinks ids={s} /></span>)}</td>
                       <td><span className={`res res-${m.result}`}>{m.result}</span></td>
                       <td><Stars rating={m.rating} /></td>
                     </tr>
@@ -273,13 +276,13 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
               </>
             ) : <p className="muted small">Free agent. Anyone can sign them.</p>}
             {w.preContract?.promotionId === me.id && w.contract && (
-              <p className="small pos">Agreed to join {me.name} when this deal ends: {termsText(w.preContract)}.</p>
+              <p className="small pos">Agreed to join <PLink id={me.id} /> when this deal ends: {termsText(w.preContract)}.</p>
             )}
             {canPoach(world, w, me.id) && (
               <p className="small muted">Their deal ends {(() => { const d = w.contract!.endDay - world.day; return d <= 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`; })()}. You can agree terms now that start when it ends.</p>
             )}
             {w.rivalOffer && w.contract?.promotionId === me.id && (
-              <p className="nego-rival small">{world.promotions[w.rivalOffer.promotionId].name} offered {termsText(w.rivalOffer)}. If the deal runs out, they leave.</p>
+              <p className="nego-rival small"><PLink id={w.rivalOffer.promotionId} /> offered {termsText(w.rivalOffer)}. If the deal runs out, they leave.</p>
             )}
             <div className="row">
               {w.contract?.promotionId === me.id && !confirmRelease && <button className="pill ghost" onClick={() => setConfirmRelease(true)}>Release</button>}
@@ -355,7 +358,7 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
                 {[...w.incidents!].reverse().slice(0, 8).map((r, i) => (
                   <li key={i} className={`incident incident-${r.mood}`}>
                     <span className="incident-dot" />
-                    <span>{r.text}</span>
+                    <span><Linked text={r.text} /></span>
                     <span className="muted small">{formatDate(world.startDate, r.day, false)}</span>
                   </li>
                 ))}
@@ -559,7 +562,7 @@ function RetiredLine({ world, w, onOpen }: { world: World; w: Wrestler; onOpen: 
   const from = w.retiredFrom ? world.promotions[w.retiredFrom]?.name : undefined;
   return (
     <p className="retired-line">
-      Retired{w.legend ? ` in ${w.legend.to}` : w.retiredDay !== undefined ? ` ${formatDate(world.startDate, w.retiredDay, false)}` : ''}{from ? ` from ${from}` : ''}. {careerLine(world, w)}.{' '}
+      Retired{w.legend ? ` in ${w.legend.to}` : w.retiredDay !== undefined ? ` ${formatDate(world.startDate, w.retiredDay, false)}` : ''}{from ? <> from <PLink id={w.retiredFrom} /></> : ''}. {careerLine(world, w)}.{' '}
       {hof ? <button className="linkish gold" onClick={onOpen}>Hall of Fame, class of {hof.year}</button> : <span className="muted">Legacy {legacyOf(world, w).score}</span>}
     </p>
   );
