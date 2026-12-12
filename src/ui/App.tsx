@@ -69,6 +69,8 @@ const SECTIONS: Section[] = [
 ];
 /** Pages reached from inside a section, lit up under that section. */
 const PARENT: Partial<Record<Page['name'], string>> = { wrestler: 'roster', promotion: 'world', booking: 'calendar', event: 'calendar', live: 'calendar' };
+/** Sections in the phone's bottom bar; the rest sit behind More. */
+const PHONE_SECTIONS = ['office', 'inbox', 'calendar', 'roster', 'social'];
 const sectionOf = (name: Page['name']) => SECTIONS.find((s) => s.pages.some(([n]) => n === name)) ?? SECTIONS.find((s) => s.id === PARENT[name]);
 
 const SUB_TITLES: Partial<Record<Page['name'], string>> = {
@@ -109,6 +111,7 @@ export function App() {
     window.addEventListener('keydown', onKey);
     return () => { window.removeEventListener('mouseup', onMouse); window.removeEventListener('keydown', onKey); };
   }, [back, forward]);
+  const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const [talking, setTalking] = useState<{ id: string; about?: TalkAbout } | null>(null);
   const [pressId, setPressId] = useState<string | null>(null);
@@ -250,7 +253,7 @@ export function App() {
         {SECTIONS.map((sec) => {
           const on = sectionOf(page.name)?.id === sec.id;
           return (
-            <button key={sec.id} className={`rail-btn ${on ? 'active' : ''}`} onClick={() => setPage({ name: sec.pages[0][0] } as Page)}
+            <button key={sec.id} className={`rail-btn ${on ? 'active' : ''} ${PHONE_SECTIONS.includes(sec.id) ? '' : 'rail-extra'}`} onClick={() => { setMore(false); setPage({ name: sec.pages[0][0] } as Page); }}
               aria-label={sec.label} aria-current={on ? 'page' : undefined}>
               <Icon name={sec.icon} size={21} />
               <span className="rail-label">{sec.label}</span>
@@ -259,11 +262,27 @@ export function App() {
             </button>
           );
         })}
+        <button className={`rail-btn rail-more ${more || !PHONE_SECTIONS.includes(sectionOf(page.name)?.id ?? '') ? 'active' : ''}`} aria-label="More" aria-expanded={more} onClick={() => setMore((m) => !m)}>
+          <Icon name="more" size={21} /><span className="rail-label">More</span>
+        </button>
         <span className="spacer" />
-        <button className="rail-btn" aria-label="Exit" onClick={() => void toMenu()} title="Save and go to the main menu">
+        <button className="rail-btn rail-extra" aria-label="Exit" onClick={() => void toMenu()} title="Save and go to the main menu">
           <Icon name="exit" size={21} /><span className="rail-label">Exit</span><span className="rail-tip">Exit</span>
         </button>
       </nav>
+
+      {more && (
+        <div className="more-sheet-wrap" onClick={(e) => { if (e.target === e.currentTarget) setMore(false); }}>
+          <nav className="more-sheet" aria-label="More sections">
+            {SECTIONS.filter((sec) => !PHONE_SECTIONS.includes(sec.id)).map((sec) => (
+              <button key={sec.id} className={`more-item ${sectionOf(page.name)?.id === sec.id ? 'on' : ''}`} onClick={() => { setMore(false); setPage({ name: sec.pages[0][0] } as Page); }}>
+                <Icon name={sec.icon} size={22} /><span>{sec.label}</span>
+              </button>
+            ))}
+            <button className="more-item" onClick={() => { setMore(false); void toMenu(); }}><Icon name="exit" size={22} /><span>Exit</span></button>
+          </nav>
+        </div>
+      )}
 
       <div className="stage">
         <header className="topbar">

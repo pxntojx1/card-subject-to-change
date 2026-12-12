@@ -51,7 +51,7 @@ export function InboxPage({ world, refresh, go, openId }: GameCtx & { openId?: s
       <ul className="inbox-list">
         {list.length === 0 && <li className="empty muted">{filter === 'reply' ? 'Nobody is waiting on you.' : 'Nothing here.'}</li>}
         {list.map((m) => (
-          <li key={m.id} className={`${m.read ? '' : 'unread'} ${m.id === open ? 'active' : ''} ${needsAnswer(m) ? 'needs' : ''}`} onClick={() => { m.read = true; setOpen(m.id); refresh(); }}>
+          <li key={m.id} className={`${m.read ? '' : 'unread'} ${m.id === open ? 'active' : ''} ${needsAnswer(m) ? 'needs' : ''}`} onClick={() => { m.read = true; setOpen(m.id); refresh(); if (window.matchMedia('(max-width: 860px)').matches) requestAnimationFrame(() => document.querySelector('.inbox-body')?.scrollIntoView({ block: 'start' })); }}>
             <span className={`cat cat-${m.category}`}>{m.category}</span>
             <span className="title">{m.title}</span>
             <span className="muted small">{formatDate(world.startDate, m.day, false)}</span>
