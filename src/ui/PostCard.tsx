@@ -22,26 +22,28 @@ function AuthorPic({ world, post }: { world: World; post: Post }) {
 
 const KIND_LABEL: Record<Post['author']['kind'], string | undefined> = { wrestler: 'Wrestler', insider: 'Insider', promotion: 'Official', fan: undefined };
 
-/** Wrestler names in the text become links to their profiles. */
+/** Wrestler names in the text become links to their profiles. Fans type in lowercase, so matching ignores case. */
 function linkify(world: World, text: string, open: (id: string) => void): ReactNode[] {
+  const lower = text.toLowerCase();
   const named = Object.values(world.wrestlers)
-    .filter((w) => text.includes(w.name))
-    .sort((a, b) => b.name.length - a.name.length);
+    .map((w) => ({ id: w.id, key: w.name.toLowerCase() }))
+    .filter((w) => w.key.length > 2 && lower.includes(w.key))
+    .sort((a, b) => b.key.length - a.key.length);
   if (!named.length) return [text];
   const out: ReactNode[] = [];
-  let rest = text;
+  let pos = 0;
   let key = 0;
-  while (rest) {
+  while (pos < text.length) {
     let hit: { at: number; w: (typeof named)[number] } | undefined;
     for (const w of named) {
-      const at = rest.indexOf(w.name);
-      if (at >= 0 && (!hit || at < hit.at || (at === hit.at && w.name.length > hit.w.name.length))) hit = { at, w };
+      const at = lower.indexOf(w.key, pos);
+      if (at >= 0 && (!hit || at < hit.at || (at === hit.at && w.key.length > hit.w.key.length))) hit = { at, w };
     }
-    if (!hit) { out.push(rest); break; }
-    if (hit.at) out.push(rest.slice(0, hit.at));
+    if (!hit) { out.push(text.slice(pos)); break; }
+    if (hit.at > pos) out.push(text.slice(pos, hit.at));
     const id = hit.w.id;
-    out.push(<button key={key++} className="linkish name-link" onClick={() => open(id)}>{hit.w.name}</button>);
-    rest = rest.slice(hit.at + hit.w.name.length);
+    out.push(<button key={key++} className="linkish name-link" onClick={() => open(id)}>{text.slice(hit.at, hit.at + hit.w.key.length)}</button>);
+    pos = hit.at + hit.w.key.length;
   }
   return out;
 }
