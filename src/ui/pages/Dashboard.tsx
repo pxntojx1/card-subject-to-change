@@ -3,12 +3,11 @@ import { confidenceLabel } from './Company';
 import {
   type ScheduledEvent, type World, contractForTemplate, formatDate, upcomingEvents, popularityIn,
   overallRating, regionName, participantsOf, starsLabel, mean,
-  promotionTitles,
+  promotionTitles, sideName, type Segment, type Wrestler,
 } from '../../engine';
 import { Score } from '../components';
 import { Avatar, Icon, ShowTile, StatBlob } from '../art';
 import { PostCard } from '../PostCard';
-import { segmentLabel } from './EventPage';
 
 const VENUE: Record<string, string> = { bar: 'Bar', hall: 'Hall', arena: 'Arena', big_arena: 'Big arena', stadium: 'Stadium' };
 
@@ -41,6 +40,36 @@ function Ring({ value, label, display }: { value: number; label: string; display
   );
 }
 
+/** The main event as a fight poster: the wrestlers' portraits, facing off. */
+function Billboard({ world, seg, fallback }: { world: World; seg?: Segment; fallback: Wrestler[] }) {
+  const sides: string[][] = !seg
+    ? fallback.map((w) => [w.id])
+    : seg.kind === 'match' ? seg.sides.slice(0, 4) : [seg.participants.slice(0, 3)];
+  const big = sides.length <= 2 && sides.every((s) => s.length === 1);
+  const size = big ? 150 : sides.length > 2 ? 92 : 112;
+  const title = seg?.kind === 'match' && seg.titleId ? world.titles[seg.titleId]?.name : undefined;
+  const versus = !seg || seg.kind === 'match';
+  return (
+    <div className={`billboard ${seg ? '' : 'ghost'}`} aria-label={seg ? 'Main event' : 'Your top draws'}>
+      <span className="bill-kicker">{title ?? (seg ? (seg.kind === 'match' ? 'Main event' : 'Closing segment') : 'Who headlines?')}</span>
+      <div className="bill-faces">
+        {sides.map((ids, i) => {
+          const ws = ids.map((id) => world.wrestlers[id]).filter(Boolean);
+          return (
+            <div key={i} className="bill-side-wrap">
+              {i > 0 && versus && <span className="bill-vs" aria-hidden="true">vs</span>}
+              <div className="bill-side">
+                <div className="bill-pics">{ws.slice(0, 3).map((w) => <Avatar key={w.id} w={w} size={size} shape="portrait" belt={Boolean(title)} />)}</div>
+                <strong className="bill-name">{ws.length > 1 ? sideName(world, ids) : ws[0]?.name}</strong>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function Dashboard({ world, go }: GameCtx) {
   const me = world.promotions[world.playerPromotionId];
   const upcoming = upcomingEvents(world, me.id, 35).filter((e) => !e.result);
@@ -54,7 +83,7 @@ export function Dashboard({ world, go }: GameCtx) {
   const morale = roster.length ? mean(roster.map((w) => w.morale)) : 0;
 
   const buzz = (world.feed ?? []).filter((p) => p.promotionId === me.id).slice(-3).reverse();
-  const mainSeg = next?.card?.length ? next.card[next.card.length - 1] : undefined;
+  const mainSeg = next?.card?.length ? ([...next.card].reverse().find((sg) => sg.kind === 'match') ?? next.card[next.card.length - 1]) : undefined;
   const heroFaces = mainSeg ? participantsOf(mainSeg).map((id) => world.wrestlers[id]).filter(Boolean).slice(0, 4) : [];
 
   return (
@@ -85,20 +114,7 @@ export function Dashboard({ world, go }: GameCtx) {
             </div>
           )}
         </div>
-        {next && (
-          <ol className="card-sheet" aria-label="The card">
-            {(next.card?.length ? next.card : []).map((seg, i, all) => (
-              <li key={seg.id} className={i === all.length - 1 ? 'main' : ''}>
-                <span className="sheet-n">{i === all.length - 1 && all.length > 1 ? 'Main' : i + 1}</span>
-                <span className="sheet-what">{segmentLabel(world, seg)}</span>
-                <span className="sheet-min">{seg.minutes} min</span>
-              </li>
-            ))}
-            {!next.card?.length && ['Opener', 'Midcard', 'Midcard', 'Main event'].map((slot, i) => (
-              <li key={i} className="open"><span className="sheet-n">{i + 1}</span><span className="sheet-what">{slot}</span><span className="sheet-min">open</span></li>
-            ))}
-          </ol>
-        )}
+        {next && <Billboard world={world} seg={mainSeg} fallback={byPop.slice(0, 2)} />}
       </section>
 
       <section className="card-panel upcoming">

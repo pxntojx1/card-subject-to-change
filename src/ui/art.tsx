@@ -189,14 +189,23 @@ export function Icon({ name, size = 20, filled = false }: { name: keyof typeof P
 }
 
 /** Organic stat blob (reference: the layered petal shape around a number). */
-export function StatBlob({ value, label }: { value: string; label: string; size?: number }) {
-  const n = Math.max(0, Math.min(100, Number(value) || 0));
+export function StatBlob({ value, label, size = 230 }: { value: string; label: string; size?: number }) {
   return (
-    <div className="stat-figure">
-      <span className="small muted">{label}</span>
-      <strong>{value}</strong>
-      <span className="stat-track" aria-hidden="true"><span style={{ width: `${n}%` }} /></span>
-      <span className="small muted">out of 100</span>
+    <div className="blob" style={{ width: size, height: size }}>
+      <svg viewBox="0 0 200 200" width={size} height={size} aria-hidden="true">
+        <defs>
+          <linearGradient id="blobA" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#8ff3e6" /><stop offset="0.5" stopColor="#0fb5ae" /><stop offset="1" stopColor="#3b7fe0" />
+          </linearGradient>
+          <linearGradient id="blobB" x1="1" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#f5c04f" /><stop offset="1" stopColor="#0b5f73" />
+          </linearGradient>
+        </defs>
+        <path d="M100 14c22 0 30 16 48 22s32 22 30 44-14 30-12 52-16 42-40 44-34-10-52-8-40-8-46-32 8-34 4-54 6-40 26-50 20-18 42-18z" fill="url(#blobA)" opacity="0.9" />
+        <path d="M104 30c18 2 24 14 38 20s24 20 22 38-12 24-10 42-14 32-32 34-28-8-42-6-32-8-36-26 6-28 2-44 6-32 22-40 18-20 36-18z" fill="url(#blobB)" opacity="0.55" />
+        <circle cx="100" cy="100" r="58" style={{ fill: 'var(--panel)' }} />
+      </svg>
+      <div className="blob-text"><span className="small">{label}</span><strong>{value}</strong></div>
     </div>
   );
 }
