@@ -88,6 +88,7 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
             <span className={idx === card.length - 1 ? 'gold' : 'muted'}>{label(idx)}</span>
             <span className="muted">{kindText(seg)}, {seg.minutes} min</span>
             {seg.kind === 'match' && seg.blowoff && <span className="gold">Blowoff</span>}
+            {seg.kind === 'match' && seg.randomWinner && <span className="muted">Winner left to chance</span>}
             {seg.kind === 'match' && seg.titleId && <span className="gold">{world.titles[seg.titleId]?.name}</span>}
           </div>
 

@@ -1,5 +1,5 @@
 import { outLabel } from './incidents';
-import type { Feud, MatchSegment, MatchType, Post, PostIdea, ScheduledEvent, Segment, TalkSegment, TalkStyle, World } from './types';
+import type { Feud, MatchSegment, MatchType, Post, PostIdea, RegionId, ScheduledEvent, Segment, TalkSegment, TalkStyle, World } from './types';
 import { SURPRISE_DAYS, TALK_STYLES, styleOf, talkContext } from './talkstyles';
 import { Rng, hashString } from './rng';
 import { atmosphereFor, matchStyleOf, rateMatch, repeatWeight } from './ratings/match';
@@ -11,6 +11,7 @@ import { sideTeamwork } from './teams';
 import { advertIssues } from './promote';
 import { turnProblem } from './turns';
 import { mean, newId, round1 } from './util';
+import { inRingRating, popularityIn } from './ratings/wrestler';
 
 /**
  * Card building helpers for the booking screen: new segments, validation and
@@ -46,6 +47,27 @@ export const HARDCORE_TYPES: MatchType[] = ['no_dq', 'cage', 'ladder', 'street_f
 export const MATCH_RISK: Partial<Record<MatchType, number>> = {
   no_dq: 1.6, cage: 1.6, ladder: 1.6, street_fight: 1.6, tables: 1.5, last_man_standing: 1.7, falls_count_anywhere: 1.5, i_quit: 1.5, tlc: 2, iron_man: 1.3,
 };
+
+/** Each side's chance (0-1) of winning a match whose winner is left to chance. */
+export function randomWinnerOdds(world: World, seg: MatchSegment, region?: RegionId): number[] {
+  const score = seg.sides.map((s) => {
+    const ws = s.map((id) => world.wrestlers[id]).filter(Boolean);
+    if (!ws.length) return 0;
+    return Math.max(5, mean(ws.map((w) => popularityIn(w, region) + 0.5 * inRingRating(w.attrs) + w.momentum / 4)));
+  });
+  // Squared: the better side is favoured, but upsets happen.
+  const weights = score.map((x) => x * x);
+  const total = weights.reduce((a, b) => a + b, 0);
+  return total ? weights.map((x) => x / total) : seg.sides.map(() => 1 / seg.sides.length);
+}
+
+/** Draw the winner of a match left to chance. */
+export function drawWinner(world: World, seg: MatchSegment, region: RegionId | undefined, rng: Rng): number {
+  const odds = randomWinnerOdds(world, seg, region);
+  let roll = rng.next();
+  for (let i = 0; i < odds.length; i++) { roll -= odds[i]; if (roll < 0) return i; }
+  return odds.length - 1;
+}
 
 export function newMatch(world: World, type: MatchType = 'singles'): MatchSegment {
   const info = MATCH_TYPES[type];
@@ -150,7 +172,7 @@ export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): C
     if (seg.kind === 'match') {
       if (seg.sides.length < 2) add('error', 'A match needs at least two sides.');
       else if (seg.sides.some((s) => s.length === 0)) add('error', 'Every side needs at least one wrestler.');
-      if (seg.winner !== null && seg.winner >= seg.sides.length) add('error', 'Pick a winner.');
+      if (!seg.randomWinner && seg.winner !== null && seg.winner >= seg.sides.length) add('error', 'Pick a winner.');
       if (seg.titleId) {
         const t = world.titles[seg.titleId];
         if (t.holderIds.length && !t.holderIds.some((id) => ids.includes(id))) add('error', `The ${t.name} holder (${t.holderIds.map(name).join(' & ')}) is not in this match.`);
@@ -164,12 +186,12 @@ export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): C
         const days = daysSinceMatch(world, seg.sides)!;
         add('warning', `This exact match happened ${days === 7 ? 'last week' : `${days} days ago`}; ${repeatWeight(days, Boolean(seg.feudId || seg.titleId || findFeud(world, seg.sides[0], seg.sides.slice(1).flat()))) >= 0.5 ? 'the crowd will be a bit less into it' : 'the crowd will barely mind'}.`);
       }
-      if (seg.winner === null && seg.finish !== 'no_contest') add('warning', 'No winner set: use "No contest" as the finish, or pick a winner.');
+      if (seg.winner === null && !seg.randomWinner && seg.finish !== 'no_contest') add('warning', 'No winner set: use "No contest" as the finish, or pick a winner.');
       if (seg.blowoff) {
         const feud = seg.feudId ? world.feuds[seg.feudId] : seg.sides.length >= 2 ? findFeud(world, seg.sides[0], seg.sides.slice(1).flat()) : undefined;
         if (!feud || feud.endedDay !== undefined) add('error', 'A blowoff match needs an active feud between these wrestlers.');
         else {
-          if (seg.winner === null) add('error', 'A blowoff needs a winner: it decides who won the feud.');
+          if (seg.winner === null && !seg.randomWinner) add('error', 'A blowoff needs a winner: it decides who won the feud.');
           else if (seg.finish !== 'clean' && seg.finish !== 'squash') add('warning', 'Blowoffs work best with a clean finish.');
           if (ev.kind !== 'special') add('warning', 'Blowoffs pay off far better on a special than on weekly TV.');
           if (feud.heat < 45) add('warning', `The feud is only at heat ${Math.round(feud.heat)}: the payoff will feel flat.`);

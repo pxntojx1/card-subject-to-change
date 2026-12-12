@@ -636,6 +636,8 @@ export interface MatchSegment {
   farewellOf?: string;
   /** The match that ends its feud: the hotter the feud, the bigger the payoff. */
   blowoff?: boolean;
+  /** The winner is drawn when the show runs (weighted by popularity, ability and momentum). */
+  randomWinner?: boolean;
   /** A match in a tournament bracket. */
   tournament?: { id: string; round: number; slot: number };
 }

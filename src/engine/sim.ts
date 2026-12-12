@@ -1,4 +1,4 @@
-import { MATCH_RISK } from './card';
+import { MATCH_RISK, drawWinner } from './card';
 import { afterTournamentMatch } from './tournaments';
 import type {
   EventResult, Feud, MatchSegment, RegionId, ScheduledEvent, SegmentResult, TalkSegment, World, Wrestler,
@@ -250,6 +250,10 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   const p = world.promotions[ev.promotionId];
   if (!ev.card || ev.card.length === 0) ev.card = autoBook(world, ev, rng);
   const card = ev.card;
+  // Matches left to chance get their winner now, before anything else reads it.
+  for (const seg of card) {
+    if (seg.kind === 'match' && seg.randomWinner && seg.finish !== 'no_contest' && seg.sides.length >= 2) seg.winner = drawWinner(world, seg, ev.region, rng);
+  }
 
   const buzz = showBuzz(world, ev);
   // Fans buy tickets to see a hot feud end.

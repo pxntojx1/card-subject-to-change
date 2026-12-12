@@ -14,7 +14,7 @@ import { outLabel,
   turnOutlook, outlookLabel, type TurnPlan, type Alignment,
   adCost, adProblem, advertOf, advertiseMatch, announces, appealLabel, matchAppeal, toggleAnnounce, upcomingMatches, televised, formatMoney,
   rivalsOn, allOutCost, goAllOut, warRecord,
-  TALK_GROUPS, TALK_STYLES, blowoffOutlook, recentBlowoff, estimateSegment, restyleTalk, styleOf, talkSides,
+  TALK_GROUPS, TALK_STYLES, blowoffOutlook, randomWinnerOdds, recentBlowoff, estimateSegment, restyleTalk, styleOf, talkSides,
 } from '../../engine';
 import { Bar, Panel, Score } from '../components';
 
@@ -191,7 +191,7 @@ function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, on
     : (seg.participants.length ? talkHeadline(world, seg) : 'Nobody booked yet');
   const tour = seg.kind === 'match' && seg.tournament ? world.tournaments?.[seg.tournament.id] : undefined;
   const kind = seg.kind === 'match'
-    ? `${MATCH_TYPES[seg.matchType].label}${seg.blowoff ? ', blowoff' : ''}${tour && seg.kind === 'match' && seg.tournament ? `, ${tour.name} ${roundName(tour, seg.tournament.round).toLowerCase()}` : ''}`
+    ? `${MATCH_TYPES[seg.matchType].label}${seg.blowoff ? ', blowoff' : ''}${seg.randomWinner ? ', random winner' : ''}${tour && seg.kind === 'match' && seg.tournament ? `, ${tour.name} ${roundName(tour, seg.tournament.round).toLowerCase()}` : ''}`
     : TALK_STYLES[styleOf(seg)].label;
   const faces = who(participantsOf(seg)).slice(0, 4);
   const worst = issues.find((x) => x.level === 'error') ?? issues[0];
@@ -244,12 +244,14 @@ function SegmentDetails({ world, ev, seg, onOpen }: { world: World; ev: Schedule
       {seg.kind === 'match' ? (
         <div className="lineup">
           {seg.sides.map((side, si) => (
-            <div key={si} className={`lineup-side ${seg.winner === si ? 'won' : ''}`}>
+            <div key={si} className={`lineup-side ${seg.winner === si && !seg.randomWinner ? 'won' : ''}`}>
               {people(side).map((w) => (
                 <span key={w.id} className="who"><Avatar w={w} size={30} /><span><button className="linkish name-link" onClick={() => onOpen(w.id)}>{w.name}</button><span className="small muted"> pop {Math.round(popularityIn(w, ev.region))}</span></span></span>
               ))}
               {side.length === 0 && <span className="muted small">Empty</span>}
-              {seg.winner === si && <span className="tag">Wins</span>}
+              {seg.randomWinner
+                ? <span className="tag odds">{Math.round(randomWinnerOdds(world, seg, ev.region)[si] * 100)}% to win</span>
+                : seg.winner === si && <span className="tag">Wins</span>}
             </div>
           ))}
         </div>
@@ -311,6 +313,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
   const groups: string[][] = seg.kind === 'match' ? seg.sides : twoSided ? talkSides(seg) : [seg.participants];
   const sideOf = (wid: string) => groups.findIndex((g) => g.includes(wid));
   const perSide = seg.kind === 'match' ? MATCH_TYPES[seg.matchType].perSide : 6;
+  const odds = seg.kind === 'match' && seg.randomWinner ? randomWinnerOdds(world, seg, ev.region) : [];
   const estimate = useMemo(() => estimateSegment(world, ev, seg, draft.index === card.length - 1 || (draft.index === null && seg.kind === 'match')), [world, ev, seg, draft.index, card.length]);
 
   const add = (wid: string) => setSeg((s) => {
@@ -421,10 +424,10 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
               </span>
               {seg.kind === 'match' && members.length >= 2 && <SideTeam world={world} ids={members} />}
               {seg.kind === 'match' && (
-                <span className={`ss-win ${seg.winner === si ? 'on' : ''}`} role="radio" aria-checked={seg.winner === si} tabIndex={0}
-                  onClick={(e) => { e.stopPropagation(); set({ winner: si }); }}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); set({ winner: si }); } }}>
-                  {seg.winner === si ? 'Wins' : 'Set as winner'}
+                <span className={`ss-win ${seg.winner === si && !seg.randomWinner ? 'on' : ''} ${seg.randomWinner ? 'odds' : ''}`} role="radio" aria-checked={seg.winner === si && !seg.randomWinner} tabIndex={0}
+                  onClick={(e) => { e.stopPropagation(); set({ winner: si, randomWinner: undefined }); }}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); set({ winner: si, randomWinner: undefined }); } }}>
+                  {seg.randomWinner ? `${Math.round((odds[si] ?? 0) * 100)}% to win` : seg.winner === si ? 'Wins' : 'Set as winner'}
                 </span>
               )}
             </button>
@@ -514,10 +517,15 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
         {seg.kind === 'match' ? (
           <>
             <label>Finish
-              <select value={seg.finish} onChange={(e) => { const finish = e.target.value as Finish; set({ finish, winner: finish === 'no_contest' ? null : seg.winner ?? 0 }); }}>
+              <select value={seg.finish} onChange={(e) => { const finish = e.target.value as Finish; set({ finish, winner: finish === 'no_contest' ? null : seg.winner ?? 0, ...(finish === 'no_contest' ? { randomWinner: undefined } : {}) }); }}>
                 {FINISHES.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             </label>
+            <button className={`pill ${seg.randomWinner ? 'primary' : 'ghost'} ss-random`} aria-pressed={!!seg.randomWinner} disabled={seg.finish === 'no_contest'}
+              title="The winner is drawn when the show runs. Popularity, ability and momentum tilt the odds."
+              onClick={() => set({ randomWinner: seg.randomWinner ? undefined : true, winner: seg.winner ?? 0 })}>
+              {seg.randomWinner ? '✓ Random winner' : 'Random winner'}
+            </button>
             <label>Title
               <select value={seg.titleId ?? ''} onChange={(e) => set({ titleId: e.target.value || undefined })}>
                 <option value="">Non-title</option>{titles.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
