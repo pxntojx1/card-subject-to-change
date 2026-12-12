@@ -12,7 +12,8 @@ export function CalendarPage({ world, go, refresh }: GameCtx) {
 
   return (
     <div>
-      <div className="row">
+      <ShowsPanel world={world} refresh={refresh} />
+      <div className="row cal-title">
         <h2>{monthName(first.getUTCMonth())} {first.getUTCFullYear()}</h2>
         <label className="small"><input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} /> Only my promotion</label>
       </div>
@@ -37,7 +38,6 @@ export function CalendarPage({ world, go, refresh }: GameCtx) {
         })}
       </div>
       <p className="muted small">When two of your shows fall on the same day, the bigger one runs: a yearly event beats a monthly special, which beats a weekly show.</p>
-      <ShowsPanel world={world} refresh={refresh} />
     </div>
   );
 }

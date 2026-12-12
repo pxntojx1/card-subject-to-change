@@ -199,7 +199,7 @@ export function StatBlob({ value, label, size = 230 }: { value: string; label: s
         </defs>
         <path d="M100 14c22 0 30 16 48 22s32 22 30 44-14 30-12 52-16 42-40 44-34-10-52-8-40-8-46-32 8-34 4-54 6-40 26-50 20-18 42-18z" fill="url(#blobA)" opacity="0.9" />
         <path d="M104 30c18 2 24 14 38 20s24 20 22 38-12 24-10 42-14 32-32 34-28-8-42-6-32-8-36-26 6-28 2-44 6-32 22-40 18-20 36-18z" fill="url(#blobB)" opacity="0.55" />
-        <circle cx="100" cy="100" r="58" fill="#ffffff" />
+        <circle cx="100" cy="100" r="58" style={{ fill: 'var(--panel)' }} />
       </svg>
       <div className="blob-text"><span className="small">{label}</span><strong>{value}</strong></div>
     </div>

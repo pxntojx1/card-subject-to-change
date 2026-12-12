@@ -1414,3 +1414,4 @@ select.tour-pick { width: auto; }
   .ss-actions { flex-wrap: wrap; }
   .ss-actions .ss-notes { flex-basis: 100%; }
 }
+.cal-title { margin-top: 22px; }

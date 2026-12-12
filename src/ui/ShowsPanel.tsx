@@ -100,7 +100,7 @@ export function ShowsPanel({ world, refresh }: { world: World; refresh: () => vo
                 <td className="small">{VENUES[t.venueSize].label}</td>
                 <td className="small">{deal ? world.networks[deal.networkId]?.name : <span className="muted">No TV</span>}</td>
                 <td className="small">{next !== undefined ? formatDate(world.startDate, next, false) : '–'}</td>
-                <td className="show-actions">
+                <td><div className="show-actions">
                   {confirm === t.id ? (
                     <>
                       <span className="small">Cancel this show?</span>
@@ -113,7 +113,7 @@ export function ShowsPanel({ world, refresh }: { world: World; refresh: () => vo
                       <button className="pill small-pill ghost" disabled={editing !== null} onClick={() => { setConfirm(t.id); setMsg(''); }}>Cancel show</button>
                     </>
                   )}
-                </td>
+                </div></td>
               </tr>
             );
           })}
