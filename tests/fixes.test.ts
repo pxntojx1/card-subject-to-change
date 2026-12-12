@@ -42,10 +42,10 @@ describe('academy', () => {
     const due = nextIntakeDay(w)!;
     const a = academyOf(w.promotions[w.playerPromotionId]);
     while (w.day < due) {
-      expect(a.trainees.length).toBe(0);
+      expect(a.prospects?.length ?? 0).toBe(0);
       advanceDay(w, { autoBookPlayer: true });
     }
-    expect(a.trainees.length).toBeGreaterThan(0);
+    expect(a.prospects!.length).toBeGreaterThan(0);
   });
 });
 

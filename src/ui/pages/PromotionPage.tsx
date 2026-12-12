@@ -1,13 +1,14 @@
 import { useMemo } from 'react';
 import type { GameCtx } from '../App';
 import { Avatar, Icon } from '../art';
-import { Panel } from '../components';
+import { Bar, Panel, Stars } from '../components';
 import { PopularityPanel } from '../PopChart';
 import { TalentCard } from '../TalentCard';
 import { useSticky } from '../sticky';
 import { CARD_LABEL } from '../WrestlerFilter';
 import {
   type Wrestler, STYLE_PROFILES, contractForTemplate, formatMoney, matchStyleOf, popularityIn, promotionTitles, regionName, sizeLabel, teamsIn,
+  activeFeuds, formatDate, sideName, starsLabel, overallRating,
 } from '../../engine';
 
 type Tab = 'all' | 'male' | 'female' | 'tag' | 'champions';
@@ -33,6 +34,15 @@ export function PromotionPage({ world, go, id }: GameCtx & { id: string }) {
   const shown = tab === 'male' || tab === 'female' ? sorted.filter((w) => w.gender === tab) : tab === 'champions' ? sorted.filter((w) => champIds.has(w.id)) : sorted;
   const count = (t: Tab) => (t === 'all' ? roster.length : t === 'tag' ? tags.length : t === 'champions' ? champIds.size : roster.filter((w) => w.gender === t).length);
   const titleOf = (w: Wrestler) => titles.filter((t) => t.holderIds.includes(w.id));
+  const top = [...roster].sort((a, b) => pop(b) - pop(a)).slice(0, 5);
+  const played = Object.values(world.events).filter((e) => e.promotionId === p.id && e.result);
+  const lastShows = [...played].sort((a, b) => b.day - a.day).slice(0, 5);
+  const feuds = activeFeuds(world, p.id).slice(0, 6);
+  const best = played
+    .flatMap((e) => e.result!.segments.map((s) => ({ e, s, seg: e.card?.find((c) => c.id === s.segmentId) })))
+    .flatMap((x) => (x.seg?.kind === 'match' ? [{ e: x.e, s: x.s, sides: x.seg.sides }] : []))
+    .sort((a, b) => b.s.rating - a.s.rating)
+    .slice(0, 6);
 
   return (
     <div className="promo-page">
@@ -48,7 +58,6 @@ export function PromotionPage({ world, go, id }: GameCtx & { id: string }) {
             <div><dt>Bank</dt><dd>{formatMoney(p.money)}</dd></div>
           </dl>
         </div>
-        {mine && <button className="pill ghost" onClick={() => go({ name: 'company' })}>Company office</button>}
       </section>
 
       <div className="promo-grid">
@@ -90,6 +99,61 @@ export function PromotionPage({ world, go, id }: GameCtx & { id: string }) {
             </ul>
           </Panel>
         </div>
+      </div>
+
+      <section className="promo-top">
+        <div className="panel-head"><h3>Top stars</h3></div>
+        <ul className="talent-grid top5">
+          {top.map((w) => {
+            const held = titleOf(w);
+            return (
+              <li key={w.id}>
+                <TalentCard w={w} belt={held.length ? held.map((t) => t.name).join(', ') : undefined} onOpen={() => go({ name: 'wrestler', id: w.id })}
+                  corner={<span className="ovr-num">{Math.round(overallRating(w.attrs))}</span>} sub={held.length ? held.map((t) => t.name).join(', ') : CARD_LABEL[w.cardPosition]} />
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <div className="grid promo-more">
+        <Panel title="Last shows">
+          {lastShows.length === 0 ? <p className="muted small">No shows yet.</p> : (
+            <ul className="promo-shows">
+              {lastShows.map((e) => (
+                <li key={e.id}>
+                  <button className="linkish" onClick={() => go({ name: 'event', id: e.id })}><strong>{e.name}</strong></button>
+                  <span className="small muted">{formatDate(world.startDate, e.day, false)}, {starsLabel(e.result!.rating)}, {e.result!.tvRating !== undefined ? `${e.result!.tvRating.toFixed(2)} TV rating` : `${e.result!.attendance.toLocaleString('en-US')} fans`}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+        <Panel title="Storylines" actions={mine ? <button className="linkish small" onClick={() => go({ name: 'feuds' })}>Manage feuds</button> : undefined}>
+          {feuds.length === 0 ? <p className="muted small">No running feuds.</p> : (
+            <ul className="promo-feuds">
+              {feuds.map((f) => (
+                <li key={f.id}>
+                  <span>{sideName(world, f.sideA)} <span className="muted">vs</span> {sideName(world, f.sideB)}</span>
+                  <span className="pf-heat"><Bar value={f.heat} /><span className="small muted">heat {Math.round(f.heat)}</span></span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+        <Panel title="Best matches">
+          {best.length === 0 ? <p className="muted small">No matches on record yet.</p> : (
+            <ol className="best-matches">
+              {best.map(({ e, s, sides }) => (
+                <li key={e.id + s.segmentId}>
+                  <button className="linkish" onClick={() => go({ name: 'event', id: e.id })}><strong>{sides.map((x) => sideName(world, x)).join(' vs ')}</strong></button>
+                  <span className="small muted"> {e.name}, {formatDate(world.startDate, e.day, false)}</span>
+                  <Stars rating={s.rating} />
+                </li>
+              ))}
+            </ol>
+          )}
+        </Panel>
       </div>
 
       <section className="promo-roster">

@@ -11,10 +11,8 @@ import { TvDealDialog } from '../TvDealDialog';
 export function TelevisionPage({ world, refresh }: GameCtx) {
   const me = world.promotions[world.playerPromotionId];
   const mine = Object.values(world.tvContracts).filter((c) => c.promotionId === me.id && c.endDay >= world.day);
-  const offers = Object.values(world.tvOffers).filter((o) => o.promotionId === me.id && o.status === 'pending');
   const weekly = me.shows.filter((s) => s.kind === 'weekly_tv' || s.kind === 'special');
   const [shopping, setShopping] = useState<ShowTemplate | null>(null);
-  const first = me.shows.find((s) => s.kind === 'weekly_tv');
 
   return (
     <div className="grid">
@@ -45,6 +43,18 @@ export function TelevisionPage({ world, refresh }: GameCtx) {
         })}
       </Panel>
       <RatingsWar world={world} onChange={refresh} />
+      {shopping && <TvDealDialog world={world} show={shopping} onClose={() => setShopping(null)} onDone={refresh} />}
+    </div>
+  );
+}
+
+/** The networks: who they reach, what we'd draw on each, and the offers on the table. */
+export function NetworksPage({ world, refresh }: GameCtx) {
+  const me = world.promotions[world.playerPromotionId];
+  const offers = Object.values(world.tvOffers).filter((o) => o.promotionId === me.id && o.status === 'pending');
+  const first = me.shows.find((s) => s.kind === 'weekly_tv');
+  return (
+    <div className="grid">
       <Panel title="Offers on the table">
         {offers.length === 0 && <p className="muted">No pending offers. Networks offer renewals 4 weeks before a deal ends and sometimes approach you about shows without TV. You can also pitch a show yourself.</p>}
         {offers.map((o) => (
@@ -58,7 +68,7 @@ export function TelevisionPage({ world, refresh }: GameCtx) {
           </div>
         ))}
       </Panel>
-      <Panel title="Networks">
+      <Panel title="Networks" wide>
         <table>
           <thead><tr><th>Network</th><th>Type</th><th>Reach</th><th>Prestige</th><th title="If we aired on this network today">Our est. audience</th><th>Interest</th></tr></thead>
           <tbody>
@@ -77,7 +87,6 @@ export function TelevisionPage({ world, refresh }: GameCtx) {
           </tbody>
         </table>
       </Panel>
-      {shopping && <TvDealDialog world={world} show={shopping} onClose={() => setShopping(null)} onDone={refresh} />}
     </div>
   );
 }

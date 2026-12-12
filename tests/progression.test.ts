@@ -79,7 +79,10 @@ describe('academy', () => {
     const money = w.promotions.p_anw.money;
     advanceDays(w, 21, { autoBookPlayer: true });
     const a = w.promotions.p_anw.academy!;
-    expect(a.trainees.length).toBeGreaterThan(0);
+    expect(a.prospects!.length).toBeGreaterThan(0);
+    expect(enrollProspect(w, a.prospects![0].w.id)).toBe('');
+    expect(a.trainees.length).toBe(1);
+    expect(a.trainees[0].ovrAtJoin).toBeGreaterThan(0);
     const t = a.trainees[0];
     const before = readiness(t.w);
     advanceDays(w, 84, { autoBookPlayer: true });
@@ -94,7 +97,10 @@ describe('academy', () => {
       const w = createGame({ seed: 9, playerPromotionId: 'p_anw' });
       setRecruit(w, 'school_mid');
       setDevelop(w, d);
-      advanceDays(w, 300, { autoBookPlayer: true });
+      for (let i = 0; i < 43; i++) {
+        advanceDays(w, 7, { autoBookPlayer: true });
+        for (const t of [...(w.promotions.p_anw.academy!.prospects ?? [])]) enrollProspect(w, t.w.id);
+      }
       const ts = w.promotions.p_anw.academy!.trainees.filter((t) => w.day - t.joinedDay > 200);
       const avg = (f: (x: typeof ts[number]) => number) => ts.reduce((s, x) => s + f(x), 0) / ts.length;
       return { ring: avg((t) => t.w.attrs.technical + t.w.attrs.selling), talk: avg((t) => t.w.attrs.mic + t.w.attrs.charisma) };
@@ -106,7 +112,7 @@ describe('academy', () => {
   }, 30_000);
 });
 
-import { knowledgeOf, overallRating, potentialEstimate, potentialRating } from '../src/engine';
+import { knowledgeOf, overallRating, potentialEstimate, potentialRating, enrollProspect } from '../src/engine';
 
 describe('ability and potential', () => {
   it('potential is never below current ability, and the estimate brackets it', () => {

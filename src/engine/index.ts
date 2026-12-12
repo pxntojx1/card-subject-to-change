@@ -48,3 +48,4 @@ export * from './shows';
 export * from './tournaments';
 export * from './training';
 export * from './promohistory';
+export * from './god';

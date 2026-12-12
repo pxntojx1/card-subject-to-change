@@ -5,6 +5,7 @@ import { Score, Stars, StarRating, Trend } from '../components';
 import { PostCard } from '../PostCard';
 import { NegotiationDialog } from '../Negotiation';
 import {
+  godSet, godSetPopularity,
   type Attributes, type MatchSegment, type Wrestler, type World,
   ageOf, attrTrend, canPoach, potentialEstimate, FOCUS, FOCUS_IDS, CAMP_WEEKS, campCost, trainingCost, campProblem, sendToCamp, setTraining, atCamp, type TrainingFocus, abilityStars, drawRating, formatDate, formatMoney, inRingRating, moraleLabel, overallRating,
   outLabel, isSaved, toggleSavedPost, personalityOf, popularityIn, promiseProgress, promiseText, promoRating, regionName, starPowerRating, starsLabel, stats, REGION_IDS, homeRegionOf, release, termsText, owed,
@@ -292,6 +293,7 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
             )}
           </section>
 
+          {world.godMode && <GodPanel w={w} world={world} refresh={refresh} />}
           {w.contract?.promotionId === me.id && !w.retired && <TrainingPanel world={world} w={w} refresh={refresh} />}
 
           <section className="panel">
@@ -704,6 +706,39 @@ function TrainingPanel({ world, w, refresh }: Pick<GameCtx, 'world' | 'refresh'>
         </button>
       </div>
       {(msg || why) && <p className="small muted">{msg || why}</p>}
+    </section>
+  );
+}
+
+const HIDDEN_LABELS: [keyof Wrestler['hidden'], string][] = [['potential', 'Potential'], ['consistency', 'Consistency'], ['professionalism', 'Professionalism'], ['ego', 'Ego'], ['injuryProneness', 'Injury proneness']];
+
+/** God mode: every number on the wrestler, editable. */
+function GodPanel({ world, w, refresh }: Pick<GameCtx, 'world' | 'refresh'> & { w: Wrestler }) {
+  const [open, setOpen] = useState(false);
+  const home = world.promotions[world.playerPromotionId].homeRegion;
+  const slider = (key: string, text: string, value: number, onSet: (v: number) => void) => (
+    <label key={key} className="god-field"><span className="small muted">{text}</span>
+      <span className="god-range"><input type="range" min={0} max={100} value={Math.round(value)} onChange={(e) => { onSet(Number(e.target.value)); refresh(); }} /><strong>{Math.round(value)}</strong></span>
+    </label>
+  );
+  return (
+    <section className="panel god-panel">
+      <div className="panel-head"><h3>God mode</h3><button className="linkish small" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Edit numbers'}</button></div>
+      {!open ? <p className="small muted">Edit skills, hidden traits, popularity, morale and condition.</p> : (
+        <div className="god-edit">
+          <label className="god-field"><span className="small muted">Ring name</span><input value={w.name} onChange={(e) => { w.name = e.target.value; refresh(); }} /></label>
+          {GROUPS.map(([g, keys]) => (
+            <div key={g}><h4 className="sub">{g}</h4>{keys.map((k) => slider(k, label(k), w.attrs[k], (v) => godSet(w, 'attrs', k, v)))}</div>
+          ))}
+          <div><h4 className="sub">Hidden</h4>{HIDDEN_LABELS.map(([k, t]) => slider(k, t, w.hidden[k], (v) => godSet(w, 'hidden', k, v)))}</div>
+          <div><h4 className="sub">Status</h4>
+            {slider('pop', `Popularity in ${regionName(home)}`, w.popularity[home], (v) => godSetPopularity(w, home, v))}
+            {slider('morale', 'Morale', w.morale, (v) => { w.morale = v; })}
+            {slider('cond', 'Condition', w.condition, (v) => { w.condition = v; })}
+            {(w.injuredUntil ?? -1) > world.day && <button className="pill small-pill" onClick={() => { w.injuredUntil = world.day; delete w.outReason; refresh(); }}>Heal now</button>}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

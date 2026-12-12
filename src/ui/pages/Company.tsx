@@ -2,14 +2,14 @@ import type { GameCtx } from '../App';
 import {
   type Objective, type World, type PressFrequency, FIRED_AT, FREQUENCY, formatDate, pressRelationLabel, pressTitle, setPressFrequency, formatMoney, growthStatus,
   objectiveProgress, sizeLabel, academyCost, contractForTemplate, trainingBill,
-  promotionTitles,
-  sideName, MATCH_STYLE_IDS, STYLE_PROFILES, SEVERITY_LABEL, matchStyleOf, styleChangePreview, changeMatchStyle, styleShiftEffect, type MatchStyle,
+
+  MATCH_STYLE_IDS, STYLE_PROFILES, SEVERITY_LABEL, matchStyleOf, styleChangePreview, changeMatchStyle, styleShiftEffect, type MatchStyle,
 } from '../../engine';
 import { useState } from 'react';
-import { Bar, Panel, Stars } from '../components';
+import { Bar, Panel } from '../components';
 import { Avatar, Icon } from '../art';
-import { PopularityPanel } from '../PopChart';
-import { StorylinesPanel } from '../FeudDialog';
+import { PromotionPage } from './PromotionPage';
+import { PressHistory } from '../PressHistory';
 
 export function confidenceLabel(c: number) {
   return c >= 75 ? 'Thrilled' : c >= 55 ? 'Happy' : c >= 40 ? 'Watching closely' : c >= 25 ? 'Losing patience' : 'Your job is on the line';
@@ -35,27 +35,17 @@ function progressPct(world: World, o: Objective) {
   return Math.max(0, Math.min(100, ((value - from) / Math.max(1, o.target - from)) * 100));
 }
 
-export function CompanyPage({ world, refresh, go }: GameCtx) {
-  const press = world.press!;
-  const recentPress = press.queue.filter((c) => c.status !== 'pending').slice(-5).reverse();
+export function CompanyPage(ctx: GameCtx) {
+  return <PromotionPage {...ctx} id={ctx.world.playerPromotionId} />;
+}
+
+/** The owner: confidence, the quarter's objectives, growing the company and the product it sells. */
+export function BoardPage({ world, refresh }: GameCtx) {
   const me = world.promotions[world.playerPromotionId];
   const board = world.board!;
   const active = board.objectives.filter((o) => o.status === 'active');
   const past = board.objectives.filter((o) => o.status !== 'active').slice(-6).reverse();
   const growth = growthStatus(world);
-  const promises = [...(world.mediaPromises ?? [])].reverse();
-  const open = promises.filter((m) => m.status === 'open');
-  const closed = promises.filter((m) => m.status !== 'open').slice(0, 5);
-
-  const titles = promotionTitles(world, me.id);
-  const best = Object.values(world.events)
-    .filter((e) => e.promotionId === me.id && e.result)
-    .flatMap((e) => e.result!.segments.map((s) => ({ e, s, seg: e.card?.find((c) => c.id === s.segmentId) })))
-    .flatMap((x) => (x.seg?.kind === 'match' ? [{ ...x, seg: x.seg }] : []))
-    .sort((a, b) => b.s.rating - a.s.rating)
-    .slice(0, 8);
-  const name = (ids: string[]) => sideName(world, ids);
-
   return (
     <div className="grid company">
       <Panel title="The owner">
@@ -74,14 +64,6 @@ export function CompanyPage({ world, refresh, go }: GameCtx) {
           {board.log.length === 0 && <li className="muted small">Nothing yet. The owner is watching.</li>}
         </ul>
       </Panel>
-
-      <PopularityPanel world={world} p={me} />
-
-      <ProductPanel world={world} refresh={refresh} />
-
-      <StorylinesPanel world={world} refresh={refresh} go={go} />
-
-      <Finances world={world} go={go} />
 
       <Panel title="This quarter's objectives">
         <ul className="objectives">
@@ -124,6 +106,46 @@ export function CompanyPage({ world, refresh, go }: GameCtx) {
         ) : <p className="muted">You're at the top. Stay there.</p>}
       </Panel>
 
+      <ProductPanel world={world} refresh={refresh} />
+      <Panel title="Year-end awards" wide>
+        {!(world.awards ?? []).length && <p className="muted">Ringside Monthly hands out its awards at the end of every year.</p>}
+        {[...(world.awards ?? [])].reverse().map((y) => (
+          <div key={y.year} className="award-year">
+            <h4>{y.year}</h4>
+            <ul className="awards">
+              {y.awards.map((a) => {
+                const mine = a.promotionId === me.id;
+                const face = a.wrestlerIds?.[0] ? world.wrestlers[a.wrestlerIds[0]] : undefined;
+                return (
+                  <li key={a.category} className={mine ? 'mine' : ''}>
+                    {face ? <Avatar w={face} size={40} /> : <span className="award-icon"><Icon name="trophy" size={20} /></span>}
+                    <span className="show-row-text">
+                      <span className="small muted">{a.category}</span>
+                      <strong>{a.winner}</strong>
+                      <span className="small muted">{a.detail}</span>
+                    </span>
+                    {mine && <span className="tag gold">Ours</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </Panel>
+
+    </div>
+  );
+}
+
+/** Press conferences: how often, how the media sees us, every answer given and every promise made. */
+export function PressPage({ world, refresh, go }: GameCtx) {
+  const press = world.press!;
+  const recentPress = press.queue.filter((c) => c.status !== 'pending').slice(-5).reverse();
+  const promises = [...(world.mediaPromises ?? [])].reverse();
+  const open = promises.filter((m) => m.status === 'open');
+  const closed = promises.filter((m) => m.status !== 'open').slice(0, 5);
+  return (
+    <div className="grid company">
       <Panel title="The press" actions={<span className="small muted">{pressRelationLabel(press.relation)} ({Math.round(press.relation)})</span>}>
         <Bar value={press.relation} />
         <label className="press-freq">
@@ -154,61 +176,21 @@ export function CompanyPage({ world, refresh, go }: GameCtx) {
         </ul>
       </Panel>
 
-      <Panel title="Year-end awards" wide={(world.awards ?? []).length > 0}>
-        {!(world.awards ?? []).length && <p className="muted">Ringside Monthly hands out its awards at the end of every year.</p>}
-        {[...(world.awards ?? [])].reverse().map((y) => (
-          <div key={y.year} className="award-year">
-            <h4>{y.year}</h4>
-            <ul className="awards">
-              {y.awards.map((a) => {
-                const mine = a.promotionId === me.id;
-                const face = a.wrestlerIds?.[0] ? world.wrestlers[a.wrestlerIds[0]] : undefined;
-                return (
-                  <li key={a.category} className={mine ? 'mine' : ''}>
-                    {face ? <Avatar w={face} size={40} /> : <span className="award-icon"><Icon name="trophy" size={20} /></span>}
-                    <span className="show-row-text">
-                      <span className="small muted">{a.category}</span>
-                      <strong>{a.winner}</strong>
-                      <span className="small muted">{a.detail}</span>
-                    </span>
-                    {mine && <span className="tag gold">Ours</span>}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
-      </Panel>
+      <PressHistory world={world} go={go} />
+    </div>
+  );
+}
 
-      <Panel title="Best matches in company history">
-        {best.length === 0 && <p className="muted">Run some shows first.</p>}
-        <ol className="best-matches">
-          {best.map(({ e, s, seg }) => (
-            <li key={e.id + s.segmentId}>
-              <button className="linkish" onClick={() => go({ name: 'event', id: e.id })}>
-                <strong>{seg.sides.map(name).join(' vs ')}</strong>
-              </button>
-              <span className="small muted"> {e.name}, {formatDate(world.startDate, e.day, false)}</span>
-              <Stars rating={s.rating} />
-            </li>
-          ))}
-        </ol>
-      </Panel>
-
-      <Panel title="Titles" actions={<button className="linkish small" onClick={() => go({ name: 'titles' })}>All titles</button>}>
-        <ul className="title-mini">
-          {titles.map((t) => (
-            <li key={t.id}><span className="gold">{t.name}</span> <span className="small muted">{t.holderIds.length ? name(t.holderIds) : 'Vacant'}</span></li>
-          ))}
-        </ul>
-      </Panel>
-
+export function FinancesPage({ world, go, refresh }: GameCtx) {
+  return (
+    <div className="grid company">
+      <Finances world={world} go={go} refresh={refresh} />
     </div>
   );
 }
 
 /** Money in and out: bank, weekly costs, and what each recent show made. */
-function Finances({ world, go }: Pick<GameCtx, 'world' | 'go'>) {
+function Finances({ world, go }: Pick<GameCtx, 'world' | 'go' | 'refresh'>) {
   const me = world.promotions[world.playerPromotionId];
   const roster = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === me.id && !w.retired);
   const payroll = roster.filter((w) => w.contract!.type === 'written').reduce((s, w) => s + w.contract!.amount, 0);

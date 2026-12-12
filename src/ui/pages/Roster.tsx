@@ -17,12 +17,14 @@ const SORTS: [string, string][] = [
 
 const endsIn = (d: number) => (d <= 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`);
 
-export function RosterPage({ world, go }: GameCtx) {
+export function RosterPage({ world, go, free = false }: GameCtx & { free?: boolean }) {
   const me = world.promotions[world.playerPromotionId];
-  const [scope, setScope] = useSticky<Scope>('roster.scope', 'mine');
+  const [mineScope, setScope] = useSticky<'mine' | 'all'>('roster.scope2', 'mine');
+  const scope: Scope = free ? 'free' : mineScope;
   const [sort, setSort] = useSticky<{ key: string; dir: 1 | -1 }>('roster.sort', { key: 'popularity', dir: -1 });
   const [filter, setFilter] = useSticky('roster.filter', NO_FILTER);
-  const [view, setView] = useSticky<'table' | 'cards'>('roster.view', 'table');
+  // Your own roster opens as cards, the wider lists as a table.
+  const [view, setView] = useSticky<'table' | 'cards'>(`roster.view.${scope}`, scope === 'mine' ? 'cards' : 'table');
 
   const rows = useMemo(() => {
     const inFeud = feuding(world);
@@ -72,8 +74,8 @@ export function RosterPage({ world, go }: GameCtx) {
     <div className="roster-page">
       <div>
         <div className="row">
-          {(['mine', 'free', 'all'] as const).map((s) => (
-            <button key={s} className={scope === s ? 'active' : ''} onClick={() => setScope(s)}>{s === 'mine' ? 'My roster' : s === 'free' ? 'Free agents' : 'Everyone'}</button>
+          {!free && (['mine', 'all'] as const).map((s) => (
+            <button key={s} className={scope === s ? 'active' : ''} onClick={() => setScope(s)}>{s === 'mine' ? 'My roster' : 'Everyone'}</button>
           ))}
           <span className="muted small">{sorted.length} wrestlers, ratings for {regionName(me.homeRegion)}</span>
           <span className="spacer" />
@@ -103,7 +105,7 @@ export function RosterPage({ world, go }: GameCtx) {
                 return (
                   <li key={w.id}>
                     <TalentCard w={w} onOpen={() => go({ name: 'wrestler', id: w.id })} belt={held.length ? held.map((t) => t.name).join(', ') : undefined}
-                      corner={<Score value={s.ovr} />} sub={<>{sub}{hurt ? `, ${outLabel(w).toLowerCase()}` : ''}</>} />
+                      corner={<span className="ovr-num">{Math.round(s.ovr)}</span>} sub={<>{sub}{hurt ? `, ${outLabel(w).toLowerCase()}` : ''}</>} />
                   </li>
                 );
               })}

@@ -115,3 +115,31 @@ export function talkCooldown(world: World, w: Wrestler, tone: TalkTone): number 
   if (!w.lastTalk || w.lastTalk.tone !== tone) return 0;
   return Math.max(0, 7 - (world.day - w.lastTalk.day));
 }
+
+/** Days between locker-room talks; sooner than this and nobody listens. */
+export const TEAM_TALK_EVERY = 28;
+
+export function teamTalkCooldown(world: World): number {
+  return world.teamTalkDay === undefined ? 0 : Math.max(0, TEAM_TALK_EVERY - (world.day - world.teamTalkDay));
+}
+
+/**
+ * A pep talk to the whole roster. The unhappy get the most out of it, big egos the least,
+ * and a roster that is already happy barely notices. Returns how many it reached and the average lift.
+ */
+export function teamTalk(world: World): { reached: number; lift: number } | undefined {
+  if (teamTalkCooldown(world) > 0) return undefined;
+  const roster = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === world.playerPromotionId && !w.retired);
+  let total = 0;
+  let reached = 0;
+  for (const w of roster) {
+    const base = w.morale < 35 ? 6 : w.morale < 50 ? 4 : w.morale < 70 ? 2 : 1;
+    const ego = w.hidden.ego >= 75 ? 0.3 : w.hidden.ego >= 60 ? 0.7 : 1;
+    const d = round1(base * ego * (0.8 + personalityOf(w).loyalty / 250));
+    if (d >= 0.5) reached++;
+    w.morale = round1(clamp(w.morale + d));
+    total += d;
+  }
+  world.teamTalkDay = world.day;
+  return { reached, lift: roster.length ? round1(total / roster.length) : 0 };
+}

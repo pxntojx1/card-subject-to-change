@@ -7,7 +7,6 @@ import {
 } from '../../engine';
 import { Score } from '../components';
 import { Avatar, Icon, ShowTile, StatBlob } from '../art';
-import { PostCard } from '../PostCard';
 
 const VENUE: Record<string, string> = { bar: 'Bar', hall: 'Hall', arena: 'Arena', big_arena: 'Big arena', stadium: 'Stadium' };
 
@@ -82,7 +81,6 @@ export function Dashboard({ world, go }: GameCtx) {
   const avgShow = recent.length ? mean(recent.map((e) => e.result!.rating)) : 0;
   const morale = roster.length ? mean(roster.map((w) => w.morale)) : 0;
 
-  const buzz = (world.feed ?? []).filter((p) => p.promotionId === me.id).slice(-3).reverse();
   const mainSeg = next?.card?.length ? ([...next.card].reverse().find((sg) => sg.kind === 'match') ?? next.card[next.card.length - 1]) : undefined;
   const heroFaces = mainSeg ? participantsOf(mainSeg).map((id) => world.wrestlers[id]).filter(Boolean).slice(0, 4) : [];
 
@@ -155,12 +153,7 @@ export function Dashboard({ world, go }: GameCtx) {
         </div>
       </section>
 
-      <section className="card-panel buzz">
-        <div className="panel-head"><h3>What people are saying</h3><button className="linkish" onClick={() => go({ name: 'social' })}>Social</button></div>
-        {buzz.length === 0 && <p className="muted">Quiet so far. Fans start talking once your first show airs.</p>}
-        <div className="feed">{buzz.map((p) => <PostCard key={p.id} world={world} post={p} onOpenEvent={(id) => go({ name: 'event', id })} onOpenWrestler={(wid) => go({ name: 'wrestler', id: wid })} />)}</div>
-      </section>
-
+      <div className="office-trio">
       <section className="card-panel stats">
         <div className="panel-head"><h3>Company</h3><span className="small muted">{me.size}, based in {regionName(me.homeRegion)}</span></div>
         <div className="stats-body">
@@ -173,7 +166,7 @@ export function Dashboard({ world, go }: GameCtx) {
         </div>
         <dl className="facts">
           <div><dt>Roster</dt><dd>{roster.length}</dd></div>
-          {world.board && <div><dt>Owner</dt><dd><button className="linkish" onClick={() => go({ name: 'company' })}>{confidenceLabel(world.board.confidence)} ({Math.round(world.board.confidence)})</button></dd></div>}
+          {world.board && <div><dt>Owner</dt><dd><button className="linkish" onClick={() => go({ name: 'board' })}>{confidenceLabel(world.board.confidence)} ({Math.round(world.board.confidence)})</button></dd></div>}
         </dl>
       </section>
 
@@ -216,6 +209,7 @@ export function Dashboard({ world, go }: GameCtx) {
           ))}
         </ul>
       </section>
+      </div>
     </div>
   );
 }

@@ -247,3 +247,27 @@ export function migrateWorld(world: World): World {
   ensureBoard(world);
   return world;
 }
+
+/**
+ * The player goes on holiday: the assistant books every show, sends someone to the press
+ * and the days go by until `untilDay` (or the game ends). A summary waits in the inbox.
+ */
+export function goOnHoliday(world: World, untilDay: number): { days: number; shows: string[] } {
+  const from = world.day;
+  const shows: string[] = [];
+  while (world.day < untilDay && !world.gameOver) {
+    const r = advanceDay(world, { autoBookPlayer: true });
+    if (r.status !== 'advanced') break;
+    shows.push(...r.simulated.filter((id) => world.events[id]?.promotionId === world.playerPromotionId));
+  }
+  const rated = shows.map((id) => world.events[id].result?.rating ?? 0);
+  const avg = rated.length ? rated.reduce((a, b) => a + b, 0) / rated.length : 0;
+  addInbox(world, {
+    category: 'system',
+    title: 'Back from holiday',
+    body: shows.length
+      ? `You were away ${world.day - from} days. Your assistant booked ${shows.length} show${shows.length === 1 ? '' : 's'}:\n${shows.map((id) => `  ${world.events[id].name}: ${Math.round(world.events[id].result?.rating ?? 0)}`).join('\n')}\n\nAverage rating ${Math.round(avg)}.`
+      : `You were away ${world.day - from} days. No shows ran while you were gone.`,
+  });
+  return { days: world.day - from, shows };
+}

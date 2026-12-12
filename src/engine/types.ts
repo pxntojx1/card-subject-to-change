@@ -290,12 +290,24 @@ export interface Trainee {
   w: Wrestler;
   joinedDay: number;
   source: RecruitStructure;
+  /** Overall when they started training, to show progress. */
+  ovrAtJoin?: number;
+  /** Readiness when they started training. */
+  readyAtJoin?: number;
+}
+
+/** A recruit waiting for a decision: send them to development or pass. */
+export interface Prospect extends Trainee {
+  /** They take another offer after this day. */
+  expiresDay: number;
 }
 
 export interface Academy {
   recruit?: RecruitStructure;
   develop?: DevelopStructure;
   trainees: Trainee[];
+  /** Recruits scouted but not yet taken in. */
+  prospects?: Prospect[];
   lastIntakeDay?: number;
   /** A class is due but the academy is full; it arrives once there's room. */
   waitingForRoom?: boolean;
@@ -816,6 +828,10 @@ export interface World {
   press?: PressState;
   /** False until the player has finished the opening tutorial. */
   onboarded?: boolean;
+  /** Last day the player gave the whole locker room a pep talk. */
+  teamTalkDay?: number;
+  /** God mode: the player can create wrestlers and edit anyone's numbers. */
+  godMode?: boolean;
   /** Chemistry discovered through events, pair key -> bonus. */
   chemistryBoost?: Record<string, number>;
 }

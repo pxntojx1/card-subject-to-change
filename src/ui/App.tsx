@@ -1,6 +1,6 @@
 import logoDark from './assets/logo-dark.png';
 import logoLight from './assets/logo-light.png';
-import { setTheme, useTheme } from './theme';
+import { useTheme } from './theme';
 import { useMasonry, usePageEnter } from './motion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type Segment, duePress, quickPress, pressQuestions, delegatePress, unseenAlerts, dismissAlert,
@@ -25,7 +25,11 @@ import { CompanyPage } from './pages/Company';
 import { TitlesPage } from './pages/Titles';
 import { TeamsPage } from './pages/Teams';
 import { LegendsPage } from './pages/Legends';
-import { AcademyPage } from './pages/Academy';
+import { AcademyPage, RecruitmentPage } from './pages/Academy';
+import { FeudsPage, MedicalPage, MoralePage } from './pages/RosterPages';
+import { BoardPage, FinancesPage, PressPage } from './pages/Company';
+import { NetworksPage } from './pages/Television';
+import { SettingsPage } from './pages/Settings';
 import { Icon } from './art';
 import { PromotionPage } from './pages/PromotionPage';
 import { AlertStack, TalkDialog, type TalkAbout } from './TalkDialog';
@@ -36,7 +40,9 @@ import { DayPassing, dayPosts } from './DayTicker';
 
 export type Page =
   | { name: 'dashboard' } | { name: 'inbox'; id?: string } | { name: 'calendar' } | { name: 'roster' } | { name: 'tv' }
-  | { name: 'event'; id: string } | { name: 'booking'; id: string; fromIdea?: { seg: Segment; postId: string } } | { name: 'live'; id: string } | { name: 'lab' } | { name: 'world' } | { name: 'company' } | { name: 'titles' } | { name: 'teams' } | { name: 'legends' } | { name: 'academy' } | { name: 'social' } | { name: 'wrestler'; id: string; negotiate?: boolean } | { name: 'promotion'; id: string };
+  | { name: 'event'; id: string } | { name: 'booking'; id: string; fromIdea?: { seg: Segment; postId: string } } | { name: 'live'; id: string } | { name: 'lab' } | { name: 'world' } | { name: 'company' } | { name: 'titles' } | { name: 'teams' } | { name: 'legends' } | { name: 'academy' } | { name: 'social' } | { name: 'wrestler'; id: string; negotiate?: boolean } | { name: 'promotion'; id: string }
+  | { name: 'freeagents' } | { name: 'feuds' } | { name: 'medical' } | { name: 'morale' } | { name: 'recruitment' }
+  | { name: 'finances' } | { name: 'board' } | { name: 'press' } | { name: 'networks' } | { name: 'settings' };
 
 export interface GameCtx {
   world: World;
@@ -46,20 +52,32 @@ export interface GameCtx {
   talk: (wrestlerId: string, about?: TalkAbout) => void;
 }
 
-const NAV: [Page['name'], string, string][] = [
-  ['dashboard', 'Office', 'home'], ['inbox', 'Inbox', 'inbox'], ['social', 'Social', 'chat'], ['calendar', 'Calendar', 'calendar'], ['roster', 'Roster', 'roster'], ['academy', 'Academy', 'school'], ['company', 'Company', 'trophy'], ['titles', 'Titles', 'belt'], ['teams', 'Teams', 'team'], ['tv', 'Television', 'tv'],
+/** The rail's sections; a section with more than one page shows them as tabs under the title. */
+interface Section { id: string; label: string; icon: string; pages: [Page['name'], string][] }
+const SECTIONS: Section[] = [
+  { id: 'office', label: 'Office', icon: 'home', pages: [['dashboard', 'Office']] },
+  { id: 'inbox', label: 'Inbox', icon: 'inbox', pages: [['inbox', 'Inbox']] },
+  { id: 'social', label: 'Social', icon: 'chat', pages: [['social', 'Social']] },
+  { id: 'calendar', label: 'Calendar', icon: 'calendar', pages: [['calendar', 'Calendar']] },
+  { id: 'roster', label: 'Roster', icon: 'roster', pages: [['roster', 'My roster'], ['freeagents', 'Free agents'], ['feuds', 'Feuds'], ['medical', 'Medical'], ['morale', 'Morale'], ['titles', 'Titles'], ['teams', 'Teams']] },
+  { id: 'academy', label: 'Academy', icon: 'school', pages: [['recruitment', 'Recruitment'], ['academy', 'Development']] },
+  { id: 'company', label: 'Company', icon: 'trophy', pages: [['company', 'Profile'], ['finances', 'Finances'], ['board', 'Board'], ['press', 'Press']] },
+  { id: 'tv', label: 'Television', icon: 'tv', pages: [['tv', 'My shows'], ['networks', 'Networks']] },
+  { id: 'world', label: 'World', icon: 'world', pages: [['world', 'World'], ['legends', 'Legends']] },
+  { id: 'settings', label: 'Settings', icon: 'gear', pages: [['settings', 'General'], ['lab', 'Ratings lab']] },
 ];
-/** Pages used less often, behind the gear button so the rail fits any screen. */
-const MORE: [Page['name'], string, string][] = [
-  ['legends', 'Legends', 'star'], ['world', 'World', 'world'], ['lab', 'Ratings Lab', 'lab'],
-];
+/** Pages reached from inside a section, lit up under that section. */
+const PARENT: Partial<Record<Page['name'], string>> = { wrestler: 'roster', promotion: 'world', booking: 'calendar', event: 'calendar', live: 'calendar' };
+const sectionOf = (name: Page['name']) => SECTIONS.find((s) => s.pages.some(([n]) => n === name)) ?? SECTIONS.find((s) => s.id === PARENT[name]);
 
 const SUB_TITLES: Partial<Record<Page['name'], string>> = {
   booking: 'Booking', event: 'Show report', live: 'Live', wrestler: 'Wrestler', promotion: 'Promotion',
 };
 /** The page's own name for the header, so every screen says where you are. */
 function pageTitle(name: Page['name']): string {
-  return [...NAV, ...MORE].find(([n]) => n === name)?.[1] ?? SUB_TITLES[name] ?? 'Office';
+  const sec = SECTIONS.find((s) => s.pages.some(([n]) => n === name));
+  if (sec) return sec.label;
+  return SUB_TITLES[name] ?? 'Office';
 }
 
 export function App() {
@@ -227,17 +245,22 @@ export function App() {
           <img className="rail-logo-img" src={theme === 'dark' ? logoLight : logoDark} alt="Card Subject To Change" width={44} height={48} />
           <span className="rail-company" title={me.name}><span className="rail-abbr">{me.abbr}</span><span className="rail-name">{me.name}</span></span>
         </div>
-        {NAV.map(([name, label, icon]) => (
-          <button key={name} className={`rail-btn ${page.name === name ? 'active' : ''}`} onClick={() => setPage({ name } as Page)}
-            aria-label={label} aria-current={page.name === name ? 'page' : undefined}>
-            <Icon name={icon} size={21} />
-            <span className="rail-label">{label}</span>
-            <span className="rail-tip">{label}</span>
-            {name === 'inbox' && unread > 0 && <span className="rail-badge">{unread > 99 ? '99+' : unread}</span>}
-          </button>
-        ))}
+        {SECTIONS.map((sec) => {
+          const on = sectionOf(page.name)?.id === sec.id;
+          return (
+            <button key={sec.id} className={`rail-btn ${on ? 'active' : ''}`} onClick={() => setPage({ name: sec.pages[0][0] } as Page)}
+              aria-label={sec.label} aria-current={on ? 'page' : undefined}>
+              <Icon name={sec.icon} size={21} />
+              <span className="rail-label">{sec.label}</span>
+              <span className="rail-tip">{sec.label}</span>
+              {sec.id === 'inbox' && unread > 0 && <span className="rail-badge">{unread > 99 ? '99+' : unread}</span>}
+            </button>
+          );
+        })}
         <span className="spacer" />
-        <MoreMenu current={page.name} onPick={(name) => setPage({ name } as Page)} onMenu={() => void toMenu()} />
+        <button className="rail-btn" aria-label="Exit" onClick={() => void toMenu()} title="Save and go to the main menu">
+          <Icon name="exit" size={21} /><span className="rail-label">Exit</span><span className="rail-tip">Exit</span>
+        </button>
       </nav>
 
       <div className="stage">
@@ -248,6 +271,13 @@ export function App() {
           </div>
           <div className="greeting">
             <h1 className="promo-title">{pageTitle(page.name)}</h1>
+            {(() => { const sec = SECTIONS.find((x) => x.pages.some(([n]) => n === page.name)); return sec && sec.pages.length > 1 && (
+              <div className="subnav" role="tablist" aria-label={sec.label}>
+                {sec.pages.map(([n, label]) => (
+                  <button key={n} role="tab" aria-selected={page.name === n} className={page.name === n ? 'on' : ''} onClick={() => setPage({ name: n } as Page)}>{label}</button>
+                ))}
+              </div>
+            ); })()}
             <div className="today-line">
               <span key={world.day} className="muted date-tick">{me.name}, {formatDate(world.startDate, world.day)}</span>
               {due && <button className="tag hot" onClick={() => setPressId(due.id)}><Icon name="mic" size={14} /> Press conference</button>}
@@ -275,7 +305,17 @@ export function App() {
           {page.name === 'dashboard' && <Dashboard {...ctx} />}
           {page.name === 'inbox' && <InboxPage {...ctx} openId={page.id} key={page.id ?? 'inbox'} />}
           {page.name === 'calendar' && <CalendarPage {...ctx} />}
-          {page.name === 'roster' && <RosterPage {...ctx} />}
+          {page.name === 'roster' && <RosterPage {...ctx} key="mine" />}
+          {page.name === 'freeagents' && <RosterPage {...ctx} free key="free" />}
+          {page.name === 'feuds' && <FeudsPage {...ctx} />}
+          {page.name === 'medical' && <MedicalPage {...ctx} />}
+          {page.name === 'morale' && <MoralePage {...ctx} />}
+          {page.name === 'recruitment' && <RecruitmentPage {...ctx} />}
+          {page.name === 'finances' && <FinancesPage {...ctx} />}
+          {page.name === 'board' && <BoardPage {...ctx} />}
+          {page.name === 'press' && <PressPage {...ctx} />}
+          {page.name === 'networks' && <NetworksPage {...ctx} />}
+          {page.name === 'settings' && <SettingsPage {...ctx} slot={slot} />}
           {page.name === 'tv' && <TelevisionPage {...ctx} />}
           {page.name === 'event' && <EventPage {...ctx} id={page.id} />}
           {page.name === 'booking' && <BookingPage {...ctx} id={page.id} fromIdea={page.fromIdea} key={page.id + (page.fromIdea?.postId ?? '')} onRun={runShow} />}
@@ -323,41 +363,6 @@ export function App() {
         <TalkDialog world={world} w={world.wrestlers[talking.id]} about={talking.about} onClose={() => setTalking(null)} onDone={refresh} />
       )}
 
-    </div>
-  );
-}
-
-/** The gear button: less-used pages and the way back to the main menu. */
-function MoreMenu({ current, onPick, onMenu }: { current: Page['name']; onPick: (name: Page['name']) => void; onMenu: () => void }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    document.addEventListener('mousedown', close);
-    document.addEventListener('keydown', esc);
-    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
-  }, [open]);
-  const inside = MORE.some(([n]) => n === current);
-  const theme = useTheme();
-  return (
-    <div className="more-menu" ref={ref}>
-      <button className={`rail-btn ${inside || open ? 'active' : ''}`} aria-label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Icon name="gear" size={21} /><span className="rail-label">More</span>{!open && <span className="rail-tip">More</span>}
-      </button>
-      {open && (
-        <div className="more-pop" role="menu">
-          {MORE.map(([name, label, icon]) => (
-            <button key={name} role="menuitem" className={current === name ? 'on' : ''} onClick={() => { setOpen(false); onPick(name); }}>
-              <Icon name={icon} size={18} /> {label}
-            </button>
-          ))}
-          <hr />
-          <button role="menuitem" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} /> {theme === 'dark' ? 'Light mode' : 'Dark mode'}</button>
-          <button role="menuitem" onClick={() => { setOpen(false); onMenu(); }}><Icon name="exit" size={18} /> Save and go to main menu</button>
-        </div>
-      )}
     </div>
   );
 }
