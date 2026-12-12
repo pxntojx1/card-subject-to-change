@@ -160,6 +160,7 @@ button.tag { padding: 4px 12px; }
 .panel-head h3 { margin: 0; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 18px; align-items: start; }
 .grid > .panel { margin: 0; }
+.grid.masonry { grid-auto-rows: 1px; row-gap: 0; grid-auto-flow: row dense; }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; align-items: start; }
 @media (max-width: 1000px) { .split { grid-template-columns: 1fr; } .grid { grid-template-columns: 1fr; } }
 

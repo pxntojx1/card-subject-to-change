@@ -1,5 +1,5 @@
 import { gsap } from 'gsap';
-import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 
 /**
  * Motion for the few moments that deserve it: arriving on a page, the live show
@@ -72,4 +72,39 @@ export function useVersusEntrance(ref: RefObject<HTMLElement | null>, key: strin
 export function celebrate(el: Element | null) {
   if (!el || reducedMotion()) return;
   gsap.fromTo(el, { scale: 1 }, { scale: 1.05, duration: 0.18, ease: 'power2.out', yoyo: true, repeat: 1, clearProps: 'transform' });
+}
+
+/**
+ * Pack the panels of every `.grid` under `root` like masonry: each panel spans
+ * exactly its own height in 1px rows, so short panels don't leave holes. Keeps
+ * reading order (left to right, then down) and `.wide` panels.
+ */
+export function useMasonry(root: RefObject<HTMLElement | null>, mountKey: string) {
+  useEffect(() => {
+    const el = root.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const place = (c: HTMLElement) => {
+      const g = c.parentElement;
+      if (!g) return;
+      const gap = parseFloat(getComputedStyle(g).columnGap) || 0;
+      c.style.gridRowEnd = `span ${Math.max(1, Math.ceil(c.offsetHeight + gap))}`;
+    };
+    const ro = new ResizeObserver((entries) => { for (const e of entries) place(e.target as HTMLElement); });
+    const seen = new WeakSet<Element>();
+    const scan = () => {
+      el.querySelectorAll<HTMLElement>('div.grid').forEach((g) => {
+        g.classList.add('masonry');
+        for (const c of Array.from(g.children)) {
+          if (seen.has(c)) continue;
+          seen.add(c);
+          ro.observe(c);
+          place(c as HTMLElement);
+        }
+      });
+    };
+    scan();
+    const mo = new MutationObserver(scan);
+    mo.observe(el, { childList: true, subtree: true });
+    return () => { ro.disconnect(); mo.disconnect(); };
+  }, [root, mountKey]);
 }

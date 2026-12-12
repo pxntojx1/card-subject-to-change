@@ -154,7 +154,7 @@ export function CompanyPage({ world, refresh, go }: GameCtx) {
         </ul>
       </Panel>
 
-      <Panel title="Year-end awards" wide>
+      <Panel title="Year-end awards" wide={(world.awards ?? []).length > 0}>
         {!(world.awards ?? []).length && <p className="muted">Ringside Monthly hands out its awards at the end of every year.</p>}
         {[...(world.awards ?? [])].reverse().map((y) => (
           <div key={y.year} className="award-year">
