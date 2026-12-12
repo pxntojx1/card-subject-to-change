@@ -193,6 +193,7 @@ export function release(world: World, wid: string) {
   if (!c) return;
   const p = world.promotions[c.promotionId];
   if (c.type === 'written') p.money -= c.amount * 4;
+  dropFromCards(world, w.id, p.id);
   delete w.contract;
   delete w.promise;
   delete w.rivalOffer;
@@ -327,6 +328,7 @@ function expire(world: World, w: Wrestler, rng: Rng) {
 }
 
 function leaveTitles(world: World, w: Wrestler) {
+  if (w.contract) dropFromCards(world, w.id, w.contract.promotionId);
   for (const t of Object.values(world.titles)) {
     if (!t.holderIds.includes(w.id)) continue;
     endReign(world, t, 'left');
@@ -363,3 +365,44 @@ export function freeAgents(world: World) {
   return Object.values(world.wrestlers).filter((w) => !w.contract && !w.retired).sort((a, b) => b.popularity[home] - a.popularity[home]);
 }
 
+
+/**
+ * A wrestler who left a promotion comes off every card it has still to run. A match with a
+ * side left empty is dropped; so is a promo with nobody left in it. The player hears about it.
+ */
+export function dropFromCards(world: World, wid: string, promotionId: string) {
+  const name = world.wrestlers[wid]?.name ?? 'They';
+  for (const ev of Object.values(world.events)) {
+    if (ev.promotionId !== promotionId || ev.result || !ev.card?.length || ev.day < world.day) continue;
+    let touched = false;
+    const kept = ev.card.filter((seg) => {
+      if (seg.turn && (seg.turn.wrestlerId === wid || seg.turn.betrayId === wid)) { delete seg.turn; touched = true; }
+      if (seg.kind === 'match') {
+        if (!seg.sides.some((s) => s.includes(wid))) return true;
+        touched = true;
+        seg.sides = seg.sides.map((s) => s.filter((id) => id !== wid));
+        const emptied = seg.sides.findIndex((s) => s.length === 0);
+        if (emptied >= 0) {
+          if (seg.tournament) return true; // a bracket keeps its slot; the booker fills it
+          if (seg.sides.length > 2) {
+            seg.sides.splice(emptied, 1);
+            if (seg.winner !== null) seg.winner = seg.winner === emptied ? null : seg.winner > emptied ? seg.winner - 1 : seg.winner;
+            return true;
+          }
+          return false;
+        }
+        return true;
+      }
+      if (!seg.participants.includes(wid)) return true;
+      touched = true;
+      seg.participants = seg.participants.filter((id) => id !== wid);
+      if (seg.targets) seg.targets = seg.targets.filter((id) => id !== wid);
+      return seg.participants.length > 0;
+    });
+    if (!touched) continue;
+    ev.card = kept;
+    if (promotionId === world.playerPromotionId) {
+      addInbox(world, { category: 'roster', title: `${name} is off the ${ev.name} card`, body: `${name} is no longer with us, so they were taken off ${ev.name} on ${formatDate(world.startDate, ev.day, false)}. Check the card before the show.`, ref: { type: 'event', id: ev.id } });
+    }
+  }
+}

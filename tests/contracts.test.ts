@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advanceDays, createGame, demands, freeAgents, negotiate, release } from '../src/engine';
+import { Rng, advanceDays, autoBook, createGame, demands, freeAgents, negotiate, participantsOf, release } from '../src/engine';
 
 describe('contracts', () => {
   it('signs a free agent who gets what they ask for, and counters a lowball', () => {
@@ -35,5 +35,17 @@ describe('contracts', () => {
     advanceDays(w, 200, { autoBookPlayer: true });
     expect(mine()).toBeLessThan(before);
     expect(w.inbox.some((m) => /free agent|has left/.test(m.title))).toBe(true);
+  });
+
+  it('a released wrestler comes off every card they were booked on', () => {
+    const w = createGame({ seed: 4, playerPromotionId: 'p_anw' });
+    const ev = Object.values(w.events).find((e) => e.promotionId === 'p_anw' && !e.result)!;
+    ev.card = autoBook(w, ev, new Rng(1));
+    const x = ev.card.flatMap(participantsOf)[0];
+    expect(x).toBeDefined();
+    release(w, x);
+    expect(ev.card.flatMap(participantsOf)).not.toContain(x);
+    expect(ev.card.every((s) => s.kind !== 'match' || s.sides.filter((y) => y.length).length >= 2 || s.tournament)).toBe(true);
+    expect(w.inbox.some((m) => /off the .* card/.test(m.title))).toBe(true);
   });
 });

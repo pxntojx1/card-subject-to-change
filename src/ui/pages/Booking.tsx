@@ -402,6 +402,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
         </div>
       )}
 
+      <div className="ss-body">
       {/* The versus stage: one column per side, big portraits, name banners. */}
       <div className={`ss-stage ${groups.length > 2 ? 'many' : ''}`}>
         {groups.map((members, si) => (
@@ -412,9 +413,15 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
               {twoSided && <span className="ss-side-label">{si === 0 ? talkInfo!.twoSided!.actors : talkInfo!.twoSided!.targets}</span>}
               <span className="ss-portraits">
                 {members.map((wid) => world.wrestlers[wid]).filter(Boolean).map((w) => (
-                  <span key={w.id} className="ss-fighter">
+                  <span key={w.id} className={`ss-fighter ${w.contract?.promotionId === me.id ? '' : 'gone'}`}>
                     <Avatar w={w} size={members.length > 2 ? 64 : groups.length > 2 ? 76 : 104} shape="portrait" belt={!!champOf(w.id)} />
                     <span className="ss-banner">{w.name}</span>
+                    {w.contract?.promotionId !== me.id && <span className="ss-gone">Not signed</span>}
+                    <span className="ss-drop" role="button" tabIndex={0} aria-label={`Remove ${w.name}`} title={`Remove ${w.name}`}
+                      onClick={(e) => { e.stopPropagation(); remove(w.id); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); remove(w.id); } }}>
+                      <Icon name="close" size={14} />
+                    </span>
                   </span>
                 ))}
                 {Array.from({ length: Math.max(0, (seg.kind === 'match' ? perSide : 1) - members.length) }, (_, k) => (
@@ -456,7 +463,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
           </>
         ) : (
           <span className="small muted">
-            {seg.kind === 'match' || twoSided ? 'Picking for the highlighted side. ' : ''}Point at a wrestler to see their ratings. Click to pick, click again to drop them.
+            {seg.kind === 'match' || twoSided ? 'Picking for the highlighted side. ' : ''}Point at a wrestler to see their ratings. Click to pick, click again or use × to drop them.
           </span>
         )}
       </div>
@@ -501,9 +508,11 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
         </button>
       </div>
 
-      {!empty && <TurnPicker world={world} seg={seg} onChange={(turn) => setSeg((s) => ({ ...s, turn }) as Segment)} />}
+      </div>
+
+      <div className="ss-bottom">
       {seg.kind === 'match' && seg.sides.flat().some((id) => world.wrestlers[id]?.farewell) && (
-        <div className="ss-turn">
+        <div className="ss-farewell">
           {seg.sides.flat().map((id) => world.wrestlers[id]).filter((x) => x?.farewell).map((x) => (
             <label key={x.id} className="check-row">
               <input type="checkbox" checked={seg.farewellOf === x.id} onChange={(e) => set({ farewellOf: e.target.checked ? x.id : undefined })} />
@@ -512,8 +521,6 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
           ))}
         </div>
       )}
-
-      <div className="ss-bottom">
         <div className="ss-options">
         {seg.kind === 'match' ? (
           <>
@@ -568,6 +575,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
             )}
           </>
         )}
+        {!empty && <TurnPicker world={world} seg={seg} onChange={(turn) => setSeg((s) => ({ ...s, turn }) as Segment)} />}
         </div>
         <div className="ss-actions">
         <div className="ss-notes">
