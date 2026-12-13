@@ -1764,3 +1764,46 @@ b, strong { font-weight: 600; }
 .flagship-pick input { margin-top: 3px; flex: none; }
 .flagship-pick > span { display: flex; flex-direction: column; gap: 2px; }
 .flagship-pick.on { background: rgba(15, 181, 174, 0.12); }
+
+/* ---------- Wrestler comparison ---------- */
+.compare-head { align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.compare-head p { margin: 0; }
+.cmp-picker { position: relative; }
+.cmp-picker .fsearch { height: 38px; min-width: 260px; border-radius: 10px; padding: 0 14px; }
+.cmp-suggest { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0; list-style: none; margin: 0; padding: 4px; background: var(--panel); border-radius: 12px; box-shadow: var(--shadow); }
+.cmp-suggest li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
+.cmp-suggest li:hover { background: var(--bg2); }
+.cmp-suggest li .muted { margin-left: auto; }
+.compare-scroll { overflow-x: auto; background: var(--panel); border-radius: var(--r-lg); box-shadow: var(--shadow); }
+.compare-table { width: 100%; border-collapse: collapse; min-width: calc(180px + var(--cols) * 170px); }
+.compare-table th, .compare-table td { padding: 8px 14px; text-align: left; }
+.compare-table tbody th[scope="row"] { font-weight: 500; color: var(--muted); width: 180px; white-space: nowrap; }
+.compare-table tbody tr:not(.cmp-group) + tr td, .compare-table tbody tr:not(.cmp-group) + tr th { border-top: 1px solid var(--line); }
+.cmp-group th { padding-top: 18px; font-family: var(--display); font-size: 15px; color: var(--text); }
+.cmp-who { vertical-align: top; position: relative; padding-top: 16px !important; }
+.cmp-who > * { display: block; }
+.cmp-who .cmp-face { background: none; border: 0; padding: 0; cursor: pointer; margin-bottom: 6px; }
+.cmp-name { font-weight: 600; font-size: 15px; }
+.cmp-who .small { margin-top: 2px; font-weight: 400; }
+.cmp-remove { position: absolute; top: 10px; right: 10px; width: 28px; height: 28px; }
+.cmp-val { display: inline-flex; align-items: center; gap: 8px; }
+.cmp-bar { width: 64px; height: 6px; border-radius: 3px; background: rgba(var(--ink-rgb), 0.08); overflow: hidden; flex: none; }
+.cmp-bar > span { display: block; height: 100%; background: rgba(var(--ink-rgb), 0.3); border-radius: 3px; }
+.compare-table td.best { font-weight: 600; color: var(--accent-ink); }
+.compare-table td.best .cmp-bar > span { background: #0fb5ae; }
+.cmp-pairs { margin-top: 16px; }
+.cmp-pairs ul { list-style: none; margin: 0; padding: 0; }
+.cmp-pairs li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.cmp-rating { display: inline-flex; gap: 8px; align-items: baseline; }
+.cmp-col { width: 36px; padding-right: 0 !important; }
+.cmp-col input { width: 16px; height: 16px; cursor: pointer; }
+.compare-tray { position: fixed; left: 50%; transform: translateX(-50%); bottom: 20px; z-index: 39; display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; background: var(--panel); border-radius: 999px; box-shadow: 0 12px 30px rgba(0,0,0,.25); }
+.tray-faces { display: flex; }
+.tray-face { border: 0; background: none; padding: 0; margin-left: -6px; cursor: pointer; border-radius: 50%; box-shadow: 0 0 0 2px var(--panel); }
+.tray-face:first-child { margin-left: 0; }
+@media (max-width: 640px) {
+  .compare-tray { left: 8px; right: 8px; transform: none; bottom: calc(76px + env(safe-area-inset-bottom)); border-radius: 16px; }
+  .cmp-picker .fsearch { min-width: 0; width: 100%; }
+  .cmp-picker { flex: 1 1 100%; }
+  .compare-table tbody th[scope="row"] { width: 120px; white-space: normal; }
+}

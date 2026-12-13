@@ -4,6 +4,7 @@ import type { GameCtx } from '../App';
 import { Avatar, Icon } from '../art';
 import { Score, Stars, StarRating, Trend } from '../components';
 import { PostCard } from '../PostCard';
+import { toggleCompare, useCompare } from '../compare';
 import { NegotiationDialog } from '../Negotiation';
 import {
   godSet, godSetPopularity,
@@ -152,11 +153,11 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
           {(() => {
             const canOffer = !w.retired && (!w.contract || w.contract.promotionId === me.id || canPoach(world, w, me.id));
             const mine = w.contract?.promotionId === world.playerPromotionId;
-            if (!canOffer && !mine) return null;
             return (
               <div className="row hero-actions">
                 {canOffer && <button className="pill primary" onClick={() => setTalking(true)}>{w.contract ? 'Negotiate' : 'Offer a contract'}</button>}
                 {mine && <button className="pill" onClick={() => talk(w.id)}><Icon name="chat" size={16} /> Talk to {w.name.split(' ')[0]}</button>}
+                <CompareButton id={w.id} />
               </div>
             );
           })()}
@@ -754,4 +755,9 @@ function GodPanel({ world, w, refresh }: Pick<GameCtx, 'world' | 'refresh'> & { 
       )}
     </section>
   );
+}
+
+function CompareButton({ id }: { id: string }) {
+  const on = useCompare().includes(id);
+  return <button className={`pill ${on ? 'on' : 'ghost'}`} aria-pressed={on} onClick={() => toggleCompare(id)}>{on ? 'In comparison' : 'Compare'}</button>;
 }

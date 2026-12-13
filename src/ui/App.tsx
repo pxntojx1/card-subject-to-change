@@ -1,3 +1,5 @@
+import { ComparePage } from './pages/Compare';
+import { CompareTray } from './CompareTray';
 import logoDark from './assets/logo-dark.png';
 import logoLight from './assets/logo-light.png';
 import { useTheme } from './theme';
@@ -43,7 +45,7 @@ export type Page =
   | { name: 'dashboard' } | { name: 'inbox'; id?: string } | { name: 'calendar' } | { name: 'roster' } | { name: 'tv' }
   | { name: 'event'; id: string } | { name: 'booking'; id: string; fromIdea?: { seg: Segment; postId: string } } | { name: 'live'; id: string } | { name: 'lab' } | { name: 'world' } | { name: 'company' } | { name: 'titles' } | { name: 'teams' } | { name: 'legends' } | { name: 'academy' } | { name: 'social' } | { name: 'wrestler'; id: string; negotiate?: boolean } | { name: 'promotion'; id: string }
   | { name: 'freeagents' } | { name: 'feuds' } | { name: 'medical' } | { name: 'morale' } | { name: 'recruitment' }
-  | { name: 'finances' } | { name: 'board' } | { name: 'press' } | { name: 'networks' } | { name: 'settings' } | { name: 'shows' } | { name: 'history' };
+  | { name: 'finances' } | { name: 'board' } | { name: 'press' } | { name: 'networks' } | { name: 'settings' } | { name: 'shows' } | { name: 'history' } | { name: 'compare' };
 
 export interface GameCtx {
   world: World;
@@ -68,13 +70,13 @@ const SECTIONS: Section[] = [
   { id: 'settings', label: 'Settings', icon: 'gear', pages: [['settings', 'General'], ['lab', 'Ratings lab']] },
 ];
 /** Pages reached from inside a section, lit up under that section. */
-const PARENT: Partial<Record<Page['name'], string>> = { wrestler: 'roster', promotion: 'world', booking: 'calendar', event: 'calendar', live: 'calendar' };
+const PARENT: Partial<Record<Page['name'], string>> = { wrestler: 'roster', compare: 'roster', promotion: 'world', booking: 'calendar', event: 'calendar', live: 'calendar' };
 /** Sections in the phone's bottom bar; the rest sit behind More. */
 const PHONE_SECTIONS = ['office', 'inbox', 'calendar', 'roster', 'social'];
 const sectionOf = (name: Page['name']) => SECTIONS.find((s) => s.pages.some(([n]) => n === name)) ?? SECTIONS.find((s) => s.id === PARENT[name]);
 
 const SUB_TITLES: Partial<Record<Page['name'], string>> = {
-  booking: 'Booking', event: 'Show report', live: 'Live', wrestler: 'Wrestler', promotion: 'Promotion',
+  booking: 'Booking', event: 'Show report', compare: 'Compare wrestlers', live: 'Live', wrestler: 'Wrestler', promotion: 'Promotion',
 };
 /** The page's own name for the header, so every screen says where you are. */
 function pageTitle(name: Page['name']): string {
@@ -346,6 +348,7 @@ export function App() {
           {page.name === 'social' && <SocialPage {...ctx} />}
           {page.name === 'wrestler' && <ProfilePage {...ctx} id={page.id} negotiate={page.negotiate} key={page.id + String(page.negotiate)} />}
           {page.name === 'lab' && <RatingsLab {...ctx} />}
+          {page.name === 'compare' && <ComparePage {...ctx} />}
           {page.name === 'world' && <WorldPage {...ctx} />}
           {page.name === 'company' && <CompanyPage {...ctx} />}
           {page.name === 'titles' && <TitlesPage {...ctx} />}
@@ -356,6 +359,7 @@ export function App() {
         </main>
       </div>
 
+      {page.name !== 'compare' && <CompareTray world={world} onOpen={() => setPage({ name: 'compare' })} />}
       <AlertStack world={world} alerts={alerts}
         onTalk={(a) => { dismissAlert(world, a.id); setTalking({ id: a.wrestlerIds[0], about: { kind: a.kind, source: a.source, text: a.text } }); refresh(); }}
         onDismiss={(a) => { dismissAlert(world, a.id); refresh(); }}

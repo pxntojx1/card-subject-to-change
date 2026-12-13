@@ -1,3 +1,4 @@
+import { toggleCompare, useCompare } from '../compare';
 import { PLink } from '../links';
 import { useMemo } from 'react';
 import { Avatar } from '../art';
@@ -19,6 +20,7 @@ const SORTS: [string, string][] = [
 const endsIn = (d: number) => (d <= 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`);
 
 export function RosterPage({ world, go, free = false }: GameCtx & { free?: boolean }) {
+  const picked = useCompare();
   const me = world.promotions[world.playerPromotionId];
   // My roster is just ours; the Free agents page can widen to everyone.
   const [freeScope, setScope] = useSticky<'free' | 'all'>('roster.freescope', 'free');
@@ -119,6 +121,7 @@ export function RosterPage({ world, go, free = false }: GameCtx & { free?: boole
         <table className="roster">
           <thead>
             <tr>
+              <th className="cmp-col"><span className="sr-only">Compare</span></th>
               {th('name', 'Name', 'Ring name')}
               {scope === 'all' && th('promotion', 'Promotion')}
               {th('card', 'Card', 'Spot on the card, ranked against the rest of their roster')}
@@ -138,6 +141,9 @@ export function RosterPage({ world, go, free = false }: GameCtx & { free?: boole
           <tbody>
             {sorted.map(({ w, s, pot, asking, trend, ending }) => (
               <tr key={w.id} className="link" onClick={() => go({ name: 'wrestler', id: w.id })}>
+                <td className="cmp-col" onClick={(e) => e.stopPropagation()}>
+                  <input type="checkbox" aria-label={`Compare ${w.name}`} title="Compare" checked={picked.includes(w.id)} onChange={() => toggleCompare(w.id)} />
+                </td>
                 <td><span className="who"><Avatar w={w} size={30} />{w.name}</span></td>
                 {scope === 'all' && <td className="small">{w.contract ? <button className="linkish" onClick={(e) => { e.stopPropagation(); go({ name: 'promotion', id: w.contract!.promotionId }); }}>{world.promotions[w.contract.promotionId]?.abbr}</button> : <span className="muted">Free agent</span>}</td>}
                 <td className="small">{w.contract ? CARD_LABEL[w.cardPosition] : <span className="muted">–</span>}</td>
