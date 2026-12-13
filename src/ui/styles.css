@@ -1845,3 +1845,20 @@ b, strong { font-weight: 600; }
   .tpl-slots { columns: 1; }
   .tpl-save .fsearch { min-width: 0; flex: 1; }
 }
+
+/* Phone: the filter bar is just search + a Filters button; everything else lives in a bottom sheet. */
+@media (max-width: 860px) {
+  .filter-bar .fsearch { flex: 1 1 auto; min-width: 0; }
+  .frange-pop.sheet { position: fixed; left: 8px; right: 8px; bottom: 8px; top: auto; width: auto; z-index: 80;
+    max-height: 80dvh; overflow: auto; overscroll-behavior: contain; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    border-radius: 16px; transform-origin: bottom center; }
+  .fsheet-head { display: flex; align-items: center; gap: 12px; position: sticky; top: -12px; margin: -12px -16px 0; padding: 12px 16px 8px; background: var(--bg2); z-index: 1; }
+  .fsheet-head strong { font-size: 16px; }
+  .fsheet-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  .fsheet-controls select, .select-screen .fsheet-controls select { grid-column: 1 / -1; width: 100%; max-width: none; height: 40px; }
+  .fsheet-controls .fchip { height: 40px; order: 1; }
+  .frange-pop.sheet .frange-row { grid-template-columns: 88px minmax(0, 1fr) 48px; }
+  .picking .ss-body > .filter-bar { flex-wrap: nowrap; overflow: visible; }
+  .picking .ss-body > .filter-bar > .fsearch { flex: 1 1 auto; }
+  .fsheet-controls .fsel { background-color: var(--panel); }
+}

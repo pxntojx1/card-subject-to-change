@@ -225,6 +225,7 @@ Feuds|Rivalidades
 Fiery|Explosivo
 Fill with the biggest names|Llenar con los nombres más grandes
 Filter|Filtrar
+Filters|Filtros
 Filter by ratings and age|Filtrar por calificaciones y edad
 Filter posts|Filtrar publicaciones
 Final|Final
@@ -952,6 +953,7 @@ const PATTERNS: Array<[RegExp, (...m: string[]) => string]> = [
   [/^(.+) would work hurt \((minor|moderate) injury, (\d+) days left\)(, protected)?: about (\d+)% chance it gets worse, and they won't be at their best\.$/, (_, n, sv, d, p, c) => `${n} lucharía lesionado (lesión ${sv === 'minor' ? 'leve' : 'moderada'}, faltan ${d} días)${p ? ', protegido' : ''}: cerca de ${c}% de probabilidad de que empeore, y no estará a su mejor nivel.`],
   [/^(.+) has a severe injury and can't wrestle \(back in (\d+) days\)\. They can still cut a promo\.$/, (_, n, d) => `${n} tiene una lesión grave y no puede luchar (vuelve en ${d} días). Aún puede dar una promo.`],
   [/^(.+) is injured: keep them out of the physical part\.$/, (_, n) => `${n} está lesionado: mantenlo fuera de la parte física.`],
+  [/^Filters \((\d+)\)$/, (_, n) => `Filtros (${n})`],
   [/^Your last (\d+) shows$/, (_, n) => `Tus últimos ${n} shows`],
 ];
 
