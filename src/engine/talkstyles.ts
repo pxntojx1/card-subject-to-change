@@ -128,6 +128,9 @@ export function styleModifier(ctx: TalkContext): { bonus: number; note?: string 
     case 'faceoff': case 'challenge': case 'signing': case 'attack':
       if (!ctx.sidesReady) return { bonus: -8, note: 'It needs someone on both sides.' };
       return ctx.contrast ? { bonus: 3 } : { bonus: 0 };
+    case 'interview':
+      // A quick word backstage only goes so far, however good the talker.
+      return { bonus: -4 };
     default:
       return { bonus: 0 };
   }

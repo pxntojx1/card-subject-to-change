@@ -276,7 +276,8 @@ function simulateTalk(world: World, ev: ScheduledEvent, seg: TalkSegment, rng: R
   const changes: Record<string, number> = {};
   for (const w of ps) {
     const before = popularityIn(w, ev.region);
-    const d = ((r.rating - expectedRating(popularityIn(w, ev.region))) / 50) * eventWeight(ev);
+    // A strong promo gets someone over; being on TV at all helps a little, like in a match.
+    const d = (((r.rating - expectedRating(popularityIn(w, ev.region))) / 40) + 0.08) * eventWeight(ev);
     shiftPopularity(w, d > 0 ? d * gimmickPull(world, w) : d, exp, world.promotions[ev.promotionId].popularity);
     w.lastAppearanceDay = world.day;
     changes[w.id] = round1(popularityIn(w, ev.region) - before);

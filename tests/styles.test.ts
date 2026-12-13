@@ -26,7 +26,8 @@ describe('off-screen events', () => {
   it('each promotion gets roughly 2-4 a month and the player can answer them', () => {
     const w = createGame({ seed: 4, playerPromotionId: 'p_anw' });
     advanceDays(w, 120, { autoBookPlayer: true });
-    for (const p of Object.values(w.promotions)) {
+    // Companies that opened or closed during the run don't have a full two months.
+    for (const p of Object.values(w.promotions).filter((x) => x.closed === undefined && (x.founded ?? -1e9) < w.day - 56)) {
       const recent = (p.incidentDays ?? []).filter((d) => d > w.day - 56).length;
       expect(recent).toBeGreaterThanOrEqual(2);
       expect(recent).toBeLessThanOrEqual(9);

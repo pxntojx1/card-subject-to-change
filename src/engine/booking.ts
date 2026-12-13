@@ -88,6 +88,8 @@ export function titleChangeOdds(t: Title, ev: ScheduledEvent): number {
   return Math.min(0.6, base + (ev.flagship ? 0.1 : 0));
 }
 
+const maxPop = (w: Wrestler) => Math.max(...Object.values(w.popularity));
+
 export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] {
   const region = ev.region;
   const kept = (ev.card ?? []).filter((s) => (s.kind === 'match' ? s.sides.flat() : s.participants).length > 0);
@@ -159,7 +161,15 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
       const kind = rng.chance(0.3) ? 'angle' : 'promo';
       // Rivals from opposite sides in one promo: that's a face-off.
       const opposite = other && f.sideA.includes(talker.id) !== f.sideA.includes(other.id);
-      feudPromos.push({
+      const heel = [...a, ...b].find((w) => w.alignment === 'heel');
+      const face = heel && (f.sideA.includes(heel.id) ? b : a).find((w) => w.alignment !== 'heel');
+      const fresh = (w: Wrestler) => titles.some((x) => x.holderIds.includes(w.id) && (x.history[x.history.length - 1]?.wonDay ?? -999) >= world.day - 14);
+      if (fresh(talker) && !other) {
+        feudPromos.push({ kind: 'promo', style: 'celebration', id: newId(world, 's'), participants: [talker.id], minutes: 4, feudId: f.id });
+      } else if (heel && face && f.heat >= 45 && rng.chance(0.25)) {
+        // A hot feud boils over: the heel jumps the face.
+        feudPromos.push({ kind: 'angle', style: 'attack', id: newId(world, 's'), participants: [heel.id, face.id], targets: [face.id], minutes: 3, feudId: f.id });
+      } else feudPromos.push({
         kind, id: newId(world, 's'), ...(opposite && kind === 'promo' ? { style: 'faceoff' as const, targets: [other.id] } : {}),
         participants: other ? [talker.id, other.id] : [talker.id], minutes: other ? 6 : 5, feudId: f.id,
       });
@@ -274,8 +284,15 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
   const promos: TalkSegment[] = [...keptTalks, ...feudPromos.slice(0, Math.max(promoTarget, feudPromos.length))];
   const talkers = [...roster].sort((a, b) => b.attrs.mic + b.popularity[region] - (a.attrs.mic + a.popularity[region]));
   for (let i = 0; promos.length < promoTarget + keptTalks.length && i < talkers.length; i++) {
-    if (promos.some((p) => p.participants.includes(talkers[i].id))) continue;
-    promos.push({ kind: 'promo', id: newId(world, 's'), participants: [talkers[i].id], minutes: 5 });
+    const t = talkers[i];
+    if (promos.some((p) => p.participants.includes(t.id))) continue;
+    // Fresh champions show off the gold; people back from a long absence get a return; the rest talk.
+    const champ = titles.some((x) => x.holderIds.includes(t.id) && (x.history[x.history.length - 1]?.wonDay ?? -999) >= world.day - 14);
+    const back = t.lastAppearanceDay !== undefined && ev.day - t.lastAppearanceDay >= 60 && maxPop(t) >= 30;
+    if (champ) promos.push({ kind: 'promo', style: 'celebration', id: newId(world, 's'), participants: [t.id], minutes: 4 });
+    else if (back) promos.push({ kind: 'angle', style: 'debut', id: newId(world, 's'), participants: [t.id], minutes: 3 });
+    else if (t.cardPosition !== 'main' && t.cardPosition !== 'upper' && rng.chance(0.4)) promos.push({ kind: 'promo', style: 'interview', id: newId(world, 's'), participants: [t.id], minutes: 3 });
+    else promos.push({ kind: 'promo', id: newId(world, 's'), participants: [t.id], minutes: 5 });
   }
   // Kept segments keep their minutes; only the assistant's own segments are timed.
   const freshMain = keptMatches.length ? undefined : main;

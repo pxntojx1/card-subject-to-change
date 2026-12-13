@@ -24,13 +24,17 @@ export function chronicle(world: World, e: ChronicleEntry) {
 }
 
 const ADJ = ['Pacific', 'Northern', 'Capital', 'Iron', 'Golden', 'Midnight', 'Southern', 'Thunder', 'Union', 'Coastal', 'Steel', 'Red Line', 'Frontier', 'Harbor', 'Summit'];
-const NOUN = ['Wrestling', 'Championship Wrestling', 'Pro Wrestling', 'Wrestling Alliance', 'Fight Club', 'Grappling Federation', 'Wrestling League'];
+const NOUN = ['Wrestling', 'Championship Wrestling', 'Pro Wrestling', 'Wrestling Alliance', 'Wrestling Club', 'Grappling Federation', 'Wrestling League'];
 const SHOW = ['Uprising', 'Fight Night', 'Rumble Hour', 'Main Event', 'Brawl Live', 'Collision', 'Breakout', 'Showdown'];
+
+/** Initials real companies use: a generated promotion never takes one. */
+const REAL = new Set(['UFC', 'WWE', 'WWF', 'WCW', 'ECW', 'AEW', 'TNA', 'NJPW', 'AJPW', 'ROH', 'CMLL', 'AAA', 'NWA', 'MLW', 'GCW', 'PWG', 'WOW', 'NXT', 'CZW', 'AWA', 'USWA', 'SMW', 'GFW', 'NOAH', 'WWA', 'IWA', 'FMW', 'UWF', 'PWA', 'CWA', 'IWGP', 'PFL', 'WBA', 'WBC', 'IBF', 'WBO']);
 
 function abbrOf(name: string, world: World): string {
   const base = name.split(/\s+/).filter((x) => /^[A-Z]/.test(x)).map((x) => x[0]).join('').slice(0, 4) || 'NEW';
+  const taken = (a: string) => REAL.has(a) || Object.values(world.promotions).some((p) => p.abbr === a);
   let a = base, i = 2;
-  while (Object.values(world.promotions).some((p) => p.abbr === a)) a = `${base}${i++}`;
+  while (taken(a)) a = `${base}${i++}`;
   return a;
 }
 
