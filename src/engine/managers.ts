@@ -3,9 +3,7 @@ import type { MatchSegment, Promotion, ScheduledEvent, World, Wrestler } from '.
 import { Rng, hashString } from './rng';
 import { contractsOf, defaultExclusive, rosterOf, worksFor } from './deals';
 import { askingSalary } from './economy';
-import { defaultChemistry } from './ratings/match';
-import { clamp, round1 } from './util';
-import { addInbox } from './inbox';
+import { round1 } from './util';
 
 /** A manager can look after this many wrestlers at once. */
 export const MAX_CLIENTS = 3;
@@ -22,13 +20,12 @@ export function eligibleManagers(world: World, w: Wrestler, pid: string): Wrestl
   return rosterOf(world, pid).filter((m) => m.id !== w.id && m.managerId !== w.id && (clientsOf(world, m).length < MAX_CLIENTS || w.managerId === m.id));
 }
 
-/** Assign or remove a manager. The bond starts from how well the two get on. */
+/** Assign or remove a manager. */
 export function setManager(world: World, w: Wrestler, managerId: string | undefined) {
-  if (!managerId) { delete w.managerId; delete w.managerBond; return; }
+  if (!managerId) { delete w.managerId; return; }
   const m = world.wrestlers[managerId];
   if (!m || m.id === w.id || !together(w, m)) return;
   w.managerId = m.id;
-  w.managerBond = Math.round(clamp(55 + defaultChemistry(w, m, String(world.rosterSeed ?? world.seed)) * 2.5));
 }
 
 /** Their manager, if they're there for this show: same promotion, not away or suspended. */
@@ -51,7 +48,7 @@ export function withMouthpiece(world: World, w: Wrestler, pid: string): { w: Wre
 
 /**
  * A match with managers at ringside. Their charisma adds to the atmosphere; a heel manager
- * may get involved to win it, which draws heat but cheapens the match. The bond moves with results.
+ * may get involved to win it, which draws heat but cheapens the match.
  */
 export function ringsideEffect(world: World, ev: ScheduledEvent, seg: MatchSegment, rng: Rng): { bonus: number; heat: number; notes: string[] } {
   const notes: string[] = [];
@@ -73,7 +70,6 @@ export function ringsideEffect(world: World, ev: ScheduledEvent, seg: MatchSegme
           notes.push(`${m.name} got involved to help ${w.name} win.`);
         }
       }
-      if (seg.winner !== null) w.managerBond = Math.round(clamp((w.managerBond ?? 50) + (seg.winner === i ? 2 : -2)));
     }
   });
   return { bonus: round1(Math.min(bonus, 2.5)), heat, notes };
@@ -96,23 +92,13 @@ export function hireAsManager(world: World, w: Wrestler, pid: string): string {
   return `${w.name} is back as a manager.`;
 }
 
-/**
- * Weekly: unhappy pairs drift apart (the player decides through an incident when it boils over),
- * AI promotions sometimes pair a poor talker with a good one, and split pairs that sour.
- */
+/** Weekly: pairs that no longer share a roster split, and AI promotions sometimes pair a poor talker with a good one. */
 export function weeklyManagers(world: World) {
   const rng = new Rng(hashString(`${world.seed}:managers:${world.day}`));
   for (const w of Object.values(world.wrestlers)) {
     if (!w.managerId) continue;
     const m = world.wrestlers[w.managerId];
-    if (!m || m.retired || !together(w, m)) { delete w.managerId; delete w.managerBond; continue; }
-    let d = 0;
-    if (w.morale < 35) d -= 1;
-    if (m.morale < 35) d -= 1;
-    if (w.morale >= 65 && m.morale >= 65) d += 1;
-    w.managerBond = Math.round(clamp((w.managerBond ?? 50) + d));
-    const ai = !worksFor(w, world.playerPromotionId);
-    if (ai && (w.managerBond ?? 50) < 15 && rng.chance(0.1)) { delete w.managerId; delete w.managerBond; }
+    if (!m || m.retired || !together(w, m)) delete w.managerId;
   }
   for (const p of Object.values(world.promotions)) {
     if (p.id === world.playerPromotionId || !rng.chance(0.04)) continue;
@@ -124,7 +110,3 @@ export function weeklyManagers(world: World) {
   }
 }
 
-/** For the inbox when the player's pair splits on bad terms. */
-export function splitNotice(world: World, w: Wrestler, m: Wrestler, feud: boolean) {
-  addInbox(world, { category: 'roster', title: feud ? `${m.name} turned on ${w.name}` : `${w.name} and ${m.name} part ways`, body: feud ? `The partnership is over and it's personal now. A feud between them has started.` : `${m.name} no longer manages ${w.name}.`, ref: { type: 'wrestler', id: w.id } });
-}

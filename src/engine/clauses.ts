@@ -115,9 +115,9 @@ export function afterLeaving(world: World, w: Wrestler, pid: string, c: Wrestler
     if (pid === world.playerPromotionId) addInbox(world, { category: 'roster', title: `${old} has to change names`, body: `You own the name "${old}". They'll wrestle as ${w.name} from now on.`, ref: { type: 'wrestler', id: w.id } });
   }
   // A manager and client who no longer share a roster split up.
-  if (w.managerId && !contractsOf(w).some((x) => worksFor(world.wrestlers[w.managerId!], x.promotionId))) { delete w.managerId; delete w.managerBond; }
+  if (w.managerId && !contractsOf(w).some((x) => worksFor(world.wrestlers[w.managerId!], x.promotionId))) delete w.managerId;
   for (const o of Object.values(world.wrestlers)) {
-    if (o.managerId === w.id && !contractsOf(o).some((x) => worksFor(w, x.promotionId))) { delete o.managerId; delete o.managerBond; }
+    if (o.managerId === w.id && !contractsOf(o).some((x) => worksFor(w, x.promotionId))) delete o.managerId;
   }
 }
 

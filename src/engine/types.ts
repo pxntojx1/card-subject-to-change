@@ -203,7 +203,6 @@ export interface Wrestler {
   /** Their manager or valet: another wrestler on the same roster. */
   managerId?: string;
   /** How well they get on with their manager, 0-100. */
-  managerBond?: number;
   /** Works only as a manager: doesn't wrestle. */
   managerOnly?: boolean;
   /** Day they hung up the boots, and the promotion they retired from. */

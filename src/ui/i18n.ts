@@ -939,10 +939,6 @@ None|Ninguno
 Works only as a manager (doesn't wrestle)|Solo trabaja como mánager (no lucha)
 No manager. A manager talks for them in promos when they're better on the mic, and helps at ringside.|Sin mánager. Un mánager habla por él en las promos cuando es mejor con el micrófono, y ayuda junto al ring.
 Retired from the ring, but they could still work as a manager or valet.|Retirado del ring, pero aún podría trabajar como mánager o valet.
-They work great together.|Trabajan genial juntos.
-They get along.|Se llevan bien.
-Things are a bit cold.|La relación está algo fría.
-They barely speak.|Apenas se hablan.
 All their deals are non-exclusive: you can sign them now, on the side or exclusively.|Todos sus contratos son no exclusivos: puedes ficharlo ya, como acuerdo paralelo o en exclusiva.
 Spanish covers menus, buttons and labels. Stories, news and messages written by the game are still in English.|El español cubre menús, botones y etiquetas. Las historias, noticias y mensajes que escribe el juego siguen en inglés.`;
 

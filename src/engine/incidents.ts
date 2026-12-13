@@ -15,8 +15,7 @@ import { matchStyleOf } from './ratings/match';
 import { popularityIn } from './ratings/wrestler';
 import { REGION_IDS, regionName } from './regions';
 import { clamp, newId, round1 } from './util';
-import { contractsOf, worksFor } from './deals';
-import { startFeud } from './card';
+import { worksFor } from './deals';
 
 export type IncidentType = 'controversy' | 'injury' | 'positive' | 'company';
 
@@ -378,32 +377,6 @@ export const INCIDENTS: IncidentDef[] = [
         body: `${w.name} reported symptoms after their last match. The doctors have pulled them for two weeks.${shows.length ? `\nPulled from: ${shows.join(', ')}.` : ''}`,
         news: [{ who: 'insider', mood: 'neutral', lines: ['{n} is out with a concussion. {promo} is being careful, which is the right call.'] }],
       };
-    },
-  },
-  {
-    kind: 'manager_split', type: 'controversy', label: 'Falling out with their manager', weight: 6,
-    pick: ({ rng, roster }) => {
-      const ws = roster.filter((x) => x.managerId && (x.managerBond ?? 50) < 25 && roster.some((m) => m.id === x.managerId));
-      const w = weightedPick(rng, ws, (x) => 30 - (x.managerBond ?? 0));
-      return w && [w, roster.find((m) => m.id === w.managerId)!];
-    },
-    run: (_ctx, [w, m]) => ({
-      title: `${w.name} and ${m.name} are at each other's throats`, mood: 'bad', record: `Fell out with their manager, ${m.name}`,
-      body: `${w.name} and their manager ${m.name} have stopped getting along. The locker room expects a split.\nYou could turn it into a storyline: ${m.name} turns on ${w.name} and they feud. Or they quietly part ways.`,
-      actions: [{ id: 'feud', label: 'Make it a feud' }, { id: 'part', label: 'Let them part ways' }],
-      ai: (rng) => (rng.chance(0.4) ? 'feud' : 'part'),
-      news: [{ who: 'insider', mood: 'neutral', lines: ['Word is {n} and their manager are barely speaking backstage.'] }],
-    }),
-    answer: (world, [w, m], a) => {
-      const pid = contractsOf(w).find((c) => worksFor(m, c.promotionId))?.promotionId;
-      delete w.managerId; delete w.managerBond;
-      if (a === 'feud' && pid) {
-        if (m.alignment === w.alignment) m.alignment = w.alignment === 'heel' ? 'face' : 'heel';
-        startFeud(world, pid, [w.id], [m.id]);
-        return `${m.name} turned on ${w.name}. They're feuding now.`;
-      }
-      morale(w, 2); morale(m, 2);
-      return `${m.name} no longer manages ${w.name}.`;
     },
   },
   {

@@ -154,18 +154,16 @@ describe('managers', () => {
     expect(v.w.attrs.mic).toBeGreaterThan(mute.attrs.mic);
   });
 
-  it('managers at ringside add to the match and the bond follows results', () => {
+  it('managers at ringside add to the match', () => {
     const w = createGame({ seed: 4 });
     const me = w.playerPromotionId;
     const ev = Object.values(w.events).filter((e) => e.promotionId === me && !e.result).sort((a, b) => a.day - b.day)[0];
     const [a, b, m] = rosterOf(w, me);
     m.attrs.charisma = 95;
     setManager(w, a, m.id);
-    const bond = a.managerBond!;
     const seg = { id: 'x', kind: 'match', sides: [[a.id], [b.id]], matchType: 'singles', minutes: 10, winner: 0, finish: 'clean' } as MatchSegment;
     const fx = ringsideEffect(w, ev, seg, new Rng(1));
     expect(fx.bonus).not.toBe(0);
-    expect(a.managerBond).toBe(bond + 2);
   });
 
   it('a retired wrestler can come back as a manager only, and never wrestles', () => {

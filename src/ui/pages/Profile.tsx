@@ -797,14 +797,12 @@ function ManagerPanel({ world, w, refresh, go }: Pick<GameCtx, 'world' | 'refres
   }
   if (!mine && !mgr && !clients.length) return null;
   const options = mine ? eligibleManagers(world, w, me) : [];
-  const bond = w.managerBond ?? 50;
   return (
     <section className="panel manager-panel">
       <div className="panel-head"><h3>Manager</h3>{w.managerOnly && <span className="tag">Manager only</span>}</div>
       {mgr ? (
         <p className="small">
-          Managed by <button className="linkish" onClick={() => go({ name: 'wrestler', id: mgr.id })}>{mgr.name}</button>.{' '}
-          <span className={bond >= 60 ? 'pos' : bond >= 35 ? 'muted' : 'neg'}>{bond >= 75 ? 'They work great together.' : bond >= 55 ? 'They get along.' : bond >= 35 ? 'Things are a bit cold.' : 'They barely speak.'}</span>
+          Managed by <button className="linkish" onClick={() => go({ name: 'wrestler', id: mgr.id })}>{mgr.name}</button>.
         </p>
       ) : !w.managerOnly && <p className="small muted">No manager. A manager talks for them in promos when they're better on the mic, and helps at ringside.</p>}
       {mine && !w.managerOnly && (
