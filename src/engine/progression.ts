@@ -2,7 +2,7 @@
 // local promotion to a global one, and the year-end awards.
 // Everything runs from the weekly upkeep and never touches the simulation RNG.
 
-import type { Award, Objective, ObjectiveKind, Promotion, PromotionSize, RegionId, VenueSize, World, Wrestler } from './types';
+import type { Award, Objective, ObjectiveKind, Promotion, PromotionSize, RegionId, World, Wrestler } from './types';
 import { Rng, hashString } from './rng';
 import { addInbox } from './inbox';
 import { dateOf } from './calendar';
@@ -10,6 +10,8 @@ import { formatMoney } from './economy';
 import { regionName, REGION_IDS } from './regions';
 import { incidentPost } from './social';
 import { clamp, mean, newId, round1 } from './util';
+import { EXPANSION, resize } from './growth';
+import { worksFor, activePromotions } from './deals';
 
 export const QUARTER = 91;
 export const FIRED_AT = 10;
@@ -19,9 +21,9 @@ export const sizeLabel = (s: PromotionSize) => SIZE_LABEL[s];
 
 /** What it takes to grow to the next size. */
 export const GROWTH: Record<Exclude<PromotionSize, 'global'>, { next: PromotionSize; homePop: number; otherRegions: number; otherPop: number; money: number }> = {
-  local: { next: 'regional', homePop: 40, otherRegions: 0, otherPop: 0, money: 150_000 },
-  regional: { next: 'national', homePop: 58, otherRegions: 1, otherPop: 25, money: 1_500_000 },
-  national: { next: 'global', homePop: 78, otherRegions: 3, otherPop: 35, money: 15_000_000 },
+  local: { next: 'regional', homePop: 32, otherRegions: 0, otherPop: 0, money: 150_000 },
+  regional: { next: 'national', homePop: 50, otherRegions: 1, otherPop: 20, money: 1_500_000 },
+  national: { next: 'global', homePop: 72, otherRegions: 2, otherPop: 30, money: 15_000_000 },
 };
 const CONFIDENCE_TO_GROW = 50;
 
@@ -32,7 +34,7 @@ const MATCH_BAR: Record<PromotionSize, number> = { local: 65, regional: 70, nati
 const POP_GAIN: Record<PromotionSize, number> = { local: 2, regional: 1.5, national: 1, global: 0.5 };
 
 const me = (world: World) => world.promotions[world.playerPromotionId];
-const roster = (world: World, pid: string) => Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === pid && !w.retired);
+const roster = (world: World, pid: string) => Object.values(world.wrestlers).filter((w) => worksFor(w, pid) && !w.retired);
 const hasTv = (world: World, pid: string) => Object.values(world.tvContracts).some((c) => c.promotionId === pid && c.endDay > world.day);
 const bestOtherRegion = (p: Promotion): RegionId =>
   REGION_IDS.filter((r) => r !== p.homeRegion).sort((a, b) => p.popularity[b] - p.popularity[a])[0];
@@ -123,6 +125,7 @@ export function adjustConfidence(world: World, delta: number, text: string) {
   if (b.log.length > 60) b.log.splice(0, b.log.length - 60);
   if (before > 30 && b.confidence <= 30 && b.confidence > FIRED_AT)
     addInbox(world, { category: 'system', title: 'The owner is losing patience', body: `Confidence in you is down to ${Math.round(b.confidence)}. If it falls to ${FIRED_AT}, you're out. Meet your objectives and keep the books in order.` });
+  if (b.selfOwned) return;
   if (b.confidence <= FIRED_AT && !world.gameOver) {
     world.gameOver = { day: world.day, reason: 'The owner has lost confidence in you and let you go.' };
     addInbox(world, { category: 'system', title: "You've been fired", body: world.gameOver.reason });
@@ -165,29 +168,12 @@ export function growthStatus(world: World, p = me(world)) {
   return { next: g.next, checks, ready: checks.every((c) => c.ok) };
 }
 
-const VENUE_UP: Record<VenueSize, VenueSize> = { bar: 'hall', hall: 'arena', arena: 'big_arena', big_arena: 'stadium', stadium: 'stadium' };
-
 function checkGrowth(world: World) {
   const p = me(world);
   const st = growthStatus(world, p);
   if (!st?.ready) return;
-  const from = p.size;
-  p.size = st.next;
-  p.grewDay = world.day;
-  // Bigger company, bigger buildings.
-  for (const s of p.shows) s.venueSize = VENUE_UP[s.venueSize];
-  for (const e of Object.values(world.events)) if (e.promotionId === p.id && !e.result && e.day > world.day) e.venueSize = VENUE_UP[e.venueSize];
-  adjustConfidence(world, 10, `Grew from ${sizeLabel(from)} to ${sizeLabel(p.size)}`);
-  addInbox(world, {
-    category: 'system',
-    title: `${p.name} is now a ${sizeLabel(p.size).toLowerCase()} promotion`,
-    body: `The company has outgrown its ${sizeLabel(from).toLowerCase()} roots. Your shows move to bigger venues, bigger names will take your calls, and costs and salaries go up with it.`,
-  });
-  incidentPost(world, `grow:${world.day}`, p.id, 'insider', [
-    '{promo} has officially gone {size}. Remarkable growth.',
-    'Big news: {promo} is expanding. They are now a {size} promotion.',
-  ], 'positive', { size: sizeLabel(p.size).toLowerCase() });
-  incidentPost(world, `grow:${world.day}`, p.id, 'fan', ['Been watching {promo} since the small rooms. So proud.', '{promo} going {size}? We did it, everyone.'], 'hype', { size: sizeLabel(p.size).toLowerCase() });
+  p.money -= EXPANSION[st.next as keyof typeof EXPANSION];
+  resize(world, p, st.next);
 }
 
 // ------------------------------------------------------------------ awards
@@ -241,11 +227,11 @@ function giveAwards(world: World, year: number) {
   if (feud) awards.push({ category: 'Feud of the Year', winner: `${name(feud.sideA)} vs ${name(feud.sideB)}`, detail: `${world.promotions[feud.promotionId].abbr}, peak heat ${Math.round(feud.peakHeat ?? feud.heat)}`, wrestlerIds: [...feud.sideA, ...feud.sideB], promotionId: feud.promotionId });
 
   // Promotion of the year: biggest home growth.
-  const potY = Object.values(world.promotions)
+  const potY = activePromotions(world)
     .map((p) => ({ p, gain: p.popularity[p.homeRegion] - (p.yearStartPop ?? p.prestige) }))
     .sort((a, b) => b.gain - a.gain)[0];
   awards.push({ category: 'Promotion of the Year', winner: potY.p.name, detail: `${potY.gain >= 0 ? '+' : ''}${potY.gain.toFixed(1)} popularity in ${regionName(potY.p.homeRegion)}`, promotionId: potY.p.id });
-  for (const p of Object.values(world.promotions)) p.yearStartPop = p.popularity[p.homeRegion];
+  for (const p of activePromotions(world)) p.yearStartPop = p.popularity[p.homeRegion];
 
   (world.awards ??= []).push({ year, awards });
 
@@ -271,10 +257,13 @@ function giveAwards(world: World, year: number) {
 // ------------------------------------------------------------------ upkeep
 
 /** Make sure a save has a board (old saves, new games). */
+/** Road to Glory: weeks in debt before the bank closes the company. */
+export const DEBT_WEEKS = 12;
+
 export function ensureBoard(world: World) {
   if (world.board) return;
   world.board = { confidence: 60, objectives: [], lastSetDay: -999, log: [] };
-  for (const p of Object.values(world.promotions)) p.yearStartPop ??= p.popularity[p.homeRegion];
+  for (const p of activePromotions(world)) p.yearStartPop ??= p.popularity[p.homeRegion];
 }
 
 /** Daily: awards on the first day of a new year. */
@@ -290,6 +279,16 @@ export function weeklyProgression(world: World) {
   const b = world.board!;
   checkObjectives(world);
   if (world.day - b.lastSetDay >= QUARTER) setObjectives(world);
+  if (b.selfOwned) {
+    // Your own money: the bank gives you a few months to get out of debt.
+    b.debtWeeks = me(world).money < 0 ? (b.debtWeeks ?? 0) + 1 : 0;
+    if (b.debtWeeks === 4) addInbox(world, { category: 'finance', title: 'The bank is calling', body: `You have been in debt for a month. After ${DEBT_WEEKS} weeks in the red the bank closes the company.` });
+    if (b.debtWeeks >= DEBT_WEEKS) {
+      world.gameOver = { day: world.day, reason: `${me(world).name} spent ${DEBT_WEEKS} weeks in debt and the bank closed it down.` };
+      addInbox(world, { category: 'system', title: 'Out of business', body: world.gameOver.reason });
+      return;
+    }
+  }
   if (me(world).money < 0) adjustConfidence(world, -3, 'The company is in debt');
   // Without news either way, the owner's mood drifts back towards neutral.
   else b.confidence = round1(b.confidence + (50 - b.confidence) * 0.04);

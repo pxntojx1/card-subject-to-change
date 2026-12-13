@@ -3,14 +3,14 @@ import { advanceDays, answerInbox, createGame, overallRating, personalityFor, po
 
 describe('people: personality, happiness, development', () => {
   it('personality is stable for a wrestler', () => {
-    const w = createGame({ seed: 5, playerPromotionId: 'p_stw' });
+    const w = createGame({ seed: 5, playerPromotionId: 'p_anw' });
     const x = Object.values(w.wrestlers)[0];
     expect(personalityFor(x)).toEqual(personalityFor(x));
     expect(x.personality).toEqual(personalityFor(x));
   });
 
   it('young wrestlers who work improve; records are kept', () => {
-    const w = createGame({ seed: 9, playerPromotionId: 'p_stw' });
+    const w = createGame({ seed: 9, playerPromotionId: 'p_anw' });
     const before = Object.fromEntries(Object.values(w.wrestlers).map((x) => [x.id, overallRating(x.attrs)]));
     advanceDays(w, 200, { autoBookPlayer: true });
     const young = Object.values(w.wrestlers).filter((x) => (w.day - x.birthDay) / 365.25 < 26 && (x.stats?.matches ?? 0) >= 15);
@@ -24,7 +24,7 @@ describe('people: personality, happiness, development', () => {
   });
 
   it('unused wrestlers get unhappy and complain; replies change morale', () => {
-    const w = createGame({ seed: 21, playerPromotionId: 'p_stw' });
+    const w = createGame({ seed: 21, playerPromotionId: 'p_anw' });
     advanceDays(w, 150, { autoBookPlayer: true });
     const asks = w.inbox.filter((m) => m.actions?.some((a) => a.id.startsWith('promise_')));
     expect(asks.length).toBeGreaterThan(0);
@@ -38,7 +38,7 @@ describe('people: personality, happiness, development', () => {
   });
 
   it('shows get reactions after they end', () => {
-    const w = createGame({ seed: 3, playerPromotionId: 'p_stw' });
+    const w = createGame({ seed: 3, playerPromotionId: 'p_anw' });
     advanceDays(w, 30, { autoBookPlayer: true });
     const shows = Object.values(w.events).filter((e) => e.result && e.promotionId === w.playerPromotionId);
     expect(shows.some((e) => postsAfterShow(w, e.id).length >= 2)).toBe(true);

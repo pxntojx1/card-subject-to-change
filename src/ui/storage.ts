@@ -120,22 +120,51 @@ export async function deleteSave(slot: string) {
   }
 }
 
-type Downloads = { save: (f: { filename: string; data: string }) => Promise<unknown> };
+type Downloads = { save: (f: { filename: string; data: string | Blob }) => Promise<unknown> };
 type ClaudeHost = { use: (name: string) => Promise<unknown> };
 
 /** Offers a file. Inside the Claude artifact viewer this goes through its downloads capability. */
-export async function download(filename: string, text: string) {
+export async function download(filename: string, text: string | Uint8Array) {
+  const data = typeof text === 'string' ? text : new Blob([text as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   const host = (window as unknown as { claude?: ClaudeHost }).claude;
   if (host?.use) {
     const downloads = (await host.use('downloads')) as Downloads | null;
     if (downloads) {
-      try { await downloads.save({ filename, data: text }); } catch { /* declined */ }
+      try { await downloads.save({ filename, data }); } catch { /* declined */ }
       return;
     }
   }
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.href = URL.createObjectURL(typeof data === 'string' ? new Blob([data], { type: 'application/json' }) : data);
   a.download = filename;
+  a.style.display = 'none';
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(a.href);
+  // Some browsers start the download after the click returns.
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+/** A save as a file the player keeps, to move it to another browser or site. */
+export async function exportSave(slot: string) {
+  const w = await loadWorld(slot);
+  if (!w) return;
+  const p = w.promotions[w.playerPromotionId];
+  const date = formatDate(w.startDate, w.day).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  await download(`${p?.abbr ?? 'save'}-${date}.cstc-save.json`, JSON.stringify({ format: 'cstc-save', version: 1, world: w }));
+}
+
+/** Read a save file into a new slot. Returns an error message, or '' on success. */
+export async function importSave(file: File): Promise<string> {
+  let json: unknown;
+  try {
+    json = JSON.parse(await file.text());
+  } catch {
+    return 'That file is not a save. Save files end in .cstc-save.json.';
+  }
+  const w = (json as { format?: string; world?: World }).format === 'cstc-save' ? (json as { world: World }).world : (json as World);
+  if (!w || typeof w !== 'object' || !w.promotions || !w.wrestlers || !w.playerPromotionId || typeof w.day !== 'number') {
+    return 'That file is not a save. To start from a database (.xlsx, .json or .mdb), use New save instead.';
+  }
+  await saveWorld(w, newSlot());
+  return '';
 }

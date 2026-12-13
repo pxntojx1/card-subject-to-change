@@ -44,7 +44,7 @@ describe('booking a card', () => {
     const est = estimateCard(world, ev, [p, m]);
     expect(est.segments.every((s) => s && s.rating > 0 && s.low <= s.rating && s.rating <= s.high)).toBe(true);
     expect(est.show!.rating).toBeGreaterThan(0);
-    expect(est.used).toBe(17);
+    expect(est.used).toBe(19); // 12 + 2 entrance + 5 promo
     expect(JSON.stringify(world)).toBe(afterNew);
     expect(afterNew).not.toBe(before); // only newId counters moved
   });

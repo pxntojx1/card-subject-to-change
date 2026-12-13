@@ -1,6 +1,8 @@
-import type { CSSProperties, ReactNode } from 'react';
-import { type Post, type World, formatDate, hashString, ideaBlocker } from '../engine';
+import type { CSSProperties } from 'react';
+import { type Post, type World, formatDate, hashString, ideaBlocker, ideaBookedOn } from '../engine';
 import { Avatar, Icon, ShowTile } from './art';
+import { linkText, PLink, useNav } from './links';
+import { worksFor } from '../engine';
 
 const FAN_COLORS = ['#8e6cff', '#4fc3c7', '#f2b84b', '#ff6b57', '#6fdc9a', '#e0446a', '#7cc4ff'];
 
@@ -22,30 +24,6 @@ function AuthorPic({ world, post }: { world: World; post: Post }) {
 
 const KIND_LABEL: Record<Post['author']['kind'], string | undefined> = { wrestler: 'Wrestler', insider: 'Insider', promotion: 'Official', fan: undefined };
 
-/** Wrestler names in the text become links to their profiles. */
-function linkify(world: World, text: string, open: (id: string) => void): ReactNode[] {
-  const named = Object.values(world.wrestlers)
-    .filter((w) => text.includes(w.name))
-    .sort((a, b) => b.name.length - a.name.length);
-  if (!named.length) return [text];
-  const out: ReactNode[] = [];
-  let rest = text;
-  let key = 0;
-  while (rest) {
-    let hit: { at: number; w: (typeof named)[number] } | undefined;
-    for (const w of named) {
-      const at = rest.indexOf(w.name);
-      if (at >= 0 && (!hit || at < hit.at || (at === hit.at && w.name.length > hit.w.name.length))) hit = { at, w };
-    }
-    if (!hit) { out.push(rest); break; }
-    if (hit.at) out.push(rest.slice(0, hit.at));
-    const id = hit.w.id;
-    out.push(<button key={key++} className="linkish name-link" onClick={() => open(id)}>{hit.w.name}</button>);
-    rest = rest.slice(hit.at + hit.w.name.length);
-  }
-  return out;
-}
-
 const BOOK_LABEL: Record<NonNullable<Post['idea']>['kind'], string> = { dream_match: 'Book this match', title: 'Book the title match', push: 'Give them a promo', turn: 'Book the turn' };
 
 const IDEA_LABEL: Record<NonNullable<Post['idea']>['kind'], string> = { dream_match: 'Dream match', title: 'Title pick', push: 'Push', turn: 'Turn' };
@@ -58,12 +36,13 @@ export function PostCard({ world, post, onOpenEvent, onOpenWrestler, onTalk, sav
   /** Book a fan idea on the next show. */
   onBook?: (post: Post) => void; style?: CSSProperties;
 }) {
+  const nav = useNav();
   const blocker = post.idea && onBook ? ideaBlocker(world, post.idea) : undefined;
-  const booked = post.bookedEventId ? world.events[post.bookedEventId] : undefined;
+  const booked = ideaBookedOn(world, post);
   const ev = post.eventId ? world.events[post.eventId] : undefined;
   const label = KIND_LABEL[post.author.kind];
   const talkable = post.report && onTalk
-    ? post.report.wrestlerIds.map((id) => world.wrestlers[id]).filter((w) => w && w.contract?.promotionId === world.playerPromotionId)
+    ? post.report.wrestlerIds.map((id) => world.wrestlers[id]).filter((w) => w && worksFor(w, world.playerPromotionId))
     : [];
   return (
     <article className={`post mood-${post.mood}`} style={style}>
@@ -72,14 +51,14 @@ export function PostCard({ world, post, onOpenEvent, onOpenWrestler, onTalk, sav
         <header className="post-head">
           {post.author.wrestlerId && onOpenWrestler
             ? <button className="linkish author-link" onClick={() => onOpenWrestler(post.author.wrestlerId!)}>{post.author.name}</button>
-            : <strong>{post.author.name}</strong>}
+            : post.author.kind === 'promotion' && post.author.promotionId ? <strong><PLink id={post.author.promotionId}>{post.author.name}</PLink></strong> : <strong>{post.author.name}</strong>}
           {label && <span className={`post-badge ${post.author.kind}`}>{label}</span>}
           {post.idea && <span className="post-badge idea">{IDEA_LABEL[post.idea.kind]}</span>}
           <span className="small muted">{post.author.handle}</span>
           <span className="spacer" />
           <span className="small muted">{formatDate(world.startDate, post.day, false)}</span>
         </header>
-        <p className="post-text">{onOpenWrestler ? linkify(world, post.text, onOpenWrestler) : post.text}</p>
+        <p className="post-text">{nav ? linkText(world, post.text, nav.go, onOpenWrestler) : post.text}</p>
         <footer className="post-foot small muted">
           <span title="Likes"><Icon name="heart" size={15} /> {compact(post.likes)}</span>
           <span title="Reposts"><Icon name="repost" size={15} /> {compact(post.reposts)}</span>

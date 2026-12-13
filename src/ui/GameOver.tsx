@@ -1,3 +1,4 @@
+import { Linked } from './links';
 import { useEffect, useRef } from 'react';
 import { type World, formatDate, sizeLabel } from '../engine';
 
@@ -13,7 +14,7 @@ export function GameOver({ world, onMenu, onStay }: { world: World; onMenu: () =
   return (
     <dialog ref={ref} className="seg-dialog nego game-over" aria-labelledby="go-title" onCancel={(e) => { e.preventDefault(); onStay(); ref.current?.close(); }}>
       <h2 id="go-title">You've been fired</h2>
-      <p>{world.gameOver!.reason}</p>
+      <p><Linked text={world.gameOver!.reason} /></p>
       <dl className="facts">
         <div><dt>Tenure</dt><dd>{Math.round(days / 7)} weeks</dd></div>
         <div><dt>Shows run</dt><dd>{shows.length}</dd></div>

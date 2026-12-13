@@ -1,13 +1,17 @@
+import { GIMMICK_KINDS, type GimmickKind } from '../gimmicks';
 import { z } from 'zod';
 import type { Attributes, HiddenAttributes, Promotion, RegionId, ShowTemplate, Title, TvNetwork, World } from '../types';
 import { Rng } from '../rng';
 import { personalityFor } from '../people';
 import { REGION_IDS } from '../regions';
 import { generateWrestler, cardPositionFor } from '../generate/wrestler';
-import { emptyWorld, signWrestler } from '../generate/world';
+import { createTitles, emptyWorld, signWrestler } from '../generate/world';
 import { clamp } from '../util';
 import { dayOf } from '../calendar';
 import { defaultDatabase } from './defaults';
+import { contractsOf, worksFor } from '../deals';
+import { setManager } from '../managers';
+import { askingSalary } from '../economy';
 
 /**
  * CUSTOM DATABASE FORMAT
@@ -45,6 +49,9 @@ const wrestlerSchema = z.object({
   /** Hidden traits, 0-100: potential is the ceiling the wrestler can grow to. */
   hidden: z.object({ potential: score, consistency: score, professionalism: score, ego: score, injuryProneness: score }).partial().optional(),
   morale: score.optional(),
+  /** Picture link (https). */
+  /** A link (https://...) or a small picture embedded as a data: URI. */
+  photo: z.string().regex(/^(https?:\/\/\S+|data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+)$/, 'use a full link starting with https://, or an embedded picture').optional(),
   momentum: z.number().min(-100).max(100).optional(),
   /** Personality, 0-100 each. wildness = off-screen risk (controversies, arrests, failed tests). */
   personality: z.object({ ambition: score, loyalty: score, temperament: score, wildness: score }).partial().optional(),
@@ -57,7 +64,17 @@ const wrestlerSchema = z.object({
     start: date,
     ends: date,
     exclusive: z.boolean(),
+    clauses: z.object({
+      creative: z.boolean(), dates: z.number().int().min(0).max(12), ppvBonus: z.number().min(0), buyout: z.number().min(0), nameRights: z.boolean(), noCompete: z.number().int().min(0).max(104),
+    }).partial(),
   }).partial().optional(),
+  /** Other promotions they work for on non-exclusive deals: ids or abbreviations, or detailed deals. */
+  sideDeals: z.array(z.union([z.string(), z.object({ promotion: z.string(), type: z.enum(['written', 'per_appearance']).optional(), salary: z.number().min(0).optional(), ends: date.optional() })])).optional(),
+  /** Their manager: a wrestler id or name on the same roster. */
+  manager: z.string().optional(),
+  managerOnly: z.boolean().optional(),
+  /** The character they play (see GIMMICKS); picked to suit them when empty. */
+  gimmick: z.enum(GIMMICK_KINDS as [GimmickKind, ...GimmickKind[]]).optional(),
 });
 
 const showSchema = z.object({
@@ -72,6 +89,8 @@ const showSchema = z.object({
   minutes: z.number().int().min(30).max(360).optional(),
   venue: z.enum(['bar', 'hall', 'arena', 'big_arena', 'stadium']).optional(),
   flagship: z.boolean().optional(),
+  /** Production budget 1-5 (bare bones to blockbuster). */
+  production: z.number().int().min(1).max(5).optional(),
   network: z.string().optional(),
   feePerEpisode: z.number().min(0).optional(),
   contractStart: date.optional(),
@@ -88,6 +107,12 @@ const promotionSchema = z.object({
   prestige: score.optional(),
   money: z.number().optional(),
   ticketPrice: z.number().min(0).optional(),
+  /** Women's promotion: only women can sign. */
+  womenOnly: z.boolean().optional(),
+  /** Who it signs: exclusive deals only, non-exclusive only, or both. */
+  contractPolicy: z.enum(['exclusive', 'mixed', 'open']).optional(),
+  /** Overrides the database's fillRosters for this promotion. */
+  fillRoster: z.boolean().optional(),
   matchStyle: z.enum(['workrate', 'strong_style', 'lucha', 'entertainment', 'comedy', 'hardcore', 'technical', 'old_school', 'spotfest']).optional(),
   shows: z.array(showSchema).optional(),
   titles: z.array(z.object({
@@ -99,6 +124,20 @@ const promotionSchema = z.object({
     /** Day the current reign started. */
     since: date.optional(),
     prestige: score.optional(),
+    /** Who can hold it: men, women or anyone. */
+    gender: z.enum(['male', 'female', 'any']).optional(),
+    retired: z.boolean().optional(),
+    /** The lineage, oldest first. The last reign without "lost" is the current one if it matches "holder". */
+    history: z.array(z.object({
+      holder: z.union([z.string(), z.array(z.string())]),
+      won: date,
+      lost: date.optional(),
+      defenses: z.number().int().min(0).default(0),
+      wonAt: z.string().optional(),
+      beat: z.array(z.string()).optional(),
+      endedBy: z.enum(['match', 'vacated', 'injury', 'released', 'left', 'retired', 'unified']).optional(),
+      lostAt: z.string().optional(),
+    })).optional(),
   })).optional(),
 });
 
@@ -116,7 +155,7 @@ export const databaseSchema = z.object({
   extends: z.literal('default').optional(),
   /** With extends: ids or names to take out of the default world. */
   remove: z.object({
-    networks: z.array(z.string()), promotions: z.array(z.string()), wrestlers: z.array(z.string()),
+    networks: z.array(z.string()), promotions: z.array(z.string()), wrestlers: z.array(z.string()), teams: z.array(z.string()),
   }).partial().optional(),
   startDate: date.optional(),
   /** Keep the default TV networks in addition to the ones listed. */
@@ -129,6 +168,22 @@ export const databaseSchema = z.object({
   networks: z.array(networkSchema).default([]),
   promotions: z.array(promotionSchema).min(1),
   wrestlers: z.array(wrestlerSchema).default([]),
+  /** Tag teams and factions. Leave out to have the game form some; [] for none. */
+  teams: z.array(z.object({
+    id: z.string().optional(),
+    name: z.string(),
+    /** Promotion abbreviation, name or id. */
+    promotion: z.string(),
+    kind: z.enum(['tag', 'stable']).default('tag'),
+    /** Wrestler names or ids. */
+    members: z.array(z.string()).min(2),
+    /** Factions: the leader's name or id (defaults to the first member). */
+    leader: z.string().optional(),
+    chemistry: score.optional(),
+    formed: date.optional(),
+    wins: z.number().int().min(0).default(0),
+    losses: z.number().int().min(0).default(0),
+  })).optional(),
 });
 
 export type CustomDatabase = z.input<typeof databaseSchema>;
@@ -183,10 +238,11 @@ function applyMod(mod: Item): Item {
   const base = defaultDatabase() as Item;
   const remove = isObj(mod.remove) ? (mod.remove as Record<string, string[]>) : {};
   const out: Item = { ...base };
-  for (const [k, v] of Object.entries(mod)) if (!['networks', 'promotions', 'wrestlers', 'extends', 'remove'].includes(k)) out[k] = v;
+  for (const [k, v] of Object.entries(mod)) if (!['networks', 'promotions', 'wrestlers', 'teams', 'extends', 'remove'].includes(k)) out[k] = v;
   out.networks = mergeList(base.networks as unknown[], (mod.networks as unknown[]) ?? [], remove.networks, ['name']);
   out.promotions = mergeList(base.promotions as unknown[], (mod.promotions as unknown[]) ?? [], remove.promotions, ['abbr', 'name']);
   out.wrestlers = mergeList(base.wrestlers as unknown[], (mod.wrestlers as unknown[]) ?? [], remove.wrestlers, ['name']);
+  out.teams = mergeList((base.teams as unknown[]) ?? [], (mod.teams as unknown[]) ?? [], remove.teams, ['name']);
   return out;
 }
 
@@ -234,13 +290,14 @@ export function importDatabase(json: unknown, seed = 12345): ImportResult {
         durationMinutes: s.minutes ?? (s.kind === 'special' ? 180 : 120),
         venueSize: s.venue ?? (s.kind === 'special' ? 'arena' : 'hall'),
         ...(s.flagship ? { flagship: true } : {}),
+        ...(s.production ? { production: s.production as ShowTemplate['production'] } : {}),
       };
     });
     const p: Promotion = {
       id, name: pd.name, abbr: pd.abbr, size: pd.size, homeRegion: pd.homeRegion, popularity,
       prestige: pd.prestige ?? popularity[pd.homeRegion], money: pd.money ?? { local: 80_000, regional: 500_000, national: 8_000_000, global: 50_000_000 }[pd.size],
       ticketPrice: pd.ticketPrice ?? { local: 15, regional: 25, national: 40, global: 60 }[pd.size], shows, aiControlled: true,
-      matchStyle: pd.matchStyle ?? 'workrate',
+      matchStyle: pd.matchStyle ?? 'workrate', ...(pd.womenOnly ? { womenOnly: true } : {}), ...(pd.contractPolicy ? { contractPolicy: pd.contractPolicy } : {}),
     };
     world.promotions[id] = p;
     promoByRef.set(id.toLowerCase(), p);
@@ -263,6 +320,7 @@ export function importDatabase(json: unknown, seed = 12345): ImportResult {
   }
 
   const lost = new Map<string, string[]>();
+  const managerRefs = new Map<string, string>();
   for (const wd of db.wrestlers) {
     const id = wd.id ?? `w${world.nextId++}`;
     const promo = wd.promotion ? promoByRef.get(wd.promotion.toLowerCase()) : undefined;
@@ -278,6 +336,7 @@ export function importDatabase(json: unknown, seed = 12345): ImportResult {
     if (wd.birthDate) w.birthDay = toDay(wd.birthDate);
     if (wd.alignment) w.alignment = wd.alignment;
     if (wd.morale !== undefined) w.morale = wd.morale;
+    if (wd.photo) w.photo = wd.photo;
     if (wd.momentum !== undefined) w.momentum = wd.momentum;
     if (wd.personality) w.personality = { ...personalityFor(w), ...wd.personality };
     w.cardPosition = wd.cardPosition ?? cardPositionFor(w.popularity[promo?.homeRegion ?? w.nationality]);
@@ -291,9 +350,34 @@ export function importDatabase(json: unknown, seed = 12345): ImportResult {
       if (cd.start) c.startDay = toDay(cd.start);
       if (cd.ends) c.endDay = toDay(cd.ends);
       if (cd.exclusive !== undefined) c.exclusive = cd.exclusive;
+      if (cd.clauses && Object.keys(cd.clauses).length) c.clauses = { ...cd.clauses };
       if (c.endDay < 14) { warnings.push(`${wd.name}: contract ends before the game starts, extended to 4 weeks in.`); c.endDay = 28; }
     }
+    if (wd.managerOnly) w.managerOnly = true;
+    if (wd.gimmick) w.gimmick = { kind: wd.gimmick, since: -52 * 7 };
+    if (promo && wd.sideDeals?.length) {
+      for (const sd of wd.sideDeals) {
+        const ref = typeof sd === 'string' ? sd : sd.promotion;
+        const other = promoByRef.get(ref.toLowerCase());
+        if (!other) { warnings.push(`${wd.name}: unknown promotion "${ref}" in their side deals, left out.`); continue; }
+        if (other.id === promo.id || w.sideDeals?.some((x) => x.promotionId === other.id)) continue;
+        const type = (typeof sd === 'object' && sd.type) || 'per_appearance';
+        const amount = (typeof sd === 'object' && sd.salary) || Math.round(askingSalary(w, other.size, other.homeRegion) * (type === 'written' ? 0.85 : 0.6) / 50) * 50;
+        (w.sideDeals ??= []).push({ promotionId: other.id, type, amount, startDay: w.contract!.startDay, endDay: typeof sd === 'object' && sd.ends ? toDay(sd.ends) : w.contract!.endDay, exclusive: false });
+      }
+      if (w.sideDeals?.length) w.contract!.exclusive = false;
+    }
     world.wrestlers[id] = w;
+    if (wd.manager) managerRefs.set(id, wd.manager);
+  }
+  // Managers point at other wrestlers, so they're linked once everyone is in.
+  const byName = new Map(Object.values(world.wrestlers).map((x) => [x.name.toLowerCase(), x.id]));
+  for (const [cid, ref] of managerRefs) {
+    const mid = world.wrestlers[ref] ? ref : byName.get(ref.toLowerCase());
+    const cw = world.wrestlers[cid];
+    if (!mid || mid === cid) { warnings.push(`${cw.name}: manager "${ref}" not found, left out.`); continue; }
+    if (!contractsOf(cw).some((c) => worksFor(world.wrestlers[mid], c.promotionId))) { warnings.push(`${cw.name}: their manager ${world.wrestlers[mid].name} works elsewhere, left out.`); continue; }
+    setManager(world, cw, mid);
   }
 
   for (const [ref, names] of lost) {
@@ -316,27 +400,72 @@ export function importDatabase(json: unknown, seed = 12345): ImportResult {
       const holders = refs.map(findWrestler);
       if (holders.some((h) => !h)) warnings.push(`${td.name}: holder "${refs.join(', ')}" not found, title starts vacant.`);
       const ids = holders.every((h) => h) ? holders.map((h) => h!.id) : [];
+      const history: Title['history'] = (td.history ?? []).map((h) => {
+        const hr = Array.isArray(h.holder) ? h.holder : [h.holder];
+        const found = hr.map(findWrestler);
+        const ref = (n: string) => findWrestler(n)?.id ?? n;
+        return {
+          holderIds: found.every((x) => x) ? found.map((x) => x!.id) : [], holderNames: found.map((x, i) => x?.name ?? hr[i]),
+          wonDay: toDay(h.won), ...(h.lost ? { lostDay: toDay(h.lost) } : {}), defenses: h.defenses,
+          ...(h.wonAt ? { wonAt: { eventId: '', eventName: h.wonAt, beat: (h.beat ?? []).map(ref) } } : {}),
+          ...(h.endedBy ? { endedBy: h.endedBy } : {}),
+          ...(h.lostAt ? { lostAt: { eventId: '', eventName: h.lostAt } } : {}),
+        };
+      });
+      // The current reign: the last open one if it matches the holder, else a new one from "since".
+      const open = history[history.length - 1];
+      const same = open && open.lostDay === undefined && open.holderIds.length === ids.length && ids.every((id) => open.holderIds.includes(id));
+      if (ids.length && !same) {
+        if (open && open.lostDay === undefined) open.lostDay = td.since ? toDay(td.since) : -30;
+        history.push({ holderIds: ids, holderNames: ids.map((id) => world.wrestlers[id].name), wonDay: td.since ? toDay(td.since) : -30, defenses: 0 });
+      } else if (!ids.length && open && open.lostDay === undefined) {
+        open.lostDay = 0;
+      }
       const t: Title = {
         id: td.id ?? `t_${p.id}_${slug(td.name)}`, promotionId: p.id, name: td.name, division: td.division,
-        prestige: td.prestige ?? Math.round(clamp(p.prestige)), holderIds: ids,
-        history: ids.length ? [{ holderIds: ids, wonDay: td.since ? toDay(td.since) : -30, defenses: 0 }] : [],
+        prestige: td.prestige ?? Math.round(clamp(p.prestige)), holderIds: td.retired ? [] : ids, history,
+        ...(td.gender ? { gender: td.gender } : {}),
+        ...(td.retired ? { retired: true } : {}),
       };
       world.titles[t.id] = t;
     }
-    let rosterCount = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === p.id).length;
+    let rosterCount = Object.values(world.wrestlers).filter((w) => worksFor(w, p.id)).length;
     const minimum = { local: 12, regional: 18, national: 30, global: 45 }[p.size];
-    if (db.fillRosters && rosterCount < minimum) {
+    if ((pd.fillRoster ?? db.fillRosters) && rosterCount < minimum) {
       const level = { local: 40, regional: 46, national: 55, global: 62 }[p.size];
       for (; rosterCount < minimum; rosterCount++) {
         const w = generateWrestler(rng, {
-          id: `w${world.nextId++}`, nationality: rng.chance(0.7) ? p.homeRegion : undefined,
+          id: `w${world.nextId++}`, nationality: rng.chance(0.7) ? p.homeRegion : undefined, ...(p.womenOnly ? { gender: 'female' as const } : {}),
           level: clamp(rng.normal(level, 9), 20, 90), homePopularity: clamp(p.popularity[p.homeRegion] * rng.range(0.3, 1), 3, 95),
         });
         signWrestler(w, p, 0, rng);
         world.wrestlers[w.id] = w;
       }
     }
+    // A promotion without a title list that was given a generated roster gets the usual belts.
+    if (pd.fillRoster && !pd.titles) createTitles(world, p);
     if (rosterCount < 8) warnings.push(`${p.name} has only ${rosterCount} wrestlers; shows will be thin.`);
+  }
+
+  if (db.teams) {
+    world.teams = {};
+    const skipped: string[] = [];
+    for (const td of db.teams) {
+      const p = promoByRef.get(td.promotion.toLowerCase());
+      const members = td.members.map(findWrestler);
+      if (!p || members.some((m) => !m || !worksFor(m, p.id))) { skipped.push(td.name); continue; }
+      const ids = members.map((m) => m!.id);
+      const leader = td.leader ? findWrestler(td.leader)?.id : undefined;
+      const formedDay = td.formed ? toDay(td.formed) : -60;
+      const id = td.id ?? `g_${slug(td.name)}`;
+      world.teams[id] = {
+        id, promotionId: p.id, name: td.name, kind: td.kind, memberIds: ids,
+        ...(td.kind === 'stable' ? { leaderId: leader && ids.includes(leader) ? leader : ids[0] } : {}),
+        chemistry: td.chemistry ?? 40, formedDay, wins: td.wins, losses: td.losses,
+        log: [{ day: formedDay, text: `Formed by ${members.map((m) => m!.name).join(' & ')}.` }],
+      };
+    }
+    if (skipped.length) warnings.push(`Teams left out (a member or the promotion wasn't found, or a member works elsewhere): ${skipped.join(', ')}.`);
   }
 
   const player = db.playerPromotion ? promoByRef.get(db.playerPromotion.toLowerCase()) : Object.values(world.promotions)[0];

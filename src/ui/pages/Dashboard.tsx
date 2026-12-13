@@ -1,12 +1,14 @@
+import { WLinks, TLink, SideLink } from '../links';
 import type { GameCtx } from '../App';
 import { confidenceLabel } from './Company';
 import {
-  type ScheduledEvent, type World, contractForTemplate, formatDate, formatMoney, upcomingEvents, popularityIn,
+  type ScheduledEvent, type World, contractForTemplate, formatDate, upcomingEvents, popularityIn,
   overallRating, regionName, participantsOf, starsLabel, mean,
+  promotionTitles, type Segment, type Wrestler,
 } from '../../engine';
 import { Score } from '../components';
-import { Avatar, Icon, ShowTile, StatBlob } from '../art';
-import { PostCard } from '../PostCard';
+import { Avatar, ShowTile, StatBlob } from '../art';
+import { worksFor } from '../../engine';
 
 const VENUE: Record<string, string> = { bar: 'Bar', hall: 'Hall', arena: 'Arena', big_arena: 'Big arena', stadium: 'Stadium' };
 
@@ -39,24 +41,50 @@ function Ring({ value, label, display }: { value: number; label: string; display
   );
 }
 
+/** The main event as a fight poster: the wrestlers' portraits, facing off. */
+function Billboard({ world, seg, fallback }: { world: World; seg?: Segment; fallback: Wrestler[] }) {
+  const sides: string[][] = !seg
+    ? fallback.map((w) => [w.id])
+    : seg.kind === 'match' ? seg.sides.slice(0, 4) : [seg.participants.slice(0, 3)];
+  const big = sides.length <= 2 && sides.every((s) => s.length === 1);
+  const size = big ? 150 : sides.length > 2 ? 92 : 112;
+  const title = seg?.kind === 'match' && seg.titleId ? world.titles[seg.titleId]?.name : undefined;
+  const versus = !seg || seg.kind === 'match';
+  return (
+    <div className={`billboard ${seg ? '' : 'ghost'}`} aria-label={seg ? 'Main event' : 'Your top draws'}>
+      <span className="bill-kicker">{title ?? (seg ? (seg.kind === 'match' ? 'Main event' : 'Closing segment') : 'Who headlines?')}</span>
+      <div className="bill-faces">
+        {sides.map((ids, i) => {
+          const ws = ids.map((id) => world.wrestlers[id]).filter(Boolean);
+          return (
+            <div key={i} className="bill-side-wrap">
+              {i > 0 && versus && <span className="bill-vs" aria-hidden="true">vs</span>}
+              <div className="bill-side">
+                <div className="bill-pics">{ws.slice(0, 3).map((w) => <Avatar key={w.id} w={w} size={size} shape="portrait" belt={Boolean(title)} />)}</div>
+                <strong className="bill-name"><SideLink ids={ws.map((w) => w.id)} /></strong>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function Dashboard({ world, go }: GameCtx) {
   const me = world.promotions[world.playerPromotionId];
   const upcoming = upcomingEvents(world, me.id, 35).filter((e) => !e.result);
   const next = upcoming[0];
   const later = upcoming.slice(1, 6);
   const recent = Object.values(world.events).filter((e) => e.promotionId === me.id && e.result).sort((a, b) => b.day - a.day).slice(0, 6);
-  const roster = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === me.id && !w.retired);
+  const roster = Object.values(world.wrestlers).filter((w) => worksFor(w, me.id) && !w.retired);
   const byPop = [...roster].sort((a, b) => popularityIn(b, me.homeRegion) - popularityIn(a, me.homeRegion));
-  const titles = Object.values(world.titles).filter((t) => t.promotionId === me.id);
-  const champIds = new Set(titles.flatMap((t) => t.holderIds));
-  const payroll = roster.filter((w) => w.contract!.type === 'written').reduce((s, w) => s + w.contract!.amount, 0);
+  const titles = promotionTitles(world, me.id);
   const avgShow = recent.length ? mean(recent.map((e) => e.result!.rating)) : 0;
   const morale = roster.length ? mean(roster.map((w) => w.morale)) : 0;
 
-  const buzz = (world.feed ?? []).filter((p) => p.promotionId === me.id).slice(-3).reverse();
-  const mainSeg = next?.card?.length ? next.card[next.card.length - 1] : undefined;
+  const mainSeg = next?.card?.length ? ([...next.card].reverse().find((sg) => sg.kind === 'match') ?? next.card[next.card.length - 1]) : undefined;
   const heroFaces = mainSeg ? participantsOf(mainSeg).map((id) => world.wrestlers[id]).filter(Boolean).slice(0, 4) : [];
-  const heroStar = heroFaces[0] ?? byPop[0];
 
   return (
     <div className="office">
@@ -69,30 +97,24 @@ export function Dashboard({ world, go }: GameCtx) {
           <h2 className="hero-title">{next ? next.name : 'No shows on the calendar'}</h2>
           {next && (
             <p className="hero-meta">
-              {daysAway(world, next.day)}, {formatDate(world.startDate, next.day)}<br />
-              {VENUE[next.venueSize] ?? next.venueSize} in {regionName(next.region)}, {next.durationMinutes} minutes
+              <span>{daysAway(world, next.day)}, {formatDate(world.startDate, next.day)}</span><br />
+              <span>{VENUE[next.venueSize] ?? next.venueSize} in {regionName(next.region)}, {next.durationMinutes} minutes</span>
             </p>
           )}
           {next && (
             <div className="hero-actions">
-              <button className="pill dark" onClick={() => go({ name: 'booking', id: next.id })}>
+              <button className="pill primary" onClick={() => go({ name: 'booking', id: next.id })}>
                 {next.card?.length ? 'Edit the card' : 'Book this show'}
               </button>
               <span className="hero-status">
                 {next.card?.length
-                  ? <>{next.card.length} segments booked{heroFaces.length > 0 && <>, main event: {heroFaces.map((w) => w.name).join(' vs ')}</>}</>
+                  ? <>{next.card.length} segments booked{heroFaces.length > 0 && <>, main event: <WLinks ids={heroFaces.map((w) => w.id)} sep=" vs " /></>}</>
                   : 'The card is empty'}
               </span>
             </div>
           )}
         </div>
-        {heroStar && (
-          <div className="hero-art" aria-hidden="true">
-            <div className="hero-burst" />
-            <Avatar w={heroStar} size={210} belt={champIds.has(heroStar.id)} className="hero-avatar" />
-            {heroFaces[1] && <Avatar w={heroFaces[1]} size={110} className="hero-avatar second" />}
-          </div>
-        )}
+        {next && <Billboard world={world} seg={mainSeg} fallback={byPop.slice(0, 2)} />}
       </section>
 
       <section className="card-panel upcoming">
@@ -133,12 +155,7 @@ export function Dashboard({ world, go }: GameCtx) {
         </div>
       </section>
 
-      <section className="card-panel buzz">
-        <div className="panel-head"><h3>What people are saying</h3><button className="linkish" onClick={() => go({ name: 'social' })}>Social</button></div>
-        {buzz.length === 0 && <p className="muted">Quiet so far. Fans start talking once your first show airs.</p>}
-        <div className="feed">{buzz.map((p) => <PostCard key={p.id} world={world} post={p} onOpenEvent={(id) => go({ name: 'event', id })} onOpenWrestler={(wid) => go({ name: 'wrestler', id: wid })} />)}</div>
-      </section>
-
+      <div className="office-trio">
       <section className="card-panel stats">
         <div className="panel-head"><h3>Company</h3><span className="small muted">{me.size}, based in {regionName(me.homeRegion)}</span></div>
         <div className="stats-body">
@@ -150,17 +167,15 @@ export function Dashboard({ world, go }: GameCtx) {
           </div>
         </div>
         <dl className="facts">
-          <div><dt>Bank</dt><dd className={me.money < 0 ? 'neg' : ''}>{formatMoney(me.money)}</dd></div>
-          <div><dt>Weekly payroll</dt><dd>{formatMoney(payroll)}</dd></div>
           <div><dt>Roster</dt><dd>{roster.length}</dd></div>
-          {world.board && <div><dt>Owner</dt><dd><button className="linkish" onClick={() => go({ name: 'company' })}>{confidenceLabel(world.board.confidence)} ({Math.round(world.board.confidence)})</button></dd></div>}
+          {world.board && <div><dt>Owner</dt><dd><button className="linkish" onClick={() => go({ name: 'board' })}>{confidenceLabel(world.board.confidence)} ({Math.round(world.board.confidence)})</button></dd></div>}
         </dl>
       </section>
 
       <section className="card-panel champions">
-        <div className="panel-head"><h3>Champions</h3><Icon name="belt" size={20} /></div>
+        <div className="panel-head"><h3>Champions</h3><button className="linkish" onClick={() => go({ name: 'titles' })}>Titles</button></div>
         <ul className="champ-list">
-          {titles.map((t) => {
+          {titles.slice(0, 5).map((t) => {
             const holders = t.holderIds.map((id) => world.wrestlers[id]).filter(Boolean);
             return (
               <li key={t.id}>
@@ -168,14 +183,15 @@ export function Dashboard({ world, go }: GameCtx) {
                   {holders.length ? holders.slice(0, 2).map((w) => <Avatar key={w.id} w={w} size={40} />) : <span className="vacant">?</span>}
                 </span>
                 <span className="show-row-text">
-                  <strong>{holders.map((w) => w.name).join(' & ') || 'Vacant'}</strong>
-                  <span className="small muted">{t.name}</span>
+                  <strong>{holders.length ? holders.map((w, i) => <span key={w.id}>{i > 0 && ' & '}<button className="linkish name-link" onClick={() => go({ name: 'wrestler', id: w.id })}>{w.name}</button></span>) : 'Vacant'}</strong>
+                  <span className="small muted"><TLink id={t.id} /></span>
                 </span>
                 <span className="small muted" title="Title prestige"><Score value={t.prestige} /></span>
               </li>
             );
           })}
         </ul>
+        {titles.length > 5 && <button className="linkish small more-link" onClick={() => go({ name: 'titles' })}>All {titles.length} titles</button>}
       </section>
 
       <section className="card-panel stars-panel">
@@ -185,7 +201,7 @@ export function Dashboard({ world, go }: GameCtx) {
             <li key={w.id}>
               <Avatar w={w} size={40} />
               <span className="show-row-text">
-                <strong>{w.name}</strong>
+                <strong><button className="linkish name-link" onClick={() => go({ name: 'wrestler', id: w.id })}>{w.name}</button></strong>
                 <span className={`small side-${w.alignment}`}>{w.alignment === 'face' ? 'Face' : w.alignment === 'heel' ? 'Heel' : 'Tweener'}</span>
               </span>
               <span className="duo">
@@ -196,6 +212,7 @@ export function Dashboard({ world, go }: GameCtx) {
           ))}
         </ul>
       </section>
+      </div>
     </div>
   );
 }

@@ -1,3 +1,7 @@
+import logoDark from './assets/logo-dark.png';
+import logoLight from './assets/logo-light.png';
+import { Icon } from './art';
+import { setTheme, useTheme } from './theme';
 import { useState } from 'react';
 import type { SaveMeta } from './storage';
 
@@ -6,6 +10,9 @@ interface Props {
   onLoad: (slot: string) => void;
   onNew: () => void;
   onDelete: (slot: string) => void;
+  onExport: (slot: string) => void;
+  /** Resolves to an error message, or '' when the save was added. */
+  onImport: (file: File) => Promise<string>;
 }
 
 function ago(ts: number) {
@@ -20,14 +27,20 @@ function ago(ts: number) {
 }
 
 /** First screen: start a new save or pick one up. */
-export function TitleScreen({ saves, onLoad, onNew, onDelete }: Props) {
+export function TitleScreen({ saves, onLoad, onNew, onDelete, onExport, onImport }: Props) {
   const [view, setView] = useState<'menu' | 'load'>('menu');
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [importMsg, setImportMsg] = useState('');
   const latest = saves[0];
+  const theme = useTheme();
 
   return (
     <div className="title-screen">
+      <button className="icon-btn theme-toggle" aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+        <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={19} />
+      </button>
       <div className="title-card">
+        <img className="title-logo" src={theme === 'dark' ? logoLight : logoDark} alt="" width={92} height={100} />
         <p className="title-kicker">A wrestling booking game</p>
         <h1 className="title-word">Card Subject<br />To Change</h1>
 
@@ -43,17 +56,19 @@ export function TitleScreen({ saves, onLoad, onNew, onDelete }: Props) {
               <span>New save</span>
               <small>Pick a promotion and start booking</small>
             </button>
-            <button className="title-btn" disabled={!saves.length} onClick={() => setView('load')}>
+            <button className="title-btn" onClick={() => setView('load')}>
               <span>Load save</span>
-              <small>{saves.length ? `${saves.length} save${saves.length === 1 ? '' : 's'}` : 'No saves yet'}</small>
+              <small>{saves.length ? `${saves.length} save${saves.length === 1 ? '' : 's'}` : 'Or bring in a save file'}</small>
             </button>
           </div>
         ) : (
           <div className="title-load">
             <div className="title-load-head">
               <h2>Load save</h2>
-              <button className="pill ghost" onClick={() => { setView('menu'); setDeleting(null); }}>Back</button>
+              <button className="pill ghost" onClick={() => { setView('menu'); setDeleting(null); setImportMsg(''); }}>Back</button>
             </div>
+            <p className="small muted">Saves live in this browser. To play on another site or computer, export a save here and import it there.</p>
+            {saves.length === 0 && <p className="small">No saves in this browser yet.</p>}
             <ul className="save-list">
               {saves.map((s) => (
                 <li key={s.slot} className="save-row">
@@ -71,12 +86,26 @@ export function TitleScreen({ saves, onLoad, onNew, onDelete }: Props) {
                   ) : (
                     <span className="save-actions">
                       <button className="pill primary" onClick={() => onLoad(s.slot)}>Load</button>
+                      <button className="pill ghost" aria-label={`Export ${s.promotion} save`} onClick={() => onExport(s.slot)}>Export</button>
                       <button className="pill ghost" aria-label={`Delete ${s.promotion} save`} onClick={() => setDeleting(s.slot)}>Delete</button>
                     </span>
                   )}
                 </li>
               ))}
             </ul>
+            <div className="row">
+              <label className="pill ghost file-pill">
+                Import a save file
+                <input type="file" accept=".json,application/json" onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!f) return;
+                  const err = await onImport(f);
+                  setImportMsg(err || `Imported ${f.name}.`);
+                }} />
+              </label>
+              {importMsg && <span className={`small ${importMsg.startsWith('Imported') ? '' : 'neg'}`}>{importMsg}</span>}
+            </div>
           </div>
         )}
       </div>

@@ -4,17 +4,20 @@
 // decide for themselves and their events show up as news on social.
 // Uses its own hash-seeded RNG so the match simulation is never affected.
 
+import { relation, setRelation, shiftRelation } from './relationships';
 import type { InboxMessage, IncidentRecord, OutReason, Promotion, World, Wrestler } from './types';
 import { Rng, hashString } from './rng';
 import { addInbox } from './inbox';
 import { ageOf, attributeCeiling, personalityOf, stats } from './people';
-import { release } from './contracts';
+import { canWorkFor, release } from './contracts';
 import { incidentPost, reportOn } from './social';
 import { formatMoney } from './economy';
 import { matchStyleOf } from './ratings/match';
 import { popularityIn } from './ratings/wrestler';
 import { REGION_IDS, regionName } from './regions';
 import { clamp, newId, round1 } from './util';
+import { worksFor, activePromotions } from './deals';
+import { GIMMICKS, gimmickOptions, gimmickRating, repackage } from './gimmicks';
 
 export type IncidentType = 'controversy' | 'injury' | 'positive' | 'company';
 
@@ -128,8 +131,9 @@ export const INCIDENTS: IncidentDef[] = [
       const b = weightedPick(rng, roster.filter((x) => x !== a && available(world, x) && x.gender === a.gender), (x) => 10 + x.hidden.ego / 2 + p(x).temperament / 3);
       return b ? [a, b] : null;
     },
-    run: (_c, [a, b]) => {
+    run: ({ world }, [a, b]) => {
       morale(a, -6); morale(b, -6);
+      setRelation(world, a.id, b.id, Math.min(relation(world, a.id, b.id), 0) - 55);
       return {
         title: `${a.name} and ${b.name} came to blows backstage`, mood: 'bad', record: `Backstage fight with ${b.name}`,
         body: `It started with words in catering and ended with security pulling ${a.name} and ${b.name} apart. The locker room is on edge.\nYou can punish them, keep them apart, or put the tension on TV.`,
@@ -144,7 +148,7 @@ export const INCIDENTS: IncidentDef[] = [
     answer: (world, [a, b], act) => {
       if (act === 'feud') {
         const pid = a.contract?.promotionId;
-        if (!pid || b.contract?.promotionId !== pid) return 'One of them has left; there is nothing to book.';
+        if (!pid || !worksFor(b, pid)) return 'One of them has left; there is nothing to book.';
         const existing = Object.values(world.feuds).find((f) => !f.endedDay && ((f.sideA.includes(a.id) && f.sideB.includes(b.id)) || (f.sideA.includes(b.id) && f.sideB.includes(a.id))));
         if (existing) existing.heat = clamp(existing.heat + 25);
         else { const id = newId(world, 'f'); world.feuds[id] = { id, promotionId: pid, sideA: [a.id], sideB: [b.id], heat: 45, startDay: world.day }; }
@@ -512,6 +516,7 @@ export const INCIDENTS: IncidentDef[] = [
     },
     run: ({ world }, [kid, vet]) => {
       kid.mentoredUntil = world.day + 56;
+      shiftRelation(world, kid.id, vet.id, 40);
       morale(kid, 3); morale(vet, 3);
       return {
         title: `${vet.name} has taken ${kid.name} under their wing`, mood: 'good', record: `Mentored by ${vet.name}`,
@@ -563,6 +568,7 @@ export const INCIDENTS: IncidentDef[] = [
     run: ({ world }, [a, b]) => {
       const key = pairKey(a.id, b.id);
       (world.chemistryBoost ??= {})[key] = Math.min(6, (world.chemistryBoost[key] ?? 0) + 4);
+      shiftRelation(world, a.id, b.id, 20);
       return {
         title: `${a.name} and ${b.name} click in the ring`, mood: 'good', record: `Great chemistry with ${b.name}`,
         body: `Trainers watched ${a.name} and ${b.name} spar and said it looked like a match from a big show. Their matches will be better from now on.`,
@@ -591,10 +597,15 @@ export const INCIDENTS: IncidentDef[] = [
       actions: [{ id: 'approve', label: 'Approve it' }, { id: 'refuse', label: 'Keep the current look' }],
       ai: (rng) => (rng.chance(0.4) ? 'approve' : 'refuse'),
     }),
-    answer: (_world, [w], a, rng) => {
+    answer: (world, [w], a, rng) => {
       if (a === 'approve') {
-        if (rng.chance(0.3 + w.attrs.charisma / 200)) { w.attrs.charisma = Math.min(99, round1(w.attrs.charisma + 3)); w.momentum = clamp(w.momentum + 10, -100, 100); return `It worked. ${w.name} feels like a new act.`; }
-        w.momentum = clamp(w.momentum - 6, -100, 100); return `It didn't land. The crowd was confused by the new ${w.name}.`;
+        // They pitch the character they believe in: usually one that suits them, sometimes not.
+        const opts = gimmickOptions(world, w).filter((o) => o.kind !== w.gimmick?.kind);
+        const pick = opts[rng.chance(0.3 + w.attrs.charisma / 200) ? 0 : rng.int(0, Math.min(5, opts.length - 1))];
+        const before = gimmickRating(world, w);
+        repackage(world, w, pick.kind, true);
+        if (pick.fit > before) { w.momentum = clamp(w.momentum + 10, -100, 100); return `It worked. ${w.name} is now a ${GIMMICKS[pick.kind].label.toLowerCase()}, and it suits them.`; }
+        w.momentum = clamp(w.momentum - 6, -100, 100); return `It didn't land. The crowd was confused by ${w.name} as a ${GIMMICKS[pick.kind].label.toLowerCase()}.`;
       }
       morale(w, -4); return `${w.name} is disappointed.`;
     },
@@ -632,8 +643,8 @@ export const INCIDENTS: IncidentDef[] = [
   },
   {
     kind: 'rumor', type: 'company', label: 'Signing rumour', weight: 3,
-    pick: ({ world, rng }) => {
-      const w = weightedPick(rng, Object.values(world.wrestlers).filter((x) => !x.contract && !x.retired && popularityIn(x) >= 20), (x) => popularityIn(x));
+    pick: ({ world, rng, p: pr }) => {
+      const w = weightedPick(rng, Object.values(world.wrestlers).filter((x) => !x.contract && !x.retired && canWorkFor(pr, x) && popularityIn(x) >= 20), (x) => popularityIn(x));
       return w && [w];
     },
     run: ({ world, mine }, [w]) => {
@@ -641,7 +652,7 @@ export const INCIDENTS: IncidentDef[] = [
       return {
         title: `Fans are buzzing about ${w.name}`, mood: 'neutral', record: 'Rumoured to be signing somewhere',
         body: `A rumour that ${w.name} is close to a deal has fans excited. They're a free agent${mine ? ', and the buzz makes now a good time to talk' : ''}.`,
-        actions: mine ? [{ id: 'open_contract', label: 'Open talks' }] : undefined,
+        actions: mine ? [{ id: 'open_contract', label: 'Open talks' }, { id: 'pass', label: 'Not interested' }] : undefined,
         news: [{ who: 'insider', mood: 'neutral', lines: ['Hearing {n} has had talks with more than one promotion.', 'Free agent {n} is the name everyone is asking about.'] }],
       };
     },
@@ -693,7 +704,7 @@ function fire(world: World, ctx: Ctx, def: IncidentDef, ws: Wrestler[]) {
 
 /** Weekly: each promotion gets 2-4 off-screen events a month. */
 export function weeklyIncidents(world: World) {
-  for (const pr of Object.values(world.promotions)) {
+  for (const pr of activePromotions(world)) {
     const days = (pr.incidentDays ??= []).filter((d) => d > world.day - 63);
     pr.incidentDays = days;
     const month = days.filter((d) => d > world.day - 28).length;
@@ -708,7 +719,7 @@ export function weeklyIncidents(world: World) {
 }
 
 function tryOne(world: World, pr: Promotion, rng: Rng): boolean {
-  const roster = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === pr.id && !w.retired);
+  const roster = Object.values(world.wrestlers).filter((w) => worksFor(w, pr.id) && !w.retired);
   if (roster.length < 3) return false;
   const ctx: Ctx = { world, rng, p: pr, mine: pr.id === world.playerPromotionId, roster };
   for (let i = 0; i < 6; i++) {
@@ -740,7 +751,7 @@ export function answerIncident(world: World, msg: InboxMessage, actionId: string
 
 /** Text for why someone is unavailable. */
 export function outLabel(w: Wrestler): string {
-  return { injury: 'Injured', suspension: 'Suspended', personal: 'Unavailable', media: 'Media duties', rest: 'Resting' }[w.outReason ?? 'injury'];
+  return { injury: 'Injured', suspension: 'Suspended', personal: 'Unavailable', media: 'Media duties', rest: 'Resting', training: 'At training camp' }[w.outReason ?? 'injury'];
 }
 
 /** Chemistry found through events, added on top of hidden chemistry. */

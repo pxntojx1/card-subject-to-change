@@ -36,7 +36,7 @@ export function Onboarding({ world, onDone }: { world: World; onDone: () => void
       icon: 'calendar', title: 'Running shows',
       body: (
         <>
-          <p>Press <strong>Go to next show</strong> to move the calendar. When one of your shows comes up, you book the card: matches, promos, who goes over.</p>
+          <p>Press <strong>Next day</strong> to move the calendar one day at a time. When one of your shows comes up, you book the card: matches, promos, who goes over.</p>
           <p>If you're short on time, the assistant can book a card for you. You'll still watch it play out and read the reviews.</p>
         </>
       ),
@@ -85,7 +85,7 @@ export function Onboarding({ world, onDone }: { world: World; onDone: () => void
         {step > 0 && <button className="pill ghost" onClick={() => setStep(step - 1)}>Back</button>}
         <span className="spacer" />
         {!last && <button className="pill ghost" onClick={() => setStep(steps.length - 1)}>Skip to the press</button>}
-        <button className="pill primary" onClick={() => (last ? finish() : setStep(step + 1))}>{last ? "Let's go" : 'Next'}</button>
+        <button className="pill primary" autoFocus onClick={() => (last ? finish() : setStep(step + 1))}>{last ? "Let's go" : 'Next'}</button>
       </div>
     </dialog>
   );

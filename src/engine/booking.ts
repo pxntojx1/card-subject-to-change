@@ -1,17 +1,29 @@
-import type { Feud, Finish, MatchSegment, ScheduledEvent, Segment, TalkSegment, World, Wrestler } from './types';
+import { canHoldTitle, promotionTitles } from './titles';
+import { rosterForEvent } from './brands';
+import { runInOptions, teamsIn } from './teams';
+import type { Feud, Finish, MatchSegment, MatchStake, MatchStyle, MatchType, ScheduledEvent, Segment, TalkSegment, Team, Title, World, Wrestler } from './types';
 import type { Rng } from './rng';
 import { drawRating, promoRating } from './ratings/wrestler';
 import { newId } from './util';
+import { SHOW_TIME_SHARE, entranceMinutes, slotMinutes } from './ratings/show';
 import { matchupKey } from './matchups';
+import { bestAim } from './ratings/aim';
+import { matchStyleOf, matchTypeFit } from './ratings/match';
+import { RULES, formatOf, matchKey, stakeProblem } from './matchrules';
+import { bookedElsewhere, worksFor } from './deals';
+import { tasteAt, tasteOf } from './product';
 
 /** Wrestlers a promotion can use on a given day. */
-export function availableRoster(world: World, promotionId: string): Wrestler[] {
+export function availableRoster(world: World, promotionId: string, day = world.day): Wrestler[] {
   return Object.values(world.wrestlers).filter(
     (w) =>
-      w.contract?.promotionId === promotionId &&
+      worksFor(w, promotionId) &&
       !w.retired &&
-      (w.injuredUntil ?? -Infinity) < world.day &&
-      w.condition >= 35,
+      !w.managerOnly &&
+      (w.injuredUntil ?? -Infinity) < Math.max(world.day, day) &&
+      w.condition >= 35 &&
+      // On a non-exclusive deal they may already be booked by someone else that night.
+      (!w.sideDeals?.length && !(w.contract && !w.contract.exclusive) || !bookedElsewhere(world, w.id, day, promotionId)),
   );
 }
 
@@ -23,6 +35,18 @@ export function findFeud(world: World, a: string[], b: string[]) {
         (a.some((x) => f.sideB.includes(x)) && b.some((x) => f.sideA.includes(x)))),
   );
 }
+
+/** Days after a blowoff during which running the same feud again feels stale. */
+export const BLOWOFF_COOLDOWN = 120;
+
+/** A feud between these sides that already ended in a blowoff not long ago. */
+export function recentBlowoff(world: World, a: string[], b: string[]) {
+  return Object.values(world.feuds).find((f) => f.blowoff && f.endedDay !== undefined && world.day - f.endedDay < BLOWOFF_COOLDOWN
+    && ((a.some((x) => f.sideA.includes(x)) && b.some((x) => f.sideB.includes(x))) || (a.some((x) => f.sideB.includes(x)) && b.some((x) => f.sideA.includes(x)))));
+}
+
+/** Starting heat for a new feud: fans don't care much about a rivalry that was just settled. */
+export const freshFeudHeat = (world: World, a: string[], b: string[]) => (recentBlowoff(world, a, b) ? 8 : 20);
 
 function pickFinish(rng: Rng, winner: Wrestler | undefined): Finish {
   const heel = winner?.alignment === 'heel';
@@ -48,21 +72,47 @@ export function owed(w: Wrestler, kind: NonNullable<Wrestler['promise']>['kind']
   return count - p.base < p.needed;
 }
 
+const sameMembers = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
+
+/**
+ * Book a card for a show. Whatever is already on `ev.card` stays: the assistant only fills
+ * the remaining time around it, and never reuses a wrestler or title that is already booked.
+ */
+/**
+ * Odds the computer books a title change: new champions get a run first, long reigns
+ * grow stale, and the flagship show is where belts change hands.
+ */
+export function titleChangeOdds(t: Title, ev: ScheduledEvent): number {
+  const won = t.history[t.history.length - 1]?.wonDay ?? -999;
+  const days = ev.day - won;
+  const base = days < 75 ? 0.03 : days < 150 ? 0.12 : days < 270 ? 0.22 : days < 400 ? 0.32 : 0.42;
+  return Math.min(0.6, base + (ev.flagship ? 0.1 : 0));
+}
+
+const maxPop = (w: Wrestler) => Math.max(...Object.values(w.popularity));
+
 export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] {
   const region = ev.region;
+  const kept = (ev.card ?? []).filter((s) => (s.kind === 'match' ? s.sides.flat() : s.participants).length > 0);
+  const keptMatches = kept.filter((s): s is MatchSegment => s.kind === 'match');
+  const keptTalks = kept.filter((s): s is TalkSegment => s.kind !== 'match');
   // Jitter the pecking order a little so the AI doesn't book the same matches every week.
   // Promised wrestlers jump the queue so they get on the show.
   const boost = (w: Wrestler) => (owed(w, 'usage') || owed(w, 'wins') ? 40 : owed(w, 'push') || owed(w, 'title_shot') ? 25 : 0);
-  const jitter = new Map(availableRoster(world, ev.promotionId).map((w) => [w, drawRating(w, region) + rng.normal(0, 6) + boost(w)]));
+  const jitter = new Map(rosterForEvent(world, ev).map((w) => [w, drawRating(w, region) + rng.normal(0, 6) + boost(w)]));
   const roster = [...jitter.keys()].sort((a, b) => jitter.get(b)! - jitter.get(a)!);
   const special = ev.kind === 'special';
-  const budget = ev.durationMinutes * 0.75;
-  const matchTarget = Math.max(2, Math.round(budget / (special ? 20 : 16)));
-  const promoTarget = ev.kind === 'house_show' ? 0 : special ? 1 : Math.max(1, Math.round(ev.durationMinutes / 60));
+  const fullBudget = ev.durationMinutes * SHOW_TIME_SHARE;
+  const budget = Math.max(0, fullBudget - kept.reduce((t, s) => t + slotMinutes(s), 0));
+  const matchTarget = Math.max(kept.length ? 0 : 2, Math.round(fullBudget / (special ? 23 : 18)) - keptMatches.length);
+  // Story-hungry crowds get more talking; purist crowds get more wrestling.
+  const storyFactor = 0.4 + tasteAt(world, ev).story / 50;
+  const promoTarget = Math.max(0, (ev.kind === 'house_show' ? 0 : Math.round((special ? 1 : Math.max(1, Math.round(ev.durationMinutes / 60))) * storyFactor)) - keptTalks.length);
 
-  const used = new Set<string>();
+  const used = new Set<string>(kept.flatMap((s) => (s.kind === 'match' ? s.sides.flat() : s.participants)));
+  const keptTitles = new Set(keptMatches.map((m) => m.titleId).filter(Boolean));
   const matches: MatchSegment[] = [];
-  const titles = Object.values(world.titles).filter((t) => t.promotionId === ev.promotionId);
+  const titles = promotionTitles(world, ev.promotionId);
 
   const pairUp = (pool: Wrestler[], count: number) => {
     const free = pool.filter((w) => !used.has(w.id));
@@ -88,6 +138,7 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
     const a = f.sideA.map((id) => world.wrestlers[id]);
     const b = f.sideB.map((id) => world.wrestlers[id]);
     if ([...a, ...b].some((w) => !roster.includes(w) || used.has(w.id))) continue;
+    if (budget <= 0) continue;
     if (special) {
       [...a, ...b].forEach((w) => used.add(w.id));
       const title = f.titleId ? world.titles[f.titleId] : undefined;
@@ -95,7 +146,7 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
       let winner: number;
       if (champSide >= 0) {
         // The hotter the feud, the likelier the title changes; flagship shows crown new champions.
-        const change = 0.2 + f.heat / 250 + (ev.flagship ? 0.15 : 0);
+        const change = titleChangeOdds(title!, ev) + f.heat / 500;
         winner = rng.chance(change) ? 1 - champSide : champSide;
       } else {
         const gap = drawRating(a[0], region) - drawRating(b[0], region);
@@ -103,13 +154,26 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
       }
       const m = makeMatch(world, [a, b], winner, pickFinish(rng, (winner === 0 ? a : b)[0]), champSide >= 0 ? f.titleId : undefined);
       m.feudId = f.id;
+      // A clean finish on a special ends the feud; a screwy one sets up a rematch.
+      if (m.finish === 'clean') m.blowoff = true;
       matches.push(m);
     } else if (feudPromos.length < promoTarget + 1) {
       // On TV the rivals talk (and fight other people); the match is saved for the special.
       const talker = [...a, ...b].sort((x, y) => promoRating(y.attrs) - promoRating(x.attrs))[0];
       const other = [...a, ...b].find((w) => w !== talker && rng.chance(0.5));
-      feudPromos.push({
-        kind: rng.chance(0.3) ? 'angle' : 'promo', id: newId(world, 's'),
+      const kind = rng.chance(0.3) ? 'angle' : 'promo';
+      // Rivals from opposite sides in one promo: that's a face-off.
+      const opposite = other && f.sideA.includes(talker.id) !== f.sideA.includes(other.id);
+      const heel = [...a, ...b].find((w) => w.alignment === 'heel');
+      const face = heel && (f.sideA.includes(heel.id) ? b : a).find((w) => w.alignment !== 'heel');
+      const fresh = (w: Wrestler) => titles.some((x) => x.holderIds.includes(w.id) && (x.history[x.history.length - 1]?.wonDay ?? -999) >= world.day - 14);
+      if (fresh(talker) && !other) {
+        feudPromos.push({ kind: 'promo', style: 'celebration', id: newId(world, 's'), participants: [talker.id], minutes: 4, feudId: f.id });
+      } else if (heel && face && f.heat >= 45 && rng.chance(0.25)) {
+        // A hot feud boils over: the heel jumps the face.
+        feudPromos.push({ kind: 'angle', style: 'attack', id: newId(world, 's'), participants: [heel.id, face.id], targets: [face.id], minutes: 3, feudId: f.id });
+      } else feudPromos.push({
+        kind, id: newId(world, 's'), ...(opposite && kind === 'promo' ? { style: 'faceoff' as const, targets: [other.id] } : {}),
         participants: other ? [talker.id, other.id] : [talker.id], minutes: other ? 6 : 5, feudId: f.id,
       });
     }
@@ -122,10 +186,48 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
     rivals.set(x, set);
   }
 
+  // Tag teams whose two members are both free tonight, best drawing first.
+  const teamDraw = (t: Team) => t.memberIds.slice(0, 2).reduce((x, id) => x + drawRating(world.wrestlers[id], region), 0) + t.chemistry / 5;
+  const freeTeams = () => teamsIn(world, ev.promotionId, 'tag')
+    .filter((t) => t.memberIds.slice(0, 2).every((id) => roster.some((w) => w.id === id) && !used.has(id)))
+    .sort((a, b) => teamDraw(b) - teamDraw(a));
+  const teamSide = (t: Team) => t.memberIds.slice(0, 2).map((id) => world.wrestlers[id]);
+
   // Remaining title matches on specials: champion vs best available contender of the division.
-  if (special) {
+  // A vacant title can't wait for the next special: any TV show can crown a champion.
+  const crowning = ev.kind !== 'house_show' && ev.promotionId !== world.playerPromotionId && titles.some((t) => !t.holderIds.length);
+  if (special || crowning) {
     for (const t of titles) {
+      if (keptTitles.has(t.id)) continue;
+      if (!special && t.holderIds.length) continue;
+      if (t.division === 'tag') {
+        // Tag titles: the champions (or, if vacant, the best team) against the next best team.
+        const champs = t.holderIds.map((id) => world.wrestlers[id]).filter(Boolean);
+        const pool = freeTeams().filter((x) => !sameMembers(x.memberIds, t.holderIds) && x.memberIds.every((id) => canHoldTitle(world, t, world.wrestlers[id])));
+        const holders = champs.length === 2 && champs.every((w) => roster.includes(w) && !used.has(w.id)) ? champs : undefined;
+        const [first, second] = holders ? [undefined, pool[0]] : [pool[0], pool[1]];
+        if (t.holderIds.length && !holders) continue;
+        const sideA = holders ?? (first && teamSide(first));
+        if (!sideA || !second) continue;
+        const sideB = teamSide(second);
+        [...sideA, ...sideB].forEach((w) => used.add(w.id));
+        const retain = rng.chance(holders ? 1 - titleChangeOdds(t, ev) : 0.5);
+        matches.push(makeMatch(world, [sideA, sideB], retain ? 0 : 1, pickFinish(rng, (retain ? sideA : sideB)[0]), t.id));
+        continue;
+      }
+      if (t.division === 'trios') continue;
       const champ = world.wrestlers[t.holderIds[0]];
+      if (!t.holderIds.length) {
+        // Vacant: the two best available names of the division fight for it.
+        const [a, b] = roster.filter((w) => canHoldTitle(world, t, w) && !used.has(w.id) &&
+          !titles.some((o) => o.holderIds.includes(w.id))).slice(0, 2);
+        if (!a || !b) continue;
+        used.add(a.id);
+        used.add(b.id);
+        const win = rng.chance(0.6) ? 0 : 1;
+        matches.push(makeMatch(world, [[a], [b]], win, pickFinish(rng, win === 0 ? a : b), t.id));
+        continue;
+      }
       if (!champ || used.has(champ.id) || !roster.includes(champ)) continue;
       const eligible = (w: Wrestler) => w.id !== champ.id && !used.has(w.id) && w.gender === champ.gender &&
         (t.division !== 'secondary' || !titles.some((o) => o.division === 'world' && o.holderIds.includes(w.id)));
@@ -133,14 +235,28 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
       if (!contender) continue;
       used.add(champ.id);
       used.add(contender.id);
-      const retain = rng.chance(ev.flagship ? 0.55 : 0.7);
+      const retain = rng.chance(1 - titleChangeOdds(t, ev));
       matches.push(makeMatch(world, [[champ], [contender]], retain ? 0 : 1, pickFinish(rng, retain ? champ : contender), t.id));
+    }
+  }
+
+  // One regular tag match a show when there are teams to fill it.
+  const roomForTag = ev.kind === 'house_show' ? matchTarget >= 3 : matches.length < matchTarget - 1;
+  if (roomForTag) {
+    const [a, b] = freeTeams().filter((t, _i, list) => t.memberIds.every((id) => world.wrestlers[id].gender === world.wrestlers[list[0].memberIds[0]].gender));
+    if (a && b && rng.chance(0.85)) {
+      const sa = teamSide(a);
+      const sb = teamSide(b);
+      [...sa, ...sb].forEach((w) => used.add(w.id));
+      const gap = teamDraw(a) - teamDraw(b);
+      const winner = rng.chance(0.55 + Math.max(-0.2, Math.min(0.2, gap / 200))) ? 0 : 1;
+      matches.push(makeMatch(world, [sa, sb], winner, pickFinish(rng, (winner === 0 ? sa : sb)[0])));
     }
   }
 
   const men = roster.filter((w) => w.gender === 'male');
   const women = roster.filter((w) => w.gender === 'female');
-  const womenSlots = Math.max(1, Math.round(matchTarget * 0.25));
+  const womenSlots = matchTarget <= 0 ? 0 : Math.max(1, Math.round(matchTarget * 0.25));
   const pairs = [
     ...pairUp(men, Math.max(0, matchTarget - matches.length - womenSlots)),
     ...pairUp(women, womenSlots),
@@ -162,25 +278,59 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
   matches.sort((a, b) => importance(a) - importance(b));
   const main = matches.pop();
   const opener = matches.pop();
-  const ordered: MatchSegment[] = [...(opener ? [opener] : []), ...matches, ...(main ? [main] : [])];
+  // The player's own matches keep their order and close the show: the last one stays the main event.
+  const ordered: MatchSegment[] = [...(opener ? [opener] : []), ...matches, ...(main ? [main] : []), ...keptMatches];
+  const fresh = new Set<Segment>(ordered.filter((m) => !keptMatches.includes(m)));
 
   // Minutes: main event longest, squashes short, scale the rest to fill the show.
   const mainMinutes = ev.flagship ? 30 : special ? 25 : ev.durationMinutes <= 60 ? 12 : 16;
-  const promos: TalkSegment[] = feudPromos.slice(0, Math.max(promoTarget, feudPromos.length));
+  const promos: TalkSegment[] = [...keptTalks, ...feudPromos.slice(0, Math.max(promoTarget, feudPromos.length))];
   const talkers = [...roster].sort((a, b) => b.attrs.mic + b.popularity[region] - (a.attrs.mic + a.popularity[region]));
-  for (let i = 0; promos.length < promoTarget && i < talkers.length; i++) {
-    if (promos.some((p) => p.participants.includes(talkers[i].id))) continue;
-    promos.push({ kind: 'promo', id: newId(world, 's'), participants: [talkers[i].id], minutes: 5 });
+  for (let i = 0; promos.length < promoTarget + keptTalks.length && i < talkers.length; i++) {
+    const t = talkers[i];
+    if (promos.some((p) => p.participants.includes(t.id))) continue;
+    // Fresh champions show off the gold; people back from a long absence get a return; the rest talk.
+    const champ = titles.some((x) => x.holderIds.includes(t.id) && (x.history[x.history.length - 1]?.wonDay ?? -999) >= world.day - 14);
+    const back = t.lastAppearanceDay !== undefined && ev.day - t.lastAppearanceDay >= 60 && maxPop(t) >= 30;
+    if (champ) promos.push({ kind: 'promo', style: 'celebration', id: newId(world, 's'), participants: [t.id], minutes: 4 });
+    else if (back) promos.push({ kind: 'angle', style: 'debut', id: newId(world, 's'), participants: [t.id], minutes: 3 });
+    else if (t.cardPosition !== 'main' && t.cardPosition !== 'upper' && rng.chance(0.4)) promos.push({ kind: 'promo', style: 'interview', id: newId(world, 's'), participants: [t.id], minutes: 3 });
+    else promos.push({ kind: 'promo', id: newId(world, 's'), participants: [t.id], minutes: 5 });
   }
-  const fixed = mainMinutes + promos.reduce((s, p) => s + p.minutes, 0);
-  const others = ordered.slice(0, -1);
+  // Kept segments keep their minutes; only the assistant's own segments are timed.
+  const freshMain = keptMatches.length ? undefined : main;
+  const fixed = (freshMain ? mainMinutes : 0) + promos.filter((p) => !keptTalks.includes(p)).reduce((s, p) => s + p.minutes, 0)
+    + ordered.filter((m) => fresh.has(m)).reduce((s, m) => s + entranceMinutes(m), 0);
+  const others = ordered.filter((m) => fresh.has(m) && m !== freshMain);
   const perOther = others.length ? Math.max(4, (budget - fixed) / others.length) : 0;
   others.forEach((m, i) => {
     m.minutes = m.finish === 'squash' ? 3 : Math.min(mainMinutes - 2, Math.round(perOther * (0.8 + (0.4 * i) / Math.max(1, others.length - 1))));
     // Storyline and title matches on specials get real time.
     if (special && (m.feudId || m.titleId)) m.minutes = Math.max(m.minutes, Math.min(mainMinutes - 3, 20));
   });
-  if (main) main.minutes = mainMinutes;
+  if (freshMain) freshMain.minutes = mainMinutes;
+
+  // Agents call the approach: usually what suits the workers and the crowd, sometimes just a regular match.
+  const style = matchStyleOf(world, ev.promotionId);
+  for (const m of ordered) {
+    if (!fresh.has(m) || m.finish === 'squash' || !rng.chance(0.6)) continue;
+    const workers = m.sides.flat().map((id) => world.wrestlers[id]);
+    const aim = bestAim(workers, style, m.minutes, m.feudId ? world.feuds[m.feudId]?.heat ?? 25 : 25);
+    if (aim !== 'balanced') m.aim = aim;
+  }
+
+  // Big feud matches on specials get a stipulation, and in lucha libre country, something on the line.
+  if (special) {
+    for (const m of ordered) aiStipulation(world, m, style, rng);
+    aiStakes(world, ev, ordered.filter((m): m is MatchSegment => m.kind === 'match'), rng);
+  }
+
+  // Heel factions in feuds don't fight fair: their friends run in to steal the win.
+  for (const m of ordered) {
+    if (!fresh.has(m) || m.winner === null || !(m.feudId || m.titleId) || !rng.chance(0.3)) continue;
+    const t = runInOptions(world, m).find((x) => x.memberIds.some((id) => m.sides[m.winner!].includes(id)));
+    if (t && m.sides[m.winner].some((id) => world.wrestlers[id].alignment === 'heel')) m.runIn = t.id;
+  }
 
   // Interleave promos after the opener and before the main event.
   const card: Segment[] = [...ordered];
@@ -188,11 +338,74 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
   return card;
 }
 
+/** Feud-ender rules the AI reaches for, by what suits the crowd. */
+const FEUD_RULES: MatchType[] = ['street_fight', 'cage', 'ladder', 'last_man_standing', 'no_dq', 'i_quit', 'tables', 'cell', 'two_out_of_three', 'submission', 'falls_count_anywhere', 'strap', 'tlc', 'extreme_rules', 'iron_man'];
+
+function aiStipulation(world: World, m: MatchSegment, style: MatchStyle, rng: Rng) {
+  const feud = m.feudId ? world.feuds[m.feudId] : undefined;
+  if (!feud || feud.heat < 55 || m.finish === 'squash' || m.matchType !== 'singles' && m.matchType !== 'tag') return;
+  const format = formatOf(m);
+  if (rng.chance(0.45)) {
+    const options = FEUD_RULES.filter((k) => RULES[k].formats.includes(format) && m.minutes >= (RULES[k].minMinutes ?? 0));
+    const violence = (tasteOf(world, feud.promotionId).violence - 50) / 15;
+    const scored = options.map((k) => [k, Math.max(0.2, 2 + matchTypeFit(style, k, format) + (RULES[k].hardcore ? violence : 0))] as [MatchType, number]);
+    if (scored.length) { const k = rng.weighted(scored); Object.assign(m, matchKey(k, format)); }
+  }
+}
+
+/**
+ * Stakes matches are rare events: a lucha libre company puts a mask or hair on the line
+ * 0.5 to 1 times a year, anyone else 0.12 to 0.25 times. Each promotion waits out a gap,
+ * then the next special puts it on its best candidate, a hot feud first.
+ */
+function aiStakes(world: World, ev: ScheduledEvent, matches: MatchSegment[], rng: Rng) {
+  const p = world.promotions[ev.promotionId];
+  const lucha = isLuchaRegion(p.homeRegion);
+  if (p.nextStakeDay === undefined) { p.nextStakeDay = world.day + Math.floor(rng.next() * stakeGap(lucha, rng)); return; }
+  // One stakes match waits for its night at a time; a card booked again may put it back.
+  const pending = p.stakeEventId ? world.events[p.stakeEventId] : undefined;
+  if (pending && !pending.result && pending.id !== ev.id) return;
+  if (world.day < p.nextStakeDay && pending?.id !== ev.id) return;
+  const heat = (m: MatchSegment) => (m.feudId ? world.feuds[m.feudId]?.heat ?? 0 : 0);
+  const pool = matches
+    .filter((m) => m.sides.length === 2 && !m.titleId && m.finish !== 'squash' && !m.stakes && m.sides.every((s) => s.length === m.sides[0].length && s.length <= 2))
+    .map((m, i) => ({ m, score: heat(m) + i * 2 })) // later on the card is bigger
+    .sort((a, b) => b.score - a.score);
+  for (const { m } of pool) {
+    const ws = m.sides.map((s) => s.map((id) => world.wrestlers[id]));
+    const masked = ws.map((s) => s.every((w) => w.masked));
+    const tries: MatchStake[] = lucha
+      ? (masked[0] && masked[1] ? ['mask', 'mask_hair', 'hair'] : masked[0] !== masked[1] ? ['mask_hair', 'hair'] : ['hair', 'career'])
+      : rng.chance(0.5) ? ['loser_leaves', 'hair'] : ['hair', 'loser_leaves'];
+    const k = tries.find((t) => !stakeProblem(m, t, world.wrestlers));
+    if (!k) continue;
+    m.stakes = k;
+    p.stakeEventId = ev.id;
+    return;
+  }
+}
+
+export const isLuchaRegion = (r: string) => r === 'mexico' || r === 'latam';
+
+/** After a show runs: if it carried the stakes match, the wait for the next one starts. */
+export function stakesShowRan(world: World, ev: ScheduledEvent, rng: Rng) {
+  const p = world.promotions[ev.promotionId];
+  if (p.stakeEventId !== ev.id) return;
+  delete p.stakeEventId;
+  if (ev.card?.some((s) => s.kind === 'match' && s.stakes)) p.nextStakeDay = world.day + stakeGap(isLuchaRegion(p.homeRegion), rng);
+}
+
+/** Days until a promotion's next stakes match: one year divided by a rate drawn from its range. */
+export function stakeGap(lucha: boolean, rng: Rng) {
+  const rate = lucha ? rng.range(0.5, 1) : rng.range(0.12, 0.25);
+  return Math.round(365 / rate);
+}
+
 function makeMatch(world: World, sides: Wrestler[][], winner: number | null, finish: Finish, titleId?: string): MatchSegment {
   const ids = sides.map((s) => s.map((w) => w.id));
   const feud = findFeud(world, ids[0], ids[1]);
   return {
-    kind: 'match', id: newId(world, 's'), sides: ids, matchType: 'singles', minutes: 10,
+    kind: 'match', id: newId(world, 's'), sides: ids, matchType: ids.length === 2 && ids.every((s) => s.length === 2) ? 'tag' : 'singles', minutes: 10,
     winner, finish, titleId, feudId: feud?.id,
   };
 }
@@ -211,7 +424,9 @@ export function planStorylines(world: World, ev: ScheduledEvent, roster: Wrestle
   };
   const byDraw = [...roster].sort((a, b) => drawRating(b, ev.region) - drawRating(a, ev.region));
 
-  for (const t of Object.values(world.titles).filter((x) => x.promotionId === pid)) {
+  for (const t of promotionTitles(world, pid)) {
+    // Feuds are one-on-one; tag titles are decided team against team on the night.
+    if (t.division === 'tag' || t.division === 'trios') continue;
     if (active().some((f) => f.titleId === t.id)) continue;
     const champ = world.wrestlers[t.holderIds[0]];
     if (!champ || !roster.includes(champ) || busy().has(champ.id)) continue;

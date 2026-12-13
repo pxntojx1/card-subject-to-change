@@ -1,12 +1,27 @@
-import { type CSSProperties, Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { MixHint } from '../Taste';
+import { MatchTypeField, StakesField } from '../MatchPicker';
+import { Linked, PLink, TLink, WLinks } from '../links';
+import { type CSSProperties, type DragEvent, Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { useSticky } from '../sticky';
+import { readyMatches, roundName, entrantName, tournamentSegment, entranceMinutes, AIM_ORDER, MATCH_AIMS, aimEffect, matchStyleOf, tagTeamOf } from '../../engine';
+import { SideTeam, TeamPicks } from '../TeamPicks';
+import { StorylinesPanel } from '../FeudDialog';
+import { CARD_LABEL, FilterBar, NO_FILTER, feuding, matchesFilter } from '../WrestlerFilter';
 import { Avatar, Icon } from '../art';
 import type { GameCtx } from '../App';
 import { outLabel,
-  type Finish, type MatchSegment, type MatchType, type Segment, type TalkSegment, type World, type ScheduledEvent, type Wrestler,
-  MATCH_TYPES, Rng, activeFeuds, autoBook, cardIssues, contractForTemplate, endFeud, estimateCard, findFeud,
-  formatDate, inRingRating, owed, promiseProgress, promiseText, newMatch, newTalk, participantsOf, popularityIn, promoRating, retypeMatch, startFeud,
+  type Finish, type MatchSegment, type Segment, type TalkSegment, type World, type ScheduledEvent, type Wrestler,
+  FORMATS, RULES, Rng, STAKES, INJURY_SEVERITY_LABEL, canWorkHurt, injurySeverity, isInjured, formatOf, matchLabel, ruleOf, slotsOf, activeFeuds, applyTemplate, cardIssues, fillCard, findTemplate, isEmptySegment, contractForTemplate, estimateCard, findFeud,
+  formatDate, inRingRating, owed, promiseProgress, promiseText, newMatch, newTalk, participantsOf, popularityIn, promoRating, startFeud,
+  promotionTitles, sideName,
+  turnOutlook, outlookLabel, type TurnPlan, type Alignment,
+  adCost, adProblem, advertOf, advertiseMatch, announces, appealLabel, matchAppeal, toggleAnnounce, upcomingMatches, televised, formatMoney,
+  rivalsOn, allOutCost, goAllOut, warRecord,
+  TALK_GROUPS, TALK_STYLES, blowoffOutlook, randomWinnerOdds, recentBlowoff, estimateSegment, restyleTalk, styleOf, talkSides,
 } from '../../engine';
 import { Bar, Panel, Score } from '../components';
+import { CardTemplates } from '../CardTemplates';
+import { worksFor, beatFor, storyName, runInOptions } from '../../engine';
 
 const FINISHES: [Finish, string][] = [
   ['clean', 'Clean pin or submission'], ['cheating', 'Cheating'], ['interference', 'Interference'],
@@ -16,16 +31,21 @@ const FINISHES: [Finish, string][] = [
 /** A segment being created (index null) or edited (index into the card). */
 type Draft = { seg: Segment; index: number | null };
 
-const issueMark = (level: string) => (level === 'error' ? '✕' : '!');
+const issueMark = (level: string) => <Icon name={level === 'error' ? 'close' : 'alert'} size={14} />;
 
 export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx & { id: string; onRun: (id: string) => void; fromIdea?: { seg: Segment; postId: string } }) {
   const ev = world.events[id];
   const me = world.promotions[world.playerPromotionId];
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [draft, setDraft] = useState<Draft | null>(fromIdea ? { seg: fromIdea.seg, index: null } : null);
-  const [feudA, setFeudA] = useState('');
-  const [feudB, setFeudB] = useState('');
-  const [feudTitle, setFeudTitle] = useState('');
+  const [templates, setTemplates] = useState(false);
+  // A show with a default template opens with its shape laid out.
+  useState(() => {
+    if (!ev || ev.result || ev.card?.length) return 0;
+    const t = findTemplate(world, me.shows.find((s) => s.id === ev.templateId)?.cardTemplateId);
+    if (t) ev.card = applyTemplate(world, ev, t);
+    return 0;
+  });
   const card: Segment[] = ev?.card ?? [];
 
   const est = useMemo(() => estimateCard(world, ev, card), [world, ev, card, world.nextId]);
@@ -36,20 +56,19 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
 
   const update = (fn: (c: Segment[]) => Segment[]) => { ev.card = fn(structuredClone(card)); refresh(); };
   const move = (from: number, to: number) => update((c) => { const [x] = c.splice(from, 1); c.splice(to, 0, x); return c; });
-  const roster = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === me.id);
-  const titles = Object.values(world.titles).filter((t) => t.promotionId === me.id);
+  const roster = Object.values(world.wrestlers).filter((w) => worksFor(w, me.id));
+  const titles = promotionTitles(world, me.id);
   const feuds = activeFeuds(world, me.id);
   const promised = roster.filter((w) => w.promise && owed(w, w.promise.kind)).sort((a, b) => a.promise!.dueDay - b.promise!.dueDay);
   const tv = contractForTemplate(world, ev.templateId);
   const isToday = ev.day === world.day;
   const errors = issues.filter((i) => i.level === 'error');
-  const name = (wid: string) => world.wrestlers[wid]?.name ?? '?';
   const toggle = (segId: string) => setOpen((s) => { const n = new Set(s); if (n.has(segId)) n.delete(segId); else n.add(segId); return n; });
 
   const save = (d: Draft) => {
     // Booked from a fan idea: remember where, on the post and on the saved copy.
     if (fromIdea && d.seg.id === fromIdea.seg.id) {
-      for (const p of [...(world.feed ?? []), ...(world.saved ?? [])]) if (p.id === fromIdea.postId) p.bookedEventId = ev.id;
+      for (const p of [...(world.feed ?? []), ...(world.saved ?? [])]) if (p.id === fromIdea.postId) { p.bookedEventId = ev.id; p.bookedSegmentId = d.seg.id; }
     }
     update((c) => {
       if (d.index === null) return [...c, d.seg];
@@ -70,16 +89,20 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
         </div>
         <div className="booking-estimate">
           <div className="muted small">Running time</div>
-          <div className="time-bar" title={`${est.used} of ~${est.budget} minutes`}>
+          <div className="time-bar" title={`${est.used} of ~${est.budget} minutes, ${est.entrances} of them entrances`}>
             <Bar value={est.used} max={est.budget} /><span className={`small ${est.used > est.budget * 1.1 ? 'neg' : ''}`}>{est.used}/{est.budget} min</span>
           </div>
+          <MixHint world={world} ev={ev} card={card} />
         </div>
         <div className="row">
-          <button onClick={() => { const rng = new Rng(world.rngState); ev.card = autoBook(world, ev, rng); world.rngState = rng.state; refresh(); }}>Assistant: book it for me</button>
+          <button onClick={() => { const rng = new Rng(world.rngState); ev.card = fillCard(world, ev, rng); world.rngState = rng.state; refresh(); }}>{card.some(isEmptySegment) ? 'Assistant: fill the slots' : card.length ? 'Assistant: fill the rest' : 'Assistant: book it for me'}</button>
+          <button className={templates ? 'on' : 'ghost'} aria-expanded={templates} onClick={() => setTemplates(!templates)}>Templates</button>
           <button className="ghost" onClick={() => update(() => [])}>Clear card</button>
           {isToday && <button className="primary" disabled={errors.length > 0} title={errors.length ? 'Fix the errors first' : ''} onClick={() => onRun(ev.id)}>Run the show</button>}
         </div>
       </div>
+
+      {templates && <CardTemplates world={world} ev={ev} card={card} onApply={(c) => update(() => c)} refresh={refresh} onClose={() => setTemplates(false)} />}
 
       <div className="booking-grid">
         <section>
@@ -91,14 +114,28 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
                 open={open.has(seg.id)} onToggle={() => toggle(seg.id)} onOpen={(wid) => go({ name: 'wrestler', id: wid })}
                 onEdit={() => setDraft({ seg: structuredClone(seg), index: i })}
                 onMove={(to) => move(i, to)} onRemove={() => update((c) => c.filter((s) => s.id !== seg.id))}
+                onAdvertise={() => { if (seg.kind === 'match') advertiseMatch(world, ev, seg); refresh(); }}
                 onDropSegment={(from) => move(from, i)} />
             ))}
           </ol>
           <div className="add-row">
             <button className="pill primary" onClick={() => setDraft({ seg: newMatch(world), index: null })}><Icon name="plus" size={16} /> Add match</button>
             <button className="pill" onClick={() => setDraft({ seg: newTalk(world, 'promo'), index: null })}><Icon name="plus" size={16} /> Add segment</button>
+            {(() => {
+              const ready = readyMatches(world, world.playerPromotionId);
+              if (!ready.length) return null;
+              return (
+                <select className="pill tour-pick" aria-label="Add a tournament match" value="" onChange={(e) => {
+                  const r = ready[Number(e.target.value)];
+                  if (r) setDraft({ seg: tournamentSegment(world, r.t, r.round, r.slot), index: null });
+                }}>
+                  <option value="">Add tournament match ({ready.length})</option>
+                  {ready.map((r, i) => <option key={`${r.t.id}${r.round}${r.slot}`} value={i}>{r.t.name}, {roundName(r.t, r.round).toLowerCase()}: {entrantName(world, r.m.sides[0])} vs {entrantName(world, r.m.sides[1])}</option>)}
+                </select>
+              );
+            })()}
           </div>
-          {issues.filter((x) => !x.segmentId).map((x) => <div key={x.text} className={`small ${x.level === 'error' ? 'neg' : 'warn'}`}>{issueMark(x.level)} {x.text}</div>)}
+          {issues.filter((x) => !x.segmentId).map((x) => <div key={x.text} className={`small ${x.level === 'error' ? 'neg' : 'warn'}`}>{issueMark(x.level)} <Linked text={x.text} /></div>)}
         </section>
 
         <aside>
@@ -120,23 +157,9 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
               })}
             </Panel>
           )}
-          <Panel title="Storylines">
-            {feuds.length === 0 && <p className="small muted">No active feuds. Feuds build heat with promos and matches, and pay off on specials.</p>}
-            {feuds.map((f) => (
-              <div key={f.id} className="feud">
-                <div>{f.sideA.map(name).join(' & ')} <span className="muted">vs</span> {f.sideB.map(name).join(' & ')}{f.titleId && <div className="gold small">{world.titles[f.titleId].name}</div>}</div>
-                <div className="feud-heat"><Bar value={f.heat} /><span className="small">heat {Math.round(f.heat)}</span><button className="ghost small" onClick={() => { endFeud(world, f.id); refresh(); }}>End</button></div>
-              </div>
-            ))}
-            <h4>Start a feud</h4>
-            <div className="feud-form">
-              <select value={feudA} onChange={(e) => setFeudA(e.target.value)}><option value="">Wrestler…</option>{roster.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>
-              <span className="muted small">vs</span>
-              <select value={feudB} onChange={(e) => setFeudB(e.target.value)}><option value="">Wrestler…</option>{roster.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>
-              <select value={feudTitle} onChange={(e) => setFeudTitle(e.target.value)}><option value="">No title</option>{titles.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
-              <button disabled={!feudA || !feudB || feudA === feudB} onClick={() => { startFeud(world, me.id, [feudA], [feudB], feudTitle || undefined); setFeudA(''); setFeudB(''); setFeudTitle(''); refresh(); }}>Start</button>
-            </div>
-          </Panel>
+          <HeadToHead world={world} ev={ev} onChange={refresh} />
+          <AnnouncePanel world={world} ev={ev} onChange={refresh} onOpen={(e) => go({ name: 'booking', id: e })} />
+          <StorylinesPanel world={world} refresh={refresh} go={go} />
         </aside>
       </div>
 
@@ -151,19 +174,43 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
 
 // ---------- Collapsible card entry ----------
 
-function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, onEdit, onMove, onRemove, onDropSegment, onOpen }: {
+/**
+ * Drag with a clean copy of the row's summary as the drag image. Snapshotting the live row
+ * picks up whatever overlaps its box (buttons, the storylines panel) in some browsers.
+ */
+function dragGhost(d: DragEvent, row: HTMLElement) {
+  const summary = row.querySelector('.seg-summary');
+  if (!summary) return;
+  const ghost = document.createElement('div');
+  ghost.className = 'seg-drag-ghost';
+  ghost.style.width = `${row.offsetWidth}px`;
+  ghost.appendChild(summary.cloneNode(true));
+  document.body.appendChild(ghost);
+  d.dataTransfer.effectAllowed = 'move';
+  d.dataTransfer.setDragImage(ghost, 20, 20);
+  // The browser copies the image right away; the element can go on the next frame.
+  requestAnimationFrame(() => ghost.remove());
+  row.classList.add('dragging');
+}
+
+function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, onEdit, onMove, onRemove, onDropSegment, onOpen, onAdvertise }: {
   world: World; ev: ScheduledEvent; seg: Segment; index: number; count: number;
   issues: { level: string; text: string }[];
   open: boolean; onToggle: () => void; onEdit: () => void; onMove: (to: number) => void; onRemove: () => void; onDropSegment: (from: number) => void;
-  onOpen: (wrestlerId: string) => void;
+  onOpen: (wrestlerId: string) => void; onAdvertise: () => void;
 }) {
   const main = index === count - 1;
+  const advert = advertOf(ev, seg.id);
+  const beat = ev.result ? undefined : beatFor(world, ev.promotionId, seg);
   const label = main ? 'Main event' : index === 0 ? 'Opener' : `Segment ${index + 1}`;
   const who = (ids: string[]) => ids.map((id) => world.wrestlers[id]).filter(Boolean);
   const headline = seg.kind === 'match'
-    ? (seg.sides.some((s) => s.length) ? seg.sides.map((s) => who(s).map((w) => w.name).join(' & ') || 'TBD').join(' vs ') : 'Nobody booked yet')
-    : (seg.participants.length ? who(seg.participants).map((w) => w.name).join(', ') : 'Nobody booked yet');
-  const kind = seg.kind === 'match' ? MATCH_TYPES[seg.matchType].label : seg.kind === 'promo' ? 'Promo' : 'Angle';
+    ? (seg.sides.some((s) => s.length) ? seg.sides.map((s) => (s.length ? sideName(world, s) : 'TBD')).join(' vs ') : 'Nobody booked yet')
+    : (seg.participants.length ? talkHeadline(world, seg) : 'Nobody booked yet');
+  const tour = seg.kind === 'match' && seg.tournament ? world.tournaments?.[seg.tournament.id] : undefined;
+  const kind = seg.kind === 'match'
+    ? `${matchLabel(seg)}${seg.stakes ? `, ${STAKES[seg.stakes].label.toLowerCase()}` : ''}${seg.blowoff ? ', blowoff' : ''}${seg.kind === 'match' && seg.dark ? ', dark match' : ''}${seg.kind === 'match' && seg.runIn ? ', faction run-in' : ''}${seg.randomWinner ? ', random winner' : ''}${tour && seg.kind === 'match' && seg.tournament ? `, ${tour.name} ${roundName(tour, seg.tournament.round).toLowerCase()}` : ''}`
+    : TALK_STYLES[styleOf(seg)].label;
   const faces = who(participantsOf(seg)).slice(0, 4);
   const worst = issues.find((x) => x.level === 'error') ?? issues[0];
   const bodyId = `seg-body-${seg.id}`;
@@ -173,13 +220,14 @@ function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, on
       onDragOver={(d) => d.preventDefault()}
       onDrop={(d) => { const from = d.dataTransfer.getData('text/segment'); if (from !== '') { d.preventDefault(); onDropSegment(Number(from)); } }}>
       <span className="seg-grip" draggable title="Drag to reorder" aria-hidden="true"
-        onDragStart={(d) => { d.dataTransfer.setData('text/segment', String(index)); d.dataTransfer.setDragImage(d.currentTarget.parentElement!, 20, 20); }}>⋮⋮</span>
+        onDragStart={(d) => { d.dataTransfer.setData('text/segment', String(index)); dragGhost(d, d.currentTarget.parentElement!); }}
+        onDragEnd={(d) => d.currentTarget.parentElement!.classList.remove('dragging')}><Icon name="grip" size={16} /></span>
       <button className="seg-summary" onClick={onToggle} aria-expanded={open} aria-controls={bodyId}>
         <span className="seg-faces" aria-hidden="true">
           {faces.length ? faces.map((w) => <Avatar key={w.id} w={w} size={34} />) : <span className="vacant small">?</span>}
         </span>
         <span className="seg-title">
-          <span className="seg-label">{label}, {kind.toLowerCase()}, {seg.minutes} min</span>
+          <span className="seg-label">{label}, {kind.toLowerCase()}, {seg.minutes} min{entranceMinutes(seg) ? ` + ${entranceMinutes(seg)} entrances` : ''}{advert ? <span className="ad-badge">Advertised</span> : null}{seg.turn ? <span className="ad-badge">{world.wrestlers[seg.turn.wrestlerId]?.name.split(' ').slice(-1)[0]} turns {seg.turn.to}</span> : null}{beat ? <span className="ad-badge" title={storyName(world, beat.storyline)}>{beat.twist ? 'Twist: ' : 'Story: '}{beat.phase}</span> : null}</span>
           <strong>{headline}</strong>
         </span>
         {worst && <span className={`seg-flag ${worst.level === 'error' ? 'neg' : 'warn'}`} title={worst.text}>{issueMark(worst.level)}</span>}
@@ -188,7 +236,8 @@ function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, on
       <div className="seg-body" id={bodyId} inert={!open}>
         <div className="seg-body-inner"><div className="seg-body-pad">
           <SegmentDetails world={world} ev={ev} seg={seg} onOpen={onOpen} />
-          {issues.map((x) => <div key={x.text} className={`small ${x.level === 'error' ? 'neg' : 'warn'}`}>{issueMark(x.level)} {x.text}</div>)}
+          {seg.kind === 'match' && <AdvertRow world={world} ev={ev} seg={seg} onAdvertise={onAdvertise} />}
+          {issues.map((x) => <div key={x.text} className={`small ${x.level === 'error' ? 'neg' : 'warn'}`}>{issueMark(x.level)} <Linked text={x.text} /></div>)}
           <div className="seg-actions">
             <button className="pill primary" onClick={onEdit}>Edit</button>
             <button className="pill" disabled={index === 0} onClick={() => onMove(index - 1)}>Move up</button>
@@ -206,19 +255,21 @@ function SegmentDetails({ world, ev, seg, onOpen }: { world: World; ev: Schedule
   const people = (ids: string[]) => ids.map((id) => world.wrestlers[id]).filter(Boolean);
   const feudName = (fid?: string) => {
     const f = fid ? world.feuds[fid] : undefined;
-    return f ? `${people(f.sideA).map((w) => w.name).join(' & ')} vs ${people(f.sideB).map((w) => w.name).join(' & ')}` : undefined;
+    return f ? <><WLinks ids={people(f.sideA).map((w) => w.id)} /> vs <WLinks ids={people(f.sideB).map((w) => w.id)} /></> : undefined;
   };
   return (
     <div className="seg-details">
       {seg.kind === 'match' ? (
         <div className="lineup">
           {seg.sides.map((side, si) => (
-            <div key={si} className={`lineup-side ${seg.winner === si ? 'won' : ''}`}>
+            <div key={si} className={`lineup-side ${seg.winner === si && !seg.randomWinner ? 'won' : ''}`}>
               {people(side).map((w) => (
                 <span key={w.id} className="who"><Avatar w={w} size={30} /><span><button className="linkish name-link" onClick={() => onOpen(w.id)}>{w.name}</button><span className="small muted"> pop {Math.round(popularityIn(w, ev.region))}</span></span></span>
               ))}
               {side.length === 0 && <span className="muted small">Empty</span>}
-              {seg.winner === si && <span className="tag">Wins</span>}
+              {seg.randomWinner
+                ? <span className="tag odds">{Math.round(randomWinnerOdds(world, seg, ev.region)[si] * 100)}% to win</span>
+                : seg.winner === si && <span className="tag">Wins</span>}
             </div>
           ))}
         </div>
@@ -229,7 +280,7 @@ function SegmentDetails({ world, ev, seg, onOpen }: { world: World; ev: Schedule
       )}
       <dl className="facts compact">
         {seg.kind === 'match' && <div><dt>Finish</dt><dd>{FINISHES.find(([k]) => k === seg.finish)?.[1]}</dd></div>}
-        {seg.kind === 'match' && <div><dt>Title</dt><dd>{seg.titleId ? world.titles[seg.titleId]?.name : 'Non-title'}</dd></div>}
+        {seg.kind === 'match' && <div><dt>Title</dt><dd>{seg.titleId ? <TLink id={seg.titleId} /> : 'Non-title'}</dd></div>}
         {seg.kind !== 'match' && <div><dt>About</dt><dd>{feudName(seg.feudId) ?? 'No feud'}</dd></div>}
       </dl>
     </div>
@@ -249,8 +300,9 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
   const ref = useRef<HTMLDialogElement>(null);
   const [seg, setSeg] = useState<Segment>(draft.seg);
   const [side, setSide] = useState(0);
-  const [filter, setFilter] = useState<'all' | 'male' | 'female'>('all');
-  const [query, setQuery] = useState('');
+  // The roster only opens once a spot is picked: the match itself comes first.
+  const [picking, setPicking] = useState(false);
+  const [filter, setFilter] = useSticky('booking.filter', NO_FILTER);
   const [peek, setPeek] = useState<string | null>(null);
   const me = world.promotions[world.playerPromotionId];
 
@@ -276,35 +328,87 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
   const [rival, setRival] = useState('');
   const [rivalTitle, setRivalTitle] = useState('');
   const set = (patch: Partial<MatchSegment> | Partial<TalkSegment>) => setSeg((s) => ({ ...s, ...patch }) as Segment);
-  const groups: string[][] = seg.kind === 'match' ? seg.sides : [seg.participants];
+  const talkInfo = seg.kind === 'match' ? undefined : TALK_STYLES[styleOf(seg)];
+  const twoSided = Boolean(talkInfo?.twoSided);
+  const groups: string[][] = seg.kind === 'match' ? seg.sides : twoSided ? talkSides(seg) : [seg.participants];
   const sideOf = (wid: string) => groups.findIndex((g) => g.includes(wid));
-  const perSide = seg.kind === 'match' ? MATCH_TYPES[seg.matchType].perSide : 6;
+  const slots = seg.kind === 'match' ? slotsOf(seg) : [6, 6];
+  const perSide = slots[side] ?? 1;
+  const cap = (i: number) => (seg.kind === 'match' ? slotsOf(seg)[i] ?? 1 : 6);
+  const odds = seg.kind === 'match' && seg.randomWinner ? randomWinnerOdds(world, seg, ev.region) : [];
+  const estimate = useMemo(() => estimateSegment(world, ev, seg, draft.index === card.length - 1 || (draft.index === null && seg.kind === 'match')), [world, ev, seg, draft.index, card.length]);
 
   const add = (wid: string) => setSeg((s) => {
-    if (s.kind !== 'match') return s.participants.includes(wid) ? s : { ...s, participants: [...s.participants, wid] };
+    if (s.kind !== 'match') {
+      const participants = s.participants.includes(wid) ? s.participants : [...s.participants, wid];
+      if (!TALK_STYLES[styleOf(s)].twoSided) return { ...s, participants };
+      const targets = (s.targets ?? []).filter((y) => y !== wid);
+      // Like a match: once the first side has someone, the cursor moves to the other side if it's empty.
+      if (side === 0 && targets.length === 0) setSide(1);
+      return { ...s, participants, targets: side === 1 ? [...targets, wid] : targets };
+    }
     const sides = s.sides.map((x) => x.filter((y) => y !== wid));
     sides[side] = [...sides[side], wid];
     // Like a select screen: once a side is full, the cursor hands over to the next side with room.
-    if (sides[side].length >= perSide) {
-      const next = sides.findIndex((x, i) => i !== side && x.length < perSide);
+    if (sides[side].length >= (slotsOf(s)[side] ?? 1)) {
+      const next = sides.findIndex((x, i) => i !== side && x.length < (slotsOf(s)[i] ?? 1));
       if (next >= 0) setSide(next);
+      else setPicking(false);
     }
     return { ...s, sides };
   });
   const remove = (wid: string) => setSeg((s) => s.kind === 'match'
     ? { ...s, sides: s.sides.map((x) => x.filter((y) => y !== wid)) }
-    : { ...s, participants: s.participants.filter((y) => y !== wid) });
+    : { ...s, participants: s.participants.filter((y) => y !== wid), targets: s.targets?.filter((y) => y !== wid) });
 
-  const hurt = (w: Wrestler) => w.injuredUntil !== undefined && w.injuredUntil >= ev.day;
+  // Out and unbookable here. A minor or moderate injury can still wrestle (working hurt), and anyone injured can talk.
+  const hurt = (w: Wrestler) => w.injuredUntil !== undefined && w.injuredUntil >= ev.day
+    && !(isInjured(w, ev.day) && (seg.kind !== 'match' || canWorkHurt(w, ev.day)));
+  const sore = (w: Wrestler) => isInjured(w, ev.day) && !hurt(w);
+  const isProtected = (wid: string) => seg.kind === 'match' && (seg.protect ?? []).includes(wid);
+  const toggleProtect = (wid: string) => setSeg((s) => {
+    if (s.kind !== 'match') return s;
+    const cur = s.protect ?? [];
+    const protect = cur.includes(wid) ? cur.filter((x) => x !== wid) : [...cur, wid];
+    return { ...s, protect: protect.length ? protect : undefined };
+  });
+  const inFeud = useMemo(() => feuding(world), [world]);
   // Free wrestlers first, then those already on the card, then the injured.
-  const rank = (w: Wrestler) => (hurt(w) ? 2 : blocked(w.id) ? 1 : 0);
+  const rank = (w: Wrestler) => (hurt(w) ? 3 : sore(w) ? 2 : blocked(w.id) ? 1 : 0);
   const roster = Object.values(world.wrestlers)
-    .filter((w) => w.contract?.promotionId === me.id)
-    .filter((w) => (filter === 'all' || w.gender === filter) && w.name.toLowerCase().includes(query.toLowerCase()))
+    .filter((w) => worksFor(w, me.id))
+    // Anyone already picked for this segment stays visible whatever the filter.
+    .filter((w) => sideOf(w.id) >= 0 || matchesFilter(world, w, filter, inFeud))
     .sort((a, b) => rank(a) - rank(b) || popularityIn(b, ev.region) - popularityIn(a, ev.region));
+  // With the tag-team filter on, partners sit together under their team's name.
+  const byTeam = filter.team === 'tag'
+    ? [...new Set(roster.map((w) => tagTeamOf(world, w.id)?.name ?? ''))].sort()
+      .map((name) => ({ name: name || 'Other', members: roster.filter((w) => (tagTeamOf(world, w.id)?.name ?? '') === name) }))
+    : undefined;
+  const tile = (w: Wrestler) => {
+    const s = sideOf(w.id);
+    const out = hurt(w);
+    const busy = blocked(w.id);
+    const onCard = !busy && elsewhere.has(w.id);
+    return (
+      <button key={w.id} className={`ss-tile ${s >= 0 ? `picked ${sideClass(s)}` : ''} ${busy ? 'busy' : ''}`} disabled={out}
+        onPointerEnter={() => setPeek(w.id)} onFocus={() => setPeek(w.id)}
+        onClick={() => (s >= 0 ? remove(w.id) : add(w.id))} aria-pressed={s >= 0}
+        aria-label={`${w.name}${out ? `, ${outLabel(w).toLowerCase()}` : sore(w) ? `, ${injurySeverity(w, ev.day)} injury` : busy ? ', already in a match' : onCard ? ', also on the card' : ''}`}>
+        <Avatar w={w} size={84} shape="portrait" />
+        <span className="ss-tile-name">{w.name}</span>
+        {champOf(w.id) && <span className="ss-belt" title={champOf(w.id)!.name}>★</span>}
+        {w.promise && owed(w, w.promise.kind) && <span className="ss-promise" title={`You promised ${promiseText(w.promise)}`}>Promised</span>}
+        {out && <span className="ss-out">{outLabel(w)}</span>}
+        {!out && sore(w) && <span className="ss-out soft">Hurt ({injurySeverity(w, ev.day)})</span>}
+        {busy && !out && !sore(w) && <span className="ss-out soft">In a match</span>}
+        {onCard && !out && s < 0 && <span className="ss-out tiny">On card</span>}
+      </button>
+    );
+  };
   const randomPick = () => {
-    const pool = roster.filter((w) => !hurt(w) && !elsewhere.has(w.id) && sideOf(w.id) < 0);
-    if (!pool.length && seg.kind !== 'match') pool.push(...roster.filter((w) => !hurt(w) && sideOf(w.id) < 0));
+    const pool = roster.filter((w) => !hurt(w) && !sore(w) && !elsewhere.has(w.id) && sideOf(w.id) < 0);
+    if (!pool.length && seg.kind !== 'match') pool.push(...roster.filter((w) => !hurt(w) && !sore(w) && sideOf(w.id) < 0));
     if (pool.length) add(pool[Math.floor(Math.random() * pool.length)].id);
   };
 
@@ -317,153 +421,244 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
   const champOf = (wid: string) => titles.find((t) => t.holderIds.includes(wid));
 
   return (
-    <dialog ref={ref} className="seg-dialog select-screen" aria-labelledby="seg-dialog-title"
+    <dialog ref={ref} className={`seg-dialog select-screen ${picking ? 'picking' : ''}`} aria-labelledby="seg-dialog-title"
       onCancel={(e) => { e.preventDefault(); onCancel(); }}
       onClick={(e) => { if (e.target === ref.current) onCancel(); }}>
       <div className="ss-top">
         <h2 id="seg-dialog-title">{isNew ? `New ${noun}` : `Edit ${noun}`}</h2>
-        {seg.kind === 'match' ? (
-          <select aria-label="Match type" value={seg.matchType} onChange={(x) => { setSeg((s) => retypeMatch(s as MatchSegment, x.target.value as MatchType)); setSide(0); }}>
-            {Object.entries(MATCH_TYPES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-          </select>
-        ) : (
-          <div className="segmented" role="radiogroup" aria-label="Segment type">
-            {(['promo', 'angle'] as const).map((k) => (
-              <button key={k} role="radio" aria-checked={seg.kind === k} className={seg.kind === k ? 'on' : ''} onClick={() => set({ kind: k })}>{k === 'promo' ? 'Promo' : 'Angle'}</button>
-            ))}
-          </div>
-        )}
-        <label className="ss-mins">
-          <span className="sr-only">Minutes</span>
-          <input type="range" min={1} max={maxMinutes} step={1} list="minute-marks" value={Math.min(seg.minutes, maxMinutes)}
-            style={{ '--p': `${((Math.min(seg.minutes, maxMinutes) - 1) / (maxMinutes - 1)) * 100}%` } as CSSProperties}
-            onChange={(x) => set({ minutes: Number(x.target.value) })} />
-          <datalist id="minute-marks">{(seg.kind === 'match' ? [5, 10, 15, 20, 30, 45] : [3, 5, 8, 10]).map((m) => <option key={m} value={m} />)}</datalist>
-          <output className="ss-mins-val">{seg.minutes} min</output>
-        </label>
         <span className="spacer" />
-        <button className="rail-btn ss-close" aria-label="Close" onClick={onCancel}><span aria-hidden="true">✕</span></button>
+        <button className="rail-btn ss-close" aria-label="Close" onClick={onCancel}><Icon name="close" size={18} /></button>
       </div>
 
+      <div className="ss-body">
       {/* The versus stage: one column per side, big portraits, name banners. */}
       <div className={`ss-stage ${groups.length > 2 ? 'many' : ''}`}>
         {groups.map((members, si) => (
           <Fragment key={si}>
-            {si > 0 && <span className="ss-vs" aria-hidden="true">{seg.kind === 'match' ? 'VS' : '&'}</span>}
-            <button className={`ss-side ${sideClass(si)} ${side === si ? 'picking' : ''}`} onClick={() => setSide(si)}
-              aria-pressed={side === si} aria-label={`${seg.kind === 'match' ? `Side ${si + 1}` : 'Involved'}${side === si ? ', picking' : ''}`}>
+            {si > 0 && <span className="ss-vs" aria-hidden="true">{seg.kind === 'match' || twoSided ? 'VS' : '&'}</span>}
+            <button className={`ss-side ${sideClass(si)} ${picking && side === si ? 'picking' : ''}`} onClick={() => { setSide(si); setPicking(true); }}
+              aria-pressed={picking && side === si} aria-label={`${seg.kind === 'match' ? `Side ${si + 1}` : twoSided ? (si === 0 ? talkInfo!.twoSided!.actors : talkInfo!.twoSided!.targets) : 'Involved'}${side === si ? ', picking' : ''}`}>
+              {twoSided && <span className="ss-side-label">{si === 0 ? talkInfo!.twoSided!.actors : talkInfo!.twoSided!.targets}</span>}
               <span className="ss-portraits">
                 {members.map((wid) => world.wrestlers[wid]).filter(Boolean).map((w) => (
-                  <span key={w.id} className="ss-fighter">
-                    <Avatar w={w} size={members.length > 2 ? 64 : groups.length > 2 ? 76 : 104} shape="portrait" belt={!!champOf(w.id)} />
+                  <span key={w.id} className={`ss-fighter ${worksFor(w, me.id) ? '' : 'gone'}`}>
+                    <Avatar w={w} size={picking ? (members.length > 2 || groups.length > 2 ? 48 : 64) : members.length > 2 ? 64 : groups.length > 2 ? 76 : 104} shape="portrait" belt={!!champOf(w.id)} />
                     <span className="ss-banner">{w.name}</span>
+                    {!worksFor(w, me.id) && <span className="ss-gone">Not signed</span>}
+                    {seg.kind === 'match' && isInjured(w, ev.day) && (
+                      <span className={`ss-hurt ${isProtected(w.id) ? 'on' : ''}`} role="switch" tabIndex={0} aria-checked={isProtected(w.id)}
+                        title={isProtected(w.id) ? 'Protected: short, safe spots. Less risk, the others carry the match.' : `Working hurt (${injurySeverity(w, ev.day)} injury). Protect them to cut the risk.`}
+                        onClick={(e) => { e.stopPropagation(); toggleProtect(w.id); }}
+                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); toggleProtect(w.id); } }}>
+                        {isProtected(w.id) ? 'Protected' : 'Hurt: protect?'}
+                      </span>
+                    )}
+                    <span className="ss-drop" role="button" tabIndex={0} aria-label={`Remove ${w.name}`} title={`Remove ${w.name}`}
+                      onClick={(e) => { e.stopPropagation(); remove(w.id); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); remove(w.id); } }}>
+                      <Icon name="close" size={14} />
+                    </span>
                   </span>
                 ))}
-                {Array.from({ length: Math.max(0, (seg.kind === 'match' ? perSide : 1) - members.length) }, (_, k) => (
-                  <span key={`e${k}`} className="ss-fighter empty"><span className="ss-unknown" style={{ width: groups.length > 2 ? 76 : 104, height: (groups.length > 2 ? 76 : 104) * 1.25 }}>?</span>
-                    <span className="ss-banner">{side === si ? 'Choose' : 'Open'}</span></span>
+                {Array.from({ length: Math.max(0, (seg.kind === 'match' ? cap(si) : 1) - members.length) }, (_, k) => (
+                  <span key={`e${k}`} className="ss-fighter empty"><span className="ss-unknown" style={{ width: picking ? (groups.length > 2 ? 48 : 64) : groups.length > 2 ? 76 : 104, height: (picking ? (groups.length > 2 ? 48 : 64) : groups.length > 2 ? 76 : 104) * 1.25 }}>?</span>
+                    <span className="ss-banner">{picking && side === si ? 'Choose' : 'Add wrestler'}</span></span>
                 ))}
               </span>
+              {seg.kind === 'match' && members.length >= 2 && !picking && <SideTeam world={world} ids={members} />}
               {seg.kind === 'match' && (
-                <span className={`ss-win ${seg.winner === si ? 'on' : ''}`} role="radio" aria-checked={seg.winner === si} tabIndex={0}
-                  onClick={(e) => { e.stopPropagation(); set({ winner: si }); }}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); set({ winner: si }); } }}>
-                  {seg.winner === si ? 'Wins' : 'Set as winner'}
+                <span className={`ss-win ${seg.winner === si && !seg.randomWinner ? 'on' : ''} ${seg.randomWinner ? 'odds' : ''}`} role="radio" aria-checked={seg.winner === si && !seg.randomWinner} tabIndex={0}
+                  onClick={(e) => { e.stopPropagation(); set({ winner: si, randomWinner: undefined }); }}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); set({ winner: si, randomWinner: undefined }); } }}>
+                  {seg.randomWinner ? `${Math.round((odds[si] ?? 0) * 100)}% to win` : seg.winner === si ? 'Wins' : 'Set as winner'}
                 </span>
               )}
             </button>
           </Fragment>
         ))}
-        {seg.kind === 'match' && seg.matchType === 'battle_royal' && <button className="pill ghost" onClick={() => setSeg((s) => ({ ...(s as MatchSegment), sides: [...(s as MatchSegment).sides, []] }))}>Add entrant</button>}
+        {seg.kind === 'match' && FORMATS[formatOf(seg)].variable && seg.sides.length < 30 && <button className="pill ghost" onClick={() => setSeg((s) => ({ ...(s as MatchSegment), sides: [...(s as MatchSegment).sides, []] }))}>Add entrant</button>}
       </div>
 
-      <div className="ss-info" aria-live="polite">
-        {shown ? (
-          <>
-            <Avatar w={shown} size={36} />
-            <strong>{shown.name}</strong>
-            <span className={`small side-${shown.alignment}`}>{shown.alignment}</span>
-            <span className="small muted">{shown.style}</span>
-            <span className="ss-info-stats">
-              <span className="small muted">Ring</span><Score value={inRingRating(shown.attrs)} />
-              <span className="small muted">Mic</span><Score value={promoRating(shown.attrs)} />
-              <span className="small muted">Pop</span><Score value={popularityIn(shown, ev.region)} />
-              <span className={`small ${shown.condition < 50 ? 'neg' : 'muted'}`}>{Math.round(shown.condition)}%</span>
-            </span>
-            {champOf(shown.id) && <span className="small gold">{champOf(shown.id)!.name}</span>}
-            {shown.promise && owed(shown, shown.promise.kind) && <span className="small gold">Promised {promiseText(shown.promise)}</span>}
-          </>
-        ) : (
-          <span className="small muted">
-            {seg.kind === 'match' ? 'Picking for the highlighted side. ' : ''}Point at a wrestler to see their ratings. Click to pick, click again to drop them.
-          </span>
-        )}
-        <span className="spacer" />
-        <input className="ss-search" placeholder="Search" aria-label="Search the roster" value={query} onChange={(e) => setQuery(e.target.value)} />
-        <div className="segmented" role="radiogroup" aria-label="Filter">
-          {(['all', 'male', 'female'] as const).map((f) => (
-            <button key={f} role="radio" aria-checked={filter === f} className={filter === f ? 'on' : ''} onClick={() => setFilter(f)}>{f === 'all' ? 'All' : f === 'male' ? 'Men' : 'Women'}</button>
-          ))}
-        </div>
-      </div>
+      {picking ? (
+        <>
+          <div className="ss-info" aria-live="polite">
+            <button className="pill ghost ss-back" onClick={() => setPicking(false)}><Icon name="prev" size={16} />Back to the {noun}</button>
+            {shown ? (
+              <>
+                <Avatar w={shown} size={36} />
+                <strong>{shown.name}</strong>
+                <span className={`small side-${shown.alignment}`}>{shown.alignment}</span>
+                <span className="small muted">{shown.style}</span>
+                <span className="small muted">{CARD_LABEL[shown.cardPosition]}</span>
+                {inFeud.has(shown.id) && <span className="small gold">In a feud</span>}
+                <span className="ss-info-stats">
+                  <span className="small muted">Ring</span><Score value={inRingRating(shown.attrs)} />
+                  <span className="small muted">Mic</span><Score value={promoRating(shown.attrs)} />
+                  <span className="small muted">Pop</span><Score value={popularityIn(shown, ev.region)} />
+                  <span className={`small ${shown.condition < 50 ? 'neg' : 'muted'}`}>{Math.round(shown.condition)}%</span>
+                </span>
+                {isInjured(shown, ev.day) && <span className="small neg">{INJURY_SEVERITY_LABEL[injurySeverity(shown, ev.day)!]}, {shown.injuredUntil! - ev.day} days left</span>}
+                {champOf(shown.id) && <span className="small gold">{champOf(shown.id)!.name}</span>}
+                {shown.promise && owed(shown, shown.promise.kind) && <span className="small gold">Promised {promiseText(shown.promise)}</span>}
+              </>
+            ) : (
+              <span className="small muted">
+                Picking for {seg.kind === 'match' ? `side ${side + 1}` : twoSided ? (side === 0 ? talkInfo!.twoSided!.actors : talkInfo!.twoSided!.targets).toLowerCase() : 'the segment'}. Point at a wrestler to see their ratings; click again to drop them.
+              </span>
+            )}
+          </div>
+          <FilterBar value={filter} onChange={setFilter} compact />
 
-      <div className="ss-grid" onPointerLeave={() => setPeek(null)}>
-        {roster.map((w) => {
-          const s = sideOf(w.id);
-          const out = hurt(w);
-          const busy = blocked(w.id);
-          const onCard = !busy && elsewhere.has(w.id);
-          return (
-            <button key={w.id} className={`ss-tile ${s >= 0 ? `picked ${sideClass(s)}` : ''} ${busy ? 'busy' : ''}`} disabled={out}
-              onPointerEnter={() => setPeek(w.id)} onFocus={() => setPeek(w.id)}
-              onClick={() => (s >= 0 ? remove(w.id) : add(w.id))} aria-pressed={s >= 0}
-              aria-label={`${w.name}${out ? `, ${outLabel(w).toLowerCase()}` : busy ? ', already in a match' : onCard ? ', also on the card' : ''}`}>
-              <Avatar w={w} size={84} shape="portrait" />
-              <span className="ss-tile-name">{w.name}</span>
-              {champOf(w.id) && <span className="ss-belt" title={champOf(w.id)!.name}>★</span>}
-              {w.promise && owed(w, w.promise.kind) && <span className="ss-promise" title={`You promised ${promiseText(w.promise)}`}>Promised</span>}
-              {out && <span className="ss-out">{outLabel(w)}</span>}
-              {busy && !out && <span className="ss-out soft">In a match</span>}
-              {onCard && !out && s < 0 && <span className="ss-out tiny">On card</span>}
+          {seg.kind === 'match' && perSide >= 2 && (
+            <TeamPicks world={world} perSide={perSide} groups={groups} blocked={(ids) => ids.some((id) => blocked(id) || hurt(world.wrestlers[id]))}
+              onPick={(ids) => setSeg((s) => {
+                if (s.kind !== 'match') return s;
+                const sides = s.sides.map((x) => x.filter((y) => !ids.includes(y)));
+                sides[side] = ids.slice(0, slotsOf(s)[side] ?? 1);
+                const next = sides.findIndex((x, i) => i !== side && x.length < (slotsOf(s)[i] ?? 1));
+                if (next >= 0) setSide(next);
+                // Every slot filled: back to the match.
+                else if (sides.every((x, i) => x.length >= (slotsOf(s)[i] ?? 1))) setPicking(false);
+                return { ...s, sides };
+              })} />
+          )}
+
+          <div className="ss-grid" onPointerLeave={() => setPeek(null)}>
+            {byTeam
+              ? byTeam.map((g) => (
+                <div key={g.name} className="ss-team-group" style={{ gridColumn: `span ${Math.min(g.members.length, 4)}` }}>
+                  <span className="ss-team-head">{g.name}</span>
+                  {g.members.map(tile)}
+                </div>
+              ))
+              : roster.map(tile)}
+            {roster.length === 0 && <p className="small muted ss-empty">No one on your roster matches these filters.</p>}
+            <button className="ss-tile random" onClick={randomPick} aria-label="Random pick">
+              <span className="ss-unknown">?</span><span className="ss-tile-name">Random</span>
             </button>
-          );
-        })}
-        <button className="ss-tile random" onClick={randomPick} aria-label="Random pick">
-          <span className="ss-unknown">?</span><span className="ss-tile-name">Random</span>
-        </button>
+          </div>
+        </>
+      ) : (
+        <div className="ss-plan">
+          <div className="ss-plan-row">
+              {seg.kind === 'match' ? (
+                <MatchTypeField seg={seg} style={matchStyleOf(world, ev.promotionId)} onChange={(m) => {
+                  const min = RULES[ruleOf(m)]?.minMinutes;
+                  setSeg(min && m.minutes < min ? { ...m, minutes: RULES[ruleOf(m)].minutes } : m); setSide(0);
+                }} />
+              ) : (
+                null
+              )}
+              <label className="ss-field ss-mins">Duration
+                <span className="ss-mins-row">
+                <input type="range" min={1} max={maxMinutes} step={1} list="minute-marks" value={Math.min(seg.minutes, maxMinutes)}
+                  style={{ '--p': `${((Math.min(seg.minutes, maxMinutes) - 1) / (maxMinutes - 1)) * 100}%` } as CSSProperties}
+                  onChange={(x) => set({ minutes: Number(x.target.value) })} />
+                <datalist id="minute-marks">{(seg.kind === 'match' ? [5, 10, 15, 20, 30, 45] : [3, 5, 8, 10]).map((m) => <option key={m} value={m} />)}</datalist>
+                <output className="ss-mins-val">{seg.minutes} min</output>
+                </span>
+              </label>
+          </div>
+          {seg.kind !== 'match' && (
+        <div className="ss-styles" role="radiogroup" aria-label="Segment type">
+          {TALK_GROUPS.map(([group, styles]) => (
+            <div key={group} className="ss-style-group">
+              <span className="small muted">{group}</span>
+              {styles.map((k) => (
+                <button key={k} role="radio" aria-checked={styleOf(seg) === k} className={`ss-style ${styleOf(seg) === k ? 'on' : ''}`}
+                  title={TALK_STYLES[k].blurb}
+                  onClick={() => { setSeg((s) => restyleTalk(s as TalkSegment, k)); setSide(0); }}>{TALK_STYLES[k].label}</button>
+              ))}
+            </div>
+          ))}
+          <p className="ss-style-help small"><span>{talkInfo!.blurb}</span> <span className="muted">{talkInfo!.effect} Best at {talkInfo!.ideal[0]}-{talkInfo!.ideal[1]} min.</span></p>
+        </div>
+      )}
+
+          {seg.kind === 'match' && <StakesField world={world} seg={seg} titles={titles} onChange={(patch) => set(patch)} />}
+          {seg.kind === 'match' && (
+            <div className="ss-aims" role="radiogroup" aria-label="Match aim">
+              <span className="ss-field-label">Aim</span>
+              <div className="ss-aim-list">
+                {AIM_ORDER.map((a) => {
+                  const fx = participantsOf(seg).length ? aimEffect(a, seg.sides.flat().map((id) => world.wrestlers[id]).filter(Boolean), matchStyleOf(world, ev.promotionId), seg.minutes, 25).value : 0;
+                  const on = (seg.aim ?? 'balanced') === a;
+                  return (
+                    <button key={a} type="button" role="radio" aria-checked={on} className={`ss-aim ${on ? 'on' : ''}`} onClick={() => set({ aim: a === 'balanced' ? undefined : a })}>
+                      <span className="ss-aim-name">{MATCH_AIMS[a].label}</span>
+                      {a !== 'balanced' && participantsOf(seg).length > 0 && <span className={`ss-aim-fx ${fx >= 1 ? 'pos' : fx <= -1 ? 'neg' : 'muted'}`}>{fx > 0 ? '+' : ''}{fx.toFixed(1)}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="small muted ss-aim-blurb">{MATCH_AIMS[seg.aim ?? 'balanced'].blurb}{MATCH_AIMS[seg.aim ?? 'balanced'].risk > 1 ? ' Higher injury risk.' : ''}</p>
+            </div>
+          )}
+        </div>
+      )}
+
       </div>
 
       <div className="ss-bottom">
+      {seg.kind === 'match' && seg.sides.flat().some((id) => world.wrestlers[id]?.farewell) && (
+        <div className="ss-farewell">
+          {seg.sides.flat().map((id) => world.wrestlers[id]).filter((x) => x?.farewell).map((x) => (
+            <label key={x.id} className="check-row">
+              <input type="checkbox" checked={seg.farewellOf === x.id} onChange={(e) => set({ farewellOf: e.target.checked ? x.id : undefined })} />
+              <span>{x.name}'s farewell match. They retire right after it.</span>
+            </label>
+          ))}
+        </div>
+      )}
+        <div className="ss-options" hidden={picking}>
         {seg.kind === 'match' ? (
           <>
             <label>Finish
-              <select value={seg.finish} onChange={(e) => { const finish = e.target.value as Finish; set({ finish, winner: finish === 'no_contest' ? null : seg.winner ?? 0 }); }}>
+              <select value={seg.finish} onChange={(e) => { const finish = e.target.value as Finish; set({ finish, winner: finish === 'no_contest' ? null : seg.winner ?? 0, ...(finish === 'no_contest' ? { randomWinner: undefined } : {}) }); }}>
                 {FINISHES.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             </label>
+            <button className={`pill ${seg.randomWinner ? 'primary' : 'ghost'} ss-random`} aria-pressed={!!seg.randomWinner} disabled={seg.finish === 'no_contest'}
+              title="The winner is drawn when the show runs. Popularity, ability and momentum tilt the odds."
+              onClick={() => set({ randomWinner: seg.randomWinner ? undefined : true, winner: seg.winner ?? 0 })}>
+              {seg.randomWinner && <Icon name="check" size={16} />}Random winner
+            </button>
+            <button className={`pill ${seg.dark ? 'primary' : 'ghost'}`} aria-pressed={!!seg.dark}
+              title="Before the cameras roll: only the live crowd sees it. Good for trying out new talent; it doesn't count for the show rating or time."
+              onClick={() => set({ dark: seg.dark ? undefined : true })}>
+              {seg.dark && <Icon name="check" size={16} />}Dark match
+            </button>
+            {(runInOptions(world, seg).length > 0 || seg.runIn) && (
+              <label title="Faction members not in the match run in to help. Story-hungry crowds love it; purists hate it. If their side loses anyway, it backfires.">Run-in
+                <select value={seg.runIn ?? ''} onChange={(e) => set({ runIn: e.target.value || undefined })}>
+                  <option value="">Nobody</option>
+                  {runInOptions(world, seg).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </select>
+              </label>
+            )}
             <label>Title
               <select value={seg.titleId ?? ''} onChange={(e) => set({ titleId: e.target.value || undefined })}>
                 <option value="">Non-title</option>{titles.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
               </select>
             </label>
-            <MatchFeud world={world} seg={seg} onMakeFeud={onMakeFeud} />
+            <MatchFeud world={world} seg={seg} onMakeFeud={onMakeFeud} onBlowoff={(on) => set({ blowoff: on || undefined })} />
           </>
         ) : (
           <>
             <label className="grow">Storyline
               <select value={seg.feudId ?? ''} onChange={(e) => set({ feudId: e.target.value || undefined })}>
-                <option value="">None (general promo)</option>
+                <option value="">{twoSided ? 'None (one starts after the segment)' : 'None (general)'}</option>
                 {feuds.filter((f) => seg.participants.length === 0 || seg.participants.some((p) => f.sideA.includes(p) || f.sideB.includes(p)))
                   .map((f) => <option key={f.id} value={f.id}>{f.sideA.map(name).join(' & ')} vs {f.sideB.map(name).join(' & ')}</option>)}
               </select>
             </label>
-            {!seg.feudId && seg.participants.length > 0 && (
+            {!seg.feudId && seg.participants.length > 0 && !twoSided && (
               <div className="new-story" role="group" aria-label="Start a new storyline">
                 <label>Start one against
                   <select value={rival} onChange={(e) => setRival(e.target.value)}>
                     <option value="">Pick a rival…</option>
                     {Object.values(world.wrestlers)
-                      .filter((w) => w.contract?.promotionId === me.id && !seg.participants.includes(w.id))
+                      .filter((w) => worksFor(w, me.id) && !seg.participants.includes(w.id))
                       .sort((a, b) => a.name.localeCompare(b.name))
                       .map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
                   </select>
@@ -482,26 +677,189 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
             )}
           </>
         )}
-        <span className="spacer" />
+        {!empty && <TurnPicker world={world} seg={seg} onChange={(turn) => setSeg((s) => ({ ...s, turn }) as Segment)} />}
+        </div>
+        <div className="ss-actions">
+        <div className="ss-notes">
+          {!empty && issues.map((x) => <span key={x.text} className={`small ${x.level === 'error' ? 'neg' : 'warn'}`}>{issueMark(x.level)} <Linked text={x.text} /></span>)}
+        </div>
+        {estimate && (
+          <span className="ss-estimate" title="Expected rating, with the usual range">
+            <span className="small muted">Expected</span> <Score value={estimate.rating} />
+            <span className="small muted">{Math.round(estimate.low)}-{Math.round(estimate.high)}</span>
+          </span>
+        )}
         <button className="pill ghost" onClick={onCancel}>Cancel</button>
         <button className="pill primary" disabled={empty} title={empty ? 'Pick at least one wrestler' : ''} onClick={() => onSave({ seg, index: draft.index })}>
           {isNew ? `Add ${noun} to the card` : 'Save changes'}
         </button>
-      </div>
-      {!empty && issues.length > 0 && (
-        <div className="ss-notes">
-          {issues.map((x) => <span key={x.text} className={`small ${x.level === 'error' ? 'neg' : 'warn'}`}>{issueMark(x.level)} {x.text}</span>)}
         </div>
-      )}
+      </div>
     </dialog>
   );
 }
 
-function MatchFeud({ world, seg, onMakeFeud }: { world: World; seg: MatchSegment; onMakeFeud: (a: string[], b: string[], titleId?: string) => string }) {
+function MatchFeud({ world, seg, onMakeFeud, onBlowoff }: {
+  world: World; seg: MatchSegment; onMakeFeud: (a: string[], b: string[], titleId?: string) => string; onBlowoff: (on: boolean) => void;
+}) {
   const ready = seg.sides.length >= 2 && seg.sides.every((s) => s.length);
   if (!ready) return null;
   const feud = findFeud(world, seg.sides[0], seg.sides.slice(1).flat());
-  return feud
-    ? <span className="small muted">Feud heat {Math.round(feud.heat)}</span>
-    : <button className="pill ghost" onClick={() => onMakeFeud(seg.sides[0], seg.sides.slice(1).flat(), seg.titleId)}>Make it a feud</button>;
+  const stale = !feud && recentBlowoff(world, seg.sides[0], seg.sides.slice(1).flat());
+  if (!feud) return (
+    <span className="blowoff-box">
+      <button className="pill ghost" onClick={() => onMakeFeud(seg.sides[0], seg.sides.slice(1).flat(), seg.titleId)}>Make it a feud</button>
+      {stale && <span className="small warn">Their feud ended recently. A new one starts cold.</span>}
+    </span>
+  );
+  return (
+    <span className="blowoff-box">
+      <span className="small muted">Feud heat {Math.round(feud.heat)}</span>
+      <button className={`pill ${seg.blowoff ? 'primary' : 'ghost'}`} aria-pressed={!!seg.blowoff} onClick={() => onBlowoff(!seg.blowoff)}>
+        {seg.blowoff && <Icon name="check" size={16} />}Blowoff match
+      </button>
+      <span className="small muted blowoff-hint">{seg.blowoff ? `Ends the feud. ${blowoffOutlook(feud.heat)}` : 'Make this the match that ends the feud.'}</span>
+    </span>
+  );
+}
+
+/** How much fans want this match, and paying to sell it ahead of the show. */
+function AdvertRow({ world, ev, seg, onAdvertise }: { world: World; ev: ScheduledEvent; seg: MatchSegment; onAdvertise: () => void }) {
+  if (!seg.sides.every((s) => s.length) || ev.day < world.day) return null;
+  const appeal = matchAppeal(world, ev, seg);
+  const a = advertOf(ev, seg.id);
+  const why = adProblem(world, ev, seg);
+  const date = (d: number) => formatDate(world.startDate, d, false);
+  const done = [a?.paid && `ads since ${date(a.paid.day)}`, a?.announced && `announced on ${a.announced.eventName}`].filter(Boolean);
+  const days = ev.day - world.day;
+  return (
+    <div className="ad-row">
+      <div>
+        <div className="small"><strong>{appealLabel(appeal.value)}</strong> <span className="muted">({appeal.value}/100: {appeal.reasons.join(', ')})</span></div>
+        {done.length > 0 && <div className="small pos">Promoted: {done.join(', ')}.</div>}
+        {!a?.paid && !why && <div className="small muted">{days >= 14 ? 'Two weeks or more ahead gets the full effect.' : `The show is ${days} day${days === 1 ? '' : 's'} away; ads work best two weeks ahead.`} Bigger draws sell more tickets and pull more viewers.</div>}
+      </div>
+      {!(a?.paid) && ev.day > world.day && (
+        <button className="pill small-pill" disabled={Boolean(why)} title={why ?? ''} onClick={onAdvertise}>Advertise for {formatMoney(adCost(world, ev))}</button>
+      )}
+    </div>
+  );
+}
+
+/** Later matches this show can announce to its audience, for free. */
+function AnnouncePanel({ world, ev, onChange, onOpen }: { world: World; ev: ScheduledEvent; onChange: () => void; onOpen: (eventId: string) => void }) {
+  const list = upcomingMatches(world, ev);
+  if (!list.length) return null;
+  const onTv = televised(world, ev);
+  return (
+    <Panel title="Announce upcoming matches">
+      <p className="small muted">{onTv ? 'Tell tonight\'s audience what\'s coming. It costs nothing and sells tickets for that show.' : 'No TV tonight, so only the people in the building hear it. TV shows spread the word much further.'}</p>
+      {[...new Set(list.map((x) => x.ev))].map((e) => (
+        <div key={e.id} className="announce-show">
+          <button className="linkish small gold" onClick={() => onOpen(e.id)}>{e.name}, {formatDate(world.startDate, e.day, false)}</button>
+          <ul className="announce-list">
+            {list.filter((x) => x.ev === e)
+              .map((x) => ({ ...x, appeal: matchAppeal(world, e, x.seg).value, main: e.card![e.card!.length - 1]?.id === x.seg.id }))
+              .sort((a, b) => Number(b.main) - Number(a.main) || b.appeal - a.appeal)
+              .map(({ seg, appeal, main }) => {
+                const on = announces(ev, e.id, seg.id);
+                const a = advertOf(e, seg.id);
+                return (
+                  <li key={seg.id}>
+                    <label>
+                      <input type="checkbox" checked={on} onChange={() => { toggleAnnounce(ev, e.id, seg.id); onChange(); }} />
+                      <span>
+                        <strong>{seg.sides.map((s) => sideName(world, s)).join(' vs ')}</strong>
+                        <span className="small muted"> {main ? 'main event, ' : ''}{appealLabel(appeal).toLowerCase()}{a?.paid ? ', advertised' : ''}{a?.announced ? `, announced on ${a.announced.eventName}` : ''}</span>
+                      </span>
+                    </label>
+                  </li>
+                );
+              })}
+          </ul>
+        </div>
+      ))}
+    </Panel>
+  );
+}
+
+/** Book a heel or face turn into this segment, with how likely the fans are to buy it. */
+function TurnPicker({ world, seg, onChange }: { world: World; seg: Segment; onChange: (t: TurnPlan | undefined) => void }) {
+  const ids = participantsOf(seg);
+  const t = seg.turn && ids.includes(seg.turn.wrestlerId) ? seg.turn : undefined;
+  const w = t ? world.wrestlers[t.wrestlerId] : undefined;
+  const targets: Alignment[] = (['heel', 'face', 'tweener'] as Alignment[]).filter((a) => a !== w?.alignment);
+  const pick = (wid: string) => {
+    const x = world.wrestlers[wid];
+    onChange(x ? { wrestlerId: wid, to: x.alignment === 'heel' ? 'face' : 'heel' } : undefined);
+  };
+  const out = w && t ? turnOutlook(world, w, t.to, t.betrayId) : undefined;
+  return (
+    <div className="ss-turn" role="group" aria-label="Turn">
+      <label>Turn
+        <select value={t?.wrestlerId ?? ''} onChange={(e) => pick(e.target.value)}>
+          <option value="">Nobody turns</option>
+          {ids.map((id) => world.wrestlers[id]).filter(Boolean).map((x) => <option key={x.id} value={x.id}>{x.name} ({x.alignment})</option>)}
+        </select>
+      </label>
+      {w && t && (
+        <>
+          <div className="segmented" role="radiogroup" aria-label="Turns into">
+            {targets.map((a) => (
+              <button key={a} type="button" role="radio" aria-checked={t.to === a} className={t.to === a ? 'on' : ''} onClick={() => onChange({ ...t, to: a })}>{a}</button>
+            ))}
+          </div>
+          <label>On
+            <select value={t.betrayId ?? ''} onChange={(e) => onChange({ ...t, betrayId: e.target.value || undefined })}>
+              <option value="">Nobody in particular</option>
+              {ids.filter((id) => id !== w.id).map((id) => world.wrestlers[id]).filter(Boolean).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select>
+          </label>
+          <span className="ss-turn-odds" title={out!.reasons.join('\n')}>
+            <strong className={out!.score >= 50 ? 'pos' : out!.score >= 35 ? 'warn' : 'neg'}>{outlookLabel(out!.score)}</strong>
+            <span className="small muted"> {out!.reasons.slice(0, 3).join(', ') || 'nothing for or against it'}</span>
+          </span>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Shows airing against this one on overlapping networks. */
+function HeadToHead({ world, ev, onChange }: { world: World; ev: ScheduledEvent; onChange: () => void }) {
+  const [msg, setMsg] = useState('');
+  if (ev.result || !televised(world, ev)) return null;
+  const rivals = rivalsOn(world, ev);
+  if (!rivals.length) return null;
+  const cost = allOutCost(world, ev);
+  return (
+    <Panel title="Head to head">
+      {rivals.map((r) => {
+        const rp = world.promotions[r.ev.promotionId];
+        const rec = warRecord(world, rp.id);
+        return (
+          <div key={r.ev.id} className="h2h-row">
+            <div><b>{r.ev.name}</b> <span className="muted small"><PLink id={rp.id} /></span></div>
+            <div className="small muted">
+              {r.overlap >= 0.6 ? 'Same audience' : r.overlap >= 0.3 ? 'Much of the same audience' : 'Some of the same audience'}
+              {rec.nights.length > 0 && <>, record {rec.wins}-{rec.losses}</>}
+              {r.ev.allOut ? <span className="warn">, they are going all out</span> : null}
+            </div>
+          </div>
+        );
+      })}
+      <p className="small muted">Viewers who watch both pick one. The bigger draw and the better recent shows keep more of them.</p>
+      {ev.allOut
+        ? <div className="small pos">Going all out: a bigger production and more promotion for this night.</div>
+        : <button className="pill small-pill" onClick={() => { const e = goAllOut(world, ev); setMsg(e); if (!e) onChange(); }}>Go all out for {formatMoney(cost)}</button>}
+      {msg && <div className="small neg">{msg}</div>}
+    </Panel>
+  );
+}
+
+/** "A vs B" for two-sided segments, otherwise everyone's names. */
+function talkHeadline(world: World, seg: TalkSegment) {
+  const n = (ids: string[]) => ids.map((id) => world.wrestlers[id]?.name).filter(Boolean).join(', ');
+  const [a, b] = talkSides(seg);
+  return TALK_STYLES[styleOf(seg)].twoSided && b.length ? `${n(a) || 'TBD'} vs ${n(b)}` : n(seg.participants);
 }

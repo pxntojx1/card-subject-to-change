@@ -136,7 +136,7 @@ export function RatingsLab({ world }: GameCtx) {
           <p><b>Wrestler In-Ring</b> = {IN_RING_WEIGHTS.skill * 100}% best skills (technical / brawling / aerial / power, the best one counts most) + {IN_RING_WEIGHTS.psychology * 100}% psychology + {IN_RING_WEIGHTS.selling * 100}% selling + {IN_RING_WEIGHTS.safety * 100}% safety + {IN_RING_WEIGHTS.conditioning * 100}% conditioning.</p>
           <p><b>Performance</b> = average worker + 30% of the gap to the best worker (the better one carries the match), minus a penalty if someone is below 45, plus psychology for long matches, minus 1.2 per minute past the workers' stamina.</p>
           <p><b>Crowd</b> = 45% popularity of the top two names + 15% star power + 20% feud heat + 10% face-vs-heel dynamic + 10% title prestige.</p>
-          <p><b>Big stage</b>: special and flagship main events add atmosphere to the crowd and lift the performance. With elite workers (avg RING 72+, nobody under 60), feud heat 40+ and 20+ minutes there is a {Math.round(CLASSIC_CHANCE * 100)}% chance of an <i>instant classic</i> (+{CLASSIC_BONUS}).</p>
+          <p><b>Big stage</b>: special and flagship main events add atmosphere to the crowd and lift the performance. With elite workers (avg RING 72+, nobody under 60), feud heat 40+ and 20+ minutes there is a {Math.round(CLASSIC_CHANCE * 100)}% chance of an instant classic (+{CLASSIC_BONUS}).</p>
           <p><b>Match</b> = Performance × (1 − crowd share) + Crowd × crowd share + chemistry + style clash + finish + luck. Crowd share is 30% (workrate) or 40% (sports entertainment). Repeating a match within 3 weeks costs 5. The result bends softly toward a ceiling set by match length.</p>
           <p><b>Stars</b> = rating ÷ 20, rounded to ¼.</p>
         </div>

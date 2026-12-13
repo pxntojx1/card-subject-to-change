@@ -1,6 +1,8 @@
+import { Linked } from './links';
 import { useEffect, useRef, useState } from 'react';
-import { type Alert, type TalkResult, type TalkTone, type Wrestler, type World, moraleLabel, talkCooldown, talkTo } from '../engine';
+import { type Alert, type TalkAction, type TalkResult, type Wrestler, type World, moraleLabel, talkAction, talkOptions } from '../engine';
 import { Avatar, Icon } from './art';
+import { worksFor } from '../engine';
 
 export interface TalkAbout {
   kind: string;
@@ -8,10 +10,10 @@ export interface TalkAbout {
   text?: string;
 }
 
-/** A one-to-one talk with a wrestler: praise or warn, optionally about a report. */
+/** A one-to-one talk with a wrestler. What you can bring up depends on what is bothering them. */
 export function TalkDialog({ world, w, about, onClose, onDone }: { world: World; w: Wrestler; about?: TalkAbout; onClose: () => void; onDone: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [log, setLog] = useState<(TalkResult & { tone: TalkTone })[]>([]);
+  const [log, setLog] = useState<TalkResult[]>([]);
 
   useEffect(() => {
     const d = ref.current!;
@@ -20,11 +22,20 @@ export function TalkDialog({ world, w, about, onClose, onDone }: { world: World;
     return () => document.documentElement.classList.remove('modal-open');
   }, []);
 
-  const say = (tone: TalkTone) => {
-    const r = talkTo(world, w, tone, about?.kind);
-    setLog((l) => [...l, { ...r, tone }]);
+  const say = (id: TalkAction) => {
+    const r = talkAction(world, w, id, about?.kind);
+    setLog((l) => [...l, r]);
     onDone();
   };
+  const options = talkOptions(world, w);
+  const topical = options.filter((o) => o.topical);
+  const general = options.filter((o) => !o.topical);
+  const optionButton = (o: (typeof options)[number]) => (
+    <button key={o.id} className={`talk-option${o.topical ? ' topical' : ''}`} disabled={Boolean(o.disabled)} onClick={() => say(o.id)}>
+      <strong>{o.label}</strong>
+      <span className="small muted">{o.disabled ?? o.hint}</span>
+    </button>
+  );
 
   return (
     <dialog ref={ref} className="seg-dialog nego talk-dialog" aria-labelledby="talk-title"
@@ -41,7 +52,7 @@ export function TalkDialog({ world, w, about, onClose, onDone }: { world: World;
       {about?.text && (
         <blockquote className="talk-report">
           <span className="talk-report-src"><Icon name="mic" size={14} /> {about.source}</span>
-          {about.text}
+          <Linked text={about.text} />
         </blockquote>
       )}
 
@@ -56,11 +67,15 @@ export function TalkDialog({ world, w, about, onClose, onDone }: { world: World;
         ))}
       </ul>
 
+      <div className="talk-options">
+        {topical.length > 0 && <h3 className="small muted">About what's bothering them</h3>}
+        {topical.map(optionButton)}
+        <h3 className="small muted">{topical.length ? 'Anything else' : 'Say something'}</h3>
+        {general.map(optionButton)}
+      </div>
+
       <div className="nego-actions">
         <button className="pill ghost" onClick={onClose}>{log.length ? 'Done' : 'Never mind'}</button>
-        <span className="spacer" />
-        <button className="pill" onClick={() => say('warn')} title={talkCooldown(world, w, 'warn') ? 'You warned them recently: it will land worse.' : 'Tell them to shape up.'}>Warn</button>
-        <button className="pill primary" onClick={() => say('praise')} title={talkCooldown(world, w, 'praise') ? 'You praised them recently: it will mean less.' : 'Tell them they are doing well.'}>Praise</button>
       </div>
     </dialog>
   );
@@ -76,11 +91,11 @@ export function AlertStack({ world, alerts, onTalk, onDismiss, onDismissAll }: {
   return (
     <section className="alert-stack" aria-label="Notifications" aria-live="polite">
       {shown.map((a) => {
-        const ws = a.wrestlerIds.map((id) => world.wrestlers[id]).filter((w) => w && w.contract?.promotionId === me);
+        const ws = a.wrestlerIds.map((id) => world.wrestlers[id]).filter((w) => w && worksFor(w, me));
         return (
           <article key={a.id} className="alert-card">
             <header><span className="post-pic insider" aria-hidden="true"><Icon name="mic" size={16} /></span><strong>{a.source}</strong><span className="post-badge insider">Report</span></header>
-            <p>{a.text}</p>
+            <p><Linked text={a.text} /></p>
             <div className="row">
               {ws.map((w) => <button key={w.id} className="pill primary small-pill" onClick={() => onTalk({ ...a, wrestlerIds: [w.id] })}>Talk to {w.name}</button>)}
               <button className="pill ghost small-pill" onClick={() => onDismiss(a)}>Dismiss</button>

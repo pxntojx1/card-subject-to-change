@@ -1,11 +1,23 @@
 import { outLabel } from './incidents';
-import type { Feud, MatchSegment, MatchType, PostIdea, ScheduledEvent, Segment, TalkSegment, World } from './types';
+import { brandOf, brandOfEvent, onBrand } from './brands';
+import { aggravationChance, injurySeverity } from './hurt';
+import { MATCH_AIMS } from './ratings/aim';
+import { FORMATS, RULES, STAKES, formatOf, matchKey, ruleOf } from './matchrules';
+import type { Feud, MatchFormat, MatchSegment, MatchType, Post, PostIdea, RegionId, ScheduledEvent, Segment, TalkSegment, TalkStyle, World } from './types';
+import { SURPRISE_DAYS, TALK_STYLES, styleOf, talkContext } from './talkstyles';
 import { Rng, hashString } from './rng';
 import { atmosphereFor, matchStyleOf, rateMatch, repeatWeight } from './ratings/match';
-import { rateShow, rateTalkSegment } from './ratings/show';
-import { findFeud, seenRecently } from './booking';
+import { SHOW_TIME_SHARE, entranceMinutes, rateShow, rateTalkSegment, slotMinutes } from './ratings/show';
+import { findFeud, freshFeudHeat, seenRecently } from './booking';
 import { matchupKey } from './matchups';
+import { canHoldTitle, titleGender } from './titles';
+import { runInHelpers, sideTeamwork } from './teams';
+import { advertIssues } from './promote';
+import { turnProblem } from './turns';
 import { mean, newId, round1 } from './util';
+import { inRingRating, popularityIn } from './ratings/wrestler';
+import { bookedElsewhere, worksFor } from './deals';
+import { creativeIssues } from './clauses';
 
 /**
  * Card building helpers for the booking screen: new segments, validation and
@@ -13,37 +25,87 @@ import { mean, newId, round1 } from './util';
  * hidden chemistry as neutral (the booker can't know it in advance).
  */
 
-export const MATCH_TYPES: Record<MatchType, { label: string; sides: number; perSide: number }> = {
+const LEGACY_TYPES = {
   singles: { label: 'Singles', sides: 2, perSide: 1 },
   tag: { label: 'Tag team', sides: 2, perSide: 2 },
   triple_threat: { label: 'Triple threat', sides: 3, perSide: 1 },
   fatal_four_way: { label: 'Fatal four-way', sides: 4, perSide: 1 },
-  no_dq: { label: 'No disqualification', sides: 2, perSide: 1 },
-  ladder: { label: 'Ladder match', sides: 2, perSide: 1 },
-  cage: { label: 'Steel cage', sides: 2, perSide: 1 },
-  submission: { label: 'Submission match', sides: 2, perSide: 1 },
   battle_royal: { label: 'Battle royal', sides: 8, perSide: 1 },
+  six_man: { label: 'Six-man tag', sides: 2, perSide: 3 },
+  triple_threat_tag: { label: 'Triple threat tag', sides: 3, perSide: 2 },
+  fatal_four_way_tag: { label: 'Four-way tag', sides: 4, perSide: 2 },
 };
+
+/** Every match type with its default shape. Rules can also be booked in other formats (see matchrules). */
+export const MATCH_TYPES: Record<MatchType, { label: string; sides: number; perSide: number }> = {
+  ...(Object.fromEntries(Object.entries(RULES).map(([k, r]) => {
+    const f = FORMATS[r.formats[0]];
+    return [k, { label: r.label, sides: f.slots.length, perSide: f.slots[0] }];
+  })) as Record<MatchType, { label: string; sides: number; perSide: number }>),
+  ...LEGACY_TYPES,
+};
+
+/** Matches with weapons and big bumps: harder on the body, not for family-friendly TV. */
+export const HARDCORE_TYPES: MatchType[] = (Object.keys(RULES) as MatchType[]).filter((k) => RULES[k].hardcore);
+/** How much harder each type is on the body than a normal match. */
+export const MATCH_RISK: Partial<Record<MatchType, number>> = Object.fromEntries(Object.entries(RULES).filter(([, r]) => r.risk !== 1).map(([k, r]) => [k, r.risk]));
+
+/** Each side's chance (0-1) of winning a match whose winner is left to chance. */
+export function randomWinnerOdds(world: World, seg: MatchSegment, region?: RegionId): number[] {
+  const score = seg.sides.map((s) => {
+    const ws = s.map((id) => world.wrestlers[id]).filter(Boolean);
+    if (!ws.length) return 0;
+    return Math.max(5, mean(ws.map((w) => popularityIn(w, region) + 0.5 * inRingRating(w.attrs) + w.momentum / 4)));
+  });
+  // Squared: the better side is favoured, but upsets happen.
+  const weights = score.map((x) => x * x);
+  const total = weights.reduce((a, b) => a + b, 0);
+  return total ? weights.map((x) => x / total) : seg.sides.map(() => 1 / seg.sides.length);
+}
+
+/** Draw the winner of a match left to chance. */
+export function drawWinner(world: World, seg: MatchSegment, region: RegionId | undefined, rng: Rng): number {
+  const odds = randomWinnerOdds(world, seg, region);
+  let roll = rng.next();
+  for (let i = 0; i < odds.length; i++) { roll -= odds[i]; if (roll < 0) return i; }
+  return odds.length - 1;
+}
 
 export function newMatch(world: World, type: MatchType = 'singles'): MatchSegment {
   const info = MATCH_TYPES[type];
+  const rule = RULES[type];
   return {
     kind: 'match', id: newId(world, 's'), matchType: type, sides: Array.from({ length: info.sides }, () => []),
-    minutes: type === 'battle_royal' ? 15 : 10, winner: 0, finish: 'clean',
+    minutes: type === 'battle_royal' ? 15 : rule && type !== 'standard' ? rule.minutes : 10, winner: 0, finish: 'clean',
   };
 }
 
-export function newTalk(world: World, kind: 'promo' | 'angle'): TalkSegment {
-  return { kind, id: newId(world, 's'), participants: [], minutes: 5 };
+export function newTalk(world: World, kind: 'promo' | 'angle', style: TalkStyle = kind): TalkSegment {
+  return { kind: TALK_STYLES[style].kind, style, id: newId(world, 's'), participants: [], minutes: 5, ...(TALK_STYLES[style].twoSided ? { targets: [] } : {}) };
 }
 
 /** Change a match's type, keeping whoever fits into the new layout. */
 export function retypeMatch(seg: MatchSegment, type: MatchType): MatchSegment {
-  const info = MATCH_TYPES[type];
-  const sides = Array.from({ length: Math.max(info.sides, type === 'battle_royal' ? seg.sides.length : 0) }, (_, i) => seg.sides[i] ?? []);
+  // Keep the format when the new rules allow it, otherwise take the rules' default.
+  const rule = ruleOf({ matchType: type });
+  const info = RULES[rule] ?? RULES.standard;
+  const cur = formatOf(seg);
+  const format = rule === 'standard' && type !== 'standard' ? formatOf({ matchType: type, sides: seg.sides }) : info.formats.includes(cur) ? cur : info.formats[0];
+  return reformatMatch({ ...seg, ...matchKey(rule, format), format: matchKey(rule, format).format }, format);
+}
+
+/** Change who is in the match (1 vs 1, tag, handicap...) keeping the rules. */
+export function reformatMatch(seg: MatchSegment, format: MatchFormat): MatchSegment {
+  const key = matchKey(ruleOf(seg), format);
+  const f = FORMATS[format];
+  const count = f.variable ? Math.max(f.slots.length, formatOf(seg) === format ? seg.sides.length : 0) : f.slots.length;
+  const sides = Array.from({ length: count }, (_, i) => [...(seg.sides[i] ?? [])]);
   // Overflow from removed sides goes to the last side so nobody silently disappears.
   for (let i = sides.length; i < seg.sides.length; i++) sides[sides.length - 1].push(...seg.sides[i]);
-  return { ...seg, matchType: type, sides, winner: seg.winner !== null && seg.winner < sides.length ? seg.winner : 0 };
+  const next: MatchSegment = { ...seg, matchType: key.matchType, sides, winner: seg.winner !== null && seg.winner < sides.length ? seg.winner : 0 };
+  if (key.format) next.format = key.format; else delete next.format;
+  if (next.stakes && STAKES[next.stakes].twoSides && sides.length !== 2) delete next.stakes;
+  return next;
 }
 
 export function participantsOf(seg: Segment): string[] {
@@ -70,9 +132,9 @@ export function estimateSegment(world: World, ev: ScheduledEvent, seg: Segment, 
     const runs = Array.from({ length: RUNS }, () =>
       rateMatch({
         sides, matchType: seg.matchType, minutes: seg.minutes, finish: seg.finish, feudHeat: feud?.heat,
-        titlePrestige: title?.prestige, region, chemistry: () => 0, atmosphere: atmosphereFor(ev.kind, ev.flagship, isMain),
+        titlePrestige: title?.prestige, region, chemistry: () => 0, teamwork: sideTeamwork(world, seg.sides), atmosphere: atmosphereFor(ev.kind, ev.flagship, isMain),
         style: matchStyleOf(world, ev.promotionId),
-        repeat: repeatWeight(daysSinceMatch(world, seg.sides), Boolean(feud || title)),
+        repeat: repeatWeight(daysSinceMatch(world, seg.sides), Boolean(feud || title)), aim: seg.aim,
       }, rng));
     const r = runs.map((x) => x.rating).sort((a, b) => a - b);
     const notes = [...new Set(runs.flatMap((x) => x.notes).filter((n) => !n.startsWith('An instant') && !n.includes('chemistry')))];
@@ -81,17 +143,21 @@ export function estimateSegment(world: World, ev: ScheduledEvent, seg: Segment, 
   if (seg.participants.length === 0) return null;
   const feud = seg.feudId ? world.feuds[seg.feudId] : undefined;
   const runs = Array.from({ length: RUNS }, () =>
-    rateTalkSegment({ kind: seg.kind, participants: seg.participants.map((id) => world.wrestlers[id]), minutes: seg.minutes, feudHeat: feud?.heat, region }, rng));
+    rateTalkSegment({ kind: seg.kind, style: styleOf(seg), participants: seg.participants.map((id) => world.wrestlers[id]), minutes: seg.minutes, feudHeat: feud?.heat, region, context: talkContext(world, seg, ev.day) }, rng));
   const r = runs.map((x) => x.rating).sort((a, b) => a - b);
   return { rating: round1(mean(r)), low: r[Math.floor(RUNS * 0.1)], high: r[Math.floor(RUNS * 0.9)], notes: [...new Set(runs.flatMap((x) => x.notes))] };
 }
 
 export function estimateCard(world: World, ev: ScheduledEvent, card: Segment[]) {
-  const segments = card.map((s, i) => estimateSegment(world, ev, s, i === card.length - 1));
-  const rated = card.map((s, i) => ({ kind: s.kind, minutes: s.minutes, rating: segments[i]?.rating ?? 0 })).filter((_, i) => segments[i]);
+  const dark = (s: Segment) => s.kind === 'match' && Boolean(s.dark);
+  const mainIdx = card.reduce((m, s, i) => (dark(s) ? m : i), -1);
+  const segments = card.map((s, i) => estimateSegment(world, ev, s, i === mainIdx));
+  const rated = card.map((s, i) => ({ kind: s.kind, minutes: s.minutes, entrance: entranceMinutes(s), rating: segments[i]?.rating ?? 0 })).filter((_, i) => segments[i] && !dark(card[i]));
   const show = rated.length ? rateShow(rated, ev.durationMinutes) : null;
-  const used = card.reduce((s, x) => s + x.minutes, 0);
-  return { segments, show, used, budget: Math.round(ev.durationMinutes * 0.75) };
+  const aired = card.filter((s) => !dark(s));
+  const used = aired.reduce((s, x) => s + slotMinutes(x), 0);
+  const entrances = aired.reduce((s, x) => s + entranceMinutes(x), 0);
+  return { segments, show, used, entrances, budget: Math.round(ev.durationMinutes * SHOW_TIME_SHARE) };
 }
 
 export interface CardIssue {
@@ -101,7 +167,7 @@ export interface CardIssue {
 }
 
 export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): CardIssue[] {
-  const issues: CardIssue[] = [];
+  const issues: CardIssue[] = [...advertIssues(world, ev, card as { id: string; kind: string; sides?: string[][] }[])];
   const name = (id: string) => world.wrestlers[id]?.name ?? id;
   const seen = new Map<string, number>();
   card.forEach((seg) => {
@@ -112,30 +178,84 @@ export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): C
     const add = (level: CardIssue['level'], text: string) => issues.push({ segmentId: seg.id, level, text });
     const ids = participantsOf(seg);
     if (ids.length === 0) add('error', 'Nobody is booked in this segment.');
+    const turnIssue = turnProblem(world, seg);
+    if (turnIssue) add('error', turnIssue);
+    if (seg.kind === 'match' && seg.farewellOf && !ids.includes(seg.farewellOf)) add('error', `${name(seg.farewellOf)} has to be in their own farewell match.`);
     if (new Set(ids).size !== ids.length) add('error', 'The same wrestler is in this segment twice.');
+    if (seg.kind === 'match' && seg.dark && seg.titleId) add('error', 'A title match has to be on the air, not a dark match.');
+    if (seg.kind === 'match' && seg.dark && seg.blowoff) add('warning', 'Ending a feud in a dark match: the TV audience never sees the payoff.');
+    if (seg.kind === 'match' && seg.runIn) {
+      const t = world.teams?.[seg.runIn];
+      if (!t || !seg.sides.flat().some((id) => t.memberIds.includes(id))) add('error', 'The faction running in has nobody in this match.');
+      else if (!runInHelpers(world, seg, seg.runIn, ev.day).length) add('warning', `Nobody from ${t.name} is free to run in.`);
+      else if (seg.winner === null || !seg.sides[seg.winner].some((id) => t.memberIds.includes(id))) add('warning', `${t.name} run in and still lose: it will backfire.`);
+    }
+    if (seg.kind === 'match' && seg.titleId) {
+      const t = world.titles[seg.titleId];
+      const tb = t?.brandId && world.promotions[ev.promotionId].brands?.find((b) => b.id === t.brandId);
+      const eb = brandOfEvent(world, ev);
+      if (tb && eb && tb.id !== eb.id) add('warning', `The ${t.name} belongs to ${tb.name}.`);
+    }
     for (const id of new Set(ids)) {
       const w = world.wrestlers[id];
       if (!w) continue;
-      if (w.contract?.promotionId !== ev.promotionId) add('error', `${w.name} is not under contract with us.`);
-      if (w.injuredUntil !== undefined && w.injuredUntil >= ev.day) add('error', `${w.name} is ${outLabel(w).toLowerCase()}.`);
+      if (!worksFor(w, ev.promotionId)) add('error', `${w.name} is not under contract with us.`);
+      else {
+        const clash = bookedElsewhere(world, id, ev.day, ev.promotionId);
+        if (clash) add('error', `${w.name} is booked on ${clash.name} (${world.promotions[clash.promotionId]?.abbr ?? 'another promotion'}) that night.`);
+      }
+      if (!onBrand(world, w, ev)) add('warning', `${w.name} is on ${brandOf(world, w, ev.promotionId)!.name}, not ${brandOfEvent(world, ev)!.name}. Crossing brands is fine now and then.`);
+      if (seg.kind === 'match' && w.managerOnly) add('error', `${w.name} works only as a manager and doesn't wrestle.`);
+      const sev = injurySeverity(w, ev.day);
+      if (sev && seg.kind !== 'match') {
+        // Talking is fine; a physical angle is a risk.
+        if (styleOf(seg) === 'attack' || styleOf(seg) === 'angle') add('warning', `${w.name} is injured: keep them out of the physical part.`);
+      } else if (sev === 'severe') add('error', `${w.name} has a severe injury and can't wrestle (back in ${w.injuredUntil! - ev.day} days). They can still cut a promo.`);
+      else if (sev && seg.kind === 'match') {
+        const prot = seg.protect?.includes(id) ?? false;
+        const risk = (MATCH_RISK[seg.matchType] ?? 1) * MATCH_AIMS[seg.aim ?? 'balanced'].risk;
+        const chance = Math.round(aggravationChance(w, ev.day, seg.minutes, risk, prot) * 100);
+        add('warning', `${w.name} would work hurt (${sev} injury, ${w.injuredUntil! - ev.day} days left)${prot ? ', protected' : ''}: about ${chance}% chance it gets worse, and they won't be at their best.`);
+      } else if (w.injuredUntil !== undefined && w.injuredUntil >= ev.day) add('error', `${w.name} is ${outLabel(w).toLowerCase()}.`);
       else if (w.condition < 50) add('warning', `${w.name} is worn down (${Math.round(w.condition)}% condition): injury risk is higher.`);
       if (seg.kind === 'match' && (seen.get(id) ?? 0) > 1) add('error', `${w.name} is in more than one match.`);
     }
+    for (const t of creativeIssues(world, ev.promotionId, seg)) add('error', t);
     if (seg.kind === 'match') {
       if (seg.sides.length < 2) add('error', 'A match needs at least two sides.');
       else if (seg.sides.some((s) => s.length === 0)) add('error', 'Every side needs at least one wrestler.');
-      if (seg.winner !== null && seg.winner >= seg.sides.length) add('error', 'Pick a winner.');
+      if (!seg.randomWinner && seg.winner !== null && seg.winner >= seg.sides.length) add('error', 'Pick a winner.');
       if (seg.titleId) {
         const t = world.titles[seg.titleId];
         if (t.holderIds.length && !t.holderIds.some((id) => ids.includes(id))) add('error', `The ${t.name} holder (${t.holderIds.map(name).join(' & ')}) is not in this match.`);
+        if (t.retired) add('error', `The ${t.name} is retired.`);
+        for (const id of ids) {
+          const w = world.wrestlers[id];
+          if (w && !canHoldTitle(world, t, w)) add('error', `${w.name} can't hold the ${t.name} (${titleGender(world, t) === 'female' ? "women's" : "men's"} title).`);
+        }
       }
       if (seg.sides.length >= 2 && seg.sides.every((s) => s.length) && seenRecently(world, seg.sides)) {
         const days = daysSinceMatch(world, seg.sides)!;
         add('warning', `This exact match happened ${days === 7 ? 'last week' : `${days} days ago`}; ${repeatWeight(days, Boolean(seg.feudId || seg.titleId || findFeud(world, seg.sides[0], seg.sides.slice(1).flat()))) >= 0.5 ? 'the crowd will be a bit less into it' : 'the crowd will barely mind'}.`);
       }
-      if (seg.winner === null && seg.finish !== 'no_contest') add('warning', 'No winner set: use "No contest" as the finish, or pick a winner.');
-    } else if (seg.minutes > 10) {
-      add('warning', 'Talking segments over 10 minutes usually drag.');
+      if (seg.winner === null && !seg.randomWinner && seg.finish !== 'no_contest') add('warning', 'No winner set: use "No contest" as the finish, or pick a winner.');
+      if (seg.blowoff) {
+        const feud = seg.feudId ? world.feuds[seg.feudId] : seg.sides.length >= 2 ? findFeud(world, seg.sides[0], seg.sides.slice(1).flat()) : undefined;
+        if (!feud || feud.endedDay !== undefined) add('error', 'A blowoff match needs an active feud between these wrestlers.');
+        else {
+          if (seg.winner === null && !seg.randomWinner) add('error', 'A blowoff needs a winner: it decides who won the feud.');
+          else if (seg.finish !== 'clean' && seg.finish !== 'squash') add('warning', 'Blowoffs work best with a clean finish.');
+          if (ev.kind !== 'special') add('warning', 'Blowoffs pay off far better on a special than on weekly TV.');
+          if (feud.heat < 45) add('warning', `The feud is only at heat ${Math.round(feud.heat)}: the payoff will feel flat.`);
+        }
+      }
+    } else {
+      const info = TALK_STYLES[styleOf(seg)];
+      const ctx = talkContext(world, seg, ev.day);
+      if (ids.length && !ctx.sidesReady) add('error', `A ${info.label.toLowerCase()} needs someone on both sides: ${info.twoSided!.actors.toLowerCase()} and ${info.twoSided!.targets.toLowerCase()}.`);
+      if (ids.length && ctx.style === 'celebration' && !ctx.champions) add('warning', 'Nobody in this celebration holds a title.');
+      if (ids.length && ctx.style === 'debut' && !ctx.surprises) add('warning', `Everyone here was on TV in the last ${SURPRISE_DAYS} days: it won't feel like a debut or return.`);
+      if (seg.minutes > info.ideal[1] + 2) add('warning', `${info.label} segments work best at ${info.ideal[0]}-${info.ideal[1]} minutes; this one will drag.`);
     }
   }
 
@@ -154,7 +274,7 @@ export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): C
 export function startFeud(world: World, promotionId: string, sideA: string[], sideB: string[], titleId?: string): Feud {
   const existing = findFeud(world, sideA, sideB);
   if (existing) return existing;
-  const f: Feud = { id: newId(world, 'f'), promotionId, sideA, sideB, heat: 20, titleId, startDay: world.day };
+  const f: Feud = { id: newId(world, 'f'), promotionId, sideA, sideB, heat: freshFeudHeat(world, sideA, sideB), titleId, startDay: world.day };
   world.feuds[f.id] = f;
   return f;
 }
@@ -181,12 +301,27 @@ export function nextPlayerShow(world: World): ScheduledEvent | undefined {
     .sort((a, b) => a.day - b.day)[0];
 }
 
+/**
+ * The show a fan idea is booked on, if it still is: the segment must still be on the card
+ * (a show that ran keeps its card). Clearing the card un-books the idea.
+ */
+export function ideaBookedOn(world: World, post: Post): ScheduledEvent | undefined {
+  const ev = post.bookedEventId ? world.events[post.bookedEventId] : undefined;
+  if (!ev || !post.idea) return undefined;
+  const segs = ev.card ?? [];
+  const ids = post.idea.wrestlerIds;
+  const hit = segs.some((s) => post.bookedSegmentId
+    ? s.id === post.bookedSegmentId
+    : ids.every((id) => (s.kind === 'match' ? s.sides.flat() : s.participants).includes(id)));
+  return hit ? ev : undefined;
+}
+
 /** Why a fan idea can't be booked right now (undefined = it can). */
 export function ideaBlocker(world: World, idea: PostIdea): string | undefined {
   const me = world.playerPromotionId;
   for (const id of idea.wrestlerIds) {
     const w = world.wrestlers[id];
-    if (!w || w.contract?.promotionId !== me) return `${w?.name ?? 'Someone'} isn't on your roster`;
+    if (!w || !worksFor(w, me)) return `${w?.name ?? 'Someone'} isn't on your roster`;
   }
   if (idea.kind === 'title') {
     const t = idea.titleId ? world.titles[idea.titleId] : undefined;
@@ -214,5 +349,7 @@ export function segmentFromIdea(world: World, idea: PostIdea): Segment {
   }
   const t = newTalk(world, idea.kind === 'push' ? 'promo' : 'angle');
   t.participants = [ids[0]];
+  const w = world.wrestlers[ids[0]];
+  if (idea.kind === 'turn' && w) t.turn = { wrestlerId: w.id, to: w.alignment === 'heel' ? 'face' : 'heel' };
   return t;
 }

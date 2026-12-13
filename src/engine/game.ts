@@ -1,6 +1,20 @@
+import { ensureMasks } from './stakes';
+import { ensureGimmicks, weeklyGimmicks } from './gimmicks';
+import { ensureStaff, weeklyStaff } from './staff';
+import { ensureBrands, weeklyBrands } from './brands';
+import { ensureTaste, weeklyTaste } from './product';
+import { weeklyHistory } from './history';
+import { weeklyStorylines } from './storylines';
+import { ensureRelations, weeklyRelations } from './relationships';
+import { isEmptySegment } from './templates';
 import { weeklyIncidents } from './incidents';
 import { afterShowPress, checkMediaPromises, dailyPress, delegatePress, duePress, ensurePress } from './media';
-import { weeklyAcademy } from './academy';
+import { dailyAcademy, weeklyAcademy } from './academy';
+import { dailyTitles } from './titles';
+import { generateTeams, weeklyTeams } from './teams';
+import { aiTurns } from './turns';
+import { generateLegends, weeklyRetirements } from './retirement';
+import { aiRatingsWar, recordRatingsWar } from './ratingswar';
 import { afterTvShow } from './tvdeals';
 import { dailyProgression, ensureBoard, weeklyProgression } from './progression';
 import { dailyPosts, postsForShow } from './social';
@@ -13,12 +27,23 @@ import { ensureSchedule, eventsOn } from './schedule';
 import { runEvent } from './sim';
 import { initTvTargets, processTv } from './tv';
 import { addInbox } from './inbox';
+import { weeklySponsors } from './sponsors';
 import { weekday, formatDate } from './calendar';
 import { formatMoney } from './economy';
 import { clamp, round1 } from './util';
 import { REGION_IDS } from './regions';
 import { ensurePeople, weeklyPeople } from './people';
-import { weeklyContracts } from './contracts';
+import { updateCardPositions } from './cardpos';
+import { finishCamp, weeklyTraining } from './training';
+import { dailyContracts, weeklyContracts } from './contracts';
+import { aiProduction } from './production';
+import { housekeeping } from './housekeeping';
+import { weeklyGrowth } from './growth';
+import { DUTIES, assistantDay, emptyLog, logText, noteRosterSize, standingDuties, type AssistantLog } from './assistant';
+import { ensurePromotionHistory, recordPromotionHistory } from './promohistory';
+import { contractsOf, worksFor } from './deals';
+import { weeklyClauses } from './clauses';
+import { weeklyManagers } from './managers';
 
 export function createGame(opts: NewWorldOptions = {}): World {
   // A different roster seed (calibration runs) still means a generated world.
@@ -48,9 +73,20 @@ export function defaultWorld(opts: NewWorldOptions = {}): World {
 /** Finish setting up a generated or imported world. */
 export function startWorld(world: World): World {
   ensurePeople(world);
+  ensureGimmicks(world);
+  ensureStaff(world);
+  ensureBrands(world);
+  ensureTaste(world);
+  updateCardPositions(world);
+  if (!world.teams) generateTeams(world);
+  generateLegends(world);
+  ensureRelations(world);
   initTvTargets(world);
   ensureSchedule(world);
   ensurePress(world);
+  ensureBoard(world);
+  ensurePromotionHistory(world);
+  ensureMasks(world);
   world.onboarded = false;
   const p = world.promotions[world.playerPromotionId];
   addInbox(world, {
@@ -64,6 +100,8 @@ export function startWorld(world: World): World {
 export interface AdvanceOptions {
   /** Let the AI book the player's shows that have no card yet. */
   autoBookPlayer?: boolean;
+  /** On holiday: the assistant does every job and writes here what it did. */
+  holidayLog?: AssistantLog;
 }
 
 export type AdvanceResult =
@@ -85,7 +123,7 @@ export function advanceDay(world: World, opts: AdvanceOptions = {}): AdvanceResu
   }
   const today = eventsOn(world, world.day).filter((e) => !e.result);
   if (!opts.autoBookPlayer) {
-    const unbooked = today.find((e) => e.promotionId === world.playerPromotionId && !e.card?.length);
+    const unbooked = today.find((e) => e.promotionId === world.playerPromotionId && (!e.card?.length || e.card.some(isEmptySegment)));
     if (unbooked) return { status: 'needs_booking', eventId: unbooked.id };
   }
 
@@ -100,6 +138,8 @@ export function advanceDay(world: World, opts: AdvanceOptions = {}): AdvanceResu
   }
 
   endOfDay(world, rng);
+  if (opts.holidayLog) assistantDay(world, new Set(DUTIES.map(([d]) => d)), opts.holidayLog, false);
+  else assistantDay(world, standingDuties(world), emptyLog(), true);
   world.day++;
   ensureSchedule(world);
   world.rngState = rng.state;
@@ -120,10 +160,13 @@ export function advanceDays(world: World, days: number, opts: AdvanceOptions = {
 }
 
 function endOfDay(world: World, rng: Rng) {
+  recordRatingsWar(world);
   dailyPosts(world);
   checkMediaPromises(world);
   dailyPress(world);
   dailyProgression(world);
+  dailyAcademy(world);
+  dailyContracts(world);
   // Daily recovery.
   for (const w of Object.values(world.wrestlers)) {
     w.condition = clamp(w.condition + 4);
@@ -131,12 +174,16 @@ function endOfDay(world: World, rng: Rng) {
       const reason = w.outReason ?? 'injury';
       delete w.injuredUntil;
       delete w.outReason;
-      if (w.contract?.promotionId === world.playerPromotionId && (reason === 'injury' || reason === 'suspension'))
+      if (reason === 'training') finishCamp(world, w);
+      if (worksFor(w, world.playerPromotionId) && (reason === 'injury' || reason === 'suspension'))
         addInbox(world, reason === 'injury'
           ? { category: 'injury', title: `${w.name} is cleared to compete`, body: 'Back from injury and available for booking.' }
           : { category: 'roster', title: `${w.name}'s suspension is over`, body: 'Available for booking again.' });
     }
   }
+
+  // Champions who are hurt: wait, interim champion or vacate.
+  dailyTitles(world);
 
   processTv(world, rng);
 
@@ -145,26 +192,47 @@ function endOfDay(world: World, rng: Rng) {
 }
 
 function weekly(world: World) {
+  weeklyTraining(world);
+  weeklySponsors(world);
+  aiProduction(world);
+  weeklyGrowth(world);
+  housekeeping(world);
+  recordPromotionHistory(world);
+  updateCardPositions(world);
   weeklyContracts(world);
+  weeklyClauses(world);
+  weeklyManagers(world);
+  weeklyGimmicks(world);
+  weeklyStaff(world);
+  weeklyBrands(world);
+  weeklyHistory(world);
+  weeklyStorylines(world);
+  weeklyTaste(world);
+  weeklyTeams(world);
+  aiTurns(world);
+  weeklyRetirements(world);
+  aiRatingsWar(world);
   // Payroll for written contracts.
   const payroll: Record<string, number> = {};
   for (const w of Object.values(world.wrestlers)) {
-    const c = w.contract;
-    if (!c) continue;
-    if (c.type === 'written') payroll[c.promotionId] = (payroll[c.promotionId] ?? 0) + c.amount;
+    for (const c of contractsOf(w)) if (c.type === 'written') payroll[c.promotionId] = (payroll[c.promotionId] ?? 0) + c.amount;
   }
+  for (const s of Object.values(world.staff ?? {})) if (s.promotionId) payroll[s.promotionId] = (payroll[s.promotionId] ?? 0) + s.salary;
   for (const [pid, amount] of Object.entries(payroll)) world.promotions[pid].money -= amount;
   const mine = payroll[world.playerPromotionId];
   if (mine) addInbox(world, { category: 'finance', title: 'Weekly payroll', body: `Paid ${formatMoney(mine)} in salaries. Balance: ${formatMoney(world.promotions[world.playerPromotionId].money)}.` });
 
   // Momentum fades, popularity slowly erodes without exposure, feuds cool off.
   for (const w of Object.values(world.wrestlers)) {
+    // Retired legends live on in memory.
+    if (w.retired) continue;
     w.momentum = round1(w.momentum * 0.85);
     // Out of sight, out of mind: popularity fades only for those not appearing.
     const seen = w.lastAppearanceDay !== undefined && world.day - w.lastAppearanceDay <= 14;
     const erosion = seen ? 0.999 : w.contract ? 0.994 : 0.99;
     for (const r of REGION_IDS) w.popularity[r] = round1(w.popularity[r] * erosion);
   }
+  weeklyRelations(world);
   weeklyPeople(world);
   weeklyIncidents(world);
   weeklyAcademy(world);
@@ -185,6 +253,17 @@ export function migrateWorld(world: World): World {
     for (const f of Object.values(world.feuds)) if (!f.endedDay && f.heat < 30) f.endedDay = world.day;
   }
   world.recentMatchups ??= {};
+  ensurePromotionHistory(world);
+  ensureMasks(world);
+  // Saves from before tag teams and factions get a starting set.
+  if (!world.teams) generateTeams(world);
+  generateLegends(world);
+  // Older saves vacated titles (releases, departures) without closing the reign.
+  for (const t of Object.values(world.titles)) {
+    const last = t.history[t.history.length - 1];
+    if (!t.holderIds.length && last && last.lostDay === undefined) { last.lostDay = world.day; last.endedBy = 'vacated'; }
+    for (const h of t.history) h.holderNames ??= h.holderIds.map((id) => world.wrestlers[id]?.name ?? '?');
+  }
   world.feed ??= [];
   // Match style moved from the save to each promotion: the player keeps their choice,
   // everyone else gets their house style.
@@ -204,7 +283,38 @@ export function migrateWorld(world: World): World {
     world.settings.stylesVersion = 2;
   }
   ensurePeople(world);
+  ensureGimmicks(world);
+  ensureStaff(world);
+  ensureBrands(world);
+  ensureTaste(world);
+  ensureRelations(world);
   if (!world.press) { ensurePress(world); world.onboarded ??= true; }
   ensureBoard(world);
   return world;
+}
+
+/**
+ * The player goes on holiday: the assistant books every show, sends someone to the press
+ * and the days go by until `untilDay` (or the game ends). A summary waits in the inbox.
+ */
+export function goOnHoliday(world: World, untilDay: number): { days: number; shows: string[] } {
+  const from = world.day;
+  const shows: string[] = [];
+  const log = emptyLog();
+  noteRosterSize(world);
+  while (world.day < untilDay && !world.gameOver) {
+    const r = advanceDay(world, { autoBookPlayer: true, holidayLog: log });
+    if (r.status !== 'advanced') break;
+    shows.push(...r.simulated.filter((id) => world.events[id]?.promotionId === world.playerPromotionId));
+  }
+  const rated = shows.map((id) => world.events[id].result?.rating ?? 0);
+  const avg = rated.length ? rated.reduce((a, b) => a + b, 0) / rated.length : 0;
+  addInbox(world, {
+    category: 'system',
+    title: 'Back from holiday',
+    body: (shows.length
+      ? `You were away ${world.day - from} days. Your assistant booked ${shows.length} show${shows.length === 1 ? '' : 's'}:\n${shows.map((id) => `  ${world.events[id].name}: ${Math.round(world.events[id].result?.rating ?? 0)}`).join('\n')}\n\nAverage rating ${Math.round(avg)}.`
+      : `You were away ${world.day - from} days. No shows ran while you were gone.`) + logText(log),
+  });
+  return { days: world.day - from, shows };
 }

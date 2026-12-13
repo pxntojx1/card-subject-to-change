@@ -11,6 +11,11 @@ const DOW = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', '
 
 export function exportDatabase(world: World, name = 'Card Subject To Change'): Required<Pick<CustomDatabase, 'networks' | 'promotions' | 'wrestlers'>> & CustomDatabase {
   const iso = (day: number) => dateOf(world.startDate, day).toISOString().slice(0, 10);
+  const nameOf = (id: string) => world.wrestlers[id]?.name ?? id;
+  const reignNames = (h: Title['history'][number]) => {
+    const n = h.holderIds.map((id, i) => world.wrestlers[id]?.name ?? h.holderNames?.[i] ?? id);
+    return n.length === 1 ? n[0] : n;
+  };
 
   const networks = Object.values(world.networks).map((n) => ({ id: n.id, name: n.name, type: n.type, reach: n.reach, prestige: n.prestige }));
 
@@ -35,10 +40,22 @@ export function exportDatabase(world: World, name = 'Card Subject To Change'): R
         ...(t.holderIds.length ? { holder: t.holderIds.length === 1 ? t.holderIds[0] : t.holderIds } : {}),
         ...(t.holderIds.length && reign ? { since: iso(reign.wonDay) } : {}),
         prestige: t.prestige,
+        ...(t.gender ? { gender: t.gender } : {}),
+        ...(t.retired ? { retired: true } : {}),
+        // The whole lineage, by name so it reads (and survives) outside this save.
+        ...(t.history.length ? { history: t.history.map((h) => ({
+          holder: reignNames(h), won: iso(h.wonDay), ...(h.lostDay !== undefined ? { lost: iso(h.lostDay) } : {}),
+          defenses: h.defenses,
+          ...(h.wonAt ? { wonAt: h.wonAt.eventName, ...(h.wonAt.beat.length ? { beat: h.wonAt.beat.map(nameOf) } : {}) } : {}),
+          ...(h.endedBy ? { endedBy: h.endedBy } : {}),
+          ...(h.lostAt ? { lostAt: h.lostAt.eventName } : {}),
+        })) } : {}),
       };
     });
     return {
       id: p.id, name: p.name, abbr: p.abbr, size: p.size, homeRegion: p.homeRegion, matchStyle: p.matchStyle ?? 'workrate',
+      ...(p.womenOnly ? { womenOnly: true } : {}),
+      ...(p.contractPolicy ? { contractPolicy: p.contractPolicy } : {}),
       popularity: p.popularity, prestige: p.prestige, money: p.money, ticketPrice: p.ticketPrice, shows, titles,
     };
   });
@@ -48,17 +65,28 @@ export function exportDatabase(world: World, name = 'Card Subject To Change'): R
     style: w.style, alignment: w.alignment, cardPosition: w.cardPosition,
     ...(w.contract ? {
       promotion: w.contract.promotionId,
-      contract: { type: w.contract.type, salary: Math.round(w.contract.amount), start: iso(w.contract.startDay), ends: iso(w.contract.endDay), exclusive: w.contract.exclusive },
+      contract: { type: w.contract.type, salary: Math.round(w.contract.amount), start: iso(w.contract.startDay), ends: iso(w.contract.endDay), exclusive: w.contract.exclusive, ...(w.contract.clauses ? { clauses: w.contract.clauses } : {}) },
+      ...(w.sideDeals?.length ? { sideDeals: w.sideDeals.map((d) => ({ promotion: d.promotionId, type: d.type, salary: Math.round(d.amount), ends: iso(d.endDay) })) } : {}),
     } : {}),
+    ...(w.managerId && world.wrestlers[w.managerId] ? { manager: w.managerId } : {}),
+    ...(w.managerOnly ? { managerOnly: true } : {}),
+    ...(w.gimmick ? { gimmick: w.gimmick.kind } : {}),
     popularity: w.popularity, attrs: w.attrs, hidden: w.hidden,
     ...(w.personality ? { personality: w.personality } : {}),
     morale: Math.round(w.morale), momentum: Math.round(w.momentum),
+    ...(w.photo ? { photo: w.photo } : {}),
+  }));
+
+  const teams = Object.values(world.teams ?? {}).filter((t) => t.disbandedDay === undefined).map((t) => ({
+    id: t.id, name: t.name, promotion: world.promotions[t.promotionId]?.abbr ?? t.promotionId, kind: t.kind,
+    members: t.memberIds.map(nameOf), ...(t.leaderId ? { leader: nameOf(t.leaderId) } : {}),
+    chemistry: Math.round(t.chemistry), formed: iso(t.formedDay), wins: t.wins, losses: t.losses,
   }));
 
   return {
     name, startDate: iso(world.day), playerPromotion: world.playerPromotionId,
     includeDefaultNetworks: false, fillRosters: false, generateFreeAgents: 0,
-    networks, promotions, wrestlers,
+    networks, promotions, wrestlers, teams,
   };
 }
 

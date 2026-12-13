@@ -1,12 +1,18 @@
+import { answerSponsorMessage } from './sponsors';
+import { relationFactors } from './relationships';
 import type { Attributes, CareerStats, InboxMessage, Personality, Promise_, Wrestler, World } from './types';
 import { hashString } from './rng';
+import { answerTitle } from './titles';
+import { answerFollowUp } from './promote';
+import { answerRetirement } from './retirement';
+import { answerTeam } from './teams';
 import { STYLE_BIAS } from './generate/wrestler';
 import { askingSalary, formatMoney } from './economy';
 import { addInbox } from './inbox';
-import { cardPositionFor } from './generate/wrestler';
 import { inRingRating, overallRating } from './ratings/wrestler';
 import { clamp, round1 } from './util';
 import { answerIncident } from './incidents';
+import { worksFor } from './deals';
 
 /**
  * PEOPLE
@@ -46,7 +52,24 @@ export function ensurePeople(world: World) {
     w.personality.wildness ??= personalityFor(w).wildness;
     w.stats ??= emptyStats();
     w.stats.history ??= [];
+    w.attrHistory ??= [{ day: world.day, attrs: { ...w.attrs } }];
   }
+}
+
+/**
+ * Change in each attribute over about the last month (TEW-style arrows): against the newest
+ * snapshot at least four weeks old, or the oldest one early in a save.
+ */
+export function attrTrend(world: World, w: Wrestler): { attrs: Partial<Record<keyof Attributes, number>>; ovr: number } {
+  const snaps = w.attrHistory ?? [];
+  const base = [...snaps].reverse().find((x) => world.day - x.day >= 28) ?? snaps[0];
+  if (!base) return { attrs: {}, ovr: 0 };
+  const attrs: Partial<Record<keyof Attributes, number>> = {};
+  for (const k of Object.keys(w.attrs) as (keyof Attributes)[]) {
+    const d = w.attrs[k] - (base.attrs[k] ?? w.attrs[k]);
+    if (d) attrs[k] = d;
+  }
+  return { attrs, ovr: round1(overallRating(w.attrs) - overallRating(base.attrs)) };
 }
 
 export function stats(w: Wrestler): CareerStats {
@@ -64,8 +87,8 @@ const push = <T>(xs: T[], v: T, max: number) => {
 
 // ---------------------------------------------------------------- development
 
-const IN_RING: (keyof Attributes)[] = ['technical', 'brawling', 'aerial', 'psychology', 'selling', 'safety', 'stamina'];
-const TALK: (keyof Attributes)[] = ['mic', 'charisma', 'acting'];
+export const IN_RING: (keyof Attributes)[] = ['technical', 'brawling', 'aerial', 'psychology', 'selling', 'safety', 'stamina'];
+export const TALK: (keyof Attributes)[] = ['mic', 'charisma', 'acting'];
 const PHYSICAL: (keyof Attributes)[] = ['stamina', 'agility', 'aerial', 'strength', 'toughness'];
 
 /** How fast someone learns at a given age. */
@@ -94,7 +117,7 @@ export function grow(w: Wrestler, k: keyof Attributes, amount: number) {
   w.growth[k] = Math.round(g * 1000) / 1000;
 }
 
-function learn(w: Wrestler, keys: (keyof Attributes)[], base: number, day: number) {
+export function learn(w: Wrestler, keys: (keyof Attributes)[], base: number, day: number) {
   const f = base * youth(ageOf(w, day)) * (0.7 + w.hidden.professionalism / 200) * ((w.mentoredUntil ?? -1) > day ? 1.5 : 1);
   for (const k of keys) {
     const room = clamp((attributeCeiling(w, k) - w.attrs[k]) / 15, 0, 1);
@@ -151,7 +174,7 @@ export function afterTalk(world: World, w: Wrestler, rating: number) {
   learn(w, ['starQuality'], 0.03, world.day);
 }
 
-/** Weekly: age catches up with everyone, snapshots for the chart, card position follows popularity. */
+/** Weekly: age catches up with everyone, snapshots for the chart. Card positions are re-ranked in cardpos.ts. */
 function weeklyBody(world: World, w: Wrestler) {
   const age = ageOf(w, world.day);
   if (age >= 33) {
@@ -160,6 +183,12 @@ function weeklyBody(world: World, w: Wrestler) {
   }
   // Slow, steady experience for everyone under contract even without matches.
   if (w.contract && !w.injuredUntil) learn(w, ['psychology', 'safety'], 0.015, world.day);
+  // Young free agents keep working the indies and get better, more slowly than under contract.
+  else if (!w.contract && age < 30) {
+    const k = [...IN_RING, ...TALK];
+    const i = Math.abs(Math.floor(world.day / 7) + w.birthDay);
+    learn(w, [k[i % k.length], k[(i + 5) % k.length]], 0.25, world.day);
+  }
 
   const s = stats(w);
   const home = homeRegionOf(world, w);
@@ -167,11 +196,9 @@ function weeklyBody(world: World, w: Wrestler) {
   if (!lastSnap || world.day - lastSnap.day >= 28) {
     push(s.history, { day: world.day, ovr: round1(overallRating(w.attrs)), pop: round1(w.popularity[home]) }, 26);
   }
+  const lastAttrs = w.attrHistory?.[w.attrHistory.length - 1];
+  if (!lastAttrs || world.day - lastAttrs.day >= 28) push((w.attrHistory ??= []), { day: world.day, attrs: { ...w.attrs } }, 4);
 
-  if (w.contract) {
-    const target = cardPositionFor(w.popularity[home]);
-    if (target !== w.cardPosition) w.cardPosition = target;
-  }
 }
 
 /** The region a wrestler's popularity is judged in: their promotion's home, or their own. */
@@ -227,7 +254,7 @@ export function computeHappiness(world: World, w: Wrestler, usage: Record<string
     const expected = clamp(u.average * USAGE_SHARE[w.cardPosition], 1, u.shows);
     const got = s.appearanceDays.filter((d) => d >= world.day - 28).length;
     const ratio = got / expected;
-    const v = ratio >= 1 ? Math.min(6, (ratio - 1) * 8 + 3) : -(1 - ratio) * 26;
+    const v = ratio >= 1 ? Math.min(6, (ratio - 1) * 8 + 3) : -(1 - ratio) * 18;
     add(ratio >= 1 ? 'Getting plenty of TV time' : ratio < 0.4 ? 'Barely being used' : 'Wants to be used more', v * (0.6 + p.ambition / 100));
   }
   // Push: big names want the top of the card.
@@ -247,7 +274,7 @@ export function computeHappiness(world: World, w: Wrestler, usage: Record<string
   if (promo) {
     const ask = askingSalary(w, promo.size, promo.homeRegion) * (c.type === 'per_appearance' ? 0.6 : 1);
     const ratio = c.amount / Math.max(50, ask);
-    if (ratio < 0.85) add('Feels underpaid', -Math.min(14, (0.85 - ratio) * 30));
+    if (ratio < 0.85) add('Feels underpaid', -Math.min(10, (0.85 - ratio) * 25));
     else if (ratio > 1.15) add('Well paid', Math.min(6, (ratio - 1.15) * 15 + 2));
   }
   add(w.momentum >= 0 ? 'Riding momentum' : 'Cold streak', clamp(w.momentum / 8, -6, 6));
@@ -256,7 +283,8 @@ export function computeHappiness(world: World, w: Wrestler, usage: Record<string
     add('Broken promise', -18 * (1 - (world.day - w.brokenPromiseDay) / 84));
   if (injured) add('Injured', -4);
 
-  const base = 58 + (p.loyalty - 50) / 6;
+  for (const f of relationFactors(world, w)) add(f.label, f.value);
+  const base = 60 + (p.loyalty - 50) / 6;
   const target = clamp(base + factors.reduce((a, f) => a + f.value, 0), 3, 99);
   factors.sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
   return { target: Math.round(target), factors };
@@ -293,7 +321,7 @@ export function promiseProgress(w: Wrestler) {
   return { done: promiseCounter(w, w.promise.kind) - w.promise.base, needed: w.promise.needed, dueDay: w.promise.dueDay };
 }
 
-function makePromise(world: World, w: Wrestler, kind: Promise_['kind']) {
+export function makePromise(world: World, w: Wrestler, kind: Promise_['kind']) {
   const d = PROMISES[kind];
   w.promise = { kind, base: promiseCounter(w, kind), madeDay: world.day, dueDay: world.day + d.days, needed: d.needed };
 }
@@ -371,6 +399,31 @@ function raiseTopic(world: World, w: Wrestler, topic: Topic, vars: Record<string
 export function answerInbox(world: World, msgId: string, actionId: string): string {
   const msg = world.inbox.find((m) => m.id === msgId);
   if (msg?.topic?.startsWith('incident:')) return answerIncident(world, msg, actionId);
+  if (msg && !msg.answered && msg.topic?.startsWith('sponsor:')) {
+    msg.answered = actionId;
+    msg.read = true;
+    return answerSponsorMessage(world, msg.topic, actionId);
+  }
+  if (msg && !msg.answered && msg.topic?.startsWith('team:')) {
+    msg.answered = actionId;
+    msg.read = true;
+    return answerTeam(world, msg.topic, actionId);
+  }
+  if (msg && !msg.answered && msg.topic?.startsWith('retire:')) {
+    msg.answered = actionId;
+    msg.read = true;
+    return answerRetirement(world, msg.topic, actionId);
+  }
+  if (msg && !msg.answered && msg.topic?.startsWith('followup:')) {
+    msg.answered = actionId;
+    msg.read = true;
+    return answerFollowUp(world, msg.topic, actionId).text;
+  }
+  if (msg && !msg.answered && /^(title|unify|vacant):/.test(msg.topic ?? '')) {
+    msg.answered = actionId;
+    msg.read = true;
+    return answerTitle(world, msg.topic!, actionId);
+  }
   if (!msg || msg.answered || msg.ref?.type !== 'wrestler') return '';
   const w = world.wrestlers[msg.ref.id];
   if (!w) return '';
@@ -416,7 +469,7 @@ function checkPromise(world: World, w: Wrestler) {
   const pr = w.promise;
   if (!pr) return;
   const done = promiseCounter(w, pr.kind) - pr.base;
-  const mine = w.contract?.promotionId === world.playerPromotionId;
+  const mine = worksFor(w, world.playerPromotionId);
   if (done >= pr.needed) {
     w.morale = clamp(w.morale + 10);
     delete w.promise;
@@ -485,7 +538,7 @@ function monthlyReport(world: World) {
   if (world.day - last < 28) return;
   p.lastDevReportDay = world.day;
   if (last < 0) return; // first month: nothing to compare yet
-  const roster = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === p.id);
+  const roster = Object.values(world.wrestlers).filter((w) => worksFor(w, p.id));
   const changes = roster
     .map((w) => {
       const h = stats(w).history;

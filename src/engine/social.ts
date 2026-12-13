@@ -1,13 +1,16 @@
 // Social media: fans, wrestlers, insiders and promotions posting about what happens.
 // Posts use their own seeded RNG so they never change simulation outcomes.
 
-import type {
+import type { Promotion,
   MatchSegment, Post, PostAuthor, PostIdea, PostMood, ScheduledEvent, Segment, SegmentResult, TalkSegment, World, Wrestler,
 } from './types';
+import { sideName } from './teams';
+import { TALK_STYLES, styleOf } from './talkstyles';
 import { Rng, hashString } from './rng';
 import { addAlert } from './inbox';
 import { popularityIn, starsLabel } from './ratings/wrestler';
 import { regionName } from './regions';
+import { worksFor, activePromotions } from './deals';
 
 const FEED_CAP = 500;
 
@@ -40,7 +43,7 @@ function wrestlerAuthor(w: Wrestler): PostAuthor {
 
 function promotionAuthor(world: World, pid: string): PostAuthor {
   const p = world.promotions[pid];
-  return { kind: 'promotion', name: p.name, handle: `@${p.abbr}_Official`, promotionId: pid };
+  return { kind: 'promotion', name: p.name, handle: `@${p.abbr.replace(/[^A-Za-z0-9]/g, '')}_Official`, promotionId: pid };
 }
 
 // ---------- Template banks ----------
@@ -65,6 +68,24 @@ const T = {
     '{a} vs {b} is the kind of match you show people who say wrestling is fake.',
     'Give {a} and {b} a series. Best of five. I will watch every one.',
     '{stars} for {a} vs {b}. Might be underrating it.',
+    "OH MY GODDD????????? BROTHER WHATTTTTTTTT. {a} vs {b} WAS FUCKIN SICKKKKKK",
+    "Never, and I mean never, ever will I get tired of watching {a} and {b}. Wrestling soulmates.",
+    "If you tell me there are gods living among us after {a} vs {b}, I believe you.",
+    "{a} v {b}\n{show}\n{stars}\nTons of great counters and stiff strikes. Really liked this.",
+    "{w} is so good in this match. Makes it feel even bigger than it already is.",
+    "Focused. On a mission. Pure electricity. {w} is the definition of aura. WOWZERS.",
+    "That's wrasslin!",
+    "{w} is THE GOD OF THIS SHIT",
+    "{a} vs {b} had me yelling at my TV. In a good way.",
+    "BROTHER. {a}. {b}. WHAT.",
+    "{w} and {l} wrestled like their lives depended on it.",
+    "how was {a} vs {b} THAT good",
+    "{a} vs {b} is my new comfort match",
+    "Every move in {a} vs {b} meant something. Beautiful.",
+    "the crowd for {a} vs {b} was ELECTRIC",
+    "{stars}. {a} vs {b}. That's the review.",
+    "{w} hitting that finish clean. Goosebumps.",
+    "Someone check on {l}, they gave EVERYTHING in that one",
   ],
   matchGood: [
     'Really solid outing from {a} and {b} tonight.',
@@ -81,6 +102,16 @@ const T = {
     'Quietly one of the better matches on {show}: {a} vs {b}.',
     '{l} lost but looked great doing it.',
     'Give {a} and {b} five more minutes next time and that is a banger.',
+    "{a} v {b}\n{show}\n{stars}\nA fun and short showing from them. Excited to see where the rest of their matches go.",
+    "{w} and {l} had some gnarly stuff in there. Good match.",
+    "{a} vs {b} was a good time. No complaints.",
+    "Fun stuff from {a} and {b}.",
+    "{w} is on a roll. Keep feeding them.",
+    "{a} vs {b} was solid. Wouldn't mind a rematch.",
+    "Good hard-hitting match between {a} and {b}.",
+    "{a} and {b} have something. Build on it.",
+    "Not a classic but {a} vs {b} was a good watch.",
+    "{l} looked good in defeat. Respect.",
   ],
   matchMeh: [
     '{a} vs {b} was fine. Just fine.',
@@ -94,6 +125,16 @@ const T = {
     'Some good moments in {a} vs {b}, a lot of resting in between.',
     'It was {a} vs {b}. It was what I thought it would be.',
     'Wish {a} and {b} had a story going in. Hard to care about that one.',
+    "{a} vs {b}. Sure.",
+    "{a} vs {b} was... a match.",
+    "I zoned out during {a} vs {b} and didn't miss anything.",
+    "{w} won. That's all I've got.",
+    "Fine match, forgettable match. {a} vs {b}.",
+    "{a} and {b} did their thing. Neither of them did anything new.",
+    "{a} vs {b} needed five fewer minutes or a lot more fire.",
+    "Background noise match. {a} vs {b}.",
+    "Wasn't bad. Wasn't anything. {a} vs {b}.",
+    "{a} vs {b} felt like a house show match on TV.",
   ],
   matchBad: [
     '{a} vs {b} put me to sleep.',
@@ -108,6 +149,21 @@ const T = {
     'Not sure what the plan was with {a} vs {b}. Neither did they, it looked like.',
     'Dead crowd, sloppy work. {a} vs {b} was not it.',
     'If {a} vs {b} happens again I am changing the channel.',
+    "I truly think {a} vs {b} is one of the worst matches I've ever watched live. Bro, the things they do are ridiculous.",
+    "Show me one sequence from {a} vs {b} that doesn't look like a rehearsed circus act and I'll give you my house. This isn't wrestling.",
+    "{a} v {b}\n{show}\n{stars}\nNever clicked. All spots, no story.",
+    "{a} vs {b} was painful",
+    "Not sure {a} and {b} have ever met before tonight. Zero chemistry.",
+    "The crowd went silent for {a} vs {b}. Deservedly.",
+    "{a} vs {b}. I want those {min} minutes back.",
+    "Botch city. {a} vs {b} was a mess.",
+    "bro what was {a} vs {b}",
+    "Please never book {a} vs {b} again. Please.",
+    "{a} vs {b} had the energy of a Tuesday morning meeting.",
+  ],
+  /** Only for bad matches that went past 25 minutes. Kept word for word. */
+  longBad: [
+    "I was ready to confess to crimes if they'd end this Chinese water torture match eight minutes ago.",
   ],
   classic: [
     'MATCH OF THE YEAR. {a} and {b} tore the house down at {show}.',
@@ -117,6 +173,9 @@ const T = {
     'I am shaking. {a} vs {b}. Five stars. Six if I could.',
     'That was not a match. That was art. {a} vs {b}, thank you.',
     'Put {a} vs {b} in the time capsule. This is what this business is for.',
+    "{a} vs {b} was transcendent bro",
+    "idgaf, {a} vs {b} is LEGENDARY",
+    "OHHHHHH MY GODDDDD. {a}. {b}. I HAVE NO WORDS",
   ],
   screwy: [
     'Another screwy finish. Just give us a clean ending for once.',
@@ -157,6 +216,8 @@ const T = {
     '{w} did not even break a sweat.',
     'Somebody check on {l}. {w} showed no mercy.',
     'Every division needs a wrecking ball. {w} is it.',
+    "{w} ran through {l} like they weren't there.",
+    "That was a beatdown. {w} is a monster.",
   ],
   upset: [
     'UPSET! {w} just beat {l}!',
@@ -166,6 +227,9 @@ const T = {
     'Biggest win of {w} career, and it is not close.',
     '{l} is going to be hearing about that loss for a while.',
     'Never count out {w}. Ever.',
+    "{w} BEAT {l}?? Didn't see that coming.",
+    "Upset of the year candidate: {w} over {l}.",
+    "{l} lost to {w}. My bracket is ruined.",
   ],
   newChamp: [
     'AND NEW {title} CHAMPION: {w}!',
@@ -175,6 +239,11 @@ const T = {
     'I screamed. {w} is your new {title} champion.',
     'Title change! {l} drops the {title} to {w}.',
     'Long overdue. {w} with the {title}. Perfect moment.',
+    "AND NEWWWWWWWWW",
+    "AND NEWWWWW!!!! {w} IS YOUR {title} HOLDER",
+    "Imagine ending your reign this way. Respect to {l}, only a few can say they went out like that.",
+    "{w} is your new champion and I'm not crying, you are",
+    "FINALLY. {w} with the {title}.",
   ],
   retains: [
     '{w} retains the {title}. Who can beat them?',
@@ -183,6 +252,9 @@ const T = {
     'Thought {l} had {w} beat there. Nope. Still champ.',
     '{w} is building a hell of a title reign.',
     'Another successful defense for {w}. The line of challengers is getting short.',
+    "{w} keeps the {title}. Who's next?",
+    "{l} came close but {w} is still champion.",
+    "{w} retains. That reign is getting serious.",
   ],
   injury: [
     'Hope {n} is okay. That did not look good.',
@@ -204,6 +276,10 @@ const T = {
     '{a} said some words. Some of them were good.',
     'Not a bad promo from {a}, just did not go anywhere.',
     'The crowd was polite during that {a} segment. That is about it.',
+    "{a}'s promo was okay. Needed more bite.",
+    "{a} said words. I heard them. I'll forget them.",
+    "Not {a}'s best night on the mic.",
+    "{a} rambled a bit there.",
   ],
   promoGreat: [
     '{a} on the mic tonight was something else.',
@@ -215,6 +291,30 @@ const T = {
     'The crowd hung on every word. {a} is a natural.',
     'I would pay to watch {a} read a phone book at this point.',
     '{a} made me care about this story in five minutes flat.',
+    "I'm at a point in my wrestling life where I only see promo and aura. {a} has both.",
+    "idgaf, {a} on the mic is LEGENDARY",
+    "{a} on the mic tonight. Chills.",
+    "Every word {a} said tonight hit.",
+    "{a} could sell ice to a penguin with that promo.",
+    "Somebody give {a} a microphone every week.",
+    "{a} talking is must-see TV.",
+    "That {a} promo is going to be quoted for weeks",
+  ],
+  angleGreat: [
+    'That {a} segment was chaos in the best way.',
+    'Did NOT see that coming. {a}, what a moment.',
+    'The building lost it when {a} did that.',
+    '{a} just made me need the next show right now.',
+  ],
+  angleMeh: [
+    'That {a} angle was fine, I guess.',
+    'Okay, {a}. Noted. Moving on.',
+  ],
+  angleBad: [
+    'That {a} segment looked slow and staged.',
+    'Nobody bought that {a} segment.',
+    'You could see {a} waiting for their cues.',
+    'That angle with {a} fell flat. Dead crowd.',
   ],
   promoBad: [
     'That promo from {a} was rough. Cue cards, maybe?',
@@ -224,6 +324,10 @@ const T = {
     'The crowd started their own chants halfway through {a} talking. Bad sign.',
     'That segment went on forever and said nothing.',
     '{a} forgot a line, I think? Either way, oof.',
+    "{a} forgot their lines and the crowd noticed.",
+    "That {a} promo was cringe. Sorry.",
+    "{a} lost the crowd thirty seconds in.",
+    "Please give {a} a mouthpiece. Seriously.",
   ],
   showGreat: [
     'What a show from {promo} tonight. Every segment worked.',
@@ -234,6 +338,14 @@ const T = {
     'Not a single bathroom break during {show}. That never happens.',
     '{promo} put on a clinic tonight. Every match had a purpose.',
     'Whoever booked {show} knew exactly what they were doing.',
+    "Id give anything to experience {show} live once again.",
+    "WHAAAAAAAAAAAA BRO {promo} IS THE NUMBER 1 PROMOTION",
+    "That's wrasslin! {show} delivered.",
+    "{show} was the best show {promo} has put on in a while.",
+    "Great night, {promo}. {show} was a home run.",
+    "Every segment of {show} worked. Rare.",
+    "{promo} came to play tonight.",
+    "If you skipped {show}, go watch it. Now.",
   ],
   showMixed: [
     '{show} had some highs and some real lows.',
@@ -242,6 +354,10 @@ const T = {
     'Cut 30 minutes from {show} and it is a great show.',
     'Fine episode of {show}. Felt like they were setting things up for later.',
     'Mixed feelings on {show}. Ask me again after the next one.',
+    "Half of {show} ruled. Half didn't.",
+    "{show} was a solid B. Fine.",
+    "Good main event, rough middle. {show} in a nutshell.",
+    "Can't decide if I liked {show}. That's not a great sign.",
   ],
   showBad: [
     '{show} was a slog. Long night.',
@@ -251,6 +367,12 @@ const T = {
     'Even the crowd gave up on {show} by the end.',
     'Who is booking these shows? {show} had nothing going for it.',
     'I love {promo} but {show} was hard to sit through.',
+    "{promo}'s creative team is absolutely finished.",
+    "I watched all of {show} so you don't have to. You're welcome.",
+    "{show} was a skip.",
+    "{promo} put on a dud tonight.",
+    "Rough night to be a {promo} fan.",
+    "{show}: nothing worked and everybody knew it.",
   ],
   motn: [
     'Match of the night: {a} vs {b}. Not close.',
@@ -258,23 +380,35 @@ const T = {
     '{show} belonged to {a} and {b}.',
     'If you only watch one thing from {show}, make it {a} vs {b}.',
     'Easy pick for best of the night: {a} vs {b}.',
+    "Match of the night: {a} vs {b}. Easy pick.",
+    "{a} vs {b} stole {show}.",
+    "{a} vs {b} is why I watched {show}.",
   ],
   mainGood: [
     'The main event of {show} delivered. Sent everyone home happy.',
     '{a} vs {b} was a proper main event. Big fight feel.',
     'That is how you close a show. {w} standing tall.',
     'Main event lived up to the hype. Well done {a} and {b}.',
+    "{a} vs {b} closed {show} the right way.",
+    "Great main event. {w} looked like a star.",
+    "{show} main event: delivered.",
   ],
   mainBad: [
     'The main event of {show} fell flat. Tough way to end the night.',
     'Weird choice to close {show} with {a} vs {b}. It did not work.',
     'Main event of {show} should have been the opener, honestly.',
     'Show went downhill at the end. {a} vs {b} could not carry the main event.',
+    "That main event did not live up to the build.",
+    "{a} vs {b} wasn't main event worthy tonight.",
+    "{show} ended with a whimper.",
   ],
   worst: [
     'Low point of {show}: {x}. Skip it on the replay.',
     'Everything was fine except {x}. That one dragged.',
     '{x} killed the momentum of {show}.',
+    "{x} was the low point of {show} by a mile.",
+    "{show} was fine until {x}.",
+    "Fast-forward through {x}. Trust me.",
   ],
   backstageGood: [
     'Hearing the office was very happy with {x} at {show}.',
@@ -291,12 +425,16 @@ const T = {
     'Ratings are in: {show} did a {tv} with {viewers} viewers.',
     '{network} numbers for {show}: {viewers} viewers ({tv}).',
     'Overnight: {show} pulled a {tv} on {network}.',
+    "{show} drew {viewers} viewers on {network} ({tv}). Steady.",
+    "Ratings in: {show} pulled {viewers} on {network}, a {tv}.",
   ],
   attendance: [
     '{promo} drew {att} fans in {region} for {show}.',
     'Reported crowd for {show}: {att}.',
     '{att} in the building for {show}, per our count.',
     'Head count at {show}: around {att}.',
+    "{show} drew {att} in {region}.",
+    "{att} fans for {show}. Good house for {promo}.",
   ],
   winnerFace: [
     '{l} pushed me harder than anyone has in a long time.',
@@ -314,6 +452,12 @@ const T = {
     'Heard you loud and clear tonight. Thank you.',
     'One step closer. Not stopping now.',
     'Sore everywhere. Worth it.',
+    "Another night, another W. Thank you, {region}.",
+    "Respect to {l}. Tough as they come.",
+    "Couldn't have done it without you all. {region}, you were loud.",
+    "{l} made me earn every second of that one.",
+    "Back to work tomorrow. Tonight, I smile.",
+    "Heard every one of you in {region}. Every single one.",
   ],
   winnerHeel: [
     '{l} begged for this. I just answered.',
@@ -330,6 +474,12 @@ const T = {
     'I would say it was close, but I do not lie.',
     'Took out the trash in {region} tonight.',
     'Remember this feeling, {region}. Losing. Get used to it.',
+    "{l} should be thanking me. I made them look relevant.",
+    "That was easy. Next.",
+    "{region}, cry about it.",
+    "Somebody tell {l} it's okay to retire.",
+    "Exactly as I said it would happen. Nobody listens.",
+    "I'd say good match, {l}, but I don't lie.",
   ],
   loserFace: [
     '{w} got me tonight. Next time is mine.',
@@ -341,6 +491,11 @@ const T = {
     'Came up short. Back to work tomorrow.',
     'I will learn from this one. Thank you for sticking with me.',
     'Losses hurt. They also teach. See you soon, {w}.',
+    "Not my night. {w} was better. I'll be back.",
+    "Took a loss to {w}. Taking notes too.",
+    "Sore, mad, motivated. In that order.",
+    "Lost to {w}. Not losing the next one.",
+    "Thank you for sticking with me tonight. It means more than the result.",
   ],
   loserHeel: [
     'Funny how {w} only wins when I am not at 100%.',
@@ -352,6 +507,11 @@ const T = {
     'I want a rematch and I want it now.',
     'Enjoy it while it lasts, {w}.',
     'Nobody beats me clean. Nobody.',
+    "{w} got lucky. Everybody saw it.",
+    "That referee needs glasses. {w} knows what happened.",
+    "I'm not talking about tonight.",
+    "Enjoy it, {w}. It won't happen again.",
+    "Bad night. Worse night for whoever I see next.",
   ],
   newChampSelf: [
     'They said I would never hold the {title}. Look at me now.',
@@ -374,6 +534,14 @@ const T = {
     '{b} is a fraud and I am going to prove it.',
     'I have watched every match {b} has ever had. I know every weakness.',
     'Count your days, {b}.',
+    "{b} keeps talking. I keep winning. Do the math.",
+    "Hey {b}. Check the replay. I'm still undefeated against you where it matters.",
+    "{b} thinks the crowd cares. They don't.",
+    "Next time I see {b}, there won't be a referee to save them.",
+    "{b} is a footnote in my story.",
+    "Tell {b} I said hi. From the top of the card.",
+    "{b} wanted my attention. Careful what you wish for.",
+    "Funny how quiet {b} gets when I'm in the building.",
   ],
   feudFace: [
     '{b} wants to run their mouth? Fine. I will see you in the ring.',
@@ -382,12 +550,27 @@ const T = {
     'Everything {b} said about me is going to cost them.',
     'You can run, {b}. I will find you.',
     'This thing with {b} is personal now.',
+    "{b}, I'm coming for you. That's a promise.",
+    "I don't need to talk about {b}. I'll show them.",
+    "{b} crossed a line. Now I cross the ring.",
+    "Everybody wants to know what I think of {b}. Watch next week.",
+    "I've been waiting for {b} for a long time. No more waiting.",
+    "{b} can hide behind whoever they want. I'll find them.",
+    "This isn't about a win for me anymore. It's about {b}.",
+    "Sleep well, {b}. You'll need it.",
   ],
   feudFan: [
     '{a} vs {b} is the best story {promo} has going right now.',
     'The tension between {a} and {b} is unreal. When is the match?',
     'I need {a} to get their hands on {b}. Soon.',
     'Every week {a} and {b} make this rivalry hotter.',
+    "ready for {a} and {b} to beat the hell out of each other",
+    "{a} vs {b} is the best feud in {promo} and it's not close",
+    "I need {a} and {b} in a cage. Immediately.",
+    "Every week {a} and {b} make me hate each other more. Great work.",
+    "Whoever wins {a} vs {b}, I'm buying the shirt.",
+    "{a} vs {b} is built like a real fight. More of this, {promo}.",
+    "The tension between {a} and {b} is unreal. Don't rush the payoff.",
   ],
   hypePromo: [
     '{days} until {show}. Are you ready?',
@@ -395,6 +578,9 @@ const T = {
     'The card for {show} is shaping up to be something special.',
     '{show}. {region}. {days} to go.',
     'Last chance for tickets to {show}. Do not be the one who missed it.',
+    "{show} is coming. {days} to go.",
+    "{days} until {show}. Get your tickets, {region}.",
+    "Everything changes at {show}. {days} away.",
   ],
   hypeFan: [
     'Cannot wait for {show}!',
@@ -403,6 +589,12 @@ const T = {
     'Who else is going to {show}? Wearing my lucky shirt.',
     '{show} watch party at my place. Snacks are ready.',
     'If {promo} sticks the landing at {show} I am a fan for life.',
+    "{show} this weekend. ready for people to beat the hell out of each other",
+    "{show} card is STACKED. {promo} better deliver.",
+    "Already cleared my weekend for {show}.",
+    "Can't sleep. Thinking about {show}.",
+    "{show} prediction thread. Go.",
+    "If {promo} doesn't nail {show}, I riot.",
   ],
   hotStar: [
     '{n} is on fire right now. Push them to the top!',
@@ -411,17 +603,24 @@ const T = {
     'The crowd reaction for {n} lately has been insane.',
     'Whatever {promo} is doing with {n}, keep doing it.',
     '{n} merch is sold out at every show for a reason.',
+    "{n} is on fire right now. {promo}, don't waste it.",
+    "Strike while the iron is hot, {promo}. {n} is ready.",
+    "Whatever {n} is doing, it's working.",
   ],
   coldStar: [
     'What happened to {n}? They were so hot a few months ago.',
     '{n} keeps losing and I do not understand the plan.',
     'Free {n}. Let them win a match.',
+    "What happened to {n}? They used to be great.",
+    "{n} needs a win. Badly.",
   ],
   underused: [
     'Why is {n} never on TV? Genuinely asking.',
     'Haven\'t seen {n} in weeks. Did I miss something?',
     '{promo} has {n} on the roster and does nothing with them. Baffling.',
     'Put {n} on the show. Anyone else think so?',
+    "There's a lot of questions to be asked if you couldn't find a spot for {n} on your show. This creative team is absolutely finished.",
+    "{promo} has {n} sitting in catering while this is on TV. Unreal.",
   ],
   improved: [
     'Has anyone noticed how much better {n} has gotten? Night and day.',
@@ -488,6 +687,10 @@ const T = {
     '{n} and {x} in the main event would sell out any building.',
     'Have {n} and {x} ever wrestled one-on-one? Because I need it. Now.',
     'Fantasy booking: {n} vs {x}, big show, title on the line. Perfect night.',
+    "Fantasy booking hours: {n} vs {x}, main event, {promo}. Who says no?",
+    "{n} vs {x} is the match {promo} fans have been waiting for.",
+    "Picture it: {n} vs {x}. Packed building. {promo}, make it happen.",
+    "If {n} vs {x} doesn't happen this year, what are we doing?",
   ],
   ideaTitle: [
     '{n} as {title} champion. Who says no?',
@@ -521,6 +724,18 @@ const T = {
     '{n} vs {x}. Make it happen, {promo}.',
     'Rewatching old {promo} shows today. {n} has always been a gem.',
     'Hot take: {n} should be a main eventer.',
+    "I don't see anything anymore, only matches. {n} vs {x}. That's it. That's the tweet.",
+    "{n} is THE GOD OF THIS SHIT and {promo} needs to act like it",
+    "{n} vs {x} would sell out any building in {promo}. Book it.",
+    "underrated {promo} wrestler: {n}. That's it. that's the tweet",
+    "I'd watch {n} wrestle a broom. {promo}, give them TV time.",
+    "{n} and {x} as a tag team. Think about it.",
+    "Kid at school asked me who my favorite is. Said {n}. No hesitation.",
+    "{promo} has {n} AND {x}?? stacked roster",
+    "Need a documentary on {n}. Whatever it takes.",
+    "{n} is one of those wrestlers who makes everyone around them better",
+    "Ranked every {promo} wrestler. {n} at the top. Fight me.",
+    "{n} vs {x}. Dream match. Main event. 30 minutes.",
   ],
   rivalInterest: [
     'Hearing {x} has made a serious offer to {n}. Their {promo} deal is up soon.',
@@ -536,16 +751,25 @@ const T = {
     'Welcome to {promo}, {n}!',
     'It is official: {n} has signed with {promo}.',
     'Say hello to the newest member of the {promo} roster: {n}.',
+    "{promo} welcomes {n} to the roster.",
+    "{n} is officially part of {promo}. Welcome aboard.",
   ],
   welcomeFan: [
     'HUGE signing. {n} to {promo} is a big deal.',
     '{n} signing with {promo}? Okay, I am paying attention now.',
     'Cannot wait to see {n} in a {promo} ring.',
+    "{n} to {promo}?? This is a big deal.",
+    "Did {promo} just sign {n}? Huge.",
+    "{n} signing with {promo} is the best news of the week.",
   ],
   newHome: [
     'New home. Same hunger.',
     'Grateful for this chance. Let us get to work.',
     'Signed. Now watch.',
+    "New chapter. Let's write it.",
+    "Here to work. Here to win.",
+    "You'll see me soon.",
+    "Different place. Same fire.",
   ],
   backFromInjury: [
     'Cleared. Back. Hungry.',
@@ -553,28 +777,76 @@ const T = {
     'Doctors say go. So I am going.',
     'Every day of rehab was for this moment. I am back.',
   ],
+  /** Everyday talk about any promotion: {promo}, {n} one of its stars, {show} its next show. */
+  worldChatter: [
+    'Watching {promo} this week. {n} is on another level right now.',
+    'Is anyone else sleeping on {promo}? {show} looks stacked.',
+    '{n} has been carrying {promo} lately. Somebody had to say it.',
+    'Ranking promotions right now and {promo} keeps climbing.',
+    'Quietly, {n} has been the best thing in {promo} for months.',
+    '{show} this week. Who is watching?',
+    'Give {n} the ball, {promo}. The crowd is already there.',
+    'Not sure what {promo} is doing with {n}, but I am curious.',
+    'Caught up on {promo}. Solid stuff, {n} stood out.',
+    'Which {promo} show is the must-watch this month? Asking for a friend.',
+    "WHAAAAAAAA BRO {promo} IS THE NUMBER 1 PROMOTION RIGHT NOW",
+    "idgaf, {n}'s entrance is LEGENDARY",
+    "{n} on {promo} TV is the definition of aura.",
+    "{promo} has been on a run lately and nobody is talking about it.",
+    "Every time I check in on {promo}, {n} is doing something cool.",
+    "{show} better not let me down this week.",
+    "Hot take: {promo} is the most fun promotion to watch right now.",
+    "{promo} booking {n} like a star is the best decision they've made in years.",
+    "Me pretending I have time to watch {promo} AND everything else this week",
+    "Someone sell me on {promo}. I keep hearing good things.",
+    "Just found out {n} works for {promo}. Adding it to the rotation.",
+    "{n} has the best entrance in wrestling and I will not be taking questions.",
+    "Watching {promo} with my dad tonight. He thinks {n} is the best thing going.",
+    "Week off from {promo}? Not a chance.",
+    "The {promo} crowd is always so LOUD. Love it.",
+    "Cannot stop watching {n} clips. {promo} found a good one.",
+    "{promo} fans are eating good right now",
+    "Somebody give {n} a microphone and five minutes. Thank you.",
+    "If {promo} pulls off {show} like I think they will, it's a great month.",
+    "My {promo} watch party is three people and a dog and we are THRIVING",
+    "The way {n} sells is criminally underrated",
+  ],
   rivalGreat: [
     '{promo} put on a great show tonight with {show}. Competition is good for everyone.',
     'Say what you want about {promo}, {show} was excellent.',
     '{promo} raised the bar tonight with {show}.',
     'Not even a {promo} fan, but {show} was really good.',
+    "{promo} cooked tonight. {show} was a blast.",
+    "Okay {promo}, I see you. {show} was great.",
+    "Didn't expect much from {show}. Got a lot.",
+    "{promo} had the better show this week. Sorry, it's true.",
+    "Whoever is booking {promo} right now deserves a raise.",
+    "{show} had the crowd rocking start to finish.",
+    "{promo} is making everyone else look lazy lately.",
+    "Caught {show} on a whim. Glad I did.",
+    "Tell me {promo} isn't hot right now. You can't.",
+    "Strong night for {promo}. {show} delivered.",
   ],
   rivalBad: [
     'Rough night for {promo}. {show} did not land.',
     '{show} was a miss for {promo}. Happens to everyone.',
+    "{show} was rough. {promo} needs a reset.",
+    "What happened to {promo}? {show} was a slog.",
+    "Turned off {show} halfway through. Not for me.",
+    "{promo}'s creative team is out of ideas and it shows.",
   ],
 } satisfies Record<string, Bank>;
 
 // Pieces that wrap a fan's post, so the same core line reads differently.
 const OPEN: Record<PostMood, string[]> = {
-  positive: ['Okay.', 'Honestly?', 'Not gonna lie.', 'Wow.', 'Yes!', 'Look.', 'Real talk:', 'Have to say it:', 'Called it.', 'Alright.', 'Listen.', 'Okay wow.'],
-  negative: ['Ugh.', 'Sorry.', 'Not to be negative, but here goes.', 'Look.', 'Yikes.', 'Hmm.', 'Real talk:', 'I hate to say it.', 'Well.', 'Oof.', 'Can we talk about this?', 'Unpopular opinion:'],
-  neutral: ['So.', 'Okay.', 'Thoughts:', 'Quick take:', 'Hmm.', 'Well.', 'Real talk:', 'Just saying.'],
-  hype: ['OH MY GOD.', 'WHAT.', 'YES YES YES.', 'NO WAY.', 'I AM SCREAMING.', 'LET\'S GO!', 'Wow.', 'Unreal.', 'Chills.'],
+  positive: ['Okay.', 'Honestly?', 'Not gonna lie.', 'Wow.', 'Yes!', 'Look.', 'Real talk:', 'Have to say it:', 'Called it.', 'Alright.', 'Listen.', 'Okay wow.', 'Ngl', 'Lowkey', 'Bro.', 'Man.', 'I gotta say,'],
+  negative: ['Ugh.', 'Sorry.', 'Not to be negative, but here goes.', 'Look.', 'Yikes.', 'Hmm.', 'Real talk:', 'I hate to say it.', 'Well.', 'Oof.', 'Can we talk about this?', 'Unpopular opinion:', 'Bro.', 'Be honest.', 'Man...', 'I tried.'],
+  neutral: ['So.', 'Okay.', 'Thoughts:', 'Quick take:', 'Hmm.', 'Well.', 'Real talk:', 'Just saying.', 'Random thought:', 'Ok so', 'Question:'],
+  hype: ['OH MY GOD.', 'WHAT.', 'YES YES YES.', 'NO WAY.', 'I AM SCREAMING.', 'LET\'S GO!', 'Wow.', 'Unreal.', 'Chills.', 'BROTHER.', 'WHAT A TIME TO BE ALIVE.', 'OH MY GODDD'],
 };
 const CLOSE: Record<PostMood, string[]> = {
-  positive: ['More of this please.', 'Great night to be a fan.', '10/10.', 'Can\'t wait for next week.', 'That\'s my promotion.', 'Love to see it.', 'Keep it up.', 'Happy fan tonight.', 'We are so back.', 'No notes.'],
-  negative: ['Do better.', 'Just my opinion.', 'Not good enough.', 'I expect more.', 'Rant over.', 'Disappointed.', 'Change the channel.', 'Sigh.', 'Fix it.', 'Somebody had to say it.'],
+  positive: ['More of this please.', 'Great night to be a fan.', '10/10.', 'Can\'t wait for next week.', 'That\'s my promotion.', 'Love to see it.', 'Keep it up.', 'Happy fan tonight.', 'We are so back.', 'No notes.', 'That\'s wrasslin!', 'Good stuff.', 'Pure aura.'],
+  negative: ['Do better.', 'Just my opinion.', 'Not good enough.', 'I expect more.', 'Rant over.', 'Disappointed.', 'Change the channel.', 'Sigh.', 'Fix it.', 'Somebody had to say it.', 'This isn\'t wrestling.', 'Creative is finished.', 'Ridiculous.'],
   neutral: ['We\'ll see.', 'Anyway.', 'Thoughts?', 'Just my two cents.', 'Moving on.', 'Time will tell.', 'Discuss.'],
   hype: ['WHAT A NIGHT!', 'I can\'t breathe.', 'Never stop.', 'This is why I watch.', 'Unbelievable.', 'Peak.', 'Chills everywhere.'],
 };
@@ -641,9 +913,10 @@ function pickTemplate(world: World, rng: Rng, bank: Bank): string {
 }
 
 function post(world: World, rng: Rng, region: ScheduledEvent['region'], author: PostAuthor, bank: Bank, mood: PostMood,
-  vars: Record<string, string | number | undefined>, refs: Partial<Pick<Post, 'eventId' | 'segmentId' | 'promotionId'>> = {}): Post {
+  vars: Record<string, string | number | undefined>, refs: Partial<Pick<Post, 'eventId' | 'segmentId' | 'promotionId'>> = {}, verbatim = false): Post {
   const [likes, reposts] = engagement(rng, author, world, mood, region);
-  const text = compose(rng, fill(pickTemplate(world, rng, bank), vars), mood, author, vars.tag as string | undefined);
+  const line = fill(pickTemplate(world, rng, bank), vars);
+  const text = verbatim ? line : compose(rng, line, mood, author, vars.tag as string | undefined);
   const p: Post = {
     id: `p${world.day}_${hashString(author.handle + bank[0] + (refs.segmentId ?? '') + (refs.eventId ?? '')).toString(36)}_${world.feed?.length ?? 0}`,
     day: world.day, author, text, mood, likes, reposts, ...refs,
@@ -656,7 +929,7 @@ function trim(world: World) {
   if (world.feed && world.feed.length > FEED_CAP) world.feed.splice(0, world.feed.length - FEED_CAP);
 }
 
-const names = (world: World, ids: string[]) => ids.map((id) => world.wrestlers[id]?.name ?? '?').join(' & ');
+const names = (world: World, ids: string[]) => sideName(world, ids);
 
 const FINISH_WORDS: Record<string, string> = { dq: 'disqualification', countout: 'count-out', no_contest: 'no-contest', interference: 'interference', cheating: 'cheating' };
 
@@ -689,6 +962,8 @@ function segmentPosts(world: World, rng: Rng, ev: ScheduledEvent, seg: Segment, 
       else if (r >= 45) say(T.matchMeh, 'neutral', v);
       else say(T.matchBad, 'negative', v);
     }
+    // A fan's line, posted exactly as written (no added openers, caps or hashtags).
+    if (r < 45 && seg.minutes > 25) post(world, rng, ev.region, fan(rng), T.longBad, 'negative', {}, { eventId: ev.id, segmentId: seg.id, promotionId: ev.promotionId }, true);
     if (!mine) return;
     if (res.notes.some((n) => n.includes('too recently'))) say(T.repeat, 'negative', v);
     if (res.notes.some((n) => n.includes('Not enough time'))) say(T.tooShort, 'negative', v);
@@ -719,16 +994,19 @@ function segmentPosts(world: World, rng: Rng, ev: ScheduledEvent, seg: Segment, 
     const t = seg as TalkSegment;
     if (!t.participants.length) return;
     const v = { a: names(world, t.participants) };
-    if (r >= 65) say(T.promoGreat, 'positive', v);
-    else if (r < 42) say(T.promoBad, 'negative', v);
-    else if (mine && rng.chance(0.3)) say(T.promoMeh, 'neutral', v);
+    // Angles are things that happen, not speeches: fans talk about them differently.
+    const angle = t.kind === 'angle';
+    if (r >= 65) say(angle ? T.angleGreat : T.promoGreat, 'positive', v);
+    else if (r < 42) say(angle ? T.angleBad : T.promoBad, 'negative', v);
+    else if (mine && rng.chance(0.3)) say(angle ? T.angleMeh : T.promoMeh, 'neutral', v);
   }
 }
 
 function segLabel(world: World, seg: Segment): string {
   if (seg.kind === 'match') return seg.sides.map((sd) => names(world, sd)).join(' vs ');
   const who = names(world, seg.participants);
-  return seg.kind === 'promo' ? `the ${who} promo` : `the ${who} segment`;
+  const style = styleOf(seg);
+  return style === 'promo' ? `the ${who} promo` : style === 'angle' ? `the ${who} segment` : `the ${who} ${TALK_STYLES[style].label.toLowerCase()}`;
 }
 
 /** React to a finished show. Called right after the event is simulated. */
@@ -757,7 +1035,7 @@ export function postsForShow(world: World, ev: ScheduledEvent) {
     const best = res.segments.reduce((a, b) => (b.rating > a.rating ? b : a), res.segments[0]);
     const seg = ev.card.find((s) => s.id === best?.segmentId);
     if (seg && best.rating >= 70) segmentPosts(world, rng, ev, seg, best, false);
-    if (res.rating >= 66) say(T.rivalGreat, 'positive');
+    if (res.rating >= 70 && (ev.kind === 'special' || rng.chance(0.5))) say(T.rivalGreat, 'positive');
     else if (ev.kind === 'special' && res.rating < 45) say(T.rivalBad, 'negative');
   }
   trim(world);
@@ -815,7 +1093,9 @@ function afterShow(world: World, rng: Rng, ev: ScheduledEvent, say: Say) {
 
 /** Posts made after a show that aren't about one segment. */
 export function postsAfterShow(world: World, eventId: string): Post[] {
-  return (world.feed ?? []).filter((p) => p.eventId === eventId && !p.segmentId);
+  // Countdown and hype posts before the show are tagged with it too; only reactions from show night on count.
+  const day = world.events[eventId]?.day ?? -Infinity;
+  return (world.feed ?? []).filter((p) => p.eventId === eventId && !p.segmentId && p.day >= day);
 }
 
 const yearsOld = (w: Wrestler, day: number) => Math.floor((day - w.birthDay) / 365.25);
@@ -824,13 +1104,14 @@ const REIGN_MILESTONES = new Set([100, 200, 300, 365, 500, 730, 1000]);
 /** Day-to-day chatter about the player's promotion: hype, rivalries, hot streaks, the locker room. */
 export function dailyPosts(world: World) {
   const rng = new Rng(hashString(`${world.seed}:day:${world.day}`));
+  const before = world.feed?.length ?? 0;
   const me = world.promotions[world.playerPromotionId];
   const region = me.homeRegion;
   const base = { promo: me.name, region: regionName(region), tag: hashtag(me.abbr) };
   const refs = { promotionId: me.id };
   const say = (bank: Bank, mood: PostMood, vars: Record<string, string | number | undefined> = {}, author: PostAuthor = fan(rng), extra: Partial<Post> = {}) =>
     post(world, rng, region, author, bank, mood, { ...base, ...vars }, { ...refs, ...extra });
-  const roster = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === me.id && !w.retired);
+  const roster = Object.values(world.wrestlers).filter((w) => worksFor(w, me.id) && !w.retired);
 
   // Hype for an upcoming special, 1 to 3 days out.
   const next = Object.values(world.events).find((e) => e.promotionId === me.id && !e.result && e.kind === 'special' && e.day - world.day >= 1 && e.day - world.day <= 3);
@@ -926,7 +1207,7 @@ export function dailyPosts(world: World) {
       if (rng.chance(0.8)) say(T.rivalInterest, 'neutral', v, rng.pick(INSIDERS.slice(0, 3)));
       if (popularityIn(w, region) >= 30 && rng.chance(0.6)) say(T.rivalInterestFan, 'negative', v);
     }
-    if (c?.promotionId === me.id && c.startDay === world.day - 1) {
+    if (c?.promotionId === me.id && c.startDay > 0 && c.startDay === world.day - 1) {
       say(T.welcome, 'hype', { n: w.name }, promotionAuthor(world, me.id));
       if (popularityIn(w, region) >= 25) say(T.welcomeFan, 'hype', { n: w.name });
       if (rng.chance(0.6)) say(T.newHome, 'positive', {}, wrestlerAuthor(w));
@@ -937,7 +1218,25 @@ export function dailyPosts(world: World) {
   for (const w of roster) {
     if (w.injuredUntil !== undefined && w.injuredUntil <= world.day && (w.outReason ?? 'injury') === 'injury') say(T.backFromInjury, 'positive', {}, wrestlerAuthor(w));
   }
+
+  // The wrestling world never goes quiet: one or two posts about any promotion on slow days.
+  const extra = Math.max(0, (rng.chance(0.5) ? 2 : 1) - ((world.feed?.length ?? 0) - before));
+  for (let i = 0; i < extra; i++) chatter(world, rng);
   trim(world);
+}
+
+function chatter(world: World, rng: Rng) {
+  const promos = activePromotions(world);
+  const p = rng.chance(0.4) ? world.promotions[world.playerPromotionId] : rng.weighted(promos.map((x) => [x, 5 + x.prestige] as [Promotion, number]));
+  const stars = Object.values(world.wrestlers)
+    .filter((w) => worksFor(w, p.id) && !w.retired)
+    .sort((a, b) => popularityIn(b, p.homeRegion) - popularityIn(a, p.homeRegion))
+    .slice(0, 8);
+  if (!stars.length) return;
+  const show = Object.values(world.events).filter((e) => e.promotionId === p.id && !e.result && e.day > world.day).sort((a, b) => a.day - b.day)[0];
+  const author = rng.chance(0.2) ? rng.pick(INSIDERS.slice(0, 3)) : fan(rng);
+  post(world, rng, p.homeRegion, author, T.worldChatter, rng.chance(0.7) ? 'positive' : 'neutral',
+    { promo: p.name, n: rng.pick(stars).name, show: show?.name ?? `${p.abbr} TV`, region: regionName(p.homeRegion), tag: hashtag(p.abbr) }, { promotionId: p.id });
 }
 
 export function postsForSegment(world: World, segmentId: string): Post[] {

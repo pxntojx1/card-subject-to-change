@@ -4,7 +4,8 @@
 // Trainees live in the promotion's academy, outside the main roster, until
 // they are promoted (signed) or released.
 
-import type { Attributes, DevelopStructure, Promotion, RecruitStructure, Trainee, World, Wrestler } from './types';
+import type { Attributes, DevelopStructure, Promotion, Prospect, RecruitStructure, Trainee, World, Wrestler } from './types';
+import { overallRating } from './ratings/wrestler';
 import { Rng, hashString } from './rng';
 import { generateWrestler } from './generate/wrestler';
 import { addInbox } from './inbox';
@@ -14,6 +15,9 @@ import { REGION_IDS } from './regions';
 import { clamp, mean, newId, round1 } from './util';
 
 export const MAX_TRAINEES = 8;
+/** Recruits on the list at once, and how long each waits for an answer. */
+export const MAX_PROSPECTS = 12;
+export const PROSPECT_DAYS = 42;
 const INTAKE_EVERY = 56;
 const SCALE: Record<Promotion['size'], number> = { local: 1, regional: 3, national: 10, global: 30 };
 
@@ -49,8 +53,8 @@ export function setRecruit(world: World, r: RecruitStructure | undefined) {
   const a = academyOf(me(world));
   if (a.recruit === r) return;
   a.recruit = r;
-  // First class arrives two weeks after you start recruiting.
-  if (r) a.lastIntakeDay = world.day - INTAKE_EVERY + 14;
+  // First class arrives two weeks after you start recruiting; switching keeps a class already due later.
+  if (r) a.lastIntakeDay = Math.max(a.lastIntakeDay ?? -999, world.day - INTAKE_EVERY + 14);
 }
 
 export function setDevelop(world: World, d: DevelopStructure | undefined) {
@@ -74,7 +78,7 @@ function prospect(world: World, rng: Rng, source: RecruitStructure): Wrestler {
     athlete: { level: [24, 34], age: [21, 27], pot: [35, 55] },
   }[source];
   const level = rng.range(spec.level[0], spec.level[1]);
-  const w = generateWrestler(rng, { id: newId(world, 'w'), nationality: home, level, age: rng.int(spec.age[0], spec.age[1]), homePopularity: source === 'indie' ? rng.range(4, 12) : rng.range(1, 4) }, world.day);
+  const w = generateWrestler(rng, { id: newId(world, 'w'), nationality: home, level, ...(p.womenOnly ? { gender: 'female' as const } : {}), age: rng.int(spec.age[0], spec.age[1]), homePopularity: source === 'indie' ? rng.range(4, 12) : rng.range(1, 4) }, world.day);
   w.hidden.potential = Math.round(clamp(level + rng.range(spec.pot[0], spec.pot[1]), 30, 97));
   if (source === 'athlete') {
     for (const k of PHYS) w.attrs[k] = Math.round(clamp(rng.range(65, 86)));
@@ -93,22 +97,45 @@ function intake(world: World, rng: Rng) {
   const p = me(world);
   const a = academyOf(p);
   if (!a.recruit) return;
-  const room = MAX_TRAINEES - a.trainees.length;
   a.lastIntakeDay = world.day;
-  if (room <= 0) {
-    addInbox(world, { category: 'roster', title: 'Academy is full', body: `No new class this time: the academy holds ${MAX_TRAINEES} trainees. Promote or release someone to make room.` });
-    return;
-  }
+  a.waitingForRoom = false;
+  const list = (a.prospects ??= []);
   const [lo, hi] = RECRUIT[a.recruit].intake;
-  const n = Math.min(room, rng.int(lo, hi));
-  const fresh: Trainee[] = [];
-  for (let i = 0; i < n; i++) fresh.push({ w: prospect(world, rng, a.recruit), joinedDay: world.day, source: a.recruit });
-  a.trainees.push(...fresh);
+  // Scouts bring a few more names than will ever make it: the player picks.
+  const n = Math.min(MAX_PROSPECTS - list.length, rng.int(lo, hi) + 2);
+  if (n <= 0) return;
+  const fresh: Prospect[] = [];
+  for (let i = 0; i < n; i++) fresh.push({ w: prospect(world, rng, a.recruit), joinedDay: world.day, source: a.recruit, expiresDay: world.day + PROSPECT_DAYS });
+  list.push(...fresh);
   addInbox(world, {
     category: 'roster',
-    title: n === 1 ? 'A new trainee joins the academy' : `${n} new trainees join the academy`,
-    body: `${RECRUIT[a.recruit].name}:\n${fresh.map((t) => `  ${t.w.name}, ${ageOf(t.w, world.day)}, ${t.w.style}`).join('\n')}`,
+    title: n === 1 ? 'A new recruit is waiting' : `${n} new recruits are waiting`,
+    body: `${RECRUIT[a.recruit].name}:\n${fresh.map((t) => `  ${t.w.name}, ${ageOf(t.w, world.day)}, ${t.w.style}`).join('\n')}\n\nOpen Academy, Recruitment to choose who goes into development. They wait ${PROSPECT_DAYS / 7} weeks.`,
   });
+}
+
+/** What the scouts think a recruit can become: a range of overall, wider with cheaper scouting. */
+export function potentialRange(world: World, t: Trainee): [number, number] {
+  const width = { school_basic: 14, school_mid: 11, school_adv: 8, indie: 9, athlete: 10 }[t.source];
+  const off = (hashString(`${world.seed}:pr:${t.w.id}`) % (width + 1)) - width / 2;
+  const mid = t.w.hidden.potential + off;
+  return [Math.round(clamp(mid - width / 2, 20, 99)), Math.round(clamp(mid + width / 2, 20, 99))];
+}
+
+/** Take a recruit into development. Returns why not, or ''. */
+export function enrollProspect(world: World, wrestlerId: string): string {
+  const a = academyOf(me(world));
+  const i = (a.prospects ?? []).findIndex((t) => t.w.id === wrestlerId);
+  if (i < 0) return 'That recruit is gone.';
+  if (a.trainees.length >= MAX_TRAINEES) return `The academy holds ${MAX_TRAINEES} trainees. Sign or release someone first.`;
+  const [t] = a.prospects!.splice(i, 1);
+  a.trainees.push({ w: t.w, joinedDay: world.day, source: t.source, ovrAtJoin: round1(overallRating(t.w.attrs)), readyAtJoin: readiness(t.w) });
+  return '';
+}
+
+export function passProspect(world: World, wrestlerId: string) {
+  const a = academyOf(me(world));
+  a.prospects = (a.prospects ?? []).filter((t) => t.w.id !== wrestlerId);
 }
 
 // ---------------------------------------------------------------- development
@@ -164,7 +191,20 @@ export function weeklyAcademy(world: World) {
     if (!before && readiness(t.w) >= READY_AT)
       addInbox(world, { category: 'roster', title: `${t.w.name} is ready`, body: `Coaches at the ${DEVELOP[a.develop].name.toLowerCase()} say ${t.w.name} is ready for the main roster.` });
   }
-  if (a.recruit && world.day - (a.lastIntakeDay ?? -999) >= INTAKE_EVERY)
+}
+
+/** The morning the next class shows up: it signs in at the end of its due day. */
+export function nextIntakeDay(world: World): number | undefined {
+  const a = me(world).academy;
+  if (!a?.recruit) return undefined;
+  return Math.max(world.day + 1, (a.lastIntakeDay ?? world.day) + INTAKE_EVERY + 1);
+}
+
+/** Classes arrive on the day they are due, not on the next weekly tick. */
+export function dailyAcademy(world: World) {
+  const a = me(world).academy;
+  if (a?.prospects?.length) a.prospects = a.prospects.filter((t) => t.expiresDay > world.day);
+  if (a?.recruit && world.day - (a.lastIntakeDay ?? -999) >= INTAKE_EVERY)
     intake(world, new Rng(hashString(`${world.seed}:intake:${world.day}`)));
 }
 

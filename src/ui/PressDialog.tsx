@@ -1,3 +1,4 @@
+import { Linked } from './links';
 import { useEffect, useRef, useState } from 'react';
 import {
   type PressConference, type PressTone, type World, TONES, answerPress, delegatePress, pressQuestions, pressRelationLabel,
@@ -54,8 +55,8 @@ export function PressDialog({ world, conf, onClose, onDone }: { world: World; co
           const a = conf.answers[q.id];
           return (
             <li key={q.id} className="press-turn">
-              <p className="press-q small"><span className="scrum-reporter">{q.reporter}, {q.outlet}:</span> {q.text}</p>
-              <p className="talk-you">{a.byAssistant ? <em>Assistant: </em> : <span className={`tone-dot tone-${a.tone}`} title={TONES[a.tone].label} />}"{a.you}"</p>
+              <p className="press-q small"><span className="scrum-reporter">{q.reporter}, {q.outlet}:</span> <Linked text={q.text} /></p>
+              <p className="talk-you">{a.byAssistant ? <span className="muted">Assistant: </span> : <span className={`tone-dot tone-${a.tone}`} title={TONES[a.tone].label} />}"{a.you}"</p>
               {a.result && <p className="talk-fx small">{a.result} <span className="muted">{a.reaction}</span></p>}
             </li>
           );
@@ -71,7 +72,7 @@ export function PressDialog({ world, conf, onClose, onDone }: { world: World; co
               {current.wrestlerIds.length > 0 && (
                 <span className="scrum-faces">{current.wrestlerIds.slice(0, 3).map((id) => world.wrestlers[id]).filter(Boolean).map((w) => <Avatar key={w.id} w={w} size={26} />)}</span>
               )}
-              {current.text}
+              <Linked text={current.text} />
             </p>
           </div>
           <div className="tone-row" role="radiogroup" aria-label="Tone">

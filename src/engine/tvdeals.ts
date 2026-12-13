@@ -8,13 +8,14 @@ import type { ScheduledEvent, ShowTemplate, TvClause, TvContract, TvNetwork, TvT
 import { Rng, hashString } from './rng';
 import { addInbox } from './inbox';
 import { contractForTemplate, estimateViewers, fairFee, tvRating } from './tv';
-import { PPV_PRICE, PPV_PROMOTION_SHARE, formatMoney, ppvBuysFor } from './economy';
+import { PPV_PRICE, PPV_PROMOTION_SHARE, PRODUCTION, formatMoney, ppvBuysFor, productionOf, type ProductionLevel } from './economy';
 import { formatDate } from './calendar';
 import { incidentPost } from './social';
 import { adjustConfidence } from './progression';
 import { popularityIn } from './ratings/wrestler';
-import { participantsOf } from './card';
+import { HARDCORE_TYPES, participantsOf } from './card';
 import { clamp, mean, newId, round1 } from './util';
+import { worksFor } from './deals';
 
 export const TV_LENGTHS = [26, 52, 104];
 const MIN_INTEREST: Record<TvNetwork['type'], number> = { broadcast: 2.0, cable: 1.0, streaming: 0.3, local: 0.2, ppv: 0 };
@@ -93,6 +94,8 @@ export function networkInterest(world: World, net: TvNetwork, show: ShowTemplate
     if (quality >= 60) reasons.push('They like what they have seen of the show.');
     else if (quality < 45) reasons.push("They aren't impressed by the show's recent quality.");
     if (net.prestige - p.prestige > 35) { score -= 20; reasons.push(`${p.abbr} is small for a channel like this.`); }
+    const need = MIN_PRODUCTION[net.type];
+    if (productionOf(p, show) < need) { score -= 25; reasons.push(`They want at least ${PRODUCTION[need].label.toLowerCase()} production.`); }
     if (net.type === 'broadcast' && p.matchStyle === 'hardcore') { score -= 20; reasons.push('Your hardcore style worries their advertisers.'); }
     const rel = world.press?.relation ?? 50;
     score += (rel - 50) * 0.2;
@@ -106,6 +109,9 @@ export function networkInterest(world: World, net: TvNetwork, show: ShowTemplate
   const fee = round500(base * (0.85 + score / 250) * (1 + CLAUSE_BONUS * clauses.length));
   return { score, label, reasons, viewers, rating, fee };
 }
+
+/** Production a network expects before it puts a show on air. */
+export const MIN_PRODUCTION: Record<TvNetwork['type'], ProductionLevel> = { broadcast: 4, cable: 3, streaming: 2, local: 1, ppv: 2 };
 
 const round500 = (v: number) => Math.max(500, Math.round(v / 500) * 500);
 const talksKey = (netId: string, templateId: string) => `${netId}:${templateId}`;
@@ -241,9 +247,9 @@ export function afterTvShow(world: World, ev: ScheduledEvent) {
   const p = me(world);
   const broken: string[] = [];
   for (const k of c.clauses ?? []) {
-    if (k === 'family' && ev.card.some((s) => s.kind === 'match' && (s.matchType === 'no_dq' || s.matchType === 'cage'))) broken.push('there was a no-DQ or cage match on a family-friendly show');
+    if (k === 'family' && ev.card.some((s) => s.kind === 'match' && HARDCORE_TYPES.includes(s.matchType))) broken.push('there was a weapons or cage match on a family-friendly show');
     if (k === 'star_power') {
-      const top = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === p.id && !w.retired && (w.injuredUntil ?? -1) <= ev.day)
+      const top = Object.values(world.wrestlers).filter((w) => worksFor(w, p.id) && !w.retired && (w.injuredUntil ?? -1) <= ev.day)
         .sort((a, b) => popularityIn(b, p.homeRegion) - popularityIn(a, p.homeRegion)).slice(0, 3).map((w) => w.id);
       const on = new Set(ev.card.flatMap(participantsOf));
       if (top.length && !top.some((id) => on.has(id))) broken.push('none of your top three stars appeared');
