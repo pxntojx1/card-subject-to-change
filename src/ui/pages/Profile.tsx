@@ -10,7 +10,7 @@ import {
   godSet, godSetPopularity,
   type Attributes, type MatchSegment, type Wrestler, type World,
   ageOf, attrTrend, canPoach, potentialEstimate, FOCUS, FOCUS_IDS, CAMP_WEEKS, campCost, trainingCost, campProblem, sendToCamp, setTraining, atCamp, type TrainingFocus, abilityStars, drawRating, formatDate, formatMoney, inRingRating, moraleLabel, overallRating,
-  outLabel, isSaved, toggleSavedPost, personalityOf, popularityIn, promiseProgress, promiseText, promoRating, regionName, starPowerRating, starsLabel, stats, REGION_IDS, homeRegionOf, release, termsText, owed,
+  outLabel, INJURY_SEVERITY_LABEL, canWorkHurt, injurySeverity, isInjured, isSaved, toggleSavedPost, personalityOf, popularityIn, promiseProgress, promiseText, promoRating, regionName, starPowerRating, starsLabel, stats, REGION_IDS, homeRegionOf, release, termsText, owed,
   reignsOf, teamsOf, announceRetirement, careerLine, farewellDraft, inHallOfFame, legacyOf, turnOutlook, outlookLabel, quietTurn, turnDraft, nextPlayerShow, daysSinceTurn, type Alignment,
 } from '../../engine';
 
@@ -132,7 +132,7 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
             <span className={`tag side-tag side-${w.alignment}`}>{w.alignment}</span>
             <span className="tag">{POSITION[w.cardPosition]}</span>
             {titles.map((t) => <span key={t.id} className="tag gold"><Icon name="belt" size={14} /> {t.name}</span>)}
-            {hurt && <span className="tag bad">{outLabel(w)} until {formatDate(world.startDate, w.injuredUntil!, false)}</span>}
+            {hurt && <span className="tag bad">{isInjured(w, world.day) ? INJURY_SEVERITY_LABEL[injurySeverity(w, world.day)!] : outLabel(w)} until {formatDate(world.startDate, w.injuredUntil!, false)}{canWorkHurt(w, world.day) ? ', can work hurt' : ''}</span>}
             {w.masked && <span className="tag">Masked</span>}
             {w.barred && w.barred.until > world.day && <span className="tag bad">Barred from {world.promotions[w.barred.promotionId]?.abbr} until {formatDate(world.startDate, w.barred.until, false)}</span>}
           </div>

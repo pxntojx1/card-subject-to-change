@@ -10,7 +10,7 @@ import { Avatar, Icon } from '../art';
 import type { GameCtx } from '../App';
 import { outLabel,
   type Finish, type MatchSegment, type Segment, type TalkSegment, type World, type ScheduledEvent, type Wrestler,
-  FORMATS, RULES, Rng, STAKES, formatOf, matchLabel, ruleOf, slotsOf, activeFeuds, applyTemplate, cardIssues, fillCard, findTemplate, isEmptySegment, contractForTemplate, estimateCard, findFeud,
+  FORMATS, RULES, Rng, STAKES, INJURY_SEVERITY_LABEL, canWorkHurt, injurySeverity, isInjured, formatOf, matchLabel, ruleOf, slotsOf, activeFeuds, applyTemplate, cardIssues, fillCard, findTemplate, isEmptySegment, contractForTemplate, estimateCard, findFeud,
   formatDate, inRingRating, owed, promiseProgress, promiseText, newMatch, newTalk, participantsOf, popularityIn, promoRating, startFeud,
   promotionTitles, sideName,
   turnOutlook, outlookLabel, type TurnPlan, type Alignment,
@@ -357,10 +357,20 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
     ? { ...s, sides: s.sides.map((x) => x.filter((y) => y !== wid)) }
     : { ...s, participants: s.participants.filter((y) => y !== wid), targets: s.targets?.filter((y) => y !== wid) });
 
-  const hurt = (w: Wrestler) => w.injuredUntil !== undefined && w.injuredUntil >= ev.day;
+  // Out and unbookable here. A minor or moderate injury can still wrestle (working hurt), and anyone injured can talk.
+  const hurt = (w: Wrestler) => w.injuredUntil !== undefined && w.injuredUntil >= ev.day
+    && !(isInjured(w, ev.day) && (seg.kind !== 'match' || canWorkHurt(w, ev.day)));
+  const sore = (w: Wrestler) => isInjured(w, ev.day) && !hurt(w);
+  const isProtected = (wid: string) => seg.kind === 'match' && (seg.protect ?? []).includes(wid);
+  const toggleProtect = (wid: string) => setSeg((s) => {
+    if (s.kind !== 'match') return s;
+    const cur = s.protect ?? [];
+    const protect = cur.includes(wid) ? cur.filter((x) => x !== wid) : [...cur, wid];
+    return { ...s, protect: protect.length ? protect : undefined };
+  });
   const inFeud = useMemo(() => feuding(world), [world]);
   // Free wrestlers first, then those already on the card, then the injured.
-  const rank = (w: Wrestler) => (hurt(w) ? 2 : blocked(w.id) ? 1 : 0);
+  const rank = (w: Wrestler) => (hurt(w) ? 3 : sore(w) ? 2 : blocked(w.id) ? 1 : 0);
   const roster = Object.values(world.wrestlers)
     .filter((w) => w.contract?.promotionId === me.id)
     // Anyone already picked for this segment stays visible whatever the filter.
@@ -380,20 +390,21 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
       <button key={w.id} className={`ss-tile ${s >= 0 ? `picked ${sideClass(s)}` : ''} ${busy ? 'busy' : ''}`} disabled={out}
         onPointerEnter={() => setPeek(w.id)} onFocus={() => setPeek(w.id)}
         onClick={() => (s >= 0 ? remove(w.id) : add(w.id))} aria-pressed={s >= 0}
-        aria-label={`${w.name}${out ? `, ${outLabel(w).toLowerCase()}` : busy ? ', already in a match' : onCard ? ', also on the card' : ''}`}>
+        aria-label={`${w.name}${out ? `, ${outLabel(w).toLowerCase()}` : sore(w) ? `, ${injurySeverity(w, ev.day)} injury` : busy ? ', already in a match' : onCard ? ', also on the card' : ''}`}>
         <Avatar w={w} size={84} shape="portrait" />
         <span className="ss-tile-name">{w.name}</span>
         {champOf(w.id) && <span className="ss-belt" title={champOf(w.id)!.name}>★</span>}
         {w.promise && owed(w, w.promise.kind) && <span className="ss-promise" title={`You promised ${promiseText(w.promise)}`}>Promised</span>}
         {out && <span className="ss-out">{outLabel(w)}</span>}
-        {busy && !out && <span className="ss-out soft">In a match</span>}
+        {!out && sore(w) && <span className="ss-out soft">Hurt ({injurySeverity(w, ev.day)})</span>}
+        {busy && !out && !sore(w) && <span className="ss-out soft">In a match</span>}
         {onCard && !out && s < 0 && <span className="ss-out tiny">On card</span>}
       </button>
     );
   };
   const randomPick = () => {
-    const pool = roster.filter((w) => !hurt(w) && !elsewhere.has(w.id) && sideOf(w.id) < 0);
-    if (!pool.length && seg.kind !== 'match') pool.push(...roster.filter((w) => !hurt(w) && sideOf(w.id) < 0));
+    const pool = roster.filter((w) => !hurt(w) && !sore(w) && !elsewhere.has(w.id) && sideOf(w.id) < 0);
+    if (!pool.length && seg.kind !== 'match') pool.push(...roster.filter((w) => !hurt(w) && !sore(w) && sideOf(w.id) < 0));
     if (pool.length) add(pool[Math.floor(Math.random() * pool.length)].id);
   };
 
@@ -430,6 +441,14 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
                     <Avatar w={w} size={members.length > 2 ? 64 : groups.length > 2 ? 76 : 104} shape="portrait" belt={!!champOf(w.id)} />
                     <span className="ss-banner">{w.name}</span>
                     {w.contract?.promotionId !== me.id && <span className="ss-gone">Not signed</span>}
+                    {seg.kind === 'match' && isInjured(w, ev.day) && (
+                      <span className={`ss-hurt ${isProtected(w.id) ? 'on' : ''}`} role="switch" tabIndex={0} aria-checked={isProtected(w.id)}
+                        title={isProtected(w.id) ? 'Protected: short, safe spots. Less risk, the others carry the match.' : `Working hurt (${injurySeverity(w, ev.day)} injury). Protect them to cut the risk.`}
+                        onClick={(e) => { e.stopPropagation(); toggleProtect(w.id); }}
+                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); toggleProtect(w.id); } }}>
+                        {isProtected(w.id) ? 'Protected' : 'Hurt: protect?'}
+                      </span>
+                    )}
                     <span className="ss-drop" role="button" tabIndex={0} aria-label={`Remove ${w.name}`} title={`Remove ${w.name}`}
                       onClick={(e) => { e.stopPropagation(); remove(w.id); }}
                       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); remove(w.id); } }}>
@@ -474,6 +493,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
                   <span className="small muted">Pop</span><Score value={popularityIn(shown, ev.region)} />
                   <span className={`small ${shown.condition < 50 ? 'neg' : 'muted'}`}>{Math.round(shown.condition)}%</span>
                 </span>
+                {isInjured(shown, ev.day) && <span className="small neg">{INJURY_SEVERITY_LABEL[injurySeverity(shown, ev.day)!]}, {shown.injuredUntil! - ev.day} days left</span>}
                 {champOf(shown.id) && <span className="small gold">{champOf(shown.id)!.name}</span>}
                 {shown.promise && owed(shown, shown.promise.kind) && <span className="small gold">Promised {promiseText(shown.promise)}</span>}
               </>

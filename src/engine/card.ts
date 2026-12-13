@@ -1,4 +1,6 @@
 import { outLabel } from './incidents';
+import { aggravationChance, injurySeverity } from './hurt';
+import { MATCH_AIMS } from './ratings/aim';
 import { FORMATS, RULES, STAKES, formatOf, matchKey, ruleOf } from './matchrules';
 import type { Feud, MatchFormat, MatchSegment, MatchType, Post, PostIdea, RegionId, ScheduledEvent, Segment, TalkSegment, TalkStyle, World } from './types';
 import { SURPRISE_DAYS, TALK_STYLES, styleOf, talkContext } from './talkstyles';
@@ -178,7 +180,17 @@ export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): C
       const w = world.wrestlers[id];
       if (!w) continue;
       if (w.contract?.promotionId !== ev.promotionId) add('error', `${w.name} is not under contract with us.`);
-      if (w.injuredUntil !== undefined && w.injuredUntil >= ev.day) add('error', `${w.name} is ${outLabel(w).toLowerCase()}.`);
+      const sev = injurySeverity(w, ev.day);
+      if (sev && seg.kind !== 'match') {
+        // Talking is fine; a physical angle is a risk.
+        if (styleOf(seg) === 'attack' || styleOf(seg) === 'angle') add('warning', `${w.name} is injured: keep them out of the physical part.`);
+      } else if (sev === 'severe') add('error', `${w.name} has a severe injury and can't wrestle (back in ${w.injuredUntil! - ev.day} days). They can still cut a promo.`);
+      else if (sev && seg.kind === 'match') {
+        const prot = seg.protect?.includes(id) ?? false;
+        const risk = (MATCH_RISK[seg.matchType] ?? 1) * MATCH_AIMS[seg.aim ?? 'balanced'].risk;
+        const chance = Math.round(aggravationChance(w, ev.day, seg.minutes, risk, prot) * 100);
+        add('warning', `${w.name} would work hurt (${sev} injury, ${w.injuredUntil! - ev.day} days left)${prot ? ', protected' : ''}: about ${chance}% chance it gets worse, and they won't be at their best.`);
+      } else if (w.injuredUntil !== undefined && w.injuredUntil >= ev.day) add('error', `${w.name} is ${outLabel(w).toLowerCase()}.`);
       else if (w.condition < 50) add('warning', `${w.name} is worn down (${Math.round(w.condition)}% condition): injury risk is higher.`);
       if (seg.kind === 'match' && (seen.get(id) ?? 0) > 1) add('error', `${w.name} is in more than one match.`);
     }

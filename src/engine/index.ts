@@ -59,3 +59,4 @@ export * from './ratings/aim';
 export * from './stakes';
 export * from './compare';
 export * from './templates';
+export * from './hurt';

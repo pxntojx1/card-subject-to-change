@@ -698,6 +698,8 @@ export interface MatchSegment {
   finish: Finish;
   /** The approach the workers take; balanced when unset. */
   aim?: MatchAim;
+  /** Wrestlers working hurt who are kept out of harm's way: short, safe spots, the others carry it. */
+  protect?: string[];
   titleId?: string;
   feudId?: string;
   /** Someone turns after the match. */

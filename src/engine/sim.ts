@@ -1,4 +1,5 @@
 import { MATCH_RISK, drawWinner } from './card';
+import { afterHurtMatch, hurtCopy, hurtPenalty, injurySeverity, isInjured } from './hurt';
 import { afterTournamentMatch } from './tournaments';
 import type {
   EventResult, Feud, MatchSegment, RegionId, ScheduledEvent, SegmentResult, TalkSegment, World, Wrestler,
@@ -87,6 +88,11 @@ import { matchupKey } from './matchups';
 function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng: Rng, isMain: boolean): SegmentResult {
   seg.feudId ??= findFeud(world, seg.sides[0], seg.sides.slice(1).flat())?.id;
   const sides = seg.sides.map((s) => s.map((id) => world.wrestlers[id]));
+  // Anyone working hurt performs below their best.
+  const rated = sides.map((s) => s.map((w) => {
+    const sev = injurySeverity(w, world.day);
+    return sev ? hurtCopy(w, hurtPenalty(sev, seg.minutes, seg.protect?.includes(w.id) ?? false)) : w;
+  }));
   const title = seg.titleId ? world.titles[seg.titleId] : undefined;
   // Running the same match again within 3 weeks burns the crowd out.
   world.recentMatchups ??= {};
@@ -97,7 +103,7 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
   world.recentMatchups[key] = world.day;
   const r = rateMatch(
     {
-      sides, matchType: seg.matchType, format: seg.format, stakes: seg.stakes, minutes: seg.minutes, finish: seg.finish,
+      sides: rated, matchType: seg.matchType, format: seg.format, stakes: seg.stakes, minutes: seg.minutes, finish: seg.finish,
       feudHeat: getHeat(world, seg.feudId), titlePrestige: title?.prestige, region: ev.region, seed: String(world.rosterSeed ?? world.seed),
       atmosphere: atmosphereFor(ev.kind, ev.flagship, isMain),
       teamwork: sideTeamwork(world, seg.sides),
@@ -143,6 +149,11 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
     w.condition = clamp(w.condition - seg.minutes * 0.5 * risk);
     const others = sides.flat().filter((o) => o !== w);
     const safety = others.length ? mean(others.map((o) => o.attrs.safety)) : 70;
+    if (isInjured(w, world.day)) {
+      const hurtNote = afterHurtMatch(world, w, seg, risk, safety, ev.name, rng, ev.promotionId === world.playerPromotionId);
+      if (hurtNote) notes.push(hurtNote);
+      continue;
+    }
     const pInjury = ((w.wornDownUntil ?? -1) > world.day ? 3 : 1) * 0.0006 * seg.minutes * (0.5 + w.hidden.injuryProneness / 50) * (1 + (100 - safety) / 100) * risk * (w.condition < 50 ? 1.5 : 1);
     if (rng.chance(pInjury)) {
       const days = Math.round(7 + rng.next() ** 2 * 120);

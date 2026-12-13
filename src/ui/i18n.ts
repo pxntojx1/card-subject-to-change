@@ -307,6 +307,14 @@ Include|Incluir
 Indie Spotfest|Indie de alto riesgo
 Induct|Incluir
 Injured|Lesionado
+Minor injury|Lesión leve
+Moderate injury|Lesión moderada
+Severe injury|Lesión grave
+Protected|Protegido
+Hurt: protect?|Lesionado: ¿proteger?
+Hurt (minor)|Lesionado (leve)
+Hurt (moderate)|Lesionado (moderada)
+Protected: short, safe spots. Less risk, the others carry the match.|Protegido: pocos movimientos y seguros. Menos riesgo; los demás llevan la lucha.
 Injury prone|Propenso a lesiones
 Injury risk|Riesgo de lesión
 Instant classic|Clásico instantáneo
@@ -938,6 +946,12 @@ const PATTERNS: Array<[RegExp, (...m: string[]) => string]> = [
   [/^Popularity in (.+)$/, (_, r) => `Popularidad en ${r}`],
   [/^Lay out automatically on every new (.+) card$/, (_, r) => `Colocar automáticamente en cada nueva cartelera de ${r}`],
   [/^Replace the (\d+) segments on the card\?$/, (_, n) => `¿Reemplazar los ${n} segmentos de la cartelera?`],
+  [/^(Minor|Moderate|Severe) injury until (.+?)(, can work hurt)?$/, (_, sv, d, can) => `Lesión ${({ Minor: 'leve', Moderate: 'moderada', Severe: 'grave' } as Record<string, string>)[sv]} hasta ${tr(d) ?? d}${can ? ', puede luchar lesionado' : ''}`],
+  [/^(Minor|Moderate|Severe) injury, (\d+) days left$/, (_, sv, n) => `Lesión ${({ Minor: 'leve', Moderate: 'moderada', Severe: 'grave' } as Record<string, string>)[sv]}, faltan ${n} días`],
+  [/^Working hurt \((minor|moderate) injury\)\. Protect them to cut the risk\.$/, (_, sv) => `Luchando lesionado (lesión ${sv === 'minor' ? 'leve' : 'moderada'}). Protégelo para reducir el riesgo.`],
+  [/^(.+) would work hurt \((minor|moderate) injury, (\d+) days left\)(, protected)?: about (\d+)% chance it gets worse, and they won't be at their best\.$/, (_, n, sv, d, p, c) => `${n} lucharía lesionado (lesión ${sv === 'minor' ? 'leve' : 'moderada'}, faltan ${d} días)${p ? ', protegido' : ''}: cerca de ${c}% de probabilidad de que empeore, y no estará a su mejor nivel.`],
+  [/^(.+) has a severe injury and can't wrestle \(back in (\d+) days\)\. They can still cut a promo\.$/, (_, n, d) => `${n} tiene una lesión grave y no puede luchar (vuelve en ${d} días). Aún puede dar una promo.`],
+  [/^(.+) is injured: keep them out of the physical part\.$/, (_, n) => `${n} está lesionado: mantenlo fuera de la parte física.`],
   [/^Your last (\d+) shows$/, (_, n) => `Tus últimos ${n} shows`],
 ];
 
