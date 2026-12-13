@@ -940,6 +940,83 @@ Works only as a manager (doesn't wrestle)|Solo trabaja como mánager (no lucha)
 No manager. A manager talks for them in promos when they're better on the mic, and helps at ringside.|Sin mánager. Un mánager habla por él en las promos cuando es mejor con el micrófono, y ayuda junto al ring.
 Retired from the ring, but they could still work as a manager or valet.|Retirado del ring, pero aún podría trabajar como mánager o valet.
 All their deals are non-exclusive: you can sign them now, on the side or exclusively.|Todos sus contratos son no exclusivos: puedes ficharlo ya, como acuerdo paralelo o en exclusiva.
+Staff|Personal
+Brands|Marcas
+Road agents|Agentes
+Referees|Árbitros
+Road agent|Agente
+Referee|Árbitro
+Skill|Habilidad
+Salary|Salario
+Let go|Despedir
+Available|Disponibles
+ (former wrestler)| (exluchador)
+Nobody. Every match will suffer for it.|Nadie. Todos los combates lo notarán.
+Road agents lay out the matches with the wrestlers. A good one lifts a match, most of all when the wrestlers are green. Each can produce 3 matches a night.|Los agentes preparan los combates con los luchadores. Uno bueno mejora el combate, sobre todo con luchadores verdes. Cada uno puede producir 3 combates por noche.
+Referees call the matches. A poor one can blow a count in front of everyone. Each can work 4 matches a night.|Los árbitros dirigen los combates. Uno malo puede fallar una cuenta delante de todos. Cada uno puede arbitrar 4 combates por noche.
+Each brand has its own wrestlers, shows and titles. Specials and shows without a brand can use everyone. Wrestlers without a brand can work any show.|Cada marca tiene sus luchadores, shows y títulos. Los especiales y los shows sin marca pueden usar a todos. Los luchadores sin marca pueden ir a cualquier show.
+One roster|Un solo roster
+New brand name|Nombre de la nueva marca
+Add brand|Añadir marca
+Redraft everyone|Repetir el draft con todos
+Shows and titles|Shows y títulos
+Everyone|Todos
+Any brand|Cualquier marca
+No brand|Sin marca
+Gimmick|Gimmick
+Repackage as|Cambiar a
+Repackage|Cambiar gimmick
+Perfect fit|Le va perfecto
+Works well|Funciona bien
+Fine|Correcto
+Not working|No funciona
+A bad fit|No le pega
+Brand new: the crowd is still getting used to it.|Recién estrenado: el público aún se está acostumbrando.
+Monster|Monstruo
+Mat technician|Técnico de lona
+Daredevil|Temerario
+Cocky show-off|Fanfarrón
+People's hero|Héroe del pueblo
+Street brawler|Peleador callejero
+Underdog|Underdog
+Enforcer|Matón
+Grizzled veteran|Veterano curtido
+Rich snob|Snob millonario
+Comedy act|Número cómico
+Dark mystic|Místico oscuro
+Pure athlete|Atleta puro
+Rebel|Rebelde
+Masked mystery|Misterio enmascarado
+Backstage|Backstage
+Locker room leader|Líder del vestuario
+Locker room leaders|Líderes del vestuario
+Friends:|Amigos:
+Doesn't get along with:|No se lleva bien con:
+Best friends|Mejores amigos
+Friends|Amigos
+Hate each other|Se odian
+Don't get along|No se llevan bien
+When a leader is unhappy the whole room feels it; when they're happy, everyone works a little better.|Cuando un líder está descontento todo el vestuario lo nota; cuando está contento, todos trabajan un poco mejor.
+Nobody has the standing to lead the room. Veterans and respected stars become leaders.|Nadie tiene peso para liderar el vestuario. Los veteranos y las estrellas respetadas se convierten en líderes.
+Dark match|Dark match
+Everything|Todo
+World champions|Campeones mundiales
+Companies opened|Empresas abiertas
+Companies closed|Empresas cerradas
+New owners|Nuevos dueños
+Retirements|Retiros
+Big debuts|Grandes debuts
+Closed companies|Empresas cerradas
+Nothing yet. Companies opening and closing, new world champions and legends retiring all end up here.|Nada todavía. Aquí aparecerán empresas que abren y cierran, nuevos campeones mundiales y leyendas que se retiran.
+A title match has to be on the air, not a dark match.|Un combate por el título tiene que ir en antena, no como dark match.
+Ending a feud in a dark match: the TV audience never sees the payoff.|Cerrar un feudo en un dark match: el público de la tele nunca ve el desenlace.
+The dark match warmed the crowd up.|El dark match calentó al público.
+No agent was free to put this match together.|No había ningún agente libre para preparar este combate.
+A good atmosphere in the locker room|Buen ambiente en el vestuario
+A friend on the roster|Un amigo en el roster
+Friends on the roster|Amigos en el roster
+Someone they can't stand here|Alguien a quien no soporta
+People they can't stand here|Gente a la que no soporta
 Spanish covers menus, buttons and labels. Stories, news and messages written by the game are still in English.|El español cubre menús, botones y etiquetas. Las historias, noticias y mensajes que escribe el juego siguen en inglés.`;
 
 export const DICT = new Map<string, string>();
@@ -991,6 +1068,22 @@ const PATTERNS: Array<[RegExp, (...m: string[]) => string]> = [
   [/^(.+) would work hurt \((minor|moderate) injury, (\d+) days left\)(, protected)?: about (\d+)% chance it gets worse, and they won't be at their best\.$/, (_, n, sv, d, p, c) => `${n} lucharía lesionado (lesión ${sv === 'minor' ? 'leve' : 'moderada'}, faltan ${d} días)${p ? ', protegido' : ''}: cerca de ${c}% de probabilidad de que empeore, y no estará a su mejor nivel.`],
   [/^(.+) has a severe injury and can't wrestle \(back in (\d+) days\)\. They can still cut a promo\.$/, (_, n, d) => `${n} tiene una lesión grave y no puede luchar (vuelve en ${d} días). Aún puede dar una promo.`],
   [/^(.+) is injured: keep them out of the physical part\.$/, (_, n) => `${n} está lesionado: mantenlo fuera de la parte física.`],
+  [/^(\d+) on staff, (\d+) recommended$/, (_, a, b) => `${a} en plantilla, ${b} recomendados`],
+  [/^Draft the unassigned \((\d+)\)$/, (_, n) => `Draft de los que no tienen marca (${n})`],
+  [/^(\d+) wrestlers drafted\.$/, (_, n) => `${n} luchadores elegidos en el draft.`],
+  [/^Full draft: (\d+) wrestlers picked\.$/, (_, n) => `Draft completo: ${n} luchadores elegidos.`],
+  [/^(\d+) brands$/, (_, n) => `${n} marcas`],
+  [/^(\d+) wrestlers$/, (_, n) => `${n} luchadores`],
+  [/^Running for (.+)\.$/, (_, t) => `Lleva ${t.replace('years', 'años').replace('weeks', 'semanas')}.`],
+  [/^Running for (\d+) years\. It's starting to feel stale\.$/, (_, n) => `Lleva ${n} años. Empieza a estar gastado.`],
+  [/^(.+) is on (.+), not (.+)\. Crossing brands is fine now and then\.$/, (_, a, b, c) => `${a} es de ${b}, no de ${c}. Cruzar marcas de vez en cuando está bien.`],
+  [/^The (.+) belongs to (.+)\.$/, (_, t, b) => `El ${t} pertenece a ${b}.`],
+  [/^(.+) is unhappy and the room feels it$/, (_, n) => `${n} está descontento y el vestuario lo nota`],
+  [/^The room follows them \(standing (\d+)\)\. Their mood spreads\.$/, (_, n) => `El vestuario le sigue (peso ${n}). Su ánimo se contagia.`],
+  [/^(.+) \(fit (\d+)\)$/, (_, g, n) => `${tr(g) ?? g} (encaje ${n})`],
+  [/^(Works well|Perfect fit|Fine|Not working|A bad fit) \((\d+)\)$/, (_, l, n) => `${tr(l) ?? l} (${n})`],
+  [/^closed (.+)$/, (_, d) => `cerró ${tr(d) ?? d}`],
+  [/^Closed on (.+)\.$/, (_, d) => `Cerró el ${tr(d) ?? d}.`],
   [/^Filters \((\d+)\)$/, (_, n) => `Filtros (${n})`],
   [/^Your last (\d+) shows$/, (_, n) => `Tus últimos ${n} shows`],
   [/^Managed by (.+)\.$/, (_, n) => `Representado por ${n}.`],
