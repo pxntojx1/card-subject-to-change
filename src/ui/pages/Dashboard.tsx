@@ -96,8 +96,8 @@ export function Dashboard({ world, go }: GameCtx) {
           <h2 className="hero-title">{next ? next.name : 'No shows on the calendar'}</h2>
           {next && (
             <p className="hero-meta">
-              {daysAway(world, next.day)}, {formatDate(world.startDate, next.day)}<br />
-              {VENUE[next.venueSize] ?? next.venueSize} in {regionName(next.region)}, {next.durationMinutes} minutes
+              <span>{daysAway(world, next.day)}, {formatDate(world.startDate, next.day)}</span><br />
+              <span>{VENUE[next.venueSize] ?? next.venueSize} in {regionName(next.region)}, {next.durationMinutes} minutes</span>
             </p>
           )}
           {next && (

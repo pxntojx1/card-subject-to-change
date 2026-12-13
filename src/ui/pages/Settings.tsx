@@ -3,6 +3,7 @@ import type { GameCtx } from '../App';
 import { type Alignment, type Gender, type NewWrestler, type Style, DUTIES, GOD_REGIONS, createWrestler, regionName, rosterGoal, setDuty, standingDuties } from '../../engine';
 import { Panel } from '../components';
 import { setTheme, useTheme } from '../theme';
+import { type Lang, getLang, setLang } from '../i18n';
 import { exportSave, saveWorld } from '../storage';
 
 const STYLES: Style[] = ['technician', 'brawler', 'highflyer', 'powerhouse', 'allrounder', 'entertainer', 'hardcore'];
@@ -21,11 +22,11 @@ export function SettingsPage({ world, refresh, go, slot }: GameCtx & { slot: str
       </Panel>
 
       <Panel title="Language">
-        <select className="fsel" value="en" aria-label="Language" onChange={() => {}}>
+        <select className="fsel" value={getLang()} aria-label="Language" onChange={(e) => setLang(e.target.value as Lang)} data-no-i18n>
           <option value="en">English</option>
-          <option value="es" disabled>Español (not translated yet)</option>
+          <option value="es">Español</option>
         </select>
-        <p className="small muted">The game is only in English for now.</p>
+        <p className="small muted">{getLang() === 'es' ? 'Spanish covers menus, buttons and labels. Stories, news and messages written by the game are still in English.' : 'Español covers menus, buttons and labels. Stories and news stay in English for now.'}</p>
       </Panel>
 
       <Panel title="Your save">
