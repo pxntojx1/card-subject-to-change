@@ -392,7 +392,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
     const onCard = !busy && elsewhere.has(w.id);
     return (
       <button key={w.id} className={`ss-tile ${s >= 0 ? `picked ${sideClass(s)}` : ''} ${busy ? 'busy' : ''}`} disabled={out}
-        onPointerEnter={() => setPeek(w.id)} onFocus={() => setPeek(w.id)}
+        onPointerEnter={(e) => { if (e.pointerType === 'mouse') setPeek(w.id); }} onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) setPeek(w.id); }}
         onClick={() => (s >= 0 ? remove(w.id) : add(w.id))} aria-pressed={s >= 0}
         aria-label={`${w.name}${out ? `, ${outLabel(w).toLowerCase()}` : sore(w) ? `, ${injurySeverity(w, ev.day)} injury` : busy ? ', already in a match' : onCard ? ', also on the card' : ''}`}>
         <Avatar w={w} size={84} shape="portrait" />
