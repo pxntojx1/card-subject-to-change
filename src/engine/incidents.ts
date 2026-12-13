@@ -4,6 +4,7 @@
 // decide for themselves and their events show up as news on social.
 // Uses its own hash-seeded RNG so the match simulation is never affected.
 
+import { relation, setRelation, shiftRelation } from './relationships';
 import type { InboxMessage, IncidentRecord, OutReason, Promotion, World, Wrestler } from './types';
 import { Rng, hashString } from './rng';
 import { addInbox } from './inbox';
@@ -130,8 +131,9 @@ export const INCIDENTS: IncidentDef[] = [
       const b = weightedPick(rng, roster.filter((x) => x !== a && available(world, x) && x.gender === a.gender), (x) => 10 + x.hidden.ego / 2 + p(x).temperament / 3);
       return b ? [a, b] : null;
     },
-    run: (_c, [a, b]) => {
+    run: ({ world }, [a, b]) => {
       morale(a, -6); morale(b, -6);
+      setRelation(world, a.id, b.id, Math.min(relation(world, a.id, b.id), 0) - 55);
       return {
         title: `${a.name} and ${b.name} came to blows backstage`, mood: 'bad', record: `Backstage fight with ${b.name}`,
         body: `It started with words in catering and ended with security pulling ${a.name} and ${b.name} apart. The locker room is on edge.\nYou can punish them, keep them apart, or put the tension on TV.`,
@@ -514,6 +516,7 @@ export const INCIDENTS: IncidentDef[] = [
     },
     run: ({ world }, [kid, vet]) => {
       kid.mentoredUntil = world.day + 56;
+      shiftRelation(world, kid.id, vet.id, 40);
       morale(kid, 3); morale(vet, 3);
       return {
         title: `${vet.name} has taken ${kid.name} under their wing`, mood: 'good', record: `Mentored by ${vet.name}`,
@@ -565,6 +568,7 @@ export const INCIDENTS: IncidentDef[] = [
     run: ({ world }, [a, b]) => {
       const key = pairKey(a.id, b.id);
       (world.chemistryBoost ??= {})[key] = Math.min(6, (world.chemistryBoost[key] ?? 0) + 4);
+      shiftRelation(world, a.id, b.id, 20);
       return {
         title: `${a.name} and ${b.name} click in the ring`, mood: 'good', record: `Great chemistry with ${b.name}`,
         body: `Trainers watched ${a.name} and ${b.name} spar and said it looked like a match from a big show. Their matches will be better from now on.`,

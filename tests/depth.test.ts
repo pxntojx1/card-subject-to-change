@@ -111,3 +111,46 @@ describe('brands', () => {
     expect(issues.some((i) => i.level === 'warning' && /not Red/.test(i.text))).toBe(true);
   });
 });
+
+import { computeHappiness, interestIn, lockerRoomLeaders, relationInMatch, relationsOf, setRelation, friendsOf, release } from '../src/engine';
+
+describe('backstage relationships', () => {
+  it('starts with friendships and grudges, and tag partners are friends', () => {
+    const w = createGame({ seed: 4 });
+    const n = Object.values(w.relations ?? {});
+    expect(n.filter((v) => v >= 40).length).toBeGreaterThan(20);
+    expect(n.filter((v) => v <= -40).length).toBeGreaterThan(3);
+    const team = Object.values(w.teams ?? {}).find((t) => t.kind === 'tag' && t.disbandedDay === undefined)!;
+    expect(friendsOf(w, team.memberIds[0]).map((x) => x.id)).toContain(team.memberIds[1]);
+  });
+
+  it('friends lift morale and pull a signing; enemies get stiff in the ring', () => {
+    const w = createGame({ seed: 4 });
+    const me = w.playerPromotionId;
+    const [a, b, c] = rosterOf(w, me);
+    w.relations = {};
+    const base = computeHappiness(w, a, {}).target;
+    setRelation(w, a.id, b.id, 80);
+    expect(computeHappiness(w, a, {}).target).toBeGreaterThan(base);
+    setRelation(w, a.id, c.id, -90);
+    expect(relationsOf(w, a.id).length).toBe(2);
+    const free = Object.values(w.wrestlers).find((x) => !x.contract && !x.retired)!;
+    const before = interestIn(w, free, me);
+    setRelation(w, free.id, b.id, 70);
+    expect(interestIn(w, free, me)).toBeGreaterThan(before);
+    let stiff = 0;
+    for (let i = 0; i < 40; i++) stiff += relationInMatch(w, [[a], [c]], new Rng(i)).stiff.length;
+    expect(stiff).toBeGreaterThan(3);
+  });
+
+  it('losing a friend hurts morale, and the room has leaders', () => {
+    const w = createGame({ seed: 4 });
+    const me = w.playerPromotionId;
+    const [a, b] = rosterOf(w, me);
+    setRelation(w, a.id, b.id, 80);
+    const m = b.morale;
+    release(w, a.id, me);
+    expect(b.morale).toBeLessThan(m);
+    expect(lockerRoomLeaders(w, 'p_wes').length).toBeGreaterThan(0);
+  });
+});

@@ -1888,3 +1888,6 @@ b, strong { font-weight: 600; }
 .brand-row input { flex: 1 1 160px; }
 .brand-draft { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
 .brand-draft p { flex-basis: 100%; margin: 0; }
+.leaders { margin-bottom: 16px; }
+.leader-list { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-wrap: wrap; gap: 12px 24px; }
+.leader-list li { display: flex; gap: 10px; align-items: center; }

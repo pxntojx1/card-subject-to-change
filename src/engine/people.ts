@@ -1,4 +1,5 @@
 import { answerSponsorMessage } from './sponsors';
+import { relationFactors } from './relationships';
 import type { Attributes, CareerStats, InboxMessage, Personality, Promise_, Wrestler, World } from './types';
 import { hashString } from './rng';
 import { answerTitle } from './titles';
@@ -282,6 +283,7 @@ export function computeHappiness(world: World, w: Wrestler, usage: Record<string
     add('Broken promise', -18 * (1 - (world.day - w.brokenPromiseDay) / 84));
   if (injured) add('Injured', -4);
 
+  for (const f of relationFactors(world, w)) add(f.label, f.value);
   const base = 60 + (p.loyalty - 50) / 6;
   const target = clamp(base + factors.reduce((a, f) => a + f.value, 0), 3, 99);
   factors.sort((a, b) => Math.abs(b.value) - Math.abs(a.value));

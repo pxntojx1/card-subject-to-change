@@ -2,6 +2,7 @@ import { ensureMasks } from './stakes';
 import { ensureGimmicks, weeklyGimmicks } from './gimmicks';
 import { ensureStaff, weeklyStaff } from './staff';
 import { ensureBrands, weeklyBrands } from './brands';
+import { ensureRelations, weeklyRelations } from './relationships';
 import { isEmptySegment } from './templates';
 import { weeklyIncidents } from './incidents';
 import { afterShowPress, checkMediaPromises, dailyPress, delegatePress, duePress, ensurePress } from './media';
@@ -75,6 +76,7 @@ export function startWorld(world: World): World {
   updateCardPositions(world);
   if (!world.teams) generateTeams(world);
   generateLegends(world);
+  ensureRelations(world);
   initTvTargets(world);
   ensureSchedule(world);
   ensurePress(world);
@@ -223,6 +225,7 @@ function weekly(world: World) {
     const erosion = seen ? 0.999 : w.contract ? 0.994 : 0.99;
     for (const r of REGION_IDS) w.popularity[r] = round1(w.popularity[r] * erosion);
   }
+  weeklyRelations(world);
   weeklyPeople(world);
   weeklyIncidents(world);
   weeklyAcademy(world);
@@ -276,6 +279,7 @@ export function migrateWorld(world: World): World {
   ensureGimmicks(world);
   ensureStaff(world);
   ensureBrands(world);
+  ensureRelations(world);
   if (!world.press) { ensurePress(world); world.onboarded ??= true; }
   ensureBoard(world);
   return world;

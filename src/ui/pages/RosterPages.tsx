@@ -7,7 +7,7 @@ import {
 import { Avatar } from '../art';
 import { Bar, Panel, Stars } from '../components';
 import { StorylinesPanel } from '../FeudDialog';
-import { worksFor } from '../../engine';
+import { worksFor, lockerRoomLeaders, relationsOf } from '../../engine';
 
 const rosterOf = (world: GameCtx['world']) =>
   Object.values(world.wrestlers).filter((w) => worksFor(w, world.playerPromotionId) && !w.retired);
@@ -150,6 +150,8 @@ export function MoralePage({ world, refresh, go, talk }: GameCtx) {
         </div>
       </section>
 
+      <LeadersPanel world={world} />
+
       <div className="grid">
         {groups.map(([label, ws]) => (
           <Panel key={label} title={label} actions={<span className="small muted">{ws.length}</span>}>
@@ -171,5 +173,29 @@ export function MoralePage({ world, refresh, go, talk }: GameCtx) {
         ))}
       </div>
     </div>
+  );
+}
+
+/** Who the locker room follows, and how they feel. */
+function LeadersPanel({ world }: Pick<GameCtx, 'world'>) {
+  const leaders = lockerRoomLeaders(world, world.playerPromotionId);
+  return (
+    <section className="card-panel leaders">
+      <h3>Locker room leaders</h3>
+      {leaders.length === 0 ? <p className="small muted">Nobody has the standing to lead the room. Veterans and respected stars become leaders.</p> : (
+        <ul className="leader-list">
+          {leaders.map((l) => {
+            const close = relationsOf(world, l.id).filter((r) => r.value >= 40 && worksFor(r.other, world.playerPromotionId)).length;
+            return (
+              <li key={l.id}>
+                <Avatar w={l} size={36} />
+                <span><WLink id={l.id} /><br /><span className="small muted">{moraleLabel(l.morale)} ({Math.round(l.morale)}){close ? `, close to ${close} on the roster` : ''}</span></span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="small muted">When a leader is unhappy the whole room feels it; when they're happy, everyone works a little better.</p>
+    </section>
   );
 }

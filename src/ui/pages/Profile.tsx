@@ -14,6 +14,7 @@ import {
   reignsOf, teamsOf, announceRetirement, careerLine, farewellDraft, inHallOfFame, legacyOf, turnOutlook, outlookLabel, quietTurn, turnDraft, nextPlayerShow, daysSinceTurn, type Alignment,
 } from '../../engine';
 import { GIMMICKS, gimmickLabel, gimmickOptions, gimmickRating, gimmickWeeks, repackage, repackageProblem, type GimmickKind } from '../../engine';
+import { ENEMY_AT, FRIEND_AT, leaderScore, lockerRoomLeaders, relationLabel, relationsOf } from '../../engine';
 import { brandOf, canOffer, clausesText, clientsOf, contractWith, contractsOf, eligibleManagers, hireAsManager, managerSalary, openToSideDeals, releaseCost, setManager, worksFor } from '../../engine';
 
 const OVR_COLOR = '#0a9e98';
@@ -315,6 +316,7 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
           </section>
 
           {!w.retired && <GimmickPanel world={world} w={w} refresh={refresh} />}
+          <BackstagePanel world={world} w={w} go={go} />
           <ManagerPanel world={world} w={w} refresh={refresh} go={go} />
           {world.godMode && <GodPanel w={w} world={world} refresh={refresh} />}
           {worksFor(w, me.id) && !w.retired && <TrainingPanel world={world} w={w} refresh={refresh} />}
@@ -863,6 +865,24 @@ function GimmickPanel({ world, w, refresh }: Pick<GameCtx, 'world' | 'refresh'> 
           {msg && <p className="small">{msg}</p>}
         </div>
       )}
+    </section>
+  );
+}
+
+/** Friends, enemies and standing in the locker room. */
+function BackstagePanel({ world, w, go }: Pick<GameCtx, 'world' | 'go'> & { w: Wrestler }) {
+  const rel = relationsOf(world, w.id);
+  const leader = Boolean(w.contract && lockerRoomLeaders(world, w.contract.promotionId).some((l) => l.id === w.id));
+  if (!rel.length && !leader) return null;
+  const list = (ws: typeof rel) => ws.map((r, i) => <span key={r.other.id}>{i ? ', ' : ''}<button className="linkish name-link" onClick={() => go({ name: 'wrestler', id: r.other.id })}>{r.other.name}</button> <span className="small muted">({relationLabel(r.value).toLowerCase()})</span></span>);
+  const friends = rel.filter((r) => r.value >= FRIEND_AT);
+  const enemies = rel.filter((r) => r.value <= ENEMY_AT);
+  return (
+    <section className="panel backstage-panel">
+      <div className="panel-head"><h3>Backstage</h3>{leader && <span className="tag">Locker room leader</span>}</div>
+      {leader && <p className="small muted">The room follows them (standing {leaderScore(world, w)}). Their mood spreads.</p>}
+      {friends.length > 0 && <p className="small"><strong>Friends:</strong> {list(friends)}</p>}
+      {enemies.length > 0 && <p className="small"><strong>Doesn't get along with:</strong> {list(enemies)}</p>}
     </section>
   );
 }

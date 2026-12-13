@@ -66,3 +66,4 @@ export * from './managers';
 export * from './gimmicks';
 export * from './staff';
 export * from './brands';
+export * from './relationships';

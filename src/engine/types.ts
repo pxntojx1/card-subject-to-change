@@ -908,6 +908,8 @@ export interface World {
   playerPromotionId: string;
   wrestlers: Record<string, Wrestler>;
   promotions: Record<string, Promotion>;
+  /** Backstage feelings between two wrestlers, -100..100, keyed by the two ids sorted and joined with |. */
+  relations?: Record<string, number>;
   /** Road agents and referees. */
   staff?: Record<string, import('./staff').StaffMember>;
   networks: Record<string, TvNetwork>;

@@ -1,4 +1,5 @@
 // Contract clauses: extra terms that change what a wrestler asks for and what the promotion can do.
+import { friendLeft } from './relationships';
 import type { ContractClauses, MatchSegment, Promotion, Segment, World, Wrestler, WrestlerContract } from './types';
 import { Rng, hashString } from './rng';
 import { personalityOf } from './people';
@@ -105,6 +106,7 @@ export function creativeIssues(world: World, pid: string, seg: Segment): string[
 
 /** Ring name rights and manager links when someone leaves a promotion. */
 export function afterLeaving(world: World, w: Wrestler, pid: string, c: WrestlerContract) {
+  friendLeft(world, w, pid);
   if (c.clauses?.nameRights) {
     const rng = new Rng(hashString(`${world.seed}:rename:${w.id}:${world.day}`));
     const old = w.name;

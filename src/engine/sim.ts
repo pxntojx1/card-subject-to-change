@@ -3,6 +3,7 @@ import { contractWith } from './deals';
 import { ringsideEffect, withMouthpiece } from './managers';
 import { gimmickBonus, gimmickPull } from './gimmicks';
 import { assignCrew, crewEffect } from './staff';
+import { relationInMatch } from './relationships';
 import { afterHurtMatch, hurtCopy, hurtPenalty, injurySeverity, isInjured } from './hurt';
 import { afterTournamentMatch } from './tournaments';
 import type {
@@ -129,6 +130,10 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
   if (crew.agent) (r.breakdown as Record<string, number>)['Agent'] = crew.agent;
   if (crew.referee) (r.breakdown as Record<string, number>)['Referee'] = crew.referee;
   notes.push(...crew.notes);
+  const rel = relationInMatch(world, sides, rng);
+  if (rel.rating) { r.rating = round1(Math.max(0, r.rating + rel.rating)); (r.breakdown as Record<string, number>)['Backstage'] = rel.rating; }
+  notes.push(...rel.notes);
+  for (const id of rel.stiff) world.wrestlers[id].condition = clamp(world.wrestlers[id].condition - 8);
   const gb = gimmickBonus(world, sides.flat(), false);
   if (gb) { r.rating = round1(Math.max(0, r.rating + gb)); (r.breakdown as Record<string, number>)['Gimmicks'] = gb; }
   if (ring.heat && seg.feudId && world.feuds[seg.feudId]) world.feuds[seg.feudId].heat = clamp(world.feuds[seg.feudId].heat + ring.heat);

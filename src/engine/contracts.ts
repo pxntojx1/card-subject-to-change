@@ -1,4 +1,5 @@
 import { endReign } from './titles';
+import { signingPull } from './relationships';
 import type { ContractClauses, Promotion, Wrestler, WrestlerContract, World } from './types';
 import { Rng, hashString } from './rng';
 import { askingSalary, formatMoney } from './economy';
@@ -87,6 +88,7 @@ export function interestIn(world: World, w: Wrestler, pid: string): number {
   }
   if (w.rivalOffer && w.rivalOffer.promotionId !== pid) v -= 8;
   if (pers.ambition >= 65 && p.size === 'local') v -= 12;
+  v += signingPull(world, w, pid);
   return Math.round(clamp(v));
 }
 
