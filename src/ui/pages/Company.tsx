@@ -15,6 +15,7 @@ import { Bar, Panel } from '../components';
 import { Avatar, Icon } from '../art';
 import { PromotionPage } from './PromotionPage';
 import { PressHistory } from '../PressHistory';
+import { worksFor } from '../../engine';
 
 export function confidenceLabel(c: number) {
   return c >= 75 ? 'Thrilled' : c >= 55 ? 'Happy' : c >= 40 ? 'Watching closely' : c >= 25 ? 'Losing patience' : 'Your job is on the line';
@@ -209,7 +210,7 @@ export function FinancesPage({ world, go, refresh }: GameCtx) {
 /** Money in and out: where it comes from, where it goes, each show, and the sponsors. */
 function Finances({ world, go, refresh }: Pick<GameCtx, 'world' | 'go' | 'refresh'>) {
   const me = world.promotions[world.playerPromotionId];
-  const roster = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === me.id && !w.retired);
+  const roster = Object.values(world.wrestlers).filter((w) => worksFor(w, me.id) && !w.retired);
   const payroll = roster.filter((w) => w.contract!.type === 'written').reduce((s, w) => s + w.contract!.amount, 0);
   const perShow = roster.filter((w) => w.contract!.type === 'per_appearance').length;
   const academy = academyCost(me);

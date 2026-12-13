@@ -9,6 +9,7 @@ import { addInbox } from './inbox';
 import { formatMoney } from './economy';
 import { participantsOf } from './card';
 import { clamp, round1 } from './util';
+import { worksFor } from './deals';
 
 export const FOCUS: Record<TrainingFocus, { label: string; blurb: string; keys: (keyof Attributes)[] }> = {
   in_ring: { label: 'In-ring', blurb: 'Technique, brawling, high-flying, psychology, selling and safety.', keys: ['technical', 'brawling', 'aerial', 'psychology', 'selling', 'safety'] },
@@ -28,7 +29,7 @@ export const CAMP_WEEKS = [4, 8, 12] as const;
 const TRAIN_RATE = 0.3;
 const CAMP_RATE = 0.9;
 
-const mine = (world: World, w: Wrestler) => w.contract?.promotionId === world.playerPromotionId && !w.retired;
+const mine = (world: World, w: Wrestler) => worksFor(w, world.playerPromotionId) && !w.retired;
 export const atCamp = (world: World, w: Wrestler) => w.outReason === 'training' && (w.injuredUntil ?? -1) > world.day;
 
 export function setTraining(world: World, w: Wrestler, focus: TrainingFocus | null): string {

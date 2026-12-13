@@ -206,6 +206,11 @@ export function tewToDatabase(get: TewTables, opts: TewOptions): TewResult {
         ends: iso(addMonths(START, months > 0 ? months : 12)),
         exclusive: yes(c.ExclusiveContract),
       };
+      // Non-exclusive workers can hold deals with several promotions at once.
+      if (!yes(c.ExclusiveContract)) {
+        const extra = mine.slice(1).filter((o) => !yes(o.ExclusiveContract));
+        if (extra.length) x.sideDeals = extra.map((o) => ({ promotion: pidOf(num(o.FedUID)), type: yes(o.WrittenContract) ? 'written' : 'per_appearance', ends: iso(addMonths(START, num(o.Daysleft) > 0 ? num(o.Daysleft) : 12)) }));
+      }
       fedOf.set(id, pid);
     }
     x.popularity = popularity(over.get(uid));
@@ -317,6 +322,12 @@ export function tewToDatabase(get: TewTables, opts: TewOptions): TewResult {
       });
     }
     p.shows = shows;
+    // Signing policy from the deals it has: nearly all exclusive, nearly none, or a mix.
+    const deals = get('tblContract').filter((c) => num(c.FedUID) === uid);
+    if (deals.length >= 5) {
+      const share = deals.filter((c) => yes(c.ExclusiveContract)).length / deals.length;
+      p.contractPolicy = share >= 0.9 ? 'exclusive' : share <= 0.1 ? 'open' : 'mixed';
+    }
     promotions.push(p);
   }
   const promoById = new Map(promotions.map((p) => [p.id as string, p]));

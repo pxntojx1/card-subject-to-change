@@ -34,6 +34,9 @@ import { housekeeping } from './housekeeping';
 import { weeklyGrowth } from './growth';
 import { DUTIES, assistantDay, emptyLog, logText, noteRosterSize, standingDuties, type AssistantLog } from './assistant';
 import { ensurePromotionHistory, recordPromotionHistory } from './promohistory';
+import { contractsOf, worksFor } from './deals';
+import { weeklyClauses } from './clauses';
+import { weeklyManagers } from './managers';
 
 export function createGame(opts: NewWorldOptions = {}): World {
   // A different roster seed (calibration runs) still means a generated world.
@@ -160,7 +163,7 @@ function endOfDay(world: World, rng: Rng) {
       delete w.injuredUntil;
       delete w.outReason;
       if (reason === 'training') finishCamp(world, w);
-      if (w.contract?.promotionId === world.playerPromotionId && (reason === 'injury' || reason === 'suspension'))
+      if (worksFor(w, world.playerPromotionId) && (reason === 'injury' || reason === 'suspension'))
         addInbox(world, reason === 'injury'
           ? { category: 'injury', title: `${w.name} is cleared to compete`, body: 'Back from injury and available for booking.' }
           : { category: 'roster', title: `${w.name}'s suspension is over`, body: 'Available for booking again.' });
@@ -185,6 +188,8 @@ function weekly(world: World) {
   recordPromotionHistory(world);
   updateCardPositions(world);
   weeklyContracts(world);
+  weeklyClauses(world);
+  weeklyManagers(world);
   weeklyTeams(world);
   aiTurns(world);
   weeklyRetirements(world);
@@ -192,9 +197,7 @@ function weekly(world: World) {
   // Payroll for written contracts.
   const payroll: Record<string, number> = {};
   for (const w of Object.values(world.wrestlers)) {
-    const c = w.contract;
-    if (!c) continue;
-    if (c.type === 'written') payroll[c.promotionId] = (payroll[c.promotionId] ?? 0) + c.amount;
+    for (const c of contractsOf(w)) if (c.type === 'written') payroll[c.promotionId] = (payroll[c.promotionId] ?? 0) + c.amount;
   }
   for (const [pid, amount] of Object.entries(payroll)) world.promotions[pid].money -= amount;
   const mine = payroll[world.playerPromotionId];

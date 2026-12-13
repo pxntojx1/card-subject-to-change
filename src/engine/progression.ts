@@ -11,6 +11,7 @@ import { regionName, REGION_IDS } from './regions';
 import { incidentPost } from './social';
 import { clamp, mean, newId, round1 } from './util';
 import { EXPANSION, resize } from './growth';
+import { worksFor } from './deals';
 
 export const QUARTER = 91;
 export const FIRED_AT = 10;
@@ -33,7 +34,7 @@ const MATCH_BAR: Record<PromotionSize, number> = { local: 65, regional: 70, nati
 const POP_GAIN: Record<PromotionSize, number> = { local: 2, regional: 1.5, national: 1, global: 0.5 };
 
 const me = (world: World) => world.promotions[world.playerPromotionId];
-const roster = (world: World, pid: string) => Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === pid && !w.retired);
+const roster = (world: World, pid: string) => Object.values(world.wrestlers).filter((w) => worksFor(w, pid) && !w.retired);
 const hasTv = (world: World, pid: string) => Object.values(world.tvContracts).some((c) => c.promotionId === pid && c.endDay > world.day);
 const bestOtherRegion = (p: Promotion): RegionId =>
   REGION_IDS.filter((r) => r !== p.homeRegion).sort((a, b) => p.popularity[b] - p.popularity[a])[0];

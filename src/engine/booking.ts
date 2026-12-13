@@ -9,15 +9,19 @@ import { matchupKey } from './matchups';
 import { bestAim } from './ratings/aim';
 import { matchStyleOf, matchTypeFit } from './ratings/match';
 import { RULES, formatOf, matchKey, stakeProblem } from './matchrules';
+import { bookedElsewhere, worksFor } from './deals';
 
 /** Wrestlers a promotion can use on a given day. */
-export function availableRoster(world: World, promotionId: string): Wrestler[] {
+export function availableRoster(world: World, promotionId: string, day = world.day): Wrestler[] {
   return Object.values(world.wrestlers).filter(
     (w) =>
-      w.contract?.promotionId === promotionId &&
+      worksFor(w, promotionId) &&
       !w.retired &&
-      (w.injuredUntil ?? -Infinity) < world.day &&
-      w.condition >= 35,
+      !w.managerOnly &&
+      (w.injuredUntil ?? -Infinity) < Math.max(world.day, day) &&
+      w.condition >= 35 &&
+      // On a non-exclusive deal they may already be booked by someone else that night.
+      (!w.sideDeals?.length && !(w.contract && !w.contract.exclusive) || !bookedElsewhere(world, w.id, day, promotionId)),
   );
 }
 
@@ -91,7 +95,7 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
   // Jitter the pecking order a little so the AI doesn't book the same matches every week.
   // Promised wrestlers jump the queue so they get on the show.
   const boost = (w: Wrestler) => (owed(w, 'usage') || owed(w, 'wins') ? 40 : owed(w, 'push') || owed(w, 'title_shot') ? 25 : 0);
-  const jitter = new Map(availableRoster(world, ev.promotionId).map((w) => [w, drawRating(w, region) + rng.normal(0, 6) + boost(w)]));
+  const jitter = new Map(availableRoster(world, ev.promotionId, ev.day).map((w) => [w, drawRating(w, region) + rng.normal(0, 6) + boost(w)]));
   const roster = [...jitter.keys()].sort((a, b) => jitter.get(b)! - jitter.get(a)!);
   const special = ev.kind === 'special';
   const fullBudget = ev.durationMinutes * SHOW_TIME_SHARE;

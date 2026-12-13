@@ -7,6 +7,7 @@ import {
 } from '../../engine';
 import { Avatar, Icon } from '../art';
 import { Bar } from '../components';
+import { worksFor } from '../../engine';
 
 const KIND = { tag: 'tag team', stable: 'faction' } as const;
 
@@ -85,7 +86,7 @@ function TeamCard({ world, t, canBook, onBook, onChange, onOpen, say }: {
   const belts = Object.values(world.titles).filter((x) => !x.retired && x.holderIds.length && x.holderIds.every((id) => t.memberIds.includes(id)) && (x.division === 'tag' || x.division === 'trios'));
   const size = t.kind === 'tag' ? TAG_SIZE : STABLE_SIZE;
   const candidates = Object.values(world.wrestlers)
-    .filter((w) => w.contract?.promotionId === me.id && !w.retired && !t.memberIds.includes(w.id) && !teamsOf(world, w.id).some((o) => o.kind === t.kind))
+    .filter((w) => worksFor(w, me.id) && !w.retired && !t.memberIds.includes(w.id) && !teamsOf(world, w.id).some((o) => o.kind === t.kind))
     .sort((a, b) => popularityIn(b, me.homeRegion) - popularityIn(a, me.homeRegion));
   const idle = world.day - lastTeamed(t);
   const close = () => { setMode(null); setPick(''); };
@@ -193,7 +194,7 @@ function FormTeamDialog({ world, kind, onClose, onDone }: { world: World; kind: 
   const shown = touched ? name : suggested;
   const size = kind === 'tag' ? TAG_SIZE : STABLE_SIZE;
   const roster = Object.values(world.wrestlers)
-    .filter((w) => w.contract?.promotionId === me.id && !w.retired && w.name.toLowerCase().includes(query.toLowerCase()))
+    .filter((w) => worksFor(w, me.id) && !w.retired && w.name.toLowerCase().includes(query.toLowerCase()))
     .sort((a, b) => popularityIn(b, me.homeRegion) - popularityIn(a, me.homeRegion));
   const problem = picked.length >= size.min ? teamProblem(world, me.id, kind, picked) : undefined;
   const valid = picked.length >= size.min && picked.length <= size.max && !problem && shown.trim().length >= 3;

@@ -6,12 +6,13 @@ import {
 } from '../../engine';
 import { Avatar } from '../art';
 import { Bar } from '../components';
+import { worksFor } from '../../engine';
 
 /** Farewell tours, the Hall of Fame, who can join it, and who retired lately. */
 export function LegendsPage({ world, refresh, go }: GameCtx) {
   const me = world.promotions[world.playerPromotionId];
   const year = new Date(Date.parse(`${world.startDate}T00:00:00Z`) + world.day * 86_400_000).getUTCFullYear();
-  const touring = Object.values(world.wrestlers).filter((w) => w.farewell && w.contract?.promotionId === me.id);
+  const touring = Object.values(world.wrestlers).filter((w) => w.farewell && worksFor(w, me.id));
   const hof = [...(world.hallOfFame ?? [])].reverse();
   const years = [...new Set(hof.map((h) => h.year))];
   const left = HOF_CLASS_SIZE - hofClass(world).length;

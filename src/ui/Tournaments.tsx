@@ -8,6 +8,7 @@ import {
 import { Avatar } from './art';
 import type { Page } from './App';
 import { FilterBar, NO_FILTER, feuding, matchesFilter } from './WrestlerFilter';
+import { worksFor } from '../engine';
 
 const TYPES = (Object.keys(MATCH_TYPES) as MatchType[]).filter((k) => MATCH_TYPES[k].sides === 2);
 
@@ -78,7 +79,7 @@ function NewTournament({ world, onDone }: { world: World; onDone: () => void }) 
   const pool = useMemo(() => {
     if (perSide === 1) {
       return Object.values(world.wrestlers)
-        .filter((w) => w.contract?.promotionId === me.id && !w.retired && matchesFilter(world, w, filter, inFeud))
+        .filter((w) => worksFor(w, me.id) && !w.retired && matchesFilter(world, w, filter, inFeud))
         .sort((a, b) => drawRating(b, me.homeRegion) - drawRating(a, me.homeRegion))
         .map((w) => ({ key: w.id, ids: [w.id], label: w.name, lead: w.id }));
     }

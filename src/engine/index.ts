@@ -60,3 +60,6 @@ export * from './stakes';
 export * from './compare';
 export * from './templates';
 export * from './hurt';
+export * from './deals';
+export * from './clauses';
+export * from './managers';

@@ -12,6 +12,7 @@ import {
   activeFeuds, formatDate, sideName, starsLabel, overallRating,
   productionLabel,
 } from '../../engine';
+import { worksFor } from '../../engine';
 
 type Tab = 'all' | 'male' | 'female' | 'tag' | 'champions';
 const TABS: [Tab, string][] = [['all', 'Everyone'], ['male', 'Men'], ['female', 'Women'], ['tag', 'Tag teams'], ['champions', 'Champions']];
@@ -23,7 +24,7 @@ export function PromotionPage({ world, go, id }: GameCtx & { id: string }) {
   const [tab, setTab] = useSticky<Tab>('promo.tab', 'all');
   const [sort, setSort] = useSticky<'card' | 'pop' | 'name'>('promo.sort', 'card');
   const [allTitles, setAllTitles] = useState(false);
-  const roster = useMemo(() => (p ? Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === p.id && !w.retired) : []), [world, p, world.day]);
+  const roster = useMemo(() => (p ? Object.values(world.wrestlers).filter((w) => worksFor(w, p.id) && !w.retired) : []), [world, p, world.day]);
   if (!p) return <p className="muted">That promotion doesn't exist.</p>;
   const mine = p.id === world.playerPromotionId;
   const titles = promotionTitles(world, p.id);

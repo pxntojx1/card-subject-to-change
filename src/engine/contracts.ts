@@ -1,5 +1,5 @@
 import { endReign } from './titles';
-import type { Promotion, Wrestler, WrestlerContract, World } from './types';
+import type { ContractClauses, Promotion, Wrestler, WrestlerContract, World } from './types';
 import { Rng, hashString } from './rng';
 import { askingSalary, formatMoney } from './economy';
 import { addInbox } from './inbox';
@@ -8,6 +8,8 @@ import { personalityOf } from './people';
 import { cardPositionFor } from './generate/wrestler';
 import { updateCardPositions } from './cardpos';
 import { clamp } from './util';
+import { contractWith, contractsOf, defaultExclusive, openToSideDeals, policyAllows, policyOf, worksFor } from './deals';
+import { afterLeaving, aiClauses, clauseFactor } from './clauses';
 
 /**
  * CONTRACTS
@@ -22,6 +24,9 @@ export interface ContractOffer {
   /** Per week (written) or per show (per appearance). */
   amount: number;
   weeks: number;
+  /** Unset: the promotion's default for this kind of deal. */
+  exclusive?: boolean;
+  clauses?: ContractClauses;
 }
 
 export type NegotiationResult =
@@ -38,13 +43,28 @@ export const POACH_DAYS = 28;
 /** Whether a promotion can talk to a wrestler under contract elsewhere: only in the deal's last four weeks. */
 export function canPoach(world: World, w: Wrestler, pid: string): boolean {
   const c = w.contract;
-  return Boolean(c && c.promotionId !== pid && !w.retired && !w.preContract && c.endDay - world.day <= POACH_DAYS);
+  return Boolean(c && !worksFor(w, pid) && !w.retired && !w.preContract && c.endDay - world.day <= POACH_DAYS);
+}
+
+/** Their deals are all non-exclusive and this promotion signs non-exclusive deals: they can add one on the side now. */
+export function canSideDeal(world: World, w: Wrestler, pid: string): boolean {
+  return openToSideDeals(w) && !worksFor(w, pid) && policyAllows(world.promotions[pid], false);
+}
+
+/** Whether this promotion can make them an offer today. */
+export function canOffer(world: World, w: Wrestler, pid: string): boolean {
+  return !w.retired && (!w.contract || worksFor(w, pid) || canPoach(world, w, pid) || openToSideDeals(w));
+}
+
+/** The exclusivity an offer actually has. */
+export function offerExclusive(world: World, pid: string, o: ContractOffer): boolean {
+  return o.exclusive ?? defaultExclusive(world.promotions[pid], o.type);
 }
 
 /** Wrestlers whose deals elsewhere end within four weeks, soonest first. */
 export function expiringElsewhere(world: World, pid = world.playerPromotionId): Wrestler[] {
   return Object.values(world.wrestlers)
-    .filter((w) => !w.retired && w.contract && w.contract.promotionId !== pid && (w.preContract?.promotionId === pid || canPoach(world, w, pid)))
+    .filter((w) => !w.retired && w.contract && !worksFor(w, pid) && (w.preContract?.promotionId === pid || canPoach(world, w, pid)))
     .sort((a, b) => a.contract!.endDay - b.contract!.endDay);
 }
 
@@ -57,7 +77,7 @@ export function interestIn(world: World, w: Wrestler, pid: string): number {
   // Bigger, more popular companies are more attractive; stars want a stage that fits them.
   const stage = p.popularity[p.homeRegion] - w.popularity[p.homeRegion];
   let v = 55 + stage * 0.35 + SIZE_APPEAL[p.size];
-  const current = w.contract?.promotionId === pid;
+  const current = worksFor(w, pid);
   if (current) {
     v += (w.morale - 50) * 0.7 + (pers.loyalty - 50) * 0.3;
     if (w.brokenPromiseDay !== undefined && world.day - w.brokenPromiseDay < 120) v -= 15;
@@ -82,8 +102,9 @@ export function preferredWeeks(world: World, w: Wrestler): number {
 }
 
 /** What it takes to sign a wrestler: the terms they'd accept straight away. */
-export function demands(world: World, w: Wrestler, pid: string, type: WrestlerContract['type'] = 'written', weeks?: number): ContractOffer & { interest: number } {
+export function demands(world: World, w: Wrestler, pid: string, type: WrestlerContract['type'] = 'written', weeks?: number, exclusive?: boolean, clauses?: ContractClauses): ContractOffer & { interest: number } {
   const p = world.promotions[pid];
+  const excl = exclusive ?? defaultExclusive(p, type);
   const interest = interestIn(world, w, pid);
   let amount = askingSalary(w, p.size, p.homeRegion) * (1 + (60 - interest) / 110);
   if (w.rivalOffer && w.rivalOffer.promotionId !== pid) {
@@ -95,16 +116,25 @@ export function demands(world: World, w: Wrestler, pid: string, type: WrestlerCo
   const len = weeks ?? want;
   // Each half-year away from what they want costs 5%.
   amount *= 1 + Math.abs(len - want) / 26 * 0.05;
-  return { type, amount: roundMoney(amount), weeks: len, interest };
+  // Free to work elsewhere costs less; tying down a per-show worker costs more.
+  if (!excl && type === 'written') amount *= 0.85;
+  if (excl && type === 'per_appearance') amount *= 1.15;
+  amount *= clauseFactor(world, w, clauses);
+  return { type, amount: roundMoney(amount), weeks: len, interest, exclusive: excl, ...(clauses ? { clauses } : {}) };
 }
 
 /** Make an offer. The wrestler accepts, counters, rejects, or won't talk. */
 export function negotiate(world: World, wid: string, pid: string, offer: ContractOffer): NegotiationResult {
   const w = world.wrestlers[wid];
-  const renewing = w.contract?.promotionId === pid;
+  const renewing = worksFor(w, pid);
+  const excl = offerExclusive(world, pid, offer);
   if (w.retired) return { status: 'refused', message: `${w.name} is retired.` };
+  if (!policyAllows(world.promotions[pid], excl)) return { status: 'refused', message: `${world.promotions[pid].name} only signs ${policyOf(world.promotions[pid]) === 'exclusive' ? 'exclusive' : 'non-exclusive'} deals.` };
+  if (w.noCompete && w.noCompete.until > world.day && w.noCompete.promotionId !== pid) return { status: 'refused', message: `${w.name} has a non-compete clause and can't sign anywhere until ${formatDate(world.startDate, w.noCompete.until, false)}.` };
   if (w.preContract?.promotionId === pid) return { status: 'refused', message: `${w.name} has already agreed to join ${world.promotions[pid].name}.` };
-  const poaching = Boolean(w.contract && !renewing);
+  // Someone on non-exclusive deals can sign now: on the side, or exclusive (leaving the rest).
+  const now = Boolean(w.contract && !renewing && openToSideDeals(w));
+  const poaching = Boolean(w.contract && !renewing && !now);
   if (poaching && !canPoach(world, w, pid)) {
     return { status: 'refused', message: `${w.name} is under contract with ${world.promotions[w.contract!.promotionId].name} until ${formatDate(world.startDate, w.contract!.endDay, false)}. You can talk to them in the last four weeks of the deal.` };
   }
@@ -118,22 +148,29 @@ export function negotiate(world: World, wid: string, pid: string, offer: Contrac
   if (t.walkedUntil !== undefined && t.walkedUntil > world.day) {
     return { status: 'refused', message: `${w.name} isn't taking your calls until ${formatDate(world.startDate, t.walkedUntil, false)}.` };
   }
-  const want = demands(world, w, pid, offer.type, offer.weeks);
+  const want = demands(world, w, pid, offer.type, offer.weeks, excl, offer.clauses);
   if (want.interest < 15) {
     return { status: 'refused', message: renewing ? `${w.name} has made up their mind: they won't re-sign.` : `${w.name} has no interest in working for ${world.promotions[pid].name}.` };
   }
   const ratio = offer.amount / want.amount;
   // Their last counter-offer stands for the same kind of deal.
-  const agreed = t.counter && t.counter.type === offer.type && t.counter.weeks === offer.weeks && offer.amount >= t.counter.amount;
+  const agreed = t.counter && t.counter.type === offer.type && t.counter.weeks === offer.weeks && offerExclusive(world, pid, t.counter) === excl
+    && sameClauses(t.counter.clauses, offer.clauses) && offer.amount >= t.counter.amount;
   if ((ratio >= 0.995 || agreed) && poaching) {
-    w.preContract = { promotionId: pid, type: offer.type, amount: offer.amount, weeks: offer.weeks, day: world.day };
+    w.preContract = { promotionId: pid, type: offer.type, amount: offer.amount, weeks: offer.weeks, day: world.day, exclusive: excl, ...(offer.clauses ? { clauses: offer.clauses } : {}) };
     delete w.talks;
     if (pid === world.playerPromotionId) settleContractMessages(world, w.id, 'signed');
     return { status: 'accepted', message: `${w.name} agreed to ${termsText(offer)}. They join when their ${world.promotions[w.contract!.promotionId].abbr} deal ends on ${formatDate(world.startDate, w.contract!.endDay, false)}.` };
   }
   if (ratio >= 0.995 || agreed) {
-    sign(world, w, pid, offer);
-    return { status: 'accepted', message: renewing ? `${w.name} re-signed: ${termsText(offer)}.` : `${w.name} signed: ${termsText(offer)}.` };
+    const left = now && excl ? contractsOf(w).map((c) => world.promotions[c.promotionId].abbr) : [];
+    sign(world, w, pid, { ...offer, exclusive: excl });
+    return {
+      status: 'accepted',
+      message: renewing ? `${w.name} re-signed: ${termsText(offer)}.`
+        : now && !excl ? `${w.name} signed a side deal: ${termsText(offer)}. They keep working for ${contractsOf(w).filter((c) => c.promotionId !== pid).map((c) => world.promotions[c.promotionId].abbr).join(', ')}.`
+          : `${w.name} signed: ${termsText(offer)}.${left.length ? ` They leave ${left.join(', ')}.` : ''}`,
+    };
   }
   t.rounds++;
   if (t.rounds >= 3 && ratio < 0.9) {
@@ -143,7 +180,7 @@ export function negotiate(world: World, wid: string, pid: string, offer: Contrac
   }
   if (ratio >= 0.75) {
     // Meet partway: the closer the offer, the more they give.
-    const counter = { ...offer, amount: roundMoney(want.amount - (want.amount - offer.amount) * 0.25) };
+    const counter = { ...offer, exclusive: excl, amount: roundMoney(want.amount - (want.amount - offer.amount) * 0.25) };
     t.counter = counter;
     return { status: 'counter', message: `${w.name} wants ${termsText(counter)}.`, counter };
   }
@@ -160,18 +197,30 @@ export function settleContractMessages(world: World, wid: string, answer: 'offer
 
 export function termsText(o: ContractOffer) {
   const len = o.weeks % 52 === 0 ? `${o.weeks / 52} year${o.weeks === 52 ? '' : 's'}` : `${o.weeks} weeks`;
-  return `${formatMoney(o.amount)} ${o.type === 'written' ? 'a week' : 'per show'} for ${len}`;
+  const excl = o.exclusive === undefined ? '' : o.exclusive ? ', exclusive' : ', non-exclusive';
+  return `${formatMoney(o.amount)} ${o.type === 'written' ? 'a week' : 'per show'}${excl} for ${len}`;
 }
+
+const sameClauses = (a?: ContractClauses, b?: ContractClauses) => JSON.stringify(a ?? {}) === JSON.stringify(b ?? {});
 
 /** Put a wrestler under contract. A renewal extends from the current end date. */
 export function sign(world: World, w: Wrestler, pid: string, offer: ContractOffer) {
-  const renewing = w.contract?.promotionId === pid;
-  const from = renewing ? Math.max(w.contract!.endDay, world.day) : world.day;
-  w.contract = {
+  const old = contractWith(w, pid);
+  const renewing = Boolean(old);
+  const exclusive = offerExclusive(world, pid, offer);
+  // A side deal needs every other deal to be non-exclusive too.
+  if (!exclusive && !old && contractsOf(w).some((c) => c.exclusive)) return;
+  // An exclusive deal ends every other one.
+  if (exclusive) for (const c of contractsOf(w)) if (c.promotionId !== pid) leaveDeal(world, w, c.promotionId);
+  const from = old ? Math.max(old.endDay, world.day) : world.day;
+  const deal: WrestlerContract = {
     promotionId: pid, type: offer.type, amount: offer.amount,
-    startDay: renewing ? w.contract!.startDay : world.day, endDay: from + offer.weeks * 7,
-    exclusive: offer.type === 'written',
+    startDay: old ? old.startDay : world.day, endDay: from + offer.weeks * 7,
+    exclusive, ...(offer.clauses && Object.keys(offer.clauses).length ? { clauses: offer.clauses } : {}),
   };
+  if (old && w.contract !== old) w.sideDeals = w.sideDeals!.map((c) => (c === old ? deal : c));
+  else if (!old && w.contract) (w.sideDeals ??= []).push(deal);
+  else w.contract = deal;
   delete w.rivalOffer;
   delete w.preContract;
   delete w.talks;
@@ -188,41 +237,62 @@ export function sign(world: World, w: Wrestler, pid: string, offer: ContractOffe
 }
 
 /** Leave the company with no payout (lost a loser-leaves-town match). */
-export function leaveCompany(world: World, w: Wrestler) {
-  const c = w.contract;
+export function leaveCompany(world: World, w: Wrestler, pid = w.contract?.promotionId) {
+  if (!pid || !worksFor(w, pid)) return;
+  if (w.contract?.promotionId === pid) { delete w.rivalOffer; delete w.preContract; }
+  leaveDeal(world, w, pid, 'left');
+}
+
+/**
+ * End one deal: off that promotion's cards, out of its titles and feuds. If it was the
+ * main contract, a side deal becomes the main one. The manager link goes if they no longer
+ * share a roster, and a promotion that owns the ring name keeps it.
+ */
+export function leaveDeal(world: World, w: Wrestler, pid: string, why: 'left' | 'released' = 'left') {
+  const c = contractWith(w, pid);
   if (!c) return;
-  dropFromCards(world, w.id, c.promotionId);
-  delete w.contract;
-  delete w.promise;
-  delete w.rivalOffer;
-  delete w.preContract;
-  for (const t of Object.values(world.titles)) if (t.holderIds.includes(w.id)) endReign(world, t, 'left');
-  for (const f of Object.values(world.feuds)) if (!f.endedDay && (f.sideA.includes(w.id) || f.sideB.includes(w.id))) f.endedDay = world.day;
+  dropFromCards(world, w.id, pid);
+  if (w.contract === c) {
+    const [next, ...rest] = w.sideDeals ?? [];
+    if (next) w.contract = next; else delete w.contract;
+    if (rest.length) w.sideDeals = rest; else delete w.sideDeals;
+  } else {
+    w.sideDeals = w.sideDeals!.filter((x) => x !== c);
+    if (!w.sideDeals.length) delete w.sideDeals;
+  }
+  if (w.promise && !worksFor(w, world.playerPromotionId)) delete w.promise;
+  for (const t of Object.values(world.titles)) if (t.promotionId === pid && t.holderIds.includes(w.id)) endReign(world, t, why);
+  for (const f of Object.values(world.feuds)) if (!f.endedDay && f.promotionId === pid && (f.sideA.includes(w.id) || f.sideB.includes(w.id))) f.endedDay = world.day;
+  afterLeaving(world, w, pid, c);
 }
 
 /** Let a wrestler go. Written deals pay out four weeks. */
-export function release(world: World, wid: string) {
+export function release(world: World, wid: string, pid = world.wrestlers[wid]?.contract?.promotionId) {
   const w = world.wrestlers[wid];
-  const c = w.contract;
+  const c = pid ? contractWith(w, pid) : undefined;
   if (!c) return;
   const p = world.promotions[c.promotionId];
-  if (c.type === 'written') p.money -= c.amount * 4;
-  dropFromCards(world, w.id, p.id);
-  delete w.contract;
-  delete w.promise;
-  delete w.rivalOffer;
-  for (const t of Object.values(world.titles)) if (t.holderIds.includes(w.id)) endReign(world, t, 'released');
-  for (const f of Object.values(world.feuds)) if (!f.endedDay && (f.sideA.includes(w.id) || f.sideB.includes(w.id))) f.endedDay = world.day;
+  p.money -= releaseCost(c);
+  const main = w.contract === c;
+  leaveDeal(world, w, p.id, 'released');
+  if (main) delete w.rivalOffer;
+  if (c.clauses?.noCompete) w.noCompete = { promotionId: p.id, until: world.day + c.clauses.noCompete * 7 };
   w.morale = 50;
   // Released early: a deal they already agreed elsewhere starts now.
-  if (w.preContract) joinPreContract(world, w);
+  if (w.preContract && !w.contract) joinPreContract(world, w);
+}
+
+/** What letting them go costs: four weeks of a written deal, or the buyout fee if the deal has an exit clause. */
+export function releaseCost(c: WrestlerContract): number {
+  if (c.clauses?.buyout !== undefined) return c.clauses.buyout;
+  return c.type === 'written' ? c.amount * 4 : 0;
 }
 
 function joinPreContract(world: World, w: Wrestler) {
   const pc = w.preContract!;
   const to = world.promotions[pc.promotionId];
   const from = w.contract ? world.promotions[w.contract.promotionId] : undefined;
-  if (w.contract) { leaveTitles(world, w); delete w.contract; delete w.promise; }
+  for (const c of contractsOf(w)) if (c.promotionId !== to.id && ((pc.exclusive ?? true) || c.exclusive || c.endDay <= world.day)) leaveDeal(world, w, c.promotionId);
   sign(world, w, to.id, pc);
   if (to.id === world.playerPromotionId) {
     addInbox(world, { category: 'contract', title: `${w.name} has joined ${to.name}`, body: `${from ? `${w.name}'s deal with ${from.name} is over.` : `${w.name} was let go early.`} They are on your roster now: ${termsText(pc)}.`, ref: { type: 'wrestler', id: w.id } });
@@ -233,9 +303,12 @@ function joinPreContract(world: World, w: Wrestler) {
 export function dailyContracts(world: World) {
   let rng: Rng | undefined;
   for (const w of Object.values(world.wrestlers)) {
-    if (!w.contract || w.retired || w.contract.endDay > world.day) continue;
-    rng ??= new Rng(hashString(`${world.seed}:expiry:${world.day}`));
-    expire(world, w, rng);
+    if (w.retired) continue;
+    for (const c of contractsOf(w)) {
+      if (c.endDay > world.day) continue;
+      rng ??= new Rng(hashString(`${world.seed}:expiry:${world.day}`));
+      if (c === w.contract) expire(world, w, rng); else expireSide(world, w, c, rng);
+    }
   }
 }
 
@@ -249,7 +322,7 @@ export function weeklyContracts(world: World) {
   const rng = new Rng(hashString(`${world.seed}:contracts:${world.day}`));
   const me = world.playerPromotionId;
   for (const p of Object.values(world.promotions)) {
-    p.rosterTarget ??= Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === p.id).length;
+    p.rosterTarget ??= Object.values(world.wrestlers).filter((w) => worksFor(w, p.id)).length;
   }
 
   for (const w of Object.values(world.wrestlers)) {
@@ -262,6 +335,9 @@ export function weeklyContracts(world: World) {
       expire(world, w, rng);
       continue;
     }
+    for (const sd of w.sideDeals ?? []) if (sd.endDay <= world.day) expireSide(world, w, sd, rng);
+    const side = w.sideDeals?.find((x) => x.promotionId === me);
+    if (side) sideReminder(world, w, side);
     if (!mine) continue;
 
     // Reminders.
@@ -298,7 +374,7 @@ export function weeklyContracts(world: World) {
 function pickSuitor(world: World, w: Wrestler, rng: Rng): Promotion | undefined {
   const pop = Math.max(...Object.values(w.popularity));
   const options = Object.values(world.promotions).filter((p) => {
-    if (p.id === world.playerPromotionId || p.id === w.contract?.promotionId || !canWorkFor(p, w)) return false;
+    if (p.id === world.playerPromotionId || worksFor(w, p.id) || !canWorkFor(p, w) || !policyAllows(p, true)) return false;
     const ask = askingSalary(w, p.size, p.homeRegion);
     // They want people roughly at or above their level, and only spend what they have.
     return p.money > ask * 60 && pop >= p.popularity[p.homeRegion] * 0.4 && interestIn(world, w, p.id) >= 35;
@@ -315,8 +391,7 @@ function expire(world: World, w: Wrestler, rng: Rng) {
   const offer = w.rivalOffer;
   if (offer) {
     const rival = world.promotions[offer.promotionId];
-    leaveTitles(world, w);
-    delete w.contract;
+    leaveDeal(world, w, c.promotionId);
     sign(world, w, rival.id, offer);
     if (mine) addInbox(world, { category: 'contract', title: `${w.name} has left for ${rival.name}`, body: `${w.name}'s contract ran out and they took ${rival.name}'s offer: ${termsText(offer)}.`, ref: { type: 'wrestler', id: w.id } });
     return;
@@ -324,30 +399,45 @@ function expire(world: World, w: Wrestler, rng: Rng) {
   if (!mine) {
     // AI promotions renew everyone who wants to stay.
     const pers = personalityOf(w);
-    if (w.morale < 30 && pers.loyalty < 55) { leaveTitles(world, w); delete w.contract; return; }
+    if (w.morale < 30 && pers.loyalty < 55) { leaveDeal(world, w, c.promotionId); return; }
     const ask = askingSalary(w, p.size, p.homeRegion) * (c.type === 'per_appearance' ? 0.6 : 1);
     c.amount = roundMoney(ask);
     c.startDay = world.day;
     c.endDay = world.day + rng.pick([52, 104]) * 7;
     return;
   }
-  leaveTitles(world, w);
-  delete w.contract;
-  delete w.promise;
+  leaveDeal(world, w, c.promotionId);
   addInbox(world, {
-    category: 'contract', title: `${w.name} is now a free agent`,
+    category: 'contract', title: w.contract ? `${w.name}'s deal with you has ended` : `${w.name} is now a free agent`,
     body: `${w.name}'s contract ran out. They're on the open market; you can still make them an offer, but so can everyone else.`,
     ref: { type: 'wrestler', id: w.id }, actions: [{ id: 'open_contract', label: 'Make an offer' }, { id: 'pass', label: 'Not interested' }], topic: 'contract',
   });
 }
 
-function leaveTitles(world: World, w: Wrestler) {
-  if (w.contract) dropFromCards(world, w.id, w.contract.promotionId);
-  for (const t of Object.values(world.titles)) {
-    if (!t.holderIds.includes(w.id)) continue;
-    endReign(world, t, 'left');
+/** A side deal ran out: AI promotions renew it if the wrestler is happy; the player is told. */
+function expireSide(world: World, w: Wrestler, c: WrestlerContract, rng: Rng) {
+  const p = world.promotions[c.promotionId];
+  if (p.id !== world.playerPromotionId) {
+    if (w.morale >= 40 && rng.chance(0.7)) { c.startDay = world.day; c.endDay = world.day + rng.pick([26, 52]) * 7; return; }
+    leaveDeal(world, w, p.id);
+    return;
   }
-  for (const f of Object.values(world.feuds)) if (!f.endedDay && (f.sideA.includes(w.id) || f.sideB.includes(w.id))) f.endedDay = world.day;
+  leaveDeal(world, w, p.id);
+  addInbox(world, {
+    category: 'contract', title: `${w.name}'s deal with you has ended`,
+    body: `${w.name}'s non-exclusive deal ran out. They still work for ${contractsOf(w).map((x) => world.promotions[x.promotionId].name).join(', ') || 'nobody'}; you can make a new offer.`,
+    ref: { type: 'wrestler', id: w.id }, actions: [{ id: 'open_contract', label: 'Make an offer' }, { id: 'pass', label: 'Not interested' }], topic: 'contract',
+  });
+}
+
+function sideReminder(world: World, w: Wrestler, c: WrestlerContract) {
+  const left = Math.ceil((c.endDay - world.day) / 7);
+  if (left !== 4) return;
+  addInbox(world, {
+    category: 'contract', title: `${w.name}'s deal ends in 4 weeks`,
+    body: `${w.name}'s non-exclusive deal (${termsText({ type: c.type, amount: c.amount, weeks: 52 }).replace(/ for .*/, '')}) ends ${formatDate(world.startDate, c.endDay, false)}.`,
+    ref: { type: 'wrestler', id: w.id }, actions: [{ id: 'open_contract', label: 'Negotiate' }, { id: 'pass', label: 'Not interested' }], topic: 'contract',
+  });
 }
 
 /** Women's promotions only sign women. */
@@ -358,17 +448,25 @@ export function canWorkFor(p: Promotion, w: Wrestler) {
 /** AI promotions sign free agents to stay at their usual roster size. */
 function aiSignings(world: World, rng: Rng) {
   const free = Object.values(world.wrestlers).filter((w) => !w.contract && !w.retired);
-  if (!free.length) return;
+  // Wrestlers on non-exclusive deals can be signed on the side by promotions that allow it.
+  const open = Object.values(world.wrestlers).filter((w) => openToSideDeals(w) && !w.managerOnly);
+  if (!free.length && !open.length) return;
   for (const p of Object.values(world.promotions)) {
     if (p.id === world.playerPromotionId) continue;
-    const size = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === p.id).length;
+    const size = Object.values(world.wrestlers).filter((w) => worksFor(w, p.id)).length;
     if (size >= (p.rosterTarget ?? size) || !rng.chance(0.5)) continue;
-    const pick = free
-      .filter((w) => !w.contract && canWorkFor(p, w) && !(w.barred && w.barred.promotionId === p.id && w.barred.until > world.day) && interestIn(world, w, p.id) >= 30 && askingSalary(w, p.size, p.homeRegion) * 40 < p.money)
+    const blocked = (w: Wrestler) => (w.barred && w.barred.promotionId === p.id && w.barred.until > world.day) || (w.noCompete && w.noCompete.promotionId !== p.id && w.noCompete.until > world.day);
+    const pool = [...free, ...(policyAllows(p, false) ? open.filter((w) => !worksFor(w, p.id) && (w.sideDeals?.length ?? 0) < 2) : [])];
+    const pick = pool
+      .filter((w) => (!w.contract || openToSideDeals(w)) && !worksFor(w, p.id) && canWorkFor(p, w) && !blocked(w) && interestIn(world, w, p.id) >= 30 && askingSalary(w, p.size, p.homeRegion) * 40 < p.money)
       .sort((a, b) => b.popularity[p.homeRegion] - a.popularity[p.homeRegion])[0];
     if (!pick) continue;
     const talkedToUs = pick.talks && world.day - pick.talks.lastDay < 30;
-    sign(world, pick, p.id, { type: p.size === 'local' ? 'per_appearance' : 'written', amount: demands(world, pick, p.id, p.size === 'local' ? 'per_appearance' : 'written').amount, weeks: 52 });
+    const side = Boolean(pick.contract);
+    const type: WrestlerContract['type'] = side || p.size === 'local' ? 'per_appearance' : 'written';
+    const exclusive = side ? false : defaultExclusive(p, type);
+    const clauses = side ? undefined : aiClauses(world, pick, p, type, rng);
+    sign(world, pick, p.id, { type, amount: demands(world, pick, p.id, type, 52, exclusive, clauses).amount, weeks: 52, exclusive, ...(clauses ? { clauses } : {}) });
     if (talkedToUs) addInbox(world, { category: 'contract', title: `${pick.name} signed with ${p.name}`, body: `While you were talking, ${p.name} signed ${pick.name}.`, ref: { type: 'wrestler', id: pick.id } });
   }
 }

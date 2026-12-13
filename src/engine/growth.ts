@@ -16,6 +16,7 @@ import { REGION_IDS } from './regions';
 import { formatMoney, productionOf, showCosts } from './economy';
 import { contractForTemplate } from './tv';
 import { clamp, mean } from './util';
+import { worksFor } from './deals';
 
 const SIZES: PromotionSize[] = ['local', 'regional', 'national', 'global'];
 
@@ -34,7 +35,7 @@ const VENUE_DOWN: Record<VenueSize, VenueSize> = { bar: 'bar', hall: 'bar', aren
 /** Share of popularity that wears off each week without shows to keep it up. */
 const EROSION = 0.0015;
 
-const roster = (world: World, p: Promotion) => Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === p.id && !w.retired);
+const roster = (world: World, p: Promotion) => Object.values(world.wrestlers).filter((w) => worksFor(w, p.id) && !w.retired);
 
 /** Weekly running costs: salaries plus a week's share of the shows. */
 export function weeklyCosts(world: World, p: Promotion) {

@@ -37,6 +37,7 @@ const PROMOTION_COLS: Col[] = [
   c('money', 'n', 'Money in the bank.'),
   c('ticketPrice', 'n', 'Average ticket price.'),
   c('womenOnly', 'b', 'TRUE for a women\'s promotion: only women can sign.'),
+  c('contractPolicy', 's', 'Who it signs: exclusive deals only, non-exclusive only (open), or both (mixed). Empty = by size.', ['exclusive', 'mixed', 'open']),
 ];
 
 const SHOW_COLS: Col[] = [
@@ -87,6 +88,15 @@ const WRESTLER_COLS: Col[] = [
   c('contract.start', 'd', 'YYYY-MM-DD.'),
   c('contract.ends', 'd', 'YYYY-MM-DD.'),
   c('contract.exclusive', 'b', 'TRUE if they can only work for this promotion.'),
+  c('contract.clauses.creative', 'b', 'Creative control: TRUE if they can refuse to lose clean or turn.'),
+  c('contract.clauses.dates', 'n', 'Guaranteed appearances every 4 weeks.'),
+  c('contract.clauses.ppvBonus', 'n', 'Bonus per special event worked.'),
+  c('contract.clauses.buyout', 'n', 'Exit clause: fee to let them go (they can leave on 30 days\' notice).'),
+  c('contract.clauses.nameRights', 'b', 'TRUE if the promotion owns the ring name.'),
+  c('contract.clauses.noCompete', 'n', 'Weeks they can\'t work for a rival after leaving early.'),
+  c('sideDeals', 'list', 'Other promotions they work for on non-exclusive deals, separated with ";". Their main contract becomes non-exclusive.', undefined, 24),
+  c('manager', 's', 'Their manager or valet: a wrestler name or id on the same roster.'),
+  c('managerOnly', 'b', 'TRUE if they only work as a manager and don\'t wrestle.'),
   ...group('popularity', REGIONS, '0-100 in that region.'),
   ...group('attrs', ATTRS, 'Attribute, 0-100.'),
   ...group('hidden', ['potential', 'consistency', 'professionalism', 'ego', 'injuryProneness'], 'Hidden trait, 0-100. Potential is the ceiling they can grow to.'),
@@ -146,7 +156,7 @@ function set(o: Item, path: string, value: unknown) {
 function toCell(v: unknown, col: Col): Cell {
   if (v === undefined || v === null) return null;
   if (col.kind === 'json') return JSON.stringify(v);
-  if (Array.isArray(v)) return v.join('; ');
+  if (Array.isArray(v)) return v.map((x) => (x && typeof x === 'object' ? String((x as Item).promotion ?? JSON.stringify(x)) : x)).join('; ');
   if (typeof v === 'object') return JSON.stringify(v);
   return v as Cell;
 }

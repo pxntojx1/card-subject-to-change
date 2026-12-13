@@ -10,6 +10,7 @@ import { Rng, hashString } from './rng';
 import { addAlert } from './inbox';
 import { popularityIn, starsLabel } from './ratings/wrestler';
 import { regionName } from './regions';
+import { worksFor } from './deals';
 
 const FEED_CAP = 500;
 
@@ -1110,7 +1111,7 @@ export function dailyPosts(world: World) {
   const refs = { promotionId: me.id };
   const say = (bank: Bank, mood: PostMood, vars: Record<string, string | number | undefined> = {}, author: PostAuthor = fan(rng), extra: Partial<Post> = {}) =>
     post(world, rng, region, author, bank, mood, { ...base, ...vars }, { ...refs, ...extra });
-  const roster = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === me.id && !w.retired);
+  const roster = Object.values(world.wrestlers).filter((w) => worksFor(w, me.id) && !w.retired);
 
   // Hype for an upcoming special, 1 to 3 days out.
   const next = Object.values(world.events).find((e) => e.promotionId === me.id && !e.result && e.kind === 'special' && e.day - world.day >= 1 && e.day - world.day <= 3);
@@ -1228,7 +1229,7 @@ function chatter(world: World, rng: Rng) {
   const promos = Object.values(world.promotions);
   const p = rng.chance(0.4) ? world.promotions[world.playerPromotionId] : rng.weighted(promos.map((x) => [x, 5 + x.prestige] as [Promotion, number]));
   const stars = Object.values(world.wrestlers)
-    .filter((w) => w.contract?.promotionId === p.id && !w.retired)
+    .filter((w) => worksFor(w, p.id) && !w.retired)
     .sort((a, b) => popularityIn(b, p.homeRegion) - popularityIn(a, p.homeRegion))
     .slice(0, 8);
   if (!stars.length) return;

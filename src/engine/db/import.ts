@@ -8,6 +8,9 @@ import { createTitles, emptyWorld, signWrestler } from '../generate/world';
 import { clamp } from '../util';
 import { dayOf } from '../calendar';
 import { defaultDatabase } from './defaults';
+import { contractsOf, worksFor } from '../deals';
+import { setManager } from '../managers';
+import { askingSalary } from '../economy';
 
 /**
  * CUSTOM DATABASE FORMAT
@@ -60,7 +63,15 @@ const wrestlerSchema = z.object({
     start: date,
     ends: date,
     exclusive: z.boolean(),
+    clauses: z.object({
+      creative: z.boolean(), dates: z.number().int().min(0).max(12), ppvBonus: z.number().min(0), buyout: z.number().min(0), nameRights: z.boolean(), noCompete: z.number().int().min(0).max(104),
+    }).partial(),
   }).partial().optional(),
+  /** Other promotions they work for on non-exclusive deals: ids or abbreviations, or detailed deals. */
+  sideDeals: z.array(z.union([z.string(), z.object({ promotion: z.string(), type: z.enum(['written', 'per_appearance']).optional(), salary: z.number().min(0).optional(), ends: date.optional() })])).optional(),
+  /** Their manager: a wrestler id or name on the same roster. */
+  manager: z.string().optional(),
+  managerOnly: z.boolean().optional(),
 });
 
 const showSchema = z.object({
@@ -95,6 +106,8 @@ const promotionSchema = z.object({
   ticketPrice: z.number().min(0).optional(),
   /** Women's promotion: only women can sign. */
   womenOnly: z.boolean().optional(),
+  /** Who it signs: exclusive deals only, non-exclusive only, or both. */
+  contractPolicy: z.enum(['exclusive', 'mixed', 'open']).optional(),
   /** Overrides the database's fillRosters for this promotion. */
   fillRoster: z.boolean().optional(),
   matchStyle: z.enum(['workrate', 'strong_style', 'lucha', 'entertainment', 'comedy', 'hardcore', 'technical', 'old_school', 'spotfest']).optional(),
@@ -281,7 +294,7 @@ export function importDatabase(json: unknown, seed = 12345): ImportResult {
       id, name: pd.name, abbr: pd.abbr, size: pd.size, homeRegion: pd.homeRegion, popularity,
       prestige: pd.prestige ?? popularity[pd.homeRegion], money: pd.money ?? { local: 80_000, regional: 500_000, national: 8_000_000, global: 50_000_000 }[pd.size],
       ticketPrice: pd.ticketPrice ?? { local: 15, regional: 25, national: 40, global: 60 }[pd.size], shows, aiControlled: true,
-      matchStyle: pd.matchStyle ?? 'workrate', ...(pd.womenOnly ? { womenOnly: true } : {}),
+      matchStyle: pd.matchStyle ?? 'workrate', ...(pd.womenOnly ? { womenOnly: true } : {}), ...(pd.contractPolicy ? { contractPolicy: pd.contractPolicy } : {}),
     };
     world.promotions[id] = p;
     promoByRef.set(id.toLowerCase(), p);
@@ -304,6 +317,7 @@ export function importDatabase(json: unknown, seed = 12345): ImportResult {
   }
 
   const lost = new Map<string, string[]>();
+  const managerRefs = new Map<string, string>();
   for (const wd of db.wrestlers) {
     const id = wd.id ?? `w${world.nextId++}`;
     const promo = wd.promotion ? promoByRef.get(wd.promotion.toLowerCase()) : undefined;
@@ -333,9 +347,33 @@ export function importDatabase(json: unknown, seed = 12345): ImportResult {
       if (cd.start) c.startDay = toDay(cd.start);
       if (cd.ends) c.endDay = toDay(cd.ends);
       if (cd.exclusive !== undefined) c.exclusive = cd.exclusive;
+      if (cd.clauses && Object.keys(cd.clauses).length) c.clauses = { ...cd.clauses };
       if (c.endDay < 14) { warnings.push(`${wd.name}: contract ends before the game starts, extended to 4 weeks in.`); c.endDay = 28; }
     }
+    if (wd.managerOnly) w.managerOnly = true;
+    if (promo && wd.sideDeals?.length) {
+      for (const sd of wd.sideDeals) {
+        const ref = typeof sd === 'string' ? sd : sd.promotion;
+        const other = promoByRef.get(ref.toLowerCase());
+        if (!other) { warnings.push(`${wd.name}: unknown promotion "${ref}" in their side deals, left out.`); continue; }
+        if (other.id === promo.id || w.sideDeals?.some((x) => x.promotionId === other.id)) continue;
+        const type = (typeof sd === 'object' && sd.type) || 'per_appearance';
+        const amount = (typeof sd === 'object' && sd.salary) || Math.round(askingSalary(w, other.size, other.homeRegion) * (type === 'written' ? 0.85 : 0.6) / 50) * 50;
+        (w.sideDeals ??= []).push({ promotionId: other.id, type, amount, startDay: w.contract!.startDay, endDay: typeof sd === 'object' && sd.ends ? toDay(sd.ends) : w.contract!.endDay, exclusive: false });
+      }
+      if (w.sideDeals?.length) w.contract!.exclusive = false;
+    }
     world.wrestlers[id] = w;
+    if (wd.manager) managerRefs.set(id, wd.manager);
+  }
+  // Managers point at other wrestlers, so they're linked once everyone is in.
+  const byName = new Map(Object.values(world.wrestlers).map((x) => [x.name.toLowerCase(), x.id]));
+  for (const [cid, ref] of managerRefs) {
+    const mid = world.wrestlers[ref] ? ref : byName.get(ref.toLowerCase());
+    const cw = world.wrestlers[cid];
+    if (!mid || mid === cid) { warnings.push(`${cw.name}: manager "${ref}" not found, left out.`); continue; }
+    if (!contractsOf(cw).some((c) => worksFor(world.wrestlers[mid], c.promotionId))) { warnings.push(`${cw.name}: their manager ${world.wrestlers[mid].name} works elsewhere, left out.`); continue; }
+    setManager(world, cw, mid);
   }
 
   for (const [ref, names] of lost) {
@@ -387,7 +425,7 @@ export function importDatabase(json: unknown, seed = 12345): ImportResult {
       };
       world.titles[t.id] = t;
     }
-    let rosterCount = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === p.id).length;
+    let rosterCount = Object.values(world.wrestlers).filter((w) => worksFor(w, p.id)).length;
     const minimum = { local: 12, regional: 18, national: 30, global: 45 }[p.size];
     if ((pd.fillRoster ?? db.fillRosters) && rosterCount < minimum) {
       const level = { local: 40, regional: 46, national: 55, global: 62 }[p.size];
@@ -411,7 +449,7 @@ export function importDatabase(json: unknown, seed = 12345): ImportResult {
     for (const td of db.teams) {
       const p = promoByRef.get(td.promotion.toLowerCase());
       const members = td.members.map(findWrestler);
-      if (!p || members.some((m) => !m || m.contract?.promotionId !== p.id)) { skipped.push(td.name); continue; }
+      if (!p || members.some((m) => !m || !worksFor(m, p.id))) { skipped.push(td.name); continue; }
       const ids = members.map((m) => m!.id);
       const leader = td.leader ? findWrestler(td.leader)?.id : undefined;
       const formedDay = td.formed ? toDay(td.formed) : -60;

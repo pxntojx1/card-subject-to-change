@@ -8,6 +8,7 @@ import { Score, StarRating, Trend } from '../components';
 import { useSticky } from '../sticky';
 import { CARD_LABEL, FilterBar, NO_FILTER, feuding, matchesFilter } from '../WrestlerFilter';
 import { TalentCard } from '../TalentCard';
+import { worksFor } from '../../engine';
 
 type Scope = 'mine' | 'free' | 'all';
 const CARD_RANK = { main: 0, upper: 1, mid: 2, lower: 3, opener: 4, jobber: 5 } as const;
@@ -34,7 +35,7 @@ export function RosterPage({ world, go, free = false }: GameCtx & { free?: boole
     const inFeud = feuding(world);
     const ending = new Set(scope === 'free' ? expiringElsewhere(world).map((w) => w.id) : []);
     return Object.values(world.wrestlers)
-      .filter((w) => !w.retired && (scope === 'mine' ? w.contract?.promotionId === me.id : scope === 'free' ? !w.contract || ending.has(w.id) : true))
+      .filter((w) => !w.retired && (scope === 'mine' ? worksFor(w, me.id) : scope === 'free' ? !w.contract || ending.has(w.id) : true))
       .filter((w) => matchesFilter(world, w, filter, inFeud))
       .map((w) => {
         const pot = potentialEstimate(world, w);

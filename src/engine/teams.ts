@@ -11,6 +11,7 @@ import { popularityIn } from './ratings/wrestler';
 import { Rng, hashString } from './rng';
 import type { Feud, MatchSegment, Team, Title, World, Wrestler } from './types';
 import { clamp, newId, round1 } from './util';
+import { worksFor } from './deals';
 
 export const TAG_SIZE = { min: 2, max: 3 };
 export const STABLE_SIZE = { min: 3, max: 6 };
@@ -73,7 +74,7 @@ export function teamProblem(world: World, pid: string, kind: Team['kind'], membe
     return kind === 'tag' ? 'A tag team has 2 or 3 members.' : 'A faction has 3 to 6 members.';
   for (const id of memberIds) {
     const w = world.wrestlers[id];
-    if (!w || w.contract?.promotionId !== pid) return `${w?.name ?? 'Someone'} isn't on your roster.`;
+    if (!w || !worksFor(w, pid)) return `${w?.name ?? 'Someone'} isn't on your roster.`;
     const other = teamsOf(world, id).find((t) => t.kind === kind && t.id !== ignore);
     if (other) return `${w.name} is already in ${other.name}.`;
   }
@@ -170,7 +171,7 @@ export function weeklyTeams(world: World) {
     // Members who left the promotion leave the group.
     for (const id of [...t.memberIds]) {
       const w = world.wrestlers[id];
-      if (!w || w.contract?.promotionId !== t.promotionId || w.retired) removeFromTeam(world, t, id, `${w?.name ?? 'A member'} left the promotion.`);
+      if (!w || !worksFor(w, t.promotionId) || w.retired) removeFromTeam(world, t, id, `${w?.name ?? 'A member'} left the promotion.`);
     }
     if (!active(t)) continue;
     if (world.day - lastTeamed(t) > 42) t.chemistry = round1(Math.max(0, t.chemistry - 0.5));
@@ -198,7 +199,7 @@ export function weeklyTeams(world: World) {
 function newStable(world: World, pid: string, teamed: Set<string>, rng: Rng) {
   const p = world.promotions[pid];
   const roster = Object.values(world.wrestlers)
-    .filter((w) => w.contract?.promotionId === pid && !w.retired && !teamed.has(w.id))
+    .filter((w) => worksFor(w, pid) && !w.retired && !teamed.has(w.id))
     .sort((a, b) => popularityIn(b, p.homeRegion) - popularityIn(a, p.homeRegion));
   const leader = roster.find((w) => w.alignment === 'heel' && (w.cardPosition === 'upper' || w.cardPosition === 'main'));
   if (!leader) return;
@@ -225,7 +226,7 @@ function aiNewTeams(world: World, rng: Rng) {
     const women = tags.filter((t) => world.wrestlers[t.memberIds[0]]?.gender === 'female').length;
     const gender = p.womenOnly || (p.size !== 'local' && women < 2 && rng.chance(0.35)) ? 'female' : 'male';
     const pool = Object.values(world.wrestlers)
-      .filter((w) => w.contract?.promotionId === p.id && !w.retired && w.gender === gender && !teamed.has(w.id) && !champs.has(w.id)
+      .filter((w) => worksFor(w, p.id) && !w.retired && w.gender === gender && !teamed.has(w.id) && !champs.has(w.id)
         && (w.cardPosition === 'mid' || w.cardPosition === 'lower'))
       .sort((a, b) => popularityIn(b, p.homeRegion) - popularityIn(a, p.homeRegion));
     const a = pool[rng.int(0, Math.min(3, pool.length - 1))];
@@ -324,7 +325,7 @@ export function generateTeams(world: World) {
     const region = p.homeRegion;
     const champs = new Set(Object.values(world.titles).filter((t) => t.promotionId === p.id).flatMap((t) => t.holderIds));
     const roster = Object.values(world.wrestlers)
-      .filter((w) => w.contract?.promotionId === p.id && !w.retired)
+      .filter((w) => worksFor(w, p.id) && !w.retired)
       .sort((a, b) => popularityIn(b, region) - popularityIn(a, region));
     const used = new Set<string>();
     const free = (w: Wrestler) => !used.has(w.id) && !champs.has(w.id);

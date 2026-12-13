@@ -14,6 +14,7 @@ import { incidentPost } from './social';
 import { removeFromTeam, teamsOf } from './teams';
 import type { Alignment, ScheduledEvent, Segment, SegmentResult, TurnPlan, TurnRecord, World, Wrestler } from './types';
 import { clamp, newId, round1 } from './util';
+import { worksFor } from './deals';
 
 export const ALIGNMENT_LABEL: Record<Alignment, string> = { face: 'face', heel: 'heel', tweener: 'tweener' };
 
@@ -156,7 +157,7 @@ export function aiTurns(world: World) {
   for (const p of Object.values(world.promotions)) {
     if (p.id === world.playerPromotionId || !rng.chance(0.15)) continue;
     const stale = Object.values(world.wrestlers)
-      .filter((w) => w.contract?.promotionId === p.id && !w.retired && w.alignment !== 'tweener' && w.momentum <= -15 && daysSinceTurn(world, w) >= 240)
+      .filter((w) => worksFor(w, p.id) && !w.retired && w.alignment !== 'tweener' && w.momentum <= -15 && daysSinceTurn(world, w) >= 240)
       .sort((a, b) => a.momentum - b.momentum)[0];
     if (!stale) continue;
     const to: Alignment = stale.alignment === 'face' ? 'heel' : 'face';

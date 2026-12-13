@@ -93,6 +93,22 @@ export interface HiddenAttributes {
   injuryProneness: number;
 }
 
+/** Extra terms a contract can carry. */
+export interface ContractClauses {
+  /** Creative control: they won't lose clean or turn unless they agree. */
+  creative?: boolean;
+  /** Guaranteed appearances every four weeks; missed dates are paid and hurt morale. */
+  dates?: number;
+  /** Paid on top for every special event they work. */
+  ppvBonus?: number;
+  /** Exit clause: they can leave on 30 days' notice, and the promotion can let them go for this fee. */
+  buyout?: number;
+  /** The promotion owns the ring name: they lose it when they leave. */
+  nameRights?: boolean;
+  /** Weeks they can't work for a rival after they're released or give notice. */
+  noCompete?: number;
+}
+
 export interface WrestlerContract {
   promotionId: string;
   /** Paid every week (written deal) or per show worked (per-appearance). */
@@ -100,8 +116,17 @@ export interface WrestlerContract {
   amount: number;
   startDay: number;
   endDay: number;
+  /** Exclusive: they work only here. Otherwise they can take deals with other non-exclusive promotions. */
   exclusive: boolean;
+  clauses?: ContractClauses;
+  /** Last day the date guarantee was checked. */
+  datesCheckedDay?: number;
+  /** They gave notice under an exit clause; the deal ends on endDay. */
+  notice?: boolean;
 }
+
+/** Who a promotion signs: exclusive deals only, non-exclusive only, or both. */
+export type ContractPolicy = 'exclusive' | 'mixed' | 'open';
 
 export interface Wrestler {
   id: string;
@@ -166,9 +191,21 @@ export interface Wrestler {
   /** Last day the office broke a promise to this wrestler. */
   brokenPromiseDay?: number;
   /** A rival promotion's standing offer, taken when the current deal ends. */
-  rivalOffer?: { promotionId: string; type: WrestlerContract['type']; amount: number; weeks: number; day: number };
+  rivalOffer?: { promotionId: string; type: WrestlerContract['type']; amount: number; weeks: number; day: number; exclusive?: boolean; clauses?: ContractClauses };
   /** A deal agreed with the player while still under contract elsewhere; it starts when the current one ends. */
-  preContract?: { promotionId: string; type: WrestlerContract['type']; amount: number; weeks: number; day: number };
+  preContract?: { promotionId: string; type: WrestlerContract['type']; amount: number; weeks: number; day: number; exclusive?: boolean; clauses?: ContractClauses };
+  /** Non-exclusive deals with other promotions, on top of the main contract (which is then non-exclusive too). */
+  sideDeals?: WrestlerContract[];
+  /** Can't sign with anyone but this promotion until the day (non-compete clause). */
+  noCompete?: { promotionId: string; until: number };
+  /** Ring names they had to give up (the promotion owned them). */
+  formerNames?: string[];
+  /** Their manager or valet: another wrestler on the same roster. */
+  managerId?: string;
+  /** How well they get on with their manager, 0-100. */
+  managerBond?: number;
+  /** Works only as a manager: doesn't wrestle. */
+  managerOnly?: boolean;
   /** Day they hung up the boots, and the promotion they retired from. */
   retiredDay?: number;
   retiredFrom?: string;
@@ -181,7 +218,7 @@ export interface Wrestler {
   /** Every alignment change, oldest first. */
   turns?: TurnRecord[];
   /** Contract talks with the player's promotion. */
-  talks?: { rounds: number; lastDay: number; walkedUntil?: number; counter?: { type: WrestlerContract['type']; amount: number; weeks: number } };
+  talks?: { rounds: number; lastDay: number; walkedUntil?: number; counter?: { type: WrestlerContract['type']; amount: number; weeks: number; exclusive?: boolean; clauses?: ContractClauses } };
 }
 
 export interface Personality {
@@ -405,6 +442,8 @@ export interface Promotion {
   matchStyle?: MatchStyle;
   /** Women's promotion: only women can sign. */
   womenOnly?: boolean;
+  /** Exclusive deals only, non-exclusive only, or both. Unset: decided by size. */
+  contractPolicy?: ContractPolicy;
   /** Last change of crowd style and how long the fans take to adjust. */
   styleShift?: { from: MatchStyle; to: MatchStyle; day: number; until: number; severity: 1 | 2 | 3 };
   /** Last day the monthly roster report was sent. */

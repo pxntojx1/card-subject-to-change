@@ -1,4 +1,6 @@
 import { MATCH_RISK, drawWinner } from './card';
+import { contractWith } from './deals';
+import { ringsideEffect, withMouthpiece } from './managers';
 import { afterHurtMatch, hurtCopy, hurtPenalty, injurySeverity, isInjured } from './hurt';
 import { afterTournamentMatch } from './tournaments';
 import type {
@@ -116,6 +118,11 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
     rng,
   );
   const notes = [...r.notes];
+  // Managers at ringside.
+  const ring = ringsideEffect(world, ev, seg, rng);
+  if (ring.bonus) { r.rating = round1(Math.max(0, r.rating + ring.bonus)); (r.breakdown as Record<string, number>)['Managers'] = ring.bonus; }
+  notes.push(...ring.notes);
+  if (ring.heat && seg.feudId && world.feuds[seg.feudId]) world.feuds[seg.feudId].heat = clamp(world.feuds[seg.feudId].heat + ring.heat);
   const exp = exposure(world, ev);
   const weight = eventWeight(ev) * (isMain ? 1.3 : 1);
   const changes: Record<string, number> = {};
@@ -238,8 +245,10 @@ function endWithBlowoff(world: World, ev: ScheduledEvent, seg: MatchSegment, feu
 
 function simulateTalk(world: World, ev: ScheduledEvent, seg: TalkSegment, rng: Rng): SegmentResult {
   const ps = seg.participants.map((id) => world.wrestlers[id]);
+  // A wrestler who can't talk lets their manager do it.
+  const voiced = ps.map((w) => withMouthpiece(world, w, ev.promotionId));
   const r = rateTalkSegment(
-    { kind: seg.kind, style: styleOf(seg), participants: ps, minutes: seg.minutes, feudHeat: getHeat(world, seg.feudId), region: ev.region, context: talkContext(world, seg, ev.day) },
+    { kind: seg.kind, style: styleOf(seg), participants: voiced.map((v) => v.w), minutes: seg.minutes, feudHeat: getHeat(world, seg.feudId), region: ev.region, context: talkContext(world, seg, ev.day) },
     rng,
   );
   const exp = exposure(world, ev);
@@ -259,7 +268,9 @@ function simulateTalk(world: World, ev: ScheduledEvent, seg: TalkSegment, rng: R
     f.heat = clamp(f.heat + (4 + Math.max(0, r.rating - 45) / 8) * TALK_STYLES[styleOf(seg)].heat);
     f.peakHeat = Math.max(f.peakHeat ?? 0, f.heat);
   }
-  return { segmentId: seg.id, rating: r.rating, breakdown: r.breakdown, popularityChanges: changes, notes: [...r.notes, ...out.notes], story: out.story, upperHand: out.upperHand };
+  const mouth = voiced.filter((v) => v.by).map((v) => `${v.by!.name} did the talking for ${v.w.name}.`);
+  for (const v of voiced) if (v.by) v.by.lastAppearanceDay = world.day;
+  return { segmentId: seg.id, rating: r.rating, breakdown: r.breakdown, popularityChanges: changes, notes: [...mouth, ...r.notes, ...out.notes], story: out.story, upperHand: out.upperHand };
 }
 
 /** Recent show quality of a recurring show (for TV share). */
@@ -344,7 +355,12 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   // --- Expenses ---
   const televised = Boolean(contract) || (ev.kind === 'special' && p.size !== 'local');
   const costs = showCosts(p, { production: level, venueSize: ev.venueSize, kind: ev.kind, durationMinutes: ev.durationMinutes }, televised);
-  for (const w of participants) if (w.contract?.type === 'per_appearance') costs.talent += w.contract.amount;
+  for (const w of participants) {
+    const c = contractWith(w, ev.promotionId);
+    if (c?.type === 'per_appearance') costs.talent += c.amount;
+    // Special event bonus clause.
+    if (c?.clauses?.ppvBonus && ev.kind === 'special') costs.talent += c.clauses.ppvBonus;
+  }
   const expenses = Math.round(costs.venue + costs.crew + costs.tv + costs.talent);
 
   p.money += gate + merch + tvRevenue + ppvRevenue - expenses;

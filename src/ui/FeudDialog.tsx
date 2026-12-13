@@ -10,6 +10,7 @@ import {
   type Feud, type World, type Wrestler, activeFeuds, blowoffOutlook, bookBlowoff, bookedBlowoff, endFeud, recentBlowoff, findFeud, formatDate, inRingRating, outLabel, popularityIn, promoRating,
   promotionTitles, startFeud,
 } from '../engine';
+import { worksFor } from '../engine';
 
 const SIZES: [number, string][] = [[1, 'One on one'], [2, 'Two on two'], [3, 'Three on three']];
 const sideClass = (i: number) => `p${i + 1}`;
@@ -37,7 +38,7 @@ export function FeudDialog({ world, onClose, onCreated }: { world: World; onClos
   const sideOf = (wid: string) => sides.findIndex((g) => g.includes(wid));
   const hurt = (w: Wrestler) => (w.injuredUntil ?? -1) > world.day;
   const roster = Object.values(world.wrestlers)
-    .filter((w) => w.contract?.promotionId === me.id && !w.retired)
+    .filter((w) => worksFor(w, me.id) && !w.retired)
     .filter((w) => sideOf(w.id) >= 0 || matchesFilter(world, w, filter, inFeud))
     .sort((a, b) => popularityIn(b, me.homeRegion) - popularityIn(a, me.homeRegion));
   const champOf = (wid: string) => titles.find((t) => t.holderIds.includes(wid));

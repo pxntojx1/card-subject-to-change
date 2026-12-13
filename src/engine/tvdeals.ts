@@ -15,6 +15,7 @@ import { adjustConfidence } from './progression';
 import { popularityIn } from './ratings/wrestler';
 import { HARDCORE_TYPES, participantsOf } from './card';
 import { clamp, mean, newId, round1 } from './util';
+import { worksFor } from './deals';
 
 export const TV_LENGTHS = [26, 52, 104];
 const MIN_INTEREST: Record<TvNetwork['type'], number> = { broadcast: 2.0, cable: 1.0, streaming: 0.3, local: 0.2, ppv: 0 };
@@ -248,7 +249,7 @@ export function afterTvShow(world: World, ev: ScheduledEvent) {
   for (const k of c.clauses ?? []) {
     if (k === 'family' && ev.card.some((s) => s.kind === 'match' && HARDCORE_TYPES.includes(s.matchType))) broken.push('there was a weapons or cage match on a family-friendly show');
     if (k === 'star_power') {
-      const top = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === p.id && !w.retired && (w.injuredUntil ?? -1) <= ev.day)
+      const top = Object.values(world.wrestlers).filter((w) => worksFor(w, p.id) && !w.retired && (w.injuredUntil ?? -1) <= ev.day)
         .sort((a, b) => popularityIn(b, p.homeRegion) - popularityIn(a, p.homeRegion)).slice(0, 3).map((w) => w.id);
       const on = new Set(ev.card.flatMap(participantsOf));
       if (top.length && !top.some((id) => on.has(id))) broken.push('none of your top three stars appeared');

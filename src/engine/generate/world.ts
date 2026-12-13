@@ -10,6 +10,7 @@ import { askingSalary } from '../economy';
 import { generateWrestler, type WrestlerSeed } from './wrestler';
 import { ringName } from './names';
 import { drawRating } from '../ratings/wrestler';
+import { worksFor } from '../deals';
 
 // ---------------------------------------------------------------------------
 // Procedural world generator. The game itself starts from data/world/*.json
@@ -241,7 +242,7 @@ export function signWrestler(w: Wrestler, p: Promotion, today: number, rng: Rng)
 
 export function createTitles(world: World, p: Promotion) {
   const roster = Object.values(world.wrestlers)
-    .filter((w) => w.contract?.promotionId === p.id)
+    .filter((w) => worksFor(w, p.id))
     .sort((a, b) => drawRating(b, p.homeRegion) - drawRating(a, p.homeRegion));
   const defs: [Title['division'], string, (w: Wrestler) => boolean, number][] = p.womenOnly ? [
     ['world', `${p.abbr} World Championship`, () => true, 0],

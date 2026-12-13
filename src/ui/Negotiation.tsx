@@ -4,6 +4,7 @@ import {
   type ContractOffer, type Wrestler, type World, CONTRACT_LENGTHS, demands, formatDate, formatMoney, negotiate, settleContractMessages, termsText,
 } from '../engine';
 import { Avatar } from './art';
+import { worksFor } from '../engine';
 
 const lengthLabel = (weeks: number) => (weeks % 52 === 0 ? `${weeks / 52} year${weeks === 52 ? '' : 's'}` : `${weeks} weeks`);
 
@@ -16,7 +17,7 @@ function keenness(interest: number) {
 export function NegotiationDialog({ world, w, onClose, onDone }: { world: World; w: Wrestler; onClose: () => void; onDone: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const me = world.playerPromotionId;
-  const renewing = w.contract?.promotionId === me;
+  const renewing = worksFor(w, me);
   const [type, setType] = useState<ContractOffer['type']>(w.contract?.type ?? (world.promotions[me].size === 'local' ? 'per_appearance' : 'written'));
   const ask = demands(world, w, me, type);
   const [weeks, setWeeks] = useState(ask.weeks);

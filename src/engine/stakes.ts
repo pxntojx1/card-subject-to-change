@@ -4,6 +4,7 @@ import { STAKES } from './matchrules';
 import { retireWrestler } from './retirement';
 import { leaveCompany } from './contracts';
 import { clamp } from './util';
+import { worksFor } from './deals';
 
 /** Six months away after losing a loser-leaves-town match. */
 export const BARRED_DAYS = 182;
@@ -75,8 +76,8 @@ export function settleStakes(world: World, ev: ScheduledEvent, seg: MatchSegment
       boost(winners, 10, 2);
       notes.push(`${names(losers)} had to leave the company.`);
       for (const w of losers) {
-        const pid = w.contract?.promotionId ?? ev.promotionId;
-        if (w.contract?.promotionId === ev.promotionId) leaveCompany(world, w);
+        const pid = ev.promotionId;
+        if (worksFor(w, ev.promotionId)) leaveCompany(world, w, ev.promotionId);
         w.barred = { promotionId: pid, until: world.day + BARRED_DAYS };
       }
       tell(`${names(losers)} left the company`, `${names(losers)} lost the loser-leaves-town match at ${ev.name}. Their contract is over and they can't come back for six months.`);

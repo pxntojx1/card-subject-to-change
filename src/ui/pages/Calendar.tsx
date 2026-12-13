@@ -4,6 +4,7 @@ import { ShowsPanel } from '../ShowsPanel';
 import { Icon } from '../art';
 import { Stars } from '../components';
 import { dateOf, dayOf, formatDate, formatMoney, goOnHoliday, monthName, upcomingEvents } from '../../engine';
+import { contractWith } from '../../engine';
 
 export function ShowsPage({ world, refresh }: GameCtx) {
   return <ShowsPanel world={world} refresh={refresh} />;
@@ -55,7 +56,8 @@ export function CalendarPage({ world, go, refresh }: GameCtx) {
   const endings = new Map<number, { label: string; id?: string; kind: 'contract' | 'tv' }[]>();
   const add = (d: number, x: { label: string; id?: string; kind: 'contract' | 'tv' }) => endings.set(d, [...(endings.get(d) ?? []), x]);
   for (const w of Object.values(world.wrestlers)) {
-    if (w.contract?.promotionId === me.id && !w.retired && w.contract.endDay >= days[0] && w.contract.endDay <= days[41]) add(w.contract.endDay, { label: w.name, id: w.id, kind: 'contract' });
+    const c = contractWith(w, me.id);
+    if (c && !w.retired && c.endDay >= days[0] && c.endDay <= days[41]) add(c.endDay, { label: w.name, id: w.id, kind: 'contract' });
   }
   for (const c of Object.values(world.tvContracts)) {
     if (c.promotionId === me.id && c.endDay >= days[0] && c.endDay <= days[41]) add(c.endDay, { label: `${world.networks[c.networkId].name} deal`, kind: 'tv' });

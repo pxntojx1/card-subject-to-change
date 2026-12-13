@@ -8,6 +8,7 @@ import { attributeCeiling, ageOf } from './people';
 import { overallRating, popularityIn } from './ratings/wrestler';
 import { hashString } from './rng';
 import { clamp } from './util';
+import { contractWith, worksFor } from './deals';
 
 /** The real potential (hidden): OVR with every attribute at its ceiling. */
 export function potentialRating(w: Wrestler): number {
@@ -22,7 +23,7 @@ export function knowledgeOf(world: World, w: Wrestler): number {
   const trainee = p.academy?.trainees.find((t) => t.w.id === w.id);
   let k: number;
   if (trainee) k = 0.5 + Math.min(1, (world.day - trainee.joinedDay) / 112) * 0.45;
-  else if (w.contract?.promotionId === p.id) k = 0.45 + Math.min(1, (world.day - w.contract.startDay) / 280) * 0.5;
+  else if (worksFor(w, p.id)) k = 0.45 + Math.min(1, (world.day - contractWith(w, p.id)!.startDay) / 280) * 0.5;
   else k = 0.15 + popularityIn(w, p.homeRegion) / 250;
   // Veterans have shown what they are.
   const age = ageOf(w, world.day);

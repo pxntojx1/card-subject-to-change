@@ -5,7 +5,7 @@ import {
 } from '../src/engine';
 
 function endingSoon(w: World, days = 20): Wrestler {
-  const x = Object.values(w.wrestlers).find((y) => y.contract && y.contract.promotionId !== w.playerPromotionId && !Object.values(w.titles).some((t) => t.holderIds.includes(y.id)))!;
+  const x = Object.values(w.wrestlers).find((y) => y.contract && y.contract.exclusive && y.contract.promotionId !== w.playerPromotionId && !Object.values(w.titles).some((t) => t.holderIds.includes(y.id)))!;
   x.contract!.endDay = w.day + days;
   x.morale = 40;
   return x;

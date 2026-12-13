@@ -8,6 +8,7 @@ import {
 } from '../../engine';
 import { Score } from '../components';
 import { Avatar, ShowTile, StatBlob } from '../art';
+import { worksFor } from '../../engine';
 
 const VENUE: Record<string, string> = { bar: 'Bar', hall: 'Hall', arena: 'Arena', big_arena: 'Big arena', stadium: 'Stadium' };
 
@@ -76,7 +77,7 @@ export function Dashboard({ world, go }: GameCtx) {
   const next = upcoming[0];
   const later = upcoming.slice(1, 6);
   const recent = Object.values(world.events).filter((e) => e.promotionId === me.id && e.result).sort((a, b) => b.day - a.day).slice(0, 6);
-  const roster = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === me.id && !w.retired);
+  const roster = Object.values(world.wrestlers).filter((w) => worksFor(w, me.id) && !w.retired);
   const byPop = [...roster].sort((a, b) => popularityIn(b, me.homeRegion) - popularityIn(a, me.homeRegion));
   const titles = promotionTitles(world, me.id);
   const avgShow = recent.length ? mean(recent.map((e) => e.result!.rating)) : 0;

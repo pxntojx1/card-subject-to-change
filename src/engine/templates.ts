@@ -156,7 +156,7 @@ export function fillCard(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
         x.participants.forEach((id) => used.add(id));
         out[i] = { ...slot, participants: x.participants, ...(x.targets ? { targets: x.targets } : {}), ...(x.feudId ? { feudId: x.feudId } : {}) };
       } else {
-        const w = availableRoster(world, ev.promotionId).filter((x) => !used.has(x.id)).sort((a, b) => b.attrs.mic - a.attrs.mic)[0];
+        const w = availableRoster(world, ev.promotionId, ev.day).filter((x) => !used.has(x.id)).sort((a, b) => b.attrs.mic - a.attrs.mic)[0];
         if (w) { used.add(w.id); out[i] = { ...slot, participants: [w.id] }; }
       }
     }
@@ -166,7 +166,7 @@ export function fillCard(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
 
 /** No booked match fits the slot: put the best free workers in it. */
 function greedyFill(world: World, ev: ScheduledEvent, slot: MatchSegment, used: Set<string>): MatchSegment {
-  const pool = availableRoster(world, ev.promotionId).filter((w) => !used.has(w.id))
+  const pool = availableRoster(world, ev.promotionId, ev.day).filter((w) => !used.has(w.id))
     .sort((a, b) => drawRating(b, ev.region) - drawRating(a, ev.region));
   const variable = FORMATS[formatOf(slot)].variable;
   // A battle royal takes whoever is left, as long as there are enough for a real one.

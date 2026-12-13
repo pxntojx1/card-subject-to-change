@@ -1,5 +1,6 @@
 import type { CardPosition, World, Wrestler } from './types';
 import { drawRating } from './ratings/wrestler';
+import { worksFor } from './deals';
 
 /**
  * Card position follows standing inside the promotion, not a fixed popularity:
@@ -43,7 +44,7 @@ export function rosterPositions(world: World, promotionId: string): Map<string, 
   const p = world.promotions[promotionId];
   const out = new Map<string, CardPosition>();
   if (!p) return out;
-  const roster = Object.values(world.wrestlers).filter((w) => !w.retired && w.contract?.promotionId === promotionId);
+  const roster = Object.values(world.wrestlers).filter((w) => !w.retired && worksFor(w, promotionId));
   const score = (w: Wrestler) => drawRating(w, p.homeRegion);
   const women = roster.filter((w) => w.gender === 'female');
   const men = roster.filter((w) => w.gender !== 'female');

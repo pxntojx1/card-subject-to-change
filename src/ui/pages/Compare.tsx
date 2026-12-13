@@ -8,6 +8,7 @@ import {
   inRingRating, matchStyleOf, moraleLabel, overallRating, popularityIn, potentialEstimate, promoRating, regionName, starPowerRating,
   starsLabel, stats, styleFit,
 } from '../../engine';
+import { worksFor } from '../../engine';
 
 const GROUPS: [string, (keyof Attributes)[]][] = [
   ['In-ring', ['technical', 'brawling', 'aerial', 'psychology', 'selling', 'safety']],
@@ -48,7 +49,7 @@ export function ComparePage({ world, go }: GameCtx) {
     ...GROUPS.map(([g, keys]) => [g, keys.map((k) => ({ label: label(k), values: ws.map((w) => w.attrs[k]), bar: true }))] as [string, Row[]]),
     ['Condition', [
       { label: 'Condition', values: ws.map((w) => w.condition), bar: true },
-      { label: 'Morale', values: ws.map((w) => (w.contract?.promotionId === me.id ? w.morale ?? null : null)), show: (v) => `${moraleLabel(v)} (${Math.round(v)})`, hint: 'Only known for your own roster' },
+      { label: 'Morale', values: ws.map((w) => (worksFor(w, me.id) ? w.morale ?? null : null)), show: (v) => `${moraleLabel(v)} (${Math.round(v)})`, hint: 'Only known for your own roster' },
     ]],
     ['Record', [
       { label: 'Matches', values: ws.map((w) => stats(w).matches), show: (v, i) => { const s = stats(ws[i]); return `${v} (${s.wins}-${s.losses}-${s.draws})`; } },
@@ -152,7 +153,7 @@ function WrestlerPicker({ world, exclude, onPick }: { world: GameCtx['world']; e
     if (t.length < 2) return [];
     return Object.values(world.wrestlers)
       .filter((w) => !w.retired && !exclude.includes(w.id) && w.name.toLowerCase().includes(t))
-      .sort((a, b) => Number(b.contract?.promotionId === me) - Number(a.contract?.promotionId === me) || a.name.localeCompare(b.name))
+      .sort((a, b) => Number(worksFor(b, me)) - Number(worksFor(a, me)) || a.name.localeCompare(b.name))
       .slice(0, 8);
   }, [q, world, exclude, me]);
   return (

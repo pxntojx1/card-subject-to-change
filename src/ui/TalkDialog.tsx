@@ -2,6 +2,7 @@ import { Linked } from './links';
 import { useEffect, useRef, useState } from 'react';
 import { type Alert, type TalkResult, type TalkTone, type Wrestler, type World, moraleLabel, talkCooldown, talkTo } from '../engine';
 import { Avatar, Icon } from './art';
+import { worksFor } from '../engine';
 
 export interface TalkAbout {
   kind: string;
@@ -77,7 +78,7 @@ export function AlertStack({ world, alerts, onTalk, onDismiss, onDismissAll }: {
   return (
     <section className="alert-stack" aria-label="Notifications" aria-live="polite">
       {shown.map((a) => {
-        const ws = a.wrestlerIds.map((id) => world.wrestlers[id]).filter((w) => w && w.contract?.promotionId === me);
+        const ws = a.wrestlerIds.map((id) => world.wrestlers[id]).filter((w) => w && worksFor(w, me));
         return (
           <article key={a.id} className="alert-card">
             <header><span className="post-pic insider" aria-hidden="true"><Icon name="mic" size={16} /></span><strong>{a.source}</strong><span className="post-badge insider">Report</span></header>

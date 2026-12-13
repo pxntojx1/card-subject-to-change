@@ -13,6 +13,7 @@ import {
   outLabel, INJURY_SEVERITY_LABEL, canWorkHurt, injurySeverity, isInjured, isSaved, toggleSavedPost, personalityOf, popularityIn, promiseProgress, promiseText, promoRating, regionName, starPowerRating, starsLabel, stats, REGION_IDS, homeRegionOf, release, termsText, owed,
   reignsOf, teamsOf, announceRetirement, careerLine, farewellDraft, inHallOfFame, legacyOf, turnOutlook, outlookLabel, quietTurn, turnDraft, nextPlayerShow, daysSinceTurn, type Alignment,
 } from '../../engine';
+import { worksFor } from '../../engine';
 
 const OVR_COLOR = '#0a9e98';
 const POP_COLOR = '#e8833a';
@@ -152,7 +153,7 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
           </p>
           {(() => {
             const canOffer = !w.retired && (!w.contract || w.contract.promotionId === me.id || canPoach(world, w, me.id));
-            const mine = w.contract?.promotionId === world.playerPromotionId;
+            const mine = worksFor(w, world.playerPromotionId);
             return (
               <div className="row hero-actions">
                 {canOffer && <button className="pill primary" onClick={() => setTalking(true)}>{w.contract ? 'Negotiate' : 'Offer a contract'}</button>}
@@ -235,7 +236,7 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
 
           {groups.length > 0 && (
             <section className="panel">
-              <div className="panel-head"><h3>Teams</h3>{w.contract?.promotionId === world.playerPromotionId && <button className="linkish small" onClick={() => go({ name: 'teams' })}>All teams</button>}</div>
+              <div className="panel-head"><h3>Teams</h3>{worksFor(w, world.playerPromotionId) && <button className="linkish small" onClick={() => go({ name: 'teams' })}>All teams</button>}</div>
               <ul className="title-reigns">
                 {groups.map((t) => (
                   <li key={t.id}>
@@ -290,11 +291,11 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
             {canPoach(world, w, me.id) && (
               <p className="small muted">Their deal ends {(() => { const d = w.contract!.endDay - world.day; return d <= 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`; })()}. You can agree terms now that start when it ends.</p>
             )}
-            {w.rivalOffer && w.contract?.promotionId === me.id && (
+            {w.rivalOffer && worksFor(w, me.id) && (
               <p className="nego-rival small"><PLink id={w.rivalOffer.promotionId} /> offered {termsText(w.rivalOffer)}. If the deal runs out, they leave.</p>
             )}
             <div className="row">
-              {w.contract?.promotionId === me.id && !confirmRelease && <button className="pill ghost" onClick={() => setConfirmRelease(true)}>Release</button>}
+              {worksFor(w, me.id) && !confirmRelease && <button className="pill ghost" onClick={() => setConfirmRelease(true)}>Release</button>}
             </div>
             {confirmRelease && w.contract && (
               <div className="confirm-inline small">
@@ -308,7 +309,7 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
           </section>
 
           {world.godMode && <GodPanel w={w} world={world} refresh={refresh} />}
-          {w.contract?.promotionId === me.id && !w.retired && <TrainingPanel world={world} w={w} refresh={refresh} />}
+          {worksFor(w, me.id) && !w.retired && <TrainingPanel world={world} w={w} refresh={refresh} />}
 
           <section className="panel">
             <div className="panel-head"><h3>Happiness</h3><span className={`mood mood-${w.morale >= 65 ? 'good' : w.morale >= 45 ? 'ok' : 'bad'}`}>{moraleLabel(w.morale)}</span></div>
@@ -506,7 +507,7 @@ function DevChart({ w, world }: { w: Wrestler; world: World }) {
 function TurnPanel({ world, w, onChange, onBook }: {
   world: World; w: Wrestler; onChange: () => void; onBook: (seg: ReturnType<typeof turnDraft>, eventId: string) => void;
 }) {
-  const mine = w.contract?.promotionId === world.playerPromotionId;
+  const mine = worksFor(w, world.playerPromotionId);
   const [to, setTo] = useState<Alignment>(w.alignment === 'heel' ? 'face' : 'heel');
   const [on, setOn] = useState('');
   const [confirmQuiet, setConfirmQuiet] = useState(false);
@@ -517,7 +518,7 @@ function TurnPanel({ world, w, onChange, onBook }: {
   const out = turnOutlook(world, w, target, on || undefined);
   const next = nextPlayerShow(world);
   const partners = new Set(teamsOf(world, w.id).flatMap((t) => t.memberIds));
-  const roster = Object.values(world.wrestlers).filter((x) => x.contract?.promotionId === world.playerPromotionId && x.id !== w.id && !x.retired)
+  const roster = Object.values(world.wrestlers).filter((x) => worksFor(x, world.playerPromotionId) && x.id !== w.id && !x.retired)
     .sort((a, b) => Number(partners.has(b.id)) - Number(partners.has(a.id)) || a.name.localeCompare(b.name));
   const since = daysSinceTurn(world, w);
   const RESULT = { hit: 'a big hit', ok: 'went over', flop: 'flopped', quiet: 'off-screen' } as const;
@@ -582,7 +583,7 @@ function RetirementPanel({ world, w, onChange, onBook }: {
   world: World; w: Wrestler; onChange: () => void; onBook: (seg: ReturnType<typeof farewellDraft>, eventId: string) => void;
 }) {
   const [confirm, setConfirm] = useState(false);
-  const mine = w.contract?.promotionId === world.playerPromotionId;
+  const mine = worksFor(w, world.playerPromotionId);
   if (!mine || (ageOf(w, world.day) < 33 && !w.farewell)) return null;
   const next = nextPlayerShow(world);
   const specials = Object.values(world.events)

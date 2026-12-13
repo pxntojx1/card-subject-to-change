@@ -55,6 +55,7 @@ export function exportDatabase(world: World, name = 'Card Subject To Change'): R
     return {
       id: p.id, name: p.name, abbr: p.abbr, size: p.size, homeRegion: p.homeRegion, matchStyle: p.matchStyle ?? 'workrate',
       ...(p.womenOnly ? { womenOnly: true } : {}),
+      ...(p.contractPolicy ? { contractPolicy: p.contractPolicy } : {}),
       popularity: p.popularity, prestige: p.prestige, money: p.money, ticketPrice: p.ticketPrice, shows, titles,
     };
   });
@@ -64,8 +65,11 @@ export function exportDatabase(world: World, name = 'Card Subject To Change'): R
     style: w.style, alignment: w.alignment, cardPosition: w.cardPosition,
     ...(w.contract ? {
       promotion: w.contract.promotionId,
-      contract: { type: w.contract.type, salary: Math.round(w.contract.amount), start: iso(w.contract.startDay), ends: iso(w.contract.endDay), exclusive: w.contract.exclusive },
+      contract: { type: w.contract.type, salary: Math.round(w.contract.amount), start: iso(w.contract.startDay), ends: iso(w.contract.endDay), exclusive: w.contract.exclusive, ...(w.contract.clauses ? { clauses: w.contract.clauses } : {}) },
+      ...(w.sideDeals?.length ? { sideDeals: w.sideDeals.map((d) => ({ promotion: d.promotionId, type: d.type, salary: Math.round(d.amount), ends: iso(d.endDay) })) } : {}),
     } : {}),
+    ...(w.managerId && world.wrestlers[w.managerId] ? { manager: w.managerId } : {}),
+    ...(w.managerOnly ? { managerOnly: true } : {}),
     popularity: w.popularity, attrs: w.attrs, hidden: w.hidden,
     ...(w.personality ? { personality: w.personality } : {}),
     morale: Math.round(w.morale), momentum: Math.round(w.momentum),

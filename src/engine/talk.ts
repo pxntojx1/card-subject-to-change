@@ -6,6 +6,7 @@ import type { Wrestler, World } from './types';
 import { hashString } from './rng';
 import { personalityOf } from './people';
 import { clamp, round1 } from './util';
+import { worksFor } from './deals';
 
 export type TalkTone = 'praise' | 'warn';
 
@@ -129,7 +130,7 @@ export function teamTalkCooldown(world: World): number {
  */
 export function teamTalk(world: World): { reached: number; lift: number } | undefined {
   if (teamTalkCooldown(world) > 0) return undefined;
-  const roster = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === world.playerPromotionId && !w.retired);
+  const roster = Object.values(world.wrestlers).filter((w) => worksFor(w, world.playerPromotionId) && !w.retired);
   let total = 0;
   let reached = 0;
   for (const w of roster) {

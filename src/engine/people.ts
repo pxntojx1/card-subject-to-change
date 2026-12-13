@@ -11,6 +11,7 @@ import { addInbox } from './inbox';
 import { inRingRating, overallRating } from './ratings/wrestler';
 import { clamp, round1 } from './util';
 import { answerIncident } from './incidents';
+import { worksFor } from './deals';
 
 /**
  * PEOPLE
@@ -466,7 +467,7 @@ function checkPromise(world: World, w: Wrestler) {
   const pr = w.promise;
   if (!pr) return;
   const done = promiseCounter(w, pr.kind) - pr.base;
-  const mine = w.contract?.promotionId === world.playerPromotionId;
+  const mine = worksFor(w, world.playerPromotionId);
   if (done >= pr.needed) {
     w.morale = clamp(w.morale + 10);
     delete w.promise;
@@ -535,7 +536,7 @@ function monthlyReport(world: World) {
   if (world.day - last < 28) return;
   p.lastDevReportDay = world.day;
   if (last < 0) return; // first month: nothing to compare yet
-  const roster = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === p.id);
+  const roster = Object.values(world.wrestlers).filter((w) => worksFor(w, p.id));
   const changes = roster
     .map((w) => {
       const h = stats(w).history;

@@ -15,6 +15,8 @@ import { advertIssues } from './promote';
 import { turnProblem } from './turns';
 import { mean, newId, round1 } from './util';
 import { inRingRating, popularityIn } from './ratings/wrestler';
+import { bookedElsewhere, worksFor } from './deals';
+import { creativeIssues } from './clauses';
 
 /**
  * Card building helpers for the booking screen: new segments, validation and
@@ -179,7 +181,12 @@ export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): C
     for (const id of new Set(ids)) {
       const w = world.wrestlers[id];
       if (!w) continue;
-      if (w.contract?.promotionId !== ev.promotionId) add('error', `${w.name} is not under contract with us.`);
+      if (!worksFor(w, ev.promotionId)) add('error', `${w.name} is not under contract with us.`);
+      else {
+        const clash = bookedElsewhere(world, id, ev.day, ev.promotionId);
+        if (clash) add('error', `${w.name} is booked on ${clash.name} (${world.promotions[clash.promotionId]?.abbr ?? 'another promotion'}) that night.`);
+      }
+      if (seg.kind === 'match' && w.managerOnly) add('error', `${w.name} works only as a manager and doesn't wrestle.`);
       const sev = injurySeverity(w, ev.day);
       if (sev && seg.kind !== 'match') {
         // Talking is fine; a physical angle is a risk.
@@ -194,6 +201,7 @@ export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): C
       else if (w.condition < 50) add('warning', `${w.name} is worn down (${Math.round(w.condition)}% condition): injury risk is higher.`);
       if (seg.kind === 'match' && (seen.get(id) ?? 0) > 1) add('error', `${w.name} is in more than one match.`);
     }
+    for (const t of creativeIssues(world, ev.promotionId, seg)) add('error', t);
     if (seg.kind === 'match') {
       if (seg.sides.length < 2) add('error', 'A match needs at least two sides.');
       else if (seg.sides.some((s) => s.length === 0)) add('error', 'Every side needs at least one wrestler.');
@@ -294,7 +302,7 @@ export function ideaBlocker(world: World, idea: PostIdea): string | undefined {
   const me = world.playerPromotionId;
   for (const id of idea.wrestlerIds) {
     const w = world.wrestlers[id];
-    if (!w || w.contract?.promotionId !== me) return `${w?.name ?? 'Someone'} isn't on your roster`;
+    if (!w || !worksFor(w, me)) return `${w?.name ?? 'Someone'} isn't on your roster`;
   }
   if (idea.kind === 'title') {
     const t = idea.titleId ? world.titles[idea.titleId] : undefined;

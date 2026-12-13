@@ -9,6 +9,7 @@ import {
 } from '../../engine';
 import { Bar, Panel, Score, StarRating } from '../components';
 import { Avatar } from '../art';
+import { worksFor } from '../../engine';
 
 const SOURCE: Record<RecruitStructure, string> = {
   school_basic: 'Open enrolment', school_mid: 'Tryouts', school_adv: 'Elite camp', indie: 'Indie scene', athlete: 'Athlete',
@@ -78,7 +79,7 @@ export function AcademyPage({ world, refresh, go }: GameCtx) {
   const a = academyOf(me);
   const cost = academyCost(me);
   const training = Object.values(world.wrestlers)
-    .filter((w) => w.contract?.promotionId === me.id && !w.retired && (w.training || atCamp(world, w)))
+    .filter((w) => worksFor(w, me.id) && !w.retired && (w.training || atCamp(world, w)))
     .sort((x, y) => x.name.localeCompare(y.name));
 
   return (

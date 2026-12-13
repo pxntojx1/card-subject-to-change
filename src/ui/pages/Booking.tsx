@@ -20,6 +20,7 @@ import { outLabel,
 } from '../../engine';
 import { Bar, Panel, Score } from '../components';
 import { CardTemplates } from '../CardTemplates';
+import { worksFor } from '../../engine';
 
 const FINISHES: [Finish, string][] = [
   ['clean', 'Clean pin or submission'], ['cheating', 'Cheating'], ['interference', 'Interference'],
@@ -54,7 +55,7 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
 
   const update = (fn: (c: Segment[]) => Segment[]) => { ev.card = fn(structuredClone(card)); refresh(); };
   const move = (from: number, to: number) => update((c) => { const [x] = c.splice(from, 1); c.splice(to, 0, x); return c; });
-  const roster = Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === me.id);
+  const roster = Object.values(world.wrestlers).filter((w) => worksFor(w, me.id));
   const titles = promotionTitles(world, me.id);
   const feuds = activeFeuds(world, me.id);
   const promised = roster.filter((w) => w.promise && owed(w, w.promise.kind)).sort((a, b) => a.promise!.dueDay - b.promise!.dueDay);
@@ -372,7 +373,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
   // Free wrestlers first, then those already on the card, then the injured.
   const rank = (w: Wrestler) => (hurt(w) ? 3 : sore(w) ? 2 : blocked(w.id) ? 1 : 0);
   const roster = Object.values(world.wrestlers)
-    .filter((w) => w.contract?.promotionId === me.id)
+    .filter((w) => worksFor(w, me.id))
     // Anyone already picked for this segment stays visible whatever the filter.
     .filter((w) => sideOf(w.id) >= 0 || matchesFilter(world, w, filter, inFeud))
     .sort((a, b) => rank(a) - rank(b) || popularityIn(b, ev.region) - popularityIn(a, ev.region));
@@ -437,10 +438,10 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
               {twoSided && <span className="ss-side-label">{si === 0 ? talkInfo!.twoSided!.actors : talkInfo!.twoSided!.targets}</span>}
               <span className="ss-portraits">
                 {members.map((wid) => world.wrestlers[wid]).filter(Boolean).map((w) => (
-                  <span key={w.id} className={`ss-fighter ${w.contract?.promotionId === me.id ? '' : 'gone'}`}>
+                  <span key={w.id} className={`ss-fighter ${worksFor(w, me.id) ? '' : 'gone'}`}>
                     <Avatar w={w} size={picking ? (members.length > 2 || groups.length > 2 ? 48 : 64) : members.length > 2 ? 64 : groups.length > 2 ? 76 : 104} shape="portrait" belt={!!champOf(w.id)} />
                     <span className="ss-banner">{w.name}</span>
-                    {w.contract?.promotionId !== me.id && <span className="ss-gone">Not signed</span>}
+                    {!worksFor(w, me.id) && <span className="ss-gone">Not signed</span>}
                     {seg.kind === 'match' && isInjured(w, ev.day) && (
                       <span className={`ss-hurt ${isProtected(w.id) ? 'on' : ''}`} role="switch" tabIndex={0} aria-checked={isProtected(w.id)}
                         title={isProtected(w.id) ? 'Protected: short, safe spots. Less risk, the others carry the match.' : `Working hurt (${injurySeverity(w, ev.day)} injury). Protect them to cut the risk.`}
@@ -641,7 +642,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
                   <select value={rival} onChange={(e) => setRival(e.target.value)}>
                     <option value="">Pick a rival…</option>
                     {Object.values(world.wrestlers)
-                      .filter((w) => w.contract?.promotionId === me.id && !seg.participants.includes(w.id))
+                      .filter((w) => worksFor(w, me.id) && !seg.participants.includes(w.id))
                       .sort((a, b) => a.name.localeCompare(b.name))
                       .map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
                   </select>

@@ -7,9 +7,10 @@ import {
 import { Avatar } from '../art';
 import { Bar, Panel, Stars } from '../components';
 import { StorylinesPanel } from '../FeudDialog';
+import { worksFor } from '../../engine';
 
 const rosterOf = (world: GameCtx['world']) =>
-  Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === world.playerPromotionId && !w.retired);
+  Object.values(world.wrestlers).filter((w) => worksFor(w, world.playerPromotionId) && !w.retired);
 
 function Who({ w, go, sub }: { w: Wrestler; go: GameCtx['go']; sub?: string }) {
   return (

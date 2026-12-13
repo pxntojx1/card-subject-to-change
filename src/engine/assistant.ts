@@ -13,6 +13,7 @@ import { canCarry, canShop, counterTv, acceptTvTerms, networkInterest, pitchShow
 import { acceptSponsorOffer, ensureSponsors, SPONSOR_SLOTS } from './sponsors';
 import { addInbox } from './inbox';
 import { formatMoney } from './economy';
+import { worksFor } from './deals';
 
 export type Duty = 'contracts' | 'signings' | 'tv' | 'sponsors';
 export const DUTIES: [Duty, string, string][] = [
@@ -30,7 +31,7 @@ export const emptyLog = (): AssistantLog => ({ renewed: [], letGo: [], signed: [
 const MIN_ROSTER: Record<Promotion['size'], number> = { local: 14, regional: 20, national: 28, global: 40 };
 
 const me = (world: World) => world.promotions[world.playerPromotionId];
-const roster = (world: World) => Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === world.playerPromotionId && !w.retired);
+const roster = (world: World) => Object.values(world.wrestlers).filter((w) => worksFor(w, world.playerPromotionId) && !w.retired);
 const ageOf = (world: World, w: Wrestler) => (world.day - w.birthDay) / 365.25;
 
 /** How much a wrestler is worth to us: ring work plus drawing power at home. */

@@ -22,6 +22,7 @@ import { participantsOf } from './card';
 import { dateOf } from './calendar';
 import { VENUES } from './economy';
 import { clamp, mean, newId, round1 } from './util';
+import { contractWith, worksFor } from './deals';
 
 const OUTLETS: [string, string[]][] = [
   ['The Dirt Sheet Daily', ['Rick Mallory', 'Dana Kowalczyk']],
@@ -54,7 +55,7 @@ export const TONES: Record<PressTone, { label: string; hint: string; hype: numbe
 };
 
 const me = (world: World): Promotion => world.promotions[world.playerPromotionId];
-const roster = (world: World) => Object.values(world.wrestlers).filter((w) => w.contract?.promotionId === world.playerPromotionId && !w.retired);
+const roster = (world: World) => Object.values(world.wrestlers).filter((w) => worksFor(w, world.playerPromotionId) && !w.retired);
 const showBar = (p: Promotion) => ({ local: 52, regional: 58, national: 65, global: 70 })[p.size];
 const name = (world: World, ids: string[]) => sideName(world, ids);
 
@@ -199,7 +200,7 @@ const Q: Record<string, Builder> = {
   fan_idea: (world) => {
     const p = me(world);
     const idea = [...(world.feed ?? [])].reverse()
-      .find((x) => x.idea?.kind === 'dream_match' && world.day - x.day <= 28 && x.idea.wrestlerIds.every((id) => world.wrestlers[id]?.contract?.promotionId === p.id));
+      .find((x) => x.idea?.kind === 'dream_match' && world.day - x.day <= 28 && x.idea.wrestlerIds.every((id) => worksFor(world.wrestlers[id], p.id)));
     if (!idea) return null;
     const [a, b] = idea.idea!.wrestlerIds.map((id) => world.wrestlers[id]);
     if ((world.mediaPromises ?? []).some((m) => m.kind === 'dream_match' && m.status === 'open' && m.wrestlerIds.includes(a.id) && m.wrestlerIds.includes(b.id))) return null;
@@ -845,8 +846,8 @@ export function checkMediaPromises(world: World) {
       continue;
     }
     const w = world.wrestlers[m.wrestlerIds[0]];
-    if (!w || w.contract?.promotionId !== world.playerPromotionId) resolve(world, m, false);
-    else if (w.contract.endDay > m.dueDay) resolve(world, m, true);
+    if (!w || !worksFor(w, world.playerPromotionId)) resolve(world, m, false);
+    else if ((contractWith(w, world.playerPromotionId)?.endDay ?? 0) > m.dueDay) resolve(world, m, true);
     else if (world.day > m.dueDay) resolve(world, m, false);
   }
 }

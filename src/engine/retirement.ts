@@ -19,6 +19,7 @@ import { generateWrestler } from './generate/wrestler';
 import { ringName } from './generate/names';
 import type { HallOfFamer, MatchSegment, RegionId, ScheduledEvent, SegmentResult, World, Wrestler } from './types';
 import { clamp, newId, round1 } from './util';
+import { worksFor } from './deals';
 
 /** Hall of Fame inductees per class (calendar year). */
 export const HOF_CLASS_SIZE = 3;
@@ -88,8 +89,8 @@ export function weeklyRetirements(world: World) {
   const rng = new Rng(hashString(`${world.seed}:retire:${world.day}`));
   const me = world.playerPromotionId;
   for (const w of Object.values(world.wrestlers)) {
-    if (w.retired) continue;
-    const mine = w.contract?.promotionId === me;
+    if (w.retired || w.managerOnly) continue;
+    const mine = worksFor(w, me);
     if (w.farewell) {
       if (world.day >= w.farewell.byDay) {
         retireWrestler(world, w);
