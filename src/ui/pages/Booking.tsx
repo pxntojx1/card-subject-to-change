@@ -10,7 +10,7 @@ import { Avatar, Icon } from '../art';
 import type { GameCtx } from '../App';
 import { outLabel,
   type Finish, type MatchSegment, type Segment, type TalkSegment, type World, type ScheduledEvent, type Wrestler,
-  FORMATS, RULES, Rng, STAKES, formatOf, matchLabel, ruleOf, slotsOf, activeFeuds, autoBook, cardIssues, contractForTemplate, estimateCard, findFeud,
+  FORMATS, RULES, Rng, STAKES, formatOf, matchLabel, ruleOf, slotsOf, activeFeuds, applyTemplate, cardIssues, fillCard, findTemplate, isEmptySegment, contractForTemplate, estimateCard, findFeud,
   formatDate, inRingRating, owed, promiseProgress, promiseText, newMatch, newTalk, participantsOf, popularityIn, promoRating, startFeud,
   promotionTitles, sideName,
   turnOutlook, outlookLabel, type TurnPlan, type Alignment,
@@ -19,6 +19,7 @@ import { outLabel,
   TALK_GROUPS, TALK_STYLES, blowoffOutlook, randomWinnerOdds, recentBlowoff, estimateSegment, restyleTalk, styleOf, talkSides,
 } from '../../engine';
 import { Bar, Panel, Score } from '../components';
+import { CardTemplates } from '../CardTemplates';
 
 const FINISHES: [Finish, string][] = [
   ['clean', 'Clean pin or submission'], ['cheating', 'Cheating'], ['interference', 'Interference'],
@@ -35,6 +36,14 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
   const me = world.promotions[world.playerPromotionId];
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [draft, setDraft] = useState<Draft | null>(fromIdea ? { seg: fromIdea.seg, index: null } : null);
+  const [templates, setTemplates] = useState(false);
+  // A show with a default template opens with its shape laid out.
+  useState(() => {
+    if (!ev || ev.result || ev.card?.length) return 0;
+    const t = findTemplate(world, me.shows.find((s) => s.id === ev.templateId)?.cardTemplateId);
+    if (t) ev.card = applyTemplate(world, ev, t);
+    return 0;
+  });
   const card: Segment[] = ev?.card ?? [];
 
   const est = useMemo(() => estimateCard(world, ev, card), [world, ev, card, world.nextId]);
@@ -83,11 +92,14 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
           </div>
         </div>
         <div className="row">
-          <button onClick={() => { const rng = new Rng(world.rngState); ev.card = autoBook(world, ev, rng); world.rngState = rng.state; refresh(); }}>{card.length ? "Assistant: fill the rest" : "Assistant: book it for me"}</button>
+          <button onClick={() => { const rng = new Rng(world.rngState); ev.card = fillCard(world, ev, rng); world.rngState = rng.state; refresh(); }}>{card.some(isEmptySegment) ? 'Assistant: fill the slots' : card.length ? 'Assistant: fill the rest' : 'Assistant: book it for me'}</button>
+          <button className={templates ? 'on' : 'ghost'} aria-expanded={templates} onClick={() => setTemplates(!templates)}>Templates</button>
           <button className="ghost" onClick={() => update(() => [])}>Clear card</button>
           {isToday && <button className="primary" disabled={errors.length > 0} title={errors.length ? 'Fix the errors first' : ''} onClick={() => onRun(ev.id)}>Run the show</button>}
         </div>
       </div>
+
+      {templates && <CardTemplates world={world} ev={ev} card={card} onApply={(c) => update(() => c)} refresh={refresh} onClose={() => setTemplates(false)} />}
 
       <div className="booking-grid">
         <section>

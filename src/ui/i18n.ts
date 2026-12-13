@@ -821,6 +821,42 @@ Thu|Jue
 Fri|Vie
 Sat|Sáb
 Sunday|Domingo
+Compare|Comparar
+In comparison|En la comparación
+Compare wrestlers|Comparar luchadores
+Clear|Quitar
+Pick one more to compare|Elige uno más para comparar
+Add a wrestler to compare|Añade un luchador para comparar
+Pick at least two wrestlers to compare.|Elige al menos dos luchadores para comparar.
+Overview|Resumen
+In-ring|En el ring
+Promos|Promos
+Star power|Carisma de estrella
+Potential (scouts)|Potencial (ojeadores)
+Fits your crowd|Encaja con tu público
+Physical|Físico
+Entertainment|Entretenimiento
+Average match|Lucha media
+Best match|Mejor lucha
+Title wins|Títulos ganados
+Paid now|Cobra ahora
+Would ask you for|Te pediría
+Head to head|Cara a cara
+Templates|Plantillas
+Card templates|Plantillas de cartelera
+Use|Usar
+Replace|Reemplazar
+Save template|Guardar plantilla
+Saved.|Guardado.
+Save this card's shape as a template|Guardar la forma de esta cartelera como plantilla
+One-hour TV|TV de una hora
+Two-hour TV|TV de dos horas
+Monthly special|Especial mensual
+Nobody booked yet|Nadie programado aún
+Assistant: fill the slots|Asistente: llena los huecos
+No, start empty|No, empezar vacía
+A template lays out the segments of a show, in order, with nobody in them yet. Fill the slots yourself, or press the assistant button and it books people into the shape you chose.|Una plantilla coloca los segmentos de un show, en orden y todavía sin nadie. Llena los huecos tú mismo o pulsa el botón del asistente y él pondrá a la gente en la forma que elegiste.
+A 12-minute one-on-one on your TV, in front of your crowd. Chemistry is left out: you only find that out by booking them together.|Un mano a mano de 12 minutos en tu TV, ante tu público. La química no cuenta: solo la descubres programándolos juntos.
 Flagship event|Evento insignia
 flagship|insignia
 TV show|Show de TV
@@ -897,6 +933,11 @@ const PATTERNS: Array<[RegExp, (...m: string[]) => string]> = [
   [/^(.+), (\d+) minutes\. TV on (.+)$/, (_, d, n, c) => `${tr(d) ?? d}, ${n} minutos. TV en ${c}`],
   [/^(.+), (\d+) minutes$/, (_, d, n) => `${tr(d) ?? d}, ${n} minutos`],
   [/^The biggest night of your year\. It runs once a year, draws far more fans and PPV buys, and is where belts change hands and feuds end\.(?: It takes the spot from (.+)\.)?$/, (_, h) => `La noche más grande de tu año. Se celebra una vez al año, atrae a mucho más público y compras de PPV, y es donde cambian los títulos y terminan las rivalidades.${h ? ` Le quita el puesto a ${h}.` : ''}`],
+  [/^Comparing (\d+)\. The best value in each row is highlighted\.$/, (_, n) => `Comparando ${n}. El mejor valor de cada fila está resaltado.`],
+  [/^(\d+) to compare$/, (_, n) => `${n} para comparar`],
+  [/^Popularity in (.+)$/, (_, r) => `Popularidad en ${r}`],
+  [/^Lay out automatically on every new (.+) card$/, (_, r) => `Colocar automáticamente en cada nueva cartelera de ${r}`],
+  [/^Replace the (\d+) segments on the card\?$/, (_, n) => `¿Reemplazar los ${n} segmentos de la cartelera?`],
   [/^Your last (\d+) shows$/, (_, n) => `Tus últimos ${n} shows`],
 ];
 

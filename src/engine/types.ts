@@ -383,6 +383,8 @@ export type PromotionSize = 'local' | 'regional' | 'national' | 'global';
 
 export interface Promotion {
   id: string;
+  /** Card templates the player saved: the shape of a show, without the people. */
+  cardTemplates?: import('./templates').CardTemplate[];
   /** AI booking: the first day another stakes match (mask, hair, career...) may go on a card. */
   nextStakeDay?: number;
   /** AI booking: the show holding the stakes match that is waiting to run. */
@@ -442,6 +444,8 @@ export interface ShowTemplate {
   flagship?: boolean;
   /** Day the show last moved to a new night; viewers take a few weeks to follow. */
   movedDay?: number;
+  /** Card template laid out when the player opens an empty card for this show. */
+  cardTemplateId?: string;
   /** Production budget, 1 (bare bones) to 5 (blockbuster). Defaults by company size. */
   production?: import('./economy').ProductionLevel;
 }
@@ -683,6 +687,8 @@ export interface MatchSegment {
   /** Format when the match type alone doesn't say it (rules in a non-default format). */
   format?: MatchFormat;
   /** What is on the line. */
+  /** An empty slot from a card template that asks for a title match; the assistant fills it with one. */
+  wantsTitle?: boolean;
   stakes?: MatchStake;
   /** For a No. 1 contender's match: the title at stake. */
   contenderFor?: string;

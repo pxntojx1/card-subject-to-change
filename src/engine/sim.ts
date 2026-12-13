@@ -10,6 +10,7 @@ import { entranceMinutes, rateShow, rateTalkSegment } from './ratings/show';
 import { styleShiftEffect } from './stylechange';
 import { drawRating, popularityIn, starsLabel } from './ratings/wrestler';
 import { autoBook, findFeud, stakesShowRan } from './booking';
+import { fillCard, isEmptySegment } from './templates';
 import { endReign, startReign, unifyAfterMatch } from './titles';
 import { afterTeamMatch, sideName, sideTeamwork } from './teams';
 import { contractForTemplate, estimateViewers, tvRating } from './tv';
@@ -254,7 +255,11 @@ function simulateTalk(world: World, ev: ScheduledEvent, seg: TalkSegment, rng: R
 
 export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResult {
   const p = world.promotions[ev.promotionId];
-  if (!ev.card || ev.card.length === 0) ev.card = autoBook(world, ev, rng);
+  // Nothing booked, or template slots still empty: the assistant fills them.
+  if (!ev.card || ev.card.length === 0 || ev.card.some(isEmptySegment)) {
+    ev.card = fillCard(world, ev, rng).filter((s) => !isEmptySegment(s));
+    if (!ev.card.length) ev.card = autoBook(world, ev, rng);
+  }
   const card = ev.card;
   // Matches left to chance get their winner now, before anything else reads it.
   for (const seg of card) {

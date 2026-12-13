@@ -58,3 +58,4 @@ export * from './housekeeping';
 export * from './ratings/aim';
 export * from './stakes';
 export * from './compare';
+export * from './templates';

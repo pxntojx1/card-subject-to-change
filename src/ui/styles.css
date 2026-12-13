@@ -1807,3 +1807,22 @@ b, strong { font-weight: 600; }
   .cmp-picker { flex: 1 1 100%; }
   .compare-table tbody th[scope="row"] { width: 120px; white-space: normal; }
 }
+
+/* ---------- Card templates ---------- */
+.tpl-panel { margin: 0 0 16px; }
+.tpl-panel .panel-head { display: flex; align-items: center; justify-content: space-between; }
+.tpl-panel > p { margin: 4px 0 12px; max-width: 70ch; }
+.tpl-list { list-style: none; margin: 0 0 16px; padding: 0; }
+.tpl-list > li { border-top: 1px solid var(--line); padding: 8px 0; }
+.tpl-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.tpl-name { font-weight: 600; }
+.tpl-slots { margin: 6px 0 2px; padding-left: 22px; color: var(--muted); columns: 2; column-gap: 32px; }
+.tpl-save { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.tpl-save .row { gap: 8px; }
+.tpl-save .fsearch { height: 38px; border-radius: 10px; padding: 0 14px; min-width: 260px; }
+.tpl-default { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.seg-empty-note { color: var(--muted); font-style: normal; }
+@media (max-width: 640px) {
+  .tpl-slots { columns: 1; }
+  .tpl-save .fsearch { min-width: 0; flex: 1; }
+}

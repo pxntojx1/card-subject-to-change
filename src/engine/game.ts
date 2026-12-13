@@ -1,4 +1,5 @@
 import { ensureMasks } from './stakes';
+import { isEmptySegment } from './templates';
 import { weeklyIncidents } from './incidents';
 import { afterShowPress, checkMediaPromises, dailyPress, delegatePress, duePress, ensurePress } from './media';
 import { dailyAcademy, weeklyAcademy } from './academy';
@@ -107,7 +108,7 @@ export function advanceDay(world: World, opts: AdvanceOptions = {}): AdvanceResu
   }
   const today = eventsOn(world, world.day).filter((e) => !e.result);
   if (!opts.autoBookPlayer) {
-    const unbooked = today.find((e) => e.promotionId === world.playerPromotionId && !e.card?.length);
+    const unbooked = today.find((e) => e.promotionId === world.playerPromotionId && (!e.card?.length || e.card.some(isEmptySegment)));
     if (unbooked) return { status: 'needs_booking', eventId: unbooked.id };
   }
 
