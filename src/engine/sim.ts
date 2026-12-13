@@ -9,7 +9,7 @@ import { chemistryBoost } from './incidents';
 import { entranceMinutes, rateShow, rateTalkSegment } from './ratings/show';
 import { styleShiftEffect } from './stylechange';
 import { drawRating, popularityIn, starsLabel } from './ratings/wrestler';
-import { autoBook, findFeud } from './booking';
+import { autoBook, findFeud, stakesShowRan } from './booking';
 import { endReign, startReign, unifyAfterMatch } from './titles';
 import { afterTeamMatch, sideName, sideTeamwork } from './teams';
 import { contractForTemplate, estimateViewers, tvRating } from './tv';
@@ -261,6 +261,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
     if (seg.kind === 'match' && seg.randomWinner && seg.finish !== 'no_contest' && seg.sides.length >= 2) seg.winner = drawWinner(world, seg, ev.region, rng);
   }
 
+  stakesShowRan(world, ev, rng);
   const buzz = showBuzz(world, ev);
   // Fans buy tickets to see a hot feud end.
   const blowoffHeat = Math.max(0, ...card.map((s) => (s.kind === 'match' && s.blowoff && s.feudId ? world.feuds[s.feudId]?.heat ?? 0 : 0)));

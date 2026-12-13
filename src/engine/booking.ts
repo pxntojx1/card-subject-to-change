@@ -295,7 +295,10 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
   }
 
   // Big feud matches on specials get a stipulation, and in lucha libre country, something on the line.
-  if (special) for (const m of ordered) aiStipulation(world, ev, m, style, rng);
+  if (special) {
+    for (const m of ordered) aiStipulation(world, m, style, rng);
+    aiStakes(world, ev, ordered.filter((m): m is MatchSegment => m.kind === 'match'), rng);
+  }
 
   // Interleave promos after the opener and before the main event.
   const card: Segment[] = [...ordered];
@@ -306,7 +309,7 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
 /** Feud-ender rules the AI reaches for, by what suits the crowd. */
 const FEUD_RULES: MatchType[] = ['street_fight', 'cage', 'ladder', 'last_man_standing', 'no_dq', 'i_quit', 'tables', 'cell', 'two_out_of_three', 'submission', 'falls_count_anywhere', 'strap', 'tlc', 'extreme_rules', 'iron_man'];
 
-function aiStipulation(world: World, ev: ScheduledEvent, m: MatchSegment, style: MatchStyle, rng: Rng) {
+function aiStipulation(world: World, m: MatchSegment, style: MatchStyle, rng: Rng) {
   const feud = m.feudId ? world.feuds[m.feudId] : undefined;
   if (!feud || feud.heat < 55 || m.finish === 'squash' || m.matchType !== 'singles' && m.matchType !== 'tag') return;
   const format = formatOf(m);
@@ -315,17 +318,54 @@ function aiStipulation(world: World, ev: ScheduledEvent, m: MatchSegment, style:
     const scored = options.map((k) => [k, Math.max(0.2, 2 + matchTypeFit(style, k, format))] as [MatchType, number]);
     if (scored.length) { const k = rng.weighted(scored); Object.assign(m, matchKey(k, format)); }
   }
-  if (m.sides.length !== 2 || m.titleId || feud.heat < 70) return;
+}
+
+/**
+ * Stakes matches are rare events: a lucha libre company puts a mask or hair on the line
+ * 0.5 to 1 times a year, anyone else 0.12 to 0.25 times. Each promotion waits out a gap,
+ * then the next special puts it on its best candidate, a hot feud first.
+ */
+function aiStakes(world: World, ev: ScheduledEvent, matches: MatchSegment[], rng: Rng) {
   const p = world.promotions[ev.promotionId];
-  const lucha = p.homeRegion === 'mexico' || p.homeRegion === 'latam';
-  const ws = m.sides.map((s) => s.map((id) => world.wrestlers[id]));
-  const masked = ws.map((s) => s.every((w) => w.masked));
-  const pick = (k: MatchStake) => { if (!stakeProblem(m, k, world.wrestlers)) m.stakes = k; };
-  if (lucha && rng.chance(0.5)) {
-    if (masked[0] && masked[1]) pick('mask');
-    else if (masked[0] !== masked[1]) pick('mask_hair');
-    else pick('hair');
-  } else if (rng.chance(0.08)) pick(rng.chance(0.5) ? 'loser_leaves' : 'hair');
+  const lucha = isLuchaRegion(p.homeRegion);
+  if (p.nextStakeDay === undefined) { p.nextStakeDay = world.day + Math.floor(rng.next() * stakeGap(lucha, rng)); return; }
+  // One stakes match waits for its night at a time; a card booked again may put it back.
+  const pending = p.stakeEventId ? world.events[p.stakeEventId] : undefined;
+  if (pending && !pending.result && pending.id !== ev.id) return;
+  if (world.day < p.nextStakeDay && pending?.id !== ev.id) return;
+  const heat = (m: MatchSegment) => (m.feudId ? world.feuds[m.feudId]?.heat ?? 0 : 0);
+  const pool = matches
+    .filter((m) => m.sides.length === 2 && !m.titleId && m.finish !== 'squash' && !m.stakes && m.sides.every((s) => s.length === m.sides[0].length && s.length <= 2))
+    .map((m, i) => ({ m, score: heat(m) + i * 2 })) // later on the card is bigger
+    .sort((a, b) => b.score - a.score);
+  for (const { m } of pool) {
+    const ws = m.sides.map((s) => s.map((id) => world.wrestlers[id]));
+    const masked = ws.map((s) => s.every((w) => w.masked));
+    const tries: MatchStake[] = lucha
+      ? (masked[0] && masked[1] ? ['mask', 'mask_hair', 'hair'] : masked[0] !== masked[1] ? ['mask_hair', 'hair'] : ['hair', 'career'])
+      : rng.chance(0.5) ? ['loser_leaves', 'hair'] : ['hair', 'loser_leaves'];
+    const k = tries.find((t) => !stakeProblem(m, t, world.wrestlers));
+    if (!k) continue;
+    m.stakes = k;
+    p.stakeEventId = ev.id;
+    return;
+  }
+}
+
+export const isLuchaRegion = (r: string) => r === 'mexico' || r === 'latam';
+
+/** After a show runs: if it carried the stakes match, the wait for the next one starts. */
+export function stakesShowRan(world: World, ev: ScheduledEvent, rng: Rng) {
+  const p = world.promotions[ev.promotionId];
+  if (p.stakeEventId !== ev.id) return;
+  delete p.stakeEventId;
+  if (ev.card?.some((s) => s.kind === 'match' && s.stakes)) p.nextStakeDay = world.day + stakeGap(isLuchaRegion(p.homeRegion), rng);
+}
+
+/** Days until a promotion's next stakes match: one year divided by a rate drawn from its range. */
+export function stakeGap(lucha: boolean, rng: Rng) {
+  const rate = lucha ? rng.range(0.5, 1) : rng.range(0.12, 0.25);
+  return Math.round(365 / rate);
 }
 
 function makeMatch(world: World, sides: Wrestler[][], winner: number | null, finish: Finish, titleId?: string): MatchSegment {

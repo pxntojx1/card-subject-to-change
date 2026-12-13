@@ -35,3 +35,20 @@ describe('managing shows', () => {
     if (withTv) expect(cancelShow(w, withTv.id)).toMatch(/TV deal/);
   });
 });
+
+describe('flagship event', () => {
+  it('a new yearly special can take the flagship spot', () => {
+    const w = createGame({ seed: 2 });
+    const me = w.promotions[w.playerPromotionId];
+    expect(createShow(w, { ...special, name: 'Monthly Mania', flagship: true })).toMatch(/once a year/);
+    expect(createShow(w, { ...special, name: 'Glory Night', frequency: 'yearly', month: 2, flagship: true })).toBe('');
+    const flags = me.shows.filter((s) => s.flagship);
+    expect(flags.map((s) => s.name)).toEqual(['Glory Night']);
+    const t = flags[0];
+    const evs = Object.values(w.events).filter((e) => e.templateId === t.id);
+    expect(evs.every((e) => e.flagship)).toBe(true);
+    expect(Object.values(w.events).some((e) => e.promotionId === me.id && e.flagship && e.templateId !== t.id && !e.result)).toBe(false);
+    expect(updateShow(w, t.id, { ...draftOf(t), flagship: false })).toBe('');
+    expect(me.shows.some((s) => s.flagship)).toBe(false);
+  });
+});

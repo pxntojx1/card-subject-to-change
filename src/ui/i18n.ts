@@ -821,6 +821,14 @@ Thu|Jue
 Fri|Vie
 Sat|Sáb
 Sunday|Domingo
+Flagship event|Evento insignia
+flagship|insignia
+TV show|Show de TV
+Special event|Evento especial
+Add show|Añadir show
+Save changes|Guardar cambios
+Venue|Recinto
+Production|Producción
 Monday|Lunes
 Tuesday|Martes
 Wednesday|Miércoles
@@ -888,6 +896,7 @@ const PATTERNS: Array<[RegExp, (...m: string[]) => string]> = [
   [/^(\d+) minutes\. TV on (.+)$/, (_, n, c) => `${n} minutos. TV en ${c}`],
   [/^(.+), (\d+) minutes\. TV on (.+)$/, (_, d, n, c) => `${tr(d) ?? d}, ${n} minutos. TV en ${c}`],
   [/^(.+), (\d+) minutes$/, (_, d, n) => `${tr(d) ?? d}, ${n} minutos`],
+  [/^The biggest night of your year\. It runs once a year, draws far more fans and PPV buys, and is where belts change hands and feuds end\.(?: It takes the spot from (.+)\.)?$/, (_, h) => `La noche más grande de tu año. Se celebra una vez al año, atrae a mucho más público y compras de PPV, y es donde cambian los títulos y terminan las rivalidades.${h ? ` Le quita el puesto a ${h}.` : ''}`],
   [/^Your last (\d+) shows$/, (_, n) => `Tus últimos ${n} shows`],
 ];
 

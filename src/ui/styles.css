@@ -1760,3 +1760,7 @@ b, strong { font-weight: 600; }
   .alert-card .pill { min-height: 34px; padding: 6px 12px; font-size: 13px; }
   .inbox-list li { font-size: 13px; padding: 8px 10px; }
 }
+.flagship-pick { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: var(--bg2); cursor: pointer; max-width: 720px; }
+.flagship-pick input { margin-top: 3px; flex: none; }
+.flagship-pick > span { display: flex; flex-direction: column; gap: 2px; }
+.flagship-pick.on { background: rgba(15, 181, 174, 0.12); }

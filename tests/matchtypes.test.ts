@@ -81,3 +81,15 @@ describe('stakes', () => {
     expect(res.status).toBe('refused');
   });
 });
+
+describe('stakes match rate', () => {
+  it('lucha companies wait half a year to two years, others four to eight', async () => {
+    const { stakeGap } = await import('../src/engine/booking');
+    const { Rng } = await import('../src/engine/rng');
+    const r = new Rng(7);
+    for (let i = 0; i < 200; i++) {
+      const a = stakeGap(true, r); expect(a).toBeGreaterThanOrEqual(365); expect(a).toBeLessThanOrEqual(730);
+      const b = stakeGap(false, r); expect(b).toBeGreaterThanOrEqual(1460); expect(b).toBeLessThanOrEqual(3042);
+    }
+  });
+});

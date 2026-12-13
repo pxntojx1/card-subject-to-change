@@ -383,6 +383,10 @@ export type PromotionSize = 'local' | 'regional' | 'national' | 'global';
 
 export interface Promotion {
   id: string;
+  /** AI booking: the first day another stakes match (mask, hair, career...) may go on a card. */
+  nextStakeDay?: number;
+  /** AI booking: the show holding the stakes match that is waiting to run. */
+  stakeEventId?: string;
   name: string;
   abbr: string;
   size: PromotionSize;

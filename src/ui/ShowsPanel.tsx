@@ -23,9 +23,20 @@ function ShowForm({ world, editing, onDone }: { world: World; editing?: ShowTemp
     name: '', kind: 'special', frequency: 'monthly', dayOfWeek: 0, weekOfMonth: -1, month: 0,
     durationMinutes: 150, venueSize: me.size === 'local' ? 'bar' : me.size === 'regional' ? 'hall' : 'arena',
     production: productionOf(me, {}),
+    flagship: false,
   });
   const [problem, setProblem] = useState('');
-  const set = <K extends keyof ShowDraft>(k: K, v: ShowDraft[K]) => { setD({ ...d, [k]: v }); setProblem(''); };
+  const set = <K extends keyof ShowDraft>(k: K, v: ShowDraft[K]) => {
+    const next = { ...d, [k]: v };
+    // The flagship is a yearly special; changing either away from that drops the flag.
+    if ((k === 'kind' && v !== 'special') || (k === 'frequency' && v !== 'yearly')) next.flagship = false;
+    setD(next); setProblem('');
+  };
+  const holder = me.shows.find((s) => s.flagship && s.id !== editing?.id);
+  const makeFlagship = (on: boolean) => {
+    setD({ ...d, flagship: on, ...(on ? { frequency: 'yearly' as const, weekOfMonth: d.weekOfMonth, durationMinutes: Math.max(d.durationMinutes, 180) } : {}) });
+    setProblem('');
+  };
   const tv = editing && contractForTemplate(world, editing.id);
   const save = () => {
     const why = showProblem(world, d, editing) || (editing ? updateShow(world, editing.id, d) : createShow(world, d));
@@ -64,6 +75,15 @@ function ShowForm({ world, editing, onDone }: { world: World; editing?: ShowTemp
           {PRODUCTION_LEVELS.map((l) => <option key={l} value={l}>{l}. {PRODUCTION[l].label}</option>)}
         </select></label>
       </div>
+      {d.kind === 'special' && (
+        <label className={`flagship-pick ${d.flagship ? 'on' : ''}`}>
+          <input type="checkbox" checked={Boolean(d.flagship)} onChange={(e) => makeFlagship(e.target.checked)} />
+          <span>
+            <b>Flagship event</b>
+            <span className="small muted">The biggest night of your year. It runs once a year, draws far more fans and PPV buys, and is where belts change hands and feuds end.{holder ? ` It takes the spot from ${holder.name}.` : ''}</span>
+          </span>
+        </label>
+      )}
       <CostLine me={me} d={d} televised={Boolean(tv) || (d.kind === 'special' && me.size !== 'local')} />
       <p className="small muted">{whenText(d)}. {tv ? 'Its TV deal fixes the type and how often it runs. ' : ''}Changes apply to every date still to come; a new date for a special only moves dates that have no card yet.</p>
       <div className="row">

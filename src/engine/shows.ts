@@ -21,6 +21,8 @@ export interface ShowDraft {
   durationMinutes: number;
   venueSize: VenueSize;
   production: ProductionLevel;
+  /** The biggest show of the year. Only a yearly special can be it, and a promotion has one. */
+  flagship?: boolean;
 }
 
 const mine = (world: World) => world.promotions[world.playerPromotionId];
@@ -41,7 +43,20 @@ export function showProblem(world: World, d: ShowDraft, editing?: ShowTemplate):
   if (d.frequency !== 'weekly' && p.shows.some((s) => s !== editing && s.frequency === d.frequency && s.dayOfWeek === d.dayOfWeek
     && (s.weekOfMonth ?? -1) === d.weekOfMonth && (d.frequency === 'monthly' || s.month === d.month)))
     return 'Another of your shows already has that date.';
+  if (d.flagship && (d.kind !== 'special' || d.frequency !== 'yearly')) return 'The flagship event has to be a special that runs once a year.';
   return '';
+}
+
+/** Make one show the flagship: it takes the flag from any other, and its dates to come carry it. */
+function setFlagship(world: World, t: ShowTemplate, on: boolean) {
+  const p = mine(world);
+  const holders = on ? p.shows : [t];
+  for (const s of holders) {
+    const want = on && s === t;
+    if (Boolean(s.flagship) === want) continue;
+    if (want) s.flagship = true; else delete s.flagship;
+    for (const e of future(world, s)) { if (want) e.flagship = true; else delete e.flagship; }
+  }
 }
 
 /** Add a new recurring show to the player's promotion. Its first dates go straight on the calendar. */
@@ -58,6 +73,7 @@ export function createShow(world: World, d: ShowDraft): string {
     durationMinutes: d.durationMinutes, venueSize: d.venueSize, production: d.production,
   };
   p.shows.push(t);
+  if (d.flagship) setFlagship(world, t, true);
   ensureSchedule(world);
   return '';
 }
@@ -92,6 +108,7 @@ export function updateShow(world: World, templateId: string, d: ShowDraft): stri
   Object.assign(t, { name, kind: d.kind, durationMinutes: d.durationMinutes, venueSize: d.venueSize, production: d.production, frequency: d.frequency, dayOfWeek: d.dayOfWeek });
   if (d.frequency === 'weekly') { delete t.weekOfMonth; delete t.month; } else t.weekOfMonth = d.weekOfMonth;
   if (d.frequency === 'yearly') t.month = d.month; else delete t.month;
+  if (Boolean(d.flagship) !== Boolean(t.flagship)) setFlagship(world, t, Boolean(d.flagship));
   if (dateChanged) {
     for (const e of future(world, t)) if (!e.card?.length) delete world.events[e.id];
     ensureSchedule(world);
@@ -124,4 +141,5 @@ export const draftOf = (t: ShowTemplate, world?: World): ShowDraft => ({
   name: t.name, kind: t.kind, frequency: t.frequency, dayOfWeek: t.dayOfWeek, weekOfMonth: t.weekOfMonth ?? -1,
   month: t.month ?? 0, durationMinutes: t.durationMinutes, venueSize: t.venueSize,
   production: world ? productionOf(world.promotions[world.playerPromotionId], t) : t.production ?? 3,
+  flagship: Boolean(t.flagship),
 });
