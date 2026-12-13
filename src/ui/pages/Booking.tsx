@@ -1,3 +1,4 @@
+import { MixHint } from '../Taste';
 import { MatchTypeField, StakesField } from '../MatchPicker';
 import { Linked, PLink, TLink, WLinks } from '../links';
 import { type CSSProperties, type DragEvent, Fragment, useEffect, useMemo, useRef, useState } from 'react';
@@ -20,7 +21,7 @@ import { outLabel,
 } from '../../engine';
 import { Bar, Panel, Score } from '../components';
 import { CardTemplates } from '../CardTemplates';
-import { worksFor } from '../../engine';
+import { worksFor, beatFor, storyName, runInOptions } from '../../engine';
 
 const FINISHES: [Finish, string][] = [
   ['clean', 'Clean pin or submission'], ['cheating', 'Cheating'], ['interference', 'Interference'],
@@ -91,6 +92,7 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
           <div className="time-bar" title={`${est.used} of ~${est.budget} minutes, ${est.entrances} of them entrances`}>
             <Bar value={est.used} max={est.budget} /><span className={`small ${est.used > est.budget * 1.1 ? 'neg' : ''}`}>{est.used}/{est.budget} min</span>
           </div>
+          <MixHint world={world} ev={ev} card={card} />
         </div>
         <div className="row">
           <button onClick={() => { const rng = new Rng(world.rngState); ev.card = fillCard(world, ev, rng); world.rngState = rng.state; refresh(); }}>{card.some(isEmptySegment) ? 'Assistant: fill the slots' : card.length ? 'Assistant: fill the rest' : 'Assistant: book it for me'}</button>
@@ -199,6 +201,7 @@ function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, on
 }) {
   const main = index === count - 1;
   const advert = advertOf(ev, seg.id);
+  const beat = ev.result ? undefined : beatFor(world, ev.promotionId, seg);
   const label = main ? 'Main event' : index === 0 ? 'Opener' : `Segment ${index + 1}`;
   const who = (ids: string[]) => ids.map((id) => world.wrestlers[id]).filter(Boolean);
   const headline = seg.kind === 'match'
@@ -206,7 +209,7 @@ function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, on
     : (seg.participants.length ? talkHeadline(world, seg) : 'Nobody booked yet');
   const tour = seg.kind === 'match' && seg.tournament ? world.tournaments?.[seg.tournament.id] : undefined;
   const kind = seg.kind === 'match'
-    ? `${matchLabel(seg)}${seg.stakes ? `, ${STAKES[seg.stakes].label.toLowerCase()}` : ''}${seg.blowoff ? ', blowoff' : ''}${seg.kind === 'match' && seg.dark ? ', dark match' : ''}${seg.randomWinner ? ', random winner' : ''}${tour && seg.kind === 'match' && seg.tournament ? `, ${tour.name} ${roundName(tour, seg.tournament.round).toLowerCase()}` : ''}`
+    ? `${matchLabel(seg)}${seg.stakes ? `, ${STAKES[seg.stakes].label.toLowerCase()}` : ''}${seg.blowoff ? ', blowoff' : ''}${seg.kind === 'match' && seg.dark ? ', dark match' : ''}${seg.kind === 'match' && seg.runIn ? ', faction run-in' : ''}${seg.randomWinner ? ', random winner' : ''}${tour && seg.kind === 'match' && seg.tournament ? `, ${tour.name} ${roundName(tour, seg.tournament.round).toLowerCase()}` : ''}`
     : TALK_STYLES[styleOf(seg)].label;
   const faces = who(participantsOf(seg)).slice(0, 4);
   const worst = issues.find((x) => x.level === 'error') ?? issues[0];
@@ -224,7 +227,7 @@ function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, on
           {faces.length ? faces.map((w) => <Avatar key={w.id} w={w} size={34} />) : <span className="vacant small">?</span>}
         </span>
         <span className="seg-title">
-          <span className="seg-label">{label}, {kind.toLowerCase()}, {seg.minutes} min{entranceMinutes(seg) ? ` + ${entranceMinutes(seg)} entrances` : ''}{advert ? <span className="ad-badge">Advertised</span> : null}{seg.turn ? <span className="ad-badge">{world.wrestlers[seg.turn.wrestlerId]?.name.split(' ').slice(-1)[0]} turns {seg.turn.to}</span> : null}</span>
+          <span className="seg-label">{label}, {kind.toLowerCase()}, {seg.minutes} min{entranceMinutes(seg) ? ` + ${entranceMinutes(seg)} entrances` : ''}{advert ? <span className="ad-badge">Advertised</span> : null}{seg.turn ? <span className="ad-badge">{world.wrestlers[seg.turn.wrestlerId]?.name.split(' ').slice(-1)[0]} turns {seg.turn.to}</span> : null}{beat ? <span className="ad-badge" title={storyName(world, beat.storyline)}>{beat.twist ? 'Twist: ' : 'Story: '}{beat.phase}</span> : null}</span>
           <strong>{headline}</strong>
         </span>
         {worst && <span className={`seg-flag ${worst.level === 'error' ? 'neg' : 'warn'}`} title={worst.text}>{issueMark(worst.level)}</span>}
@@ -625,6 +628,14 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
               onClick={() => set({ dark: seg.dark ? undefined : true })}>
               {seg.dark && <Icon name="check" size={16} />}Dark match
             </button>
+            {(runInOptions(world, seg).length > 0 || seg.runIn) && (
+              <label title="Faction members not in the match run in to help. Story-hungry crowds love it; purists hate it. If their side loses anyway, it backfires.">Run-in
+                <select value={seg.runIn ?? ''} onChange={(e) => set({ runIn: e.target.value || undefined })}>
+                  <option value="">Nobody</option>
+                  {runInOptions(world, seg).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </select>
+              </label>
+            )}
             <label>Title
               <select value={seg.titleId ?? ''} onChange={(e) => set({ titleId: e.target.value || undefined })}>
                 <option value="">Non-title</option>{titles.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}

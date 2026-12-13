@@ -1,3 +1,4 @@
+import { CrowdTastePanel } from '../Taste';
 import { Linked } from '../links';
 import type { GameCtx } from '../App';
 import {
@@ -125,6 +126,7 @@ export function BoardPage({ world, refresh }: GameCtx) {
       </Panel>
 
       <ProductPanel world={world} refresh={refresh} />
+      <CrowdTastePanel world={world} pid={world.playerPromotionId} />
       <PolicyPanel world={world} refresh={refresh} />
       <Panel title="Year-end awards" wide>
         {!(world.awards ?? []).length && <p className="muted">Ringside Monthly hands out its awards at the end of every year.</p>}

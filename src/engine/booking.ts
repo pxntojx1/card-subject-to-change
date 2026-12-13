@@ -1,6 +1,6 @@
 import { canHoldTitle, promotionTitles } from './titles';
 import { rosterForEvent } from './brands';
-import { teamsIn } from './teams';
+import { runInOptions, teamsIn } from './teams';
 import type { Feud, Finish, MatchSegment, MatchStake, MatchStyle, MatchType, ScheduledEvent, Segment, TalkSegment, Team, Title, World, Wrestler } from './types';
 import type { Rng } from './rng';
 import { drawRating, promoRating } from './ratings/wrestler';
@@ -11,6 +11,7 @@ import { bestAim } from './ratings/aim';
 import { matchStyleOf, matchTypeFit } from './ratings/match';
 import { RULES, formatOf, matchKey, stakeProblem } from './matchrules';
 import { bookedElsewhere, worksFor } from './deals';
+import { tasteAt, tasteOf } from './product';
 
 /** Wrestlers a promotion can use on a given day. */
 export function availableRoster(world: World, promotionId: string, day = world.day): Wrestler[] {
@@ -104,7 +105,9 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
   const fullBudget = ev.durationMinutes * SHOW_TIME_SHARE;
   const budget = Math.max(0, fullBudget - kept.reduce((t, s) => t + slotMinutes(s), 0));
   const matchTarget = Math.max(kept.length ? 0 : 2, Math.round(fullBudget / (special ? 23 : 18)) - keptMatches.length);
-  const promoTarget = Math.max(0, (ev.kind === 'house_show' ? 0 : special ? 1 : Math.max(1, Math.round(ev.durationMinutes / 60))) - keptTalks.length);
+  // Story-hungry crowds get more talking; purist crowds get more wrestling.
+  const storyFactor = 0.4 + tasteAt(world, ev).story / 50;
+  const promoTarget = Math.max(0, (ev.kind === 'house_show' ? 0 : Math.round((special ? 1 : Math.max(1, Math.round(ev.durationMinutes / 60))) * storyFactor)) - keptTalks.length);
 
   const used = new Set<string>(kept.flatMap((s) => (s.kind === 'match' ? s.sides.flat() : s.participants)));
   const keptTitles = new Set(keptMatches.map((m) => m.titleId).filter(Boolean));
@@ -322,6 +325,13 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
     aiStakes(world, ev, ordered.filter((m): m is MatchSegment => m.kind === 'match'), rng);
   }
 
+  // Heel factions in feuds don't fight fair: their friends run in to steal the win.
+  for (const m of ordered) {
+    if (!fresh.has(m) || m.winner === null || !(m.feudId || m.titleId) || !rng.chance(0.3)) continue;
+    const t = runInOptions(world, m).find((x) => x.memberIds.some((id) => m.sides[m.winner!].includes(id)));
+    if (t && m.sides[m.winner].some((id) => world.wrestlers[id].alignment === 'heel')) m.runIn = t.id;
+  }
+
   // Interleave promos after the opener and before the main event.
   const card: Segment[] = [...ordered];
   promos.forEach((p, i) => card.splice(Math.min(card.length - 1, 1 + i * 2), 0, p));
@@ -337,7 +347,8 @@ function aiStipulation(world: World, m: MatchSegment, style: MatchStyle, rng: Rn
   const format = formatOf(m);
   if (rng.chance(0.45)) {
     const options = FEUD_RULES.filter((k) => RULES[k].formats.includes(format) && m.minutes >= (RULES[k].minMinutes ?? 0));
-    const scored = options.map((k) => [k, Math.max(0.2, 2 + matchTypeFit(style, k, format))] as [MatchType, number]);
+    const violence = (tasteOf(world, feud.promotionId).violence - 50) / 15;
+    const scored = options.map((k) => [k, Math.max(0.2, 2 + matchTypeFit(style, k, format) + (RULES[k].hardcore ? violence : 0))] as [MatchType, number]);
     if (scored.length) { const k = rng.weighted(scored); Object.assign(m, matchKey(k, format)); }
   }
 }

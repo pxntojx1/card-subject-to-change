@@ -1049,6 +1049,153 @@ About what's bothering them|Sobre lo que le molesta
 Anything else|Otra cosa
 You asked them about this recently.|Ya se lo pediste hace poco.
 Say something|Decir algo
+Active feuds|Feuds activos
+Manage storylines|Gestionar storylines
+"It was a fluke"|"Fue suerte"
+A challenger wins their way to a title match. Lose it, and they may be owed another.|Un retador gana hasta conseguir una lucha titular. Si la pierde, quizá merezca otra.
+A new reign starts today, outside any show. The title's history keeps the old reigns.|El nuevo reinado empieza hoy, fuera de cualquier show. La historia del título conserva los reinados anteriores.
+A veteran takes a young star under their wing, then can't stand being outshone.|Un veterano apadrina a una joven estrella y luego no soporta que lo eclipse.
+Add a member…|Añadir un miembro…
+Add a member|Añadir un miembro
+Add to this show|Añadir a este show
+All-out war|Guerra total
+Ambush|Emboscada
+Attacker|Atacante
+Betrayed|Traicionado
+Big draw|Gran atractivo
+Blood and weapons|Sangre y armas
+By size|Según el tamaño
+Challenger|Retador
+Champion|Campeón
+Close this company|Cerrar esta empresa
+Come out of retirement|Volver del retiro
+Companies|Empresas
+Consistency|Regularidad
+Cracks|Grietas
+Create company|Crear empresa
+Defenders|Defensores
+Division|División
+Drop|Abandonar
+Earn the shot|Ganarse la oportunidad
+Editor|Editor
+Ego|Ego
+Faction war|Guerra de facciones
+Fallout|Consecuencias
+Family friendly|Apto para familias
+Finished and dropped|Terminadas y abandonadas
+From the whole show|Del show completo
+How it went|Cómo salió
+Ideas for your roster|Ideas para tu roster
+Initials|Siglas
+Injury proneness|Propensión a lesiones
+Invaders|Invasores
+Invasion|Invasión
+Jealousy|Celos
+Job|Puesto
+Just wrestle|Solo lucha
+Keep winning|Seguir ganando
+Kind of story|Tipo de historia
+Laughs welcome|Bienvenidas las risas
+Leader|Líder
+Lessons|Lecciones
+Little interest|Poco interés
+Make free agent|Dejar como agente libre
+New company|Nueva empresa
+New deal|Nuevo contrato
+Next:|Siguiente:
+No ideas right now. Tag teams, champions, factions and hot young talent all suggest stories.|Ninguna idea por ahora. Las parejas, los campeones, las facciones y los jóvenes en racha sugieren historias.
+No shows in the next five weeks.|No hay shows en las próximas cinco semanas.
+No storylines running. Pick an idea below or write your own. Each one asks for one thing per show; book it and the story moves on.|No hay storylines en marcha. Elige una idea o escribe la tuya. Cada una pide una cosa por show; bookéala y la historia avanza.
+No storylines running.|No hay storylines en marcha.
+Nobody|Nadie
+Nothing yet.|Nada todavía.
+Open profile|Abrir perfil
+Passing the torch|El relevo
+Pay|Sueldo
+Pay per week|Sueldo semanal
+Pay per show|Pago por show
+Payback|Venganza
+Per appearance|Por aparición
+Phases|Fases
+Pick a company to edit, or create one.|Elige una empresa para editarla, o crea una.
+Pick a team to edit. New teams are formed from the Teams page.|Elige un equipo para editarlo. Los equipos nuevos se forman en la página de Equipos.
+Pick a title to edit.|Elige un título para editarlo.
+Pick a wrestler to edit. To create one, use God mode in General settings.|Elige un luchador para editarlo. Para crear uno, usa el modo dios en Ajustes generales.
+Pick someone to edit.|Elige a alguien para editarlo.
+Pick…|Elegir…
+Picture link|Enlace de la foto
+Professionalism|Profesionalidad
+Random if empty|Al azar si está vacío
+Reset to style|Restablecer según el estilo
+Retaliation|Represalia
+Retire the title|Retirar el título
+Retired|Retirado
+Retired. Bring them back to sign them.|Retirado. Sácalo del retiro para ficharlo.
+Robbed!|¡Le robaron!
+Running now|En marcha
+Search|Buscar
+Segments|Segmentos
+Serious|Serio
+Settle it|Resolverlo
+Share of segment time spent talking, against what this crowd wants|Parte del tiempo de segmentos dedicada a hablar, frente a lo que quiere este público
+Show some fight|Demostrar garra
+Signing here skips talks and ends every other deal.|Fichar aquí se salta la negociación y termina cualquier otro contrato.
+Skills|Habilidades
+Someone keeps jumping a star. The reveal sets up a hot feud.|Alguien no deja de atacar a una estrella. La revelación prepara un feud caliente.
+Someone nobody rates shocks a top name. Was it a fluke?|Alguien a quien nadie valora sorprende a una gran figura. ¿Fue suerte?
+Story and talking|Historia y promos
+Story first|La historia primero
+Storyline|Storyline
+Teaming up|Haciendo equipo
+The betrayal|La traición
+The challenge|El desafío
+The editor lets you change anything in the world: wrestlers, companies, titles, teams and staff. It's part of God mode.|El editor te deja cambiar cualquier cosa del mundo: luchadores, empresas, títulos, equipos y staff. Forma parte del modo dios.
+The marks show your last eight weeks. Crowds slowly come to want what you keep giving them.|Las marcas muestran tus últimas ocho semanas. El público acaba queriendo, poco a poco, lo que le sigues dando.
+The mystery attacker|El atacante misterioso
+The rematch|La revancha
+The reveal|La revelación
+The title chase|La persecución del título
+The turn|El cambio de bando
+The underdog|El desvalido
+The upset|La sorpresa
+This company has closed.|Esta empresa ha cerrado.
+Ticket price|Precio de la entrada
+Title match|Lucha titular
+Top name|Gran figura
+Trading blows|Intercambio de golpes
+Traitor|Traidor
+Twist|Giro
+Two factions go to war: invasions, revenge, and a big multi-man match.|Dos facciones van a la guerra: invasiones, venganzas y una gran lucha múltiple.
+Two partners, one of them not what they seem. Builds to a turn and a grudge match.|Dos compañeros, y uno no es lo que parece. Lleva a un cambio de bando y una lucha de rencor.
+United|Unidos
+Veteran|Veterano
+Victim|Víctima
+Violence|Violencia
+Weeks left on the main deal|Semanas que le quedan al contrato principal
+What the crowd wants|Lo que quiere el público
+What to edit|Qué editar
+Who did this?|¿Quién fue?
+Women only|Solo mujeres
+Women's wrestling|Lucha femenil
+Works for|Trabaja para
+Wrestlers|Luchadores
+Write your own|Escribe la tuya
+Written (weekly pay)|Por escrito (sueldo semanal)
+You need two factions for this one.|Para esta necesitas dos facciones.
+Young star|Joven estrella
+Story so far|La historia hasta ahora
+Hide story so far|Ocultar la historia
+Run-in|Interferencia
+Power|Poder
+The strongest faction here.|La facción más fuerte de aquí.
+The only faction here.|La única facción de aquí.
+Crown them|Coronarlos
+Loves it|Le encanta
+Likes it|Le gusta
+Neutral|Neutral
+Not keen|Poco interesado
+Dislikes it|No le gusta
+Fans lost interest.|El público perdió el interés.
 Spanish covers menus, buttons and labels. Stories, news and messages written by the game are still in English.|El español cubre menús, botones y etiquetas. Las historias, noticias y mensajes que escribe el juego siguen en inglés.`;
 
 export const DICT = new Map<string, string>();
@@ -1120,6 +1267,18 @@ const PATTERNS: Array<[RegExp, (...m: string[]) => string]> = [
   [/^Ask them to mentor (.+)$/, (_, n) => `Pedirle que sea mentor de ${n}`],
   [/^(.+) learns faster for 8 weeks\.?$/, (_, n) => `${n} aprende más rápido durante 8 semanas.`],
   [/^From (.+) to about (.+)\.$/, (_, a, b) => `De ${a} a unos ${b}.`],
+  [/^(\d+) of (\d+)$/, (_, a, b) => `${a} de ${b}`],
+  [/^Fan interest (\d+)$/, (_, n) => `Interés del público ${n}`],
+  [/^interest (\d+)$/, (_, n) => `interés ${n}`],
+  [/^Fans will wait (\d+) more days? before losing interest\.$/, (_, n) => `El público esperará ${n} día${n === '1' ? '' : 's'} más antes de perder el interés.`],
+  [/^Fans are losing interest: nothing has happened for (\d+) days\.$/, (_, n) => `El público está perdiendo el interés: no ha pasado nada en ${n} días.`],
+  [/^Phase (\d+) of (\d+): (.+)$/, (_, a, b, c) => `Fase ${a} de ${b}: ${c}`],
+  [/^Talking (\d+)%, crowd wants ~(\d+)%$/, (_, a, b) => `Promos ${a}%, el público quiere ~${b}%`],
+  [/^They want about (\d+)% of a show spent on talking and angles\. Matches, promos and hardcore stipulations that suit this taste rate higher; ones that don't, rate lower\.$/, (_, n) => `Quieren que más o menos el ${n}% del show sean promos y ángulos. Las luchas, promos y estipulaciones hardcore que encajan con este gusto puntúan más; las que no, menos.`],
+  [/^Crowds in (.+) shape this taste; on tour, each region's fans bring their own\.$/, (_, r) => `El público de ${r} marca este gusto; de gira, cada región trae el suyo.`],
+  [/^Number (\d+) of (\d+) factions here\.(.*)$/, (_, a, b, c) => `Número ${a} de ${b} facciones aquí.${c}`],
+  [/^A phase left waiting more than (\d+) days cools the fans off\. Twists change things for real: turns, new feuds, rematches\.$/, (_, n) => `Una fase que espera más de ${n} días enfría al público. Los giros cambian las cosas de verdad: cambios de bando, feuds nuevos, revanchas.`],
+  [/^Sign \((.+) (a week|a show)\)$/, (_, m, u) => `Fichar (${m} ${u === 'a week' ? 'a la semana' : 'por show'})`],
   [/^Filters \((\d+)\)$/, (_, n) => `Filtros (${n})`],
   [/^Your last (\d+) shows$/, (_, n) => `Tus últimos ${n} shows`],
   [/^Managed by (.+)\.$/, (_, n) => `Representado por ${n}.`],

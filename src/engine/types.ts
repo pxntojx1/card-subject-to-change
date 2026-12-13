@@ -457,6 +457,8 @@ export interface Promotion {
   aiControlled: boolean;
   /** How this company's crowds judge a match (see ratings/styles.ts). Each promotion has its own. */
   matchStyle?: MatchStyle;
+  /** What the crowd wants from a show (see product.ts). */
+  taste?: import('./product').CrowdTaste;
   /** Women's promotion: only women can sign. */
   womenOnly?: boolean;
   /** Exclusive deals only, non-exclusive only, or both. Unset: decided by size. */
@@ -775,6 +777,8 @@ export interface MatchSegment {
   blowoff?: boolean;
   /** The winner is drawn when the show runs (weighted by popularity, ability and momentum). */
   randomWinner?: boolean;
+  /** A faction's members not in the match run in to help (team id). */
+  runIn?: string;
   /** A match in a tournament bracket. */
   tournament?: { id: string; round: number; slot: number };
 }
@@ -918,6 +922,8 @@ export interface World {
   promotions: Record<string, Promotion>;
   /** What happened in the world, oldest first (see history.ts). */
   chronicle?: import('./history').ChronicleEntry[];
+  /** Scripted angles told in phases (see storylines.ts). */
+  storylines?: Record<string, import('./storylines').Storyline>;
   /** Companies at the start of the save: openings slow down above it. */
   startingPromotions?: number;
   /** Backstage feelings between two wrestlers, -100..100, keyed by the two ids sorted and joined with |. */

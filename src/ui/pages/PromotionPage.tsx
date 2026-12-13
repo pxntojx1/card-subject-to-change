@@ -1,3 +1,5 @@
+import { CrowdTastePanel } from '../Taste';
+import { activeStorylines, phaseInfo, storyName } from '../../engine';
 import { WLink, WLinks, ELink } from '../links';
 import { useMemo, useState } from 'react';
 import type { GameCtx } from '../App';
@@ -141,7 +143,7 @@ export function PromotionPage({ world, go, id, refresh }: GameCtx & { id: string
             </ul>
           )}
         </Panel>
-        <Panel title="Storylines" actions={mine ? <button className="linkish small" onClick={() => go({ name: 'feuds' })}>Manage feuds</button> : undefined}>
+        <Panel title="Feuds" actions={mine ? <button className="linkish small" onClick={() => go({ name: 'feuds' })}>Manage feuds</button> : undefined}>
           {feuds.length === 0 ? <p className="muted small">No running feuds.</p> : (
             <ul className="promo-feuds">
               {feuds.map((f) => (
@@ -153,6 +155,19 @@ export function PromotionPage({ world, go, id, refresh }: GameCtx & { id: string
             </ul>
           )}
         </Panel>
+        <Panel title="Storylines" actions={mine ? <button className="linkish small" onClick={() => go({ name: 'storylines' })}>Manage storylines</button> : undefined}>
+          {activeStorylines(world, p.id).length === 0 ? <p className="muted small">No storylines running.</p> : (
+            <ul className="promo-feuds">
+              {activeStorylines(world, p.id).map((s) => (
+                <li key={s.id}>
+                  <span>{storyName(world, s)}<br /><span className="small muted">Phase {s.phase + 1} of {s.phases.length}: {phaseInfo(s.phases[s.phase]).title}</span></span>
+                  <span className="pf-heat"><Bar value={s.heat} /><span className="small muted">interest {Math.round(s.heat)}</span></span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+        <CrowdTastePanel world={world} pid={p.id} />
         <Panel title="Best matches">
           {best.length === 0 ? <p className="muted small">No matches on record yet.</p> : (
             <ol className="best-matches">

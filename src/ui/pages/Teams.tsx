@@ -4,6 +4,7 @@ import type { GameCtx } from '../App';
 import {
   type Team, type World, addToTeam, createTeam, disbandTeam, formatDate, nextPlayerShow, popularityIn, removeFromTeam, renameTeam, setLeader,
   suggestTeamName, lastTeamed, teamMatchDraft, teamProblem, teamsIn, teamsOf, turnOnTeam, STABLE_SIZE, TAG_SIZE,
+  activeStorylines, factionPower, storyName,
 } from '../../engine';
 import { Avatar, Icon } from '../art';
 import { Bar } from '../components';
@@ -51,7 +52,7 @@ export function TeamsPage({ world, refresh, go }: GameCtx) {
       <section>
         <h3 className="teams-section">Factions <span className="muted small">{stables.length}</span></h3>
         {stables.length ? <div className="title-grid">{stables.map((t) => <TeamCard key={t.id} t={t} {...ctx} />)}</div>
-          : <p className="muted">No factions yet. A faction is 3 to 6 wrestlers behind a leader, who shares some of their popularity with the rest.</p>}
+          : <p className="muted">No factions yet. A faction is 3 to 6 wrestlers behind a leader, who shares some of their popularity with the rest. Members not in a match can run in to help.</p>}
       </section>
 
       {gone.length > 0 && (
@@ -132,6 +133,20 @@ function TeamCard({ world, t, canBook, onBook, onChange, onOpen, say }: {
       <div className="title-prestige">
         <span className="small muted">Chemistry</span><Bar value={t.chemistry} /><span className="small">{Math.round(t.chemistry)}</span>
       </div>
+      {t.kind === 'stable' && (() => {
+        const rivals = teamsIn(world, t.promotionId, 'stable').sort((a, b) => factionPower(world, b) - factionPower(world, a));
+        const rank = rivals.indexOf(t) + 1;
+        const war = activeStorylines(world, t.promotionId).find((s) => s.factions && Object.values(s.factions).includes(t.id));
+        return (
+          <>
+            <div className="title-prestige" title="The leader's popularity, the members' average and their chemistry">
+              <span className="small muted">Power</span><Bar value={factionPower(world, t)} /><span className="small">{Math.round(factionPower(world, t))}</span>
+            </div>
+            <p className="small muted">{rivals.length > 1 ? (rank === 1 ? 'The strongest faction here.' : `Number ${rank} of ${rivals.length} factions here.`) : 'The only faction here.'}
+              {war ? ` At war: ${storyName(world, war)}.` : ''}</p>
+          </>
+        );
+      })()}
       {idle > 42 && <p className="small muted">They haven't teamed in a while, so the chemistry is fading.</p>}
 
       {t.log.length > 1 && (

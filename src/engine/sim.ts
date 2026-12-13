@@ -6,6 +6,8 @@ import { ringsideEffect, withMouthpiece } from './managers';
 import { gimmickBonus, gimmickPull } from './gimmicks';
 import { assignCrew, crewEffect } from './staff';
 import { relationInMatch } from './relationships';
+import { aiStoryBeats, storyBeats } from './storylines';
+import { mixVerdict, tasteAt, tasteBonus } from './product';
 import { afterHurtMatch, hurtCopy, hurtPenalty, injurySeverity, isInjured } from './hurt';
 import { afterTournamentMatch } from './tournaments';
 import type {
@@ -20,7 +22,7 @@ import { drawRating, popularityIn, starsLabel } from './ratings/wrestler';
 import { autoBook, findFeud, stakesShowRan } from './booking';
 import { fillCard, isEmptySegment } from './templates';
 import { endReign, startReign, unifyAfterMatch } from './titles';
-import { afterTeamMatch, sideName, sideTeamwork } from './teams';
+import { afterTeamMatch, runInEffect, sideName, sideTeamwork } from './teams';
 import { contractForTemplate, estimateViewers, tvRating } from './tv';
 import { MERCH_PER_HEAD, PPV_PRICE, PPV_PROMOTION_SHARE, VENUES, formatMoney, ppvBuysFor, productionGap, productionOf, showCosts } from './economy';
 import { REGION_IDS } from './regions';
@@ -138,6 +140,12 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
   for (const id of rel.stiff) world.wrestlers[id].condition = clamp(world.wrestlers[id].condition - 8);
   const gb = gimmickBonus(world, sides.flat(), false);
   if (gb) { r.rating = round1(Math.max(0, r.rating + gb)); (r.breakdown as Record<string, number>)['Gimmicks'] = gb; }
+  const taste = tasteBonus(world, ev, seg);
+  if (taste.bonus) { r.rating = round1(Math.max(0, r.rating + taste.bonus)); (r.breakdown as Record<string, number>)['Crowd taste'] = taste.bonus; if (taste.why) notes.push(taste.why); }
+  const runIn = runInEffect(world, ev, seg);
+  if (runIn.bonus) { r.rating = round1(Math.max(0, r.rating + runIn.bonus)); (r.breakdown as Record<string, number>)['Run-in'] = runIn.bonus; }
+  notes.push(...runIn.notes);
+  if (runIn.heat && seg.feudId && world.feuds[seg.feudId]) world.feuds[seg.feudId].heat = clamp(world.feuds[seg.feudId].heat + runIn.heat);
   if (ring.heat && seg.feudId && world.feuds[seg.feudId]) world.feuds[seg.feudId].heat = clamp(world.feuds[seg.feudId].heat + ring.heat);
   const exp = exposure(world, ev);
   // Only the people in the building see a dark match.
@@ -272,6 +280,8 @@ function simulateTalk(world: World, ev: ScheduledEvent, seg: TalkSegment, rng: R
   );
   const gb = gimmickBonus(world, ps, true);
   if (gb) { r.rating = round1(clamp(r.rating + gb)); (r.breakdown as Record<string, number>)['Gimmicks'] = gb; }
+  const taste = tasteBonus(world, ev, seg);
+  if (taste.bonus) { r.rating = round1(clamp(r.rating + taste.bonus)); (r.breakdown as Record<string, number>)['Crowd taste'] = taste.bonus; if (taste.why) r.notes.push(taste.why); }
   const exp = exposure(world, ev);
   const changes: Record<string, number> = {};
   for (const w of ps) {
@@ -301,10 +311,14 @@ function simulateTalk(world: World, ev: ScheduledEvent, seg: TalkSegment, rng: R
 export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResult {
   const p = world.promotions[ev.promotionId];
   // Nothing booked, or template slots still empty: the assistant fills them.
+  let assisted = ev.promotionId !== world.playerPromotionId;
   if (!ev.card || ev.card.length === 0 || ev.card.some(isEmptySegment)) {
     ev.card = fillCard(world, ev, rng).filter((s) => !isEmptySegment(s));
     if (!ev.card.length) ev.card = autoBook(world, ev, rng);
+    assisted = true;
   }
+  // Whoever booked it works the storylines in.
+  if (assisted) aiStoryBeats(world, ev);
   // AI companies often run a dark match first to try out the lower card.
   if (ev.promotionId !== world.playerPromotionId && ev.kind === 'weekly_tv' && !ev.card.some((s) => s.kind === 'match' && s.dark) && rng.chance(0.35)) {
     const used = new Set(ev.card.flatMap((s) => (s.kind === 'match' ? s.sides.flat() : s.participants)));
@@ -338,11 +352,18 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
     r.breakdown['Advertised'] = b;
     r.notes.push('The crowd came for this one.');
   });
+  storyBeats(world, ev, card, segResults);
   // Turns happen after the segment they're booked in.
   card.forEach((seg, i) => { if (seg.turn) resolveTurn(world, ev, seg, segResults[i]); });
   card.forEach((seg, i) => { if (seg.kind === 'match' && seg.farewellOf) farewellBonus(world, seg, segResults[i]); });
   const aired = card.map((s, i) => ({ s, i })).filter((x) => !(x.s.kind === 'match' && x.s.dark));
   const show = rateShow(aired.map(({ s, i }) => ({ kind: s.kind, minutes: s.minutes, entrance: entranceMinutes(s), rating: segResults[i].rating })), ev.durationMinutes);
+  // Did the show give this crowd the mix of wrestling and talking it wants?
+  if (aired.length >= 3) {
+    const mix = mixVerdict(tasteAt(world, ev), aired.map(({ s }) => s));
+    show.rating = Math.round(clamp(show.rating + mix.bonus) * 10) / 10;
+    if (mix.note) show.notes.push(mix.note);
+  }
   // A good dark match warms the crowd up for the show.
   const warm = card.some((s, i) => s.kind === 'match' && s.dark && segResults[i].rating >= 60);
   if (warm && aired.length) { show.rating = Math.round((show.rating + 0.5) * 10) / 10; show.notes.push('The dark match warmed the crowd up.'); }

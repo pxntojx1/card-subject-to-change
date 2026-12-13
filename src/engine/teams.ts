@@ -6,6 +6,10 @@
 // outgrows a partner, or an unhappy member turns on the group.
 
 import { addInbox } from './inbox';
+import { relation } from './relationships';
+import { isInjured } from './hurt';
+import { tasteAt } from './product';
+import type { ScheduledEvent } from './types';
 import { personalityOf } from './people';
 import { popularityIn } from './ratings/wrestler';
 import { Rng, hashString } from './rng';
@@ -255,6 +259,8 @@ function fallingOut(world: World, t: Team, rng: Rng) {
       actions: [{ id: 'team_split', label: 'Let them go solo' }, { id: 'team_betray', label: `Book it: ${a.name} turns on ${b.name}` }, { id: 'team_keep', label: 'Keep the team together' }],
     });
   } else if (t.kind === 'stable') {
+    if (powerStruggle(world, t, ms, rng)) return;
+    if (recruit(world, t, rng)) return;
     const unhappy = ms.find((w) => w.id !== t.leaderId && w.morale < 30 && personalityOf(w).ambition >= 60);
     if (!unhappy || !rng.chance(0.05)) return;
     const leader = t.leaderId ? world.wrestlers[t.leaderId] : undefined;
@@ -270,9 +276,24 @@ function fallingOut(world: World, t: Team, rng: Rng) {
 
 /** The player's reply to a team message. */
 export function answerTeam(world: World, topic: string, action: string): string {
-  const [, teamId, , wid] = topic.split(':');
+  const [, teamId, kind, wid] = topic.split(':');
   const t = world.teams?.[teamId];
   const w = world.wrestlers[wid];
+  if (kind === 'join') {
+    if (!t || !w || !active(t) || t.memberIds.includes(wid) || !worksFor(w, t.promotionId)) return 'Too late: things already changed.';
+    if (action === 'team_recruit') {
+      if (t.memberIds.length >= STABLE_SIZE.max) return `${t.name} is full.`;
+      addToTeam(world, t, wid); w.morale = clamp(w.morale + 6); return `${w.name} joined ${t.name}.`;
+    }
+    w.morale = clamp(w.morale - 3); return `${w.name} was told no.`;
+  }
+  if (kind === 'lead' && action === 'team_lead' && t && w && active(t) && t.memberIds.includes(wid)) {
+    const old = t.leaderId ? world.wrestlers[t.leaderId] : undefined;
+    setLeader(world, t, wid);
+    w.morale = clamp(w.morale + 10);
+    if (old) old.morale = clamp(old.morale - 10);
+    return `${w.name} now leads ${t.name}.${old ? ` ${old.name} isn't happy about it.` : ''}`;
+  }
   if (!t || !w || !active(t) || !t.memberIds.includes(wid)) return 'Too late: things already changed.';
   switch (action) {
     case 'team_split': disbandTeam(world, t, `${w.name} went solo.`); w.morale = clamp(w.morale + 8); return `${t.name} is done. ${w.name} gets a singles run.`;
@@ -412,4 +433,88 @@ export function teamMatchDraft(world: World, t: Team): MatchSegment {
     kind: 'match', id: newId(world, 's'), matchType: 'tag',
     sides: [mine, opp ? [...opp.memberIds] : []], minutes: 12, winner: 0, finish: 'clean', ...(champs ? { titleId: tag!.id } : {}),
   };
+}
+
+// ------------------------------------------------------------------ factions
+
+/** A member who has outgrown the leader wants the group. */
+function powerStruggle(world: World, t: Team, ms: Wrestler[], rng: Rng): boolean {
+  const region = world.promotions[t.promotionId]?.homeRegion;
+  const leader = t.leaderId ? world.wrestlers[t.leaderId] : undefined;
+  if (!leader) return false;
+  const rival = ms.filter((w) => w.id !== leader.id && personalityOf(w).ambition >= 55 && popularityIn(w, region) >= popularityIn(leader, region) + 8)
+    .sort((a, b) => popularityIn(b, region) - popularityIn(a, region))[0];
+  if (!rival || !rng.chance(0.04)) return false;
+  if (t.promotionId !== world.playerPromotionId) {
+    if (rng.chance(0.5)) setLeader(world, t, rival.id);
+    else turnOnTeam(world, t, rival.id);
+    return true;
+  }
+  addInbox(world, {
+    category: 'roster', title: `Power struggle in ${t.name}`,
+    body: `${rival.name} is more popular than ${leader.name} now, and thinks they should be running ${t.name}.`,
+    ref: { type: 'wrestler', id: rival.id }, topic: `team:${t.id}:lead:${rival.id}`,
+    actions: [{ id: 'team_lead', label: `Make ${rival.name} the leader` }, { id: 'team_betray', label: `Book it: ${rival.name} splits from the group` }, { id: 'team_keep', label: `Keep ${leader.name} in charge` }],
+  });
+  return true;
+}
+
+/** Someone close to the leader wants in (the computer's factions just recruit). */
+function recruit(world: World, t: Team, rng: Rng): boolean {
+  if (t.memberIds.length >= (t.promotionId === world.playerPromotionId ? STABLE_SIZE.max : 4) || !rng.chance(t.promotionId === world.playerPromotionId ? 0.02 : 0.08)) return false;
+  const leader = t.leaderId ? world.wrestlers[t.leaderId] : undefined;
+  if (!leader) return false;
+  const teamed = new Set(teamsIn(world, t.promotionId, 'stable').flatMap((x) => x.memberIds));
+  const pool = Object.values(world.wrestlers).filter((w) => worksFor(w, t.promotionId) && !w.retired && !teamed.has(w.id) && w.gender === leader.gender
+    && w.alignment === leader.alignment && w.cardPosition !== 'main' && !Object.values(world.titles).some((x) => x.holderIds.includes(w.id) && x.division !== 'tag'));
+  const pick = pool.map((w) => ({ w, score: relation(world, w.id, leader.id) + (w.cardPosition === 'mid' ? 10 : 0) + rng.normal(0, 10) })).sort((a, b) => b.score - a.score)[0]?.w;
+  if (!pick) return false;
+  if (t.promotionId !== world.playerPromotionId) { addToTeam(world, t, pick.id); return true; }
+  addInbox(world, {
+    category: 'roster', title: `${pick.name} wants to join ${t.name}`,
+    body: `${pick.name} has been hanging around ${leader.name} and wants in. A new member costs a little chemistry at first.`,
+    ref: { type: 'wrestler', id: pick.id }, topic: `team:${t.id}:join:${pick.id}`,
+    actions: [{ id: 'team_recruit', label: `Let ${pick.name} join` }, { id: 'team_decline', label: 'Turn them down' }],
+  });
+  return true;
+}
+
+/** Faction members who could run in on this match to help their side. */
+export function runInHelpers(world: World, seg: MatchSegment, teamId: string, day: number): Wrestler[] {
+  const t = world.teams?.[teamId];
+  if (!t || t.disbandedDay !== undefined) return [];
+  const inMatch = new Set(seg.sides.flat());
+  return t.memberIds.filter((id) => !inMatch.has(id)).map((id) => world.wrestlers[id]).filter((w) => w && !isInjured(w, day)).slice(0, 3);
+}
+
+/** The faction that could run in for a side of this match, if any. */
+export function runInOptions(world: World, seg: MatchSegment): Team[] {
+  const out: Team[] = [];
+  for (const side of seg.sides) for (const id of side) {
+    const t = stableOf(world, id);
+    if (t && !out.includes(t) && t.memberIds.some((m) => !seg.sides.flat().includes(m))) out.push(t);
+  }
+  return out;
+}
+
+/**
+ * A faction runs in. If their side wins, it's a cheap win: story-hungry crowds eat it up,
+ * purists hate it, and the feud boils. If their side loses anyway, it backfired.
+ */
+export function runInEffect(world: World, ev: ScheduledEvent, seg: MatchSegment): { bonus: number; heat: number; notes: string[] } {
+  if (!seg.runIn) return { bonus: 0, heat: 0, notes: [] };
+  const t = world.teams?.[seg.runIn];
+  const helpers = runInHelpers(world, seg, seg.runIn, ev.day);
+  const side = seg.sides.findIndex((s) => s.some((id) => t?.memberIds.includes(id)));
+  if (!t || !helpers.length || side < 0) return { bonus: 0, heat: 0, notes: [] };
+  for (const w of helpers) w.lastAppearanceDay = world.day;
+  const names = helpers.map((w) => w.name).join(' and ');
+  const taste = tasteAt(world, ev);
+  if (seg.winner === side) {
+    const bonus = round1((taste.story - 50) / 25 - 0.5);
+    for (const id of seg.sides[side]) { const w = world.wrestlers[id]; if (w.alignment === 'heel') w.momentum = clamp(w.momentum + 3, -100, 100); }
+    return { bonus, heat: 8, notes: [`${t.name} ran in: ${names} made sure of it.`] };
+  }
+  for (const id of seg.sides.filter((_, i) => i !== side).flat()) { const w = world.wrestlers[id]; w.momentum = clamp(w.momentum + 4, -100, 100); }
+  return { bonus: round1((taste.story - 50) / 40), heat: 5, notes: [`${t.name} ran in, and it backfired.`] };
 }

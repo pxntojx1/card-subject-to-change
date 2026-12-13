@@ -174,7 +174,7 @@ export function StorylinesPanel({ world, refresh, go }: Pick<GameCtx, 'world' | 
     <span key={id}>{i ? ' & ' : ''}<button className="linkish" onClick={() => go({ name: 'wrestler', id })}>{name(id)}</button></span>
   ));
   return (
-    <Panel title="Storylines" actions={<button className="pill small-pill" onClick={() => setOpen(true)}>Add feud</button>}>
+    <Panel title="Active feuds" actions={<button className="pill small-pill" onClick={() => setOpen(true)}>Add feud</button>}>
       {feuds.length === 0 && <p className="small muted">No active feuds. Feuds build heat with promos and matches, and pay off on specials.</p>}
       <ul className="feud-list">
         {feuds.map((f) => (

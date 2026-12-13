@@ -32,6 +32,8 @@ import { FeudsPage, MedicalPage, MoralePage } from './pages/RosterPages';
 import { BoardPage, FinancesPage, PressPage } from './pages/Company';
 import { StaffPage } from './pages/Staff';
 import { BrandsPage } from './pages/Brands';
+import { StorylinesPage } from './pages/Storylines';
+import { EditorPage } from './pages/Editor';
 import { NetworksPage } from './pages/Television';
 import { SettingsPage } from './pages/Settings';
 import { Icon } from './art';
@@ -47,7 +49,7 @@ export type Page =
   | { name: 'dashboard' } | { name: 'inbox'; id?: string } | { name: 'calendar' } | { name: 'roster' } | { name: 'tv' }
   | { name: 'event'; id: string } | { name: 'booking'; id: string; fromIdea?: { seg: Segment; postId: string } } | { name: 'live'; id: string } | { name: 'lab' } | { name: 'world' } | { name: 'company' } | { name: 'titles' } | { name: 'teams' } | { name: 'legends' } | { name: 'academy' } | { name: 'social' } | { name: 'wrestler'; id: string; negotiate?: boolean } | { name: 'promotion'; id: string }
   | { name: 'freeagents' } | { name: 'feuds' } | { name: 'medical' } | { name: 'morale' } | { name: 'recruitment' }
-  | { name: 'finances' } | { name: 'board' } | { name: 'press' } | { name: 'staff' } | { name: 'brands' } | { name: 'networks' } | { name: 'settings' } | { name: 'shows' } | { name: 'history' } | { name: 'compare' };
+  | { name: 'finances' } | { name: 'board' } | { name: 'press' } | { name: 'staff' } | { name: 'brands' } | { name: 'storylines' } | { name: 'editor' } | { name: 'networks' } | { name: 'settings' } | { name: 'shows' } | { name: 'history' } | { name: 'compare' };
 
 export interface GameCtx {
   world: World;
@@ -64,12 +66,12 @@ const SECTIONS: Section[] = [
   { id: 'inbox', label: 'Inbox', icon: 'inbox', pages: [['inbox', 'Inbox']] },
   { id: 'social', label: 'Social', icon: 'chat', pages: [['social', 'Social']] },
   { id: 'calendar', label: 'Calendar', icon: 'calendar', pages: [['calendar', 'Calendar'], ['shows', 'Shows'], ['history', 'History']] },
-  { id: 'roster', label: 'Roster', icon: 'roster', pages: [['roster', 'My roster'], ['freeagents', 'Free agents'], ['brands', 'Brand split'], ['feuds', 'Feuds'], ['medical', 'Medical'], ['morale', 'Morale'], ['titles', 'Titles'], ['teams', 'Teams']] },
+  { id: 'roster', label: 'Roster', icon: 'roster', pages: [['roster', 'My roster'], ['freeagents', 'Free agents'], ['brands', 'Brand split'], ['feuds', 'Feuds'], ['storylines', 'Storylines'], ['medical', 'Medical'], ['morale', 'Morale'], ['titles', 'Titles'], ['teams', 'Teams']] },
   { id: 'academy', label: 'Academy', icon: 'school', pages: [['recruitment', 'Recruitment'], ['academy', 'Development']] },
   { id: 'company', label: 'Company', icon: 'trophy', pages: [['company', 'Profile'], ['finances', 'Finances'], ['board', 'Board'], ['staff', 'Staff'], ['press', 'Press']] },
   { id: 'tv', label: 'Television', icon: 'tv', pages: [['tv', 'My shows'], ['networks', 'Networks']] },
   { id: 'world', label: 'World', icon: 'world', pages: [['world', 'World'], ['legends', 'Legends']] },
-  { id: 'settings', label: 'Settings', icon: 'gear', pages: [['settings', 'General'], ['lab', 'Ratings lab']] },
+  { id: 'settings', label: 'Settings', icon: 'gear', pages: [['settings', 'General'], ['editor', 'Editor'], ['lab', 'Ratings lab']] },
 ];
 /** Pages reached from inside a section, lit up under that section. */
 const PARENT: Partial<Record<Page['name'], string>> = { wrestler: 'roster', compare: 'roster', promotion: 'world', booking: 'calendar', event: 'calendar', live: 'calendar' };
@@ -343,6 +345,8 @@ export function App() {
           {page.name === 'press' && <PressPage {...ctx} />}
           {page.name === 'staff' && <StaffPage {...ctx} />}
           {page.name === 'brands' && <BrandsPage {...ctx} />}
+          {page.name === 'storylines' && <StorylinesPage {...ctx} />}
+          {page.name === 'editor' && <EditorPage {...ctx} />}
           {page.name === 'networks' && <NetworksPage {...ctx} />}
           {page.name === 'settings' && <SettingsPage {...ctx} slot={slot} />}
           {page.name === 'tv' && <TelevisionPage {...ctx} />}

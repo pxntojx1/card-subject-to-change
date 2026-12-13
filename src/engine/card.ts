@@ -11,7 +11,7 @@ import { SHOW_TIME_SHARE, entranceMinutes, rateShow, rateTalkSegment, slotMinute
 import { findFeud, freshFeudHeat, seenRecently } from './booking';
 import { matchupKey } from './matchups';
 import { canHoldTitle, titleGender } from './titles';
-import { sideTeamwork } from './teams';
+import { runInHelpers, sideTeamwork } from './teams';
 import { advertIssues } from './promote';
 import { turnProblem } from './turns';
 import { mean, newId, round1 } from './util';
@@ -184,6 +184,12 @@ export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): C
     if (new Set(ids).size !== ids.length) add('error', 'The same wrestler is in this segment twice.');
     if (seg.kind === 'match' && seg.dark && seg.titleId) add('error', 'A title match has to be on the air, not a dark match.');
     if (seg.kind === 'match' && seg.dark && seg.blowoff) add('warning', 'Ending a feud in a dark match: the TV audience never sees the payoff.');
+    if (seg.kind === 'match' && seg.runIn) {
+      const t = world.teams?.[seg.runIn];
+      if (!t || !seg.sides.flat().some((id) => t.memberIds.includes(id))) add('error', 'The faction running in has nobody in this match.');
+      else if (!runInHelpers(world, seg, seg.runIn, ev.day).length) add('warning', `Nobody from ${t.name} is free to run in.`);
+      else if (seg.winner === null || !seg.sides[seg.winner].some((id) => t.memberIds.includes(id))) add('warning', `${t.name} run in and still lose: it will backfire.`);
+    }
     if (seg.kind === 'match' && seg.titleId) {
       const t = world.titles[seg.titleId];
       const tb = t?.brandId && world.promotions[ev.promotionId].brands?.find((b) => b.id === t.brandId);

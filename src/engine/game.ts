@@ -2,7 +2,9 @@ import { ensureMasks } from './stakes';
 import { ensureGimmicks, weeklyGimmicks } from './gimmicks';
 import { ensureStaff, weeklyStaff } from './staff';
 import { ensureBrands, weeklyBrands } from './brands';
+import { ensureTaste, weeklyTaste } from './product';
 import { weeklyHistory } from './history';
+import { weeklyStorylines } from './storylines';
 import { ensureRelations, weeklyRelations } from './relationships';
 import { isEmptySegment } from './templates';
 import { weeklyIncidents } from './incidents';
@@ -74,6 +76,7 @@ export function startWorld(world: World): World {
   ensureGimmicks(world);
   ensureStaff(world);
   ensureBrands(world);
+  ensureTaste(world);
   updateCardPositions(world);
   if (!world.teams) generateTeams(world);
   generateLegends(world);
@@ -203,6 +206,8 @@ function weekly(world: World) {
   weeklyStaff(world);
   weeklyBrands(world);
   weeklyHistory(world);
+  weeklyStorylines(world);
+  weeklyTaste(world);
   weeklyTeams(world);
   aiTurns(world);
   weeklyRetirements(world);
@@ -281,6 +286,7 @@ export function migrateWorld(world: World): World {
   ensureGimmicks(world);
   ensureStaff(world);
   ensureBrands(world);
+  ensureTaste(world);
   ensureRelations(world);
   if (!world.press) { ensurePress(world); world.onboarded ??= true; }
   ensureBoard(world);
