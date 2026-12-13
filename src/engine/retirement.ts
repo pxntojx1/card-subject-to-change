@@ -6,6 +6,7 @@
 // night). Retired wrestlers with a real career can be inducted into the player's Hall of
 // Fame, a few per year. The world starts with some legends from before the game.
 
+import { retireToStaff } from './staff';
 import { dateOf, formatDate } from './calendar';
 import { participantsOf } from './card';
 import { addInbox } from './inbox';
@@ -74,6 +75,7 @@ export function retireWrestler(world: World, w: Wrestler, ev?: ScheduledEvent) {
   w.retired = true;
   w.retiredDay = world.day;
   if (from) w.retiredFrom = from;
+  retireToStaff(world, w);
 }
 
 /** Someone new breaks into the business, so the talent pool doesn't dry up as veterans leave. */

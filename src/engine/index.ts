@@ -63,3 +63,6 @@ export * from './hurt';
 export * from './deals';
 export * from './clauses';
 export * from './managers';
+export * from './gimmicks';
+export * from './staff';
+export * from './brands';

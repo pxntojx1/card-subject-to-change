@@ -1,3 +1,4 @@
+import { GIMMICK_KINDS, type GimmickKind } from '../gimmicks';
 import { z } from 'zod';
 import type { Attributes, HiddenAttributes, Promotion, RegionId, ShowTemplate, Title, TvNetwork, World } from '../types';
 import { Rng } from '../rng';
@@ -72,6 +73,8 @@ const wrestlerSchema = z.object({
   /** Their manager: a wrestler id or name on the same roster. */
   manager: z.string().optional(),
   managerOnly: z.boolean().optional(),
+  /** The character they play (see GIMMICKS); picked to suit them when empty. */
+  gimmick: z.enum(GIMMICK_KINDS as [GimmickKind, ...GimmickKind[]]).optional(),
 });
 
 const showSchema = z.object({
@@ -351,6 +354,7 @@ export function importDatabase(json: unknown, seed = 12345): ImportResult {
       if (c.endDay < 14) { warnings.push(`${wd.name}: contract ends before the game starts, extended to 4 weeks in.`); c.endDay = 28; }
     }
     if (wd.managerOnly) w.managerOnly = true;
+    if (wd.gimmick) w.gimmick = { kind: wd.gimmick, since: -52 * 7 };
     if (promo && wd.sideDeals?.length) {
       for (const sd of wd.sideDeals) {
         const ref = typeof sd === 'string' ? sd : sd.promotion;

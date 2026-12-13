@@ -16,6 +16,7 @@ import { popularityIn } from './ratings/wrestler';
 import { REGION_IDS, regionName } from './regions';
 import { clamp, newId, round1 } from './util';
 import { worksFor } from './deals';
+import { GIMMICKS, gimmickOptions, gimmickRating, repackage } from './gimmicks';
 
 export type IncidentType = 'controversy' | 'injury' | 'positive' | 'company';
 
@@ -592,10 +593,15 @@ export const INCIDENTS: IncidentDef[] = [
       actions: [{ id: 'approve', label: 'Approve it' }, { id: 'refuse', label: 'Keep the current look' }],
       ai: (rng) => (rng.chance(0.4) ? 'approve' : 'refuse'),
     }),
-    answer: (_world, [w], a, rng) => {
+    answer: (world, [w], a, rng) => {
       if (a === 'approve') {
-        if (rng.chance(0.3 + w.attrs.charisma / 200)) { w.attrs.charisma = Math.min(99, round1(w.attrs.charisma + 3)); w.momentum = clamp(w.momentum + 10, -100, 100); return `It worked. ${w.name} feels like a new act.`; }
-        w.momentum = clamp(w.momentum - 6, -100, 100); return `It didn't land. The crowd was confused by the new ${w.name}.`;
+        // They pitch the character they believe in: usually one that suits them, sometimes not.
+        const opts = gimmickOptions(world, w).filter((o) => o.kind !== w.gimmick?.kind);
+        const pick = opts[rng.chance(0.3 + w.attrs.charisma / 200) ? 0 : rng.int(0, Math.min(5, opts.length - 1))];
+        const before = gimmickRating(world, w);
+        repackage(world, w, pick.kind, true);
+        if (pick.fit > before) { w.momentum = clamp(w.momentum + 10, -100, 100); return `It worked. ${w.name} is now a ${GIMMICKS[pick.kind].label.toLowerCase()}, and it suits them.`; }
+        w.momentum = clamp(w.momentum - 6, -100, 100); return `It didn't land. The crowd was confused by ${w.name} as a ${GIMMICKS[pick.kind].label.toLowerCase()}.`;
       }
       morale(w, -4); return `${w.name} is disappointed.`;
     },

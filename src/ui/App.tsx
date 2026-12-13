@@ -30,6 +30,8 @@ import { LegendsPage } from './pages/Legends';
 import { AcademyPage, RecruitmentPage } from './pages/Academy';
 import { FeudsPage, MedicalPage, MoralePage } from './pages/RosterPages';
 import { BoardPage, FinancesPage, PressPage } from './pages/Company';
+import { StaffPage } from './pages/Staff';
+import { BrandsPage } from './pages/Brands';
 import { NetworksPage } from './pages/Television';
 import { SettingsPage } from './pages/Settings';
 import { Icon } from './art';
@@ -45,7 +47,7 @@ export type Page =
   | { name: 'dashboard' } | { name: 'inbox'; id?: string } | { name: 'calendar' } | { name: 'roster' } | { name: 'tv' }
   | { name: 'event'; id: string } | { name: 'booking'; id: string; fromIdea?: { seg: Segment; postId: string } } | { name: 'live'; id: string } | { name: 'lab' } | { name: 'world' } | { name: 'company' } | { name: 'titles' } | { name: 'teams' } | { name: 'legends' } | { name: 'academy' } | { name: 'social' } | { name: 'wrestler'; id: string; negotiate?: boolean } | { name: 'promotion'; id: string }
   | { name: 'freeagents' } | { name: 'feuds' } | { name: 'medical' } | { name: 'morale' } | { name: 'recruitment' }
-  | { name: 'finances' } | { name: 'board' } | { name: 'press' } | { name: 'networks' } | { name: 'settings' } | { name: 'shows' } | { name: 'history' } | { name: 'compare' };
+  | { name: 'finances' } | { name: 'board' } | { name: 'press' } | { name: 'staff' } | { name: 'brands' } | { name: 'networks' } | { name: 'settings' } | { name: 'shows' } | { name: 'history' } | { name: 'compare' };
 
 export interface GameCtx {
   world: World;
@@ -64,7 +66,7 @@ const SECTIONS: Section[] = [
   { id: 'calendar', label: 'Calendar', icon: 'calendar', pages: [['calendar', 'Calendar'], ['shows', 'Shows'], ['history', 'History']] },
   { id: 'roster', label: 'Roster', icon: 'roster', pages: [['roster', 'My roster'], ['freeagents', 'Free agents'], ['feuds', 'Feuds'], ['medical', 'Medical'], ['morale', 'Morale'], ['titles', 'Titles'], ['teams', 'Teams']] },
   { id: 'academy', label: 'Academy', icon: 'school', pages: [['recruitment', 'Recruitment'], ['academy', 'Development']] },
-  { id: 'company', label: 'Company', icon: 'trophy', pages: [['company', 'Profile'], ['finances', 'Finances'], ['board', 'Board'], ['press', 'Press']] },
+  { id: 'company', label: 'Company', icon: 'trophy', pages: [['company', 'Profile'], ['finances', 'Finances'], ['board', 'Board'], ['staff', 'Staff'], ['brands', 'Brands'], ['press', 'Press']] },
   { id: 'tv', label: 'Television', icon: 'tv', pages: [['tv', 'My shows'], ['networks', 'Networks']] },
   { id: 'world', label: 'World', icon: 'world', pages: [['world', 'World'], ['legends', 'Legends']] },
   { id: 'settings', label: 'Settings', icon: 'gear', pages: [['settings', 'General'], ['lab', 'Ratings lab']] },
@@ -339,6 +341,8 @@ export function App() {
           {page.name === 'finances' && <FinancesPage {...ctx} />}
           {page.name === 'board' && <BoardPage {...ctx} />}
           {page.name === 'press' && <PressPage {...ctx} />}
+          {page.name === 'staff' && <StaffPage {...ctx} />}
+          {page.name === 'brands' && <BrandsPage {...ctx} />}
           {page.name === 'networks' && <NetworksPage {...ctx} />}
           {page.name === 'settings' && <SettingsPage {...ctx} slot={slot} />}
           {page.name === 'tv' && <TelevisionPage {...ctx} />}

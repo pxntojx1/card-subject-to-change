@@ -1,4 +1,5 @@
 import { canHoldTitle, promotionTitles } from './titles';
+import { rosterForEvent } from './brands';
 import { teamsIn } from './teams';
 import type { Feud, Finish, MatchSegment, MatchStake, MatchStyle, MatchType, ScheduledEvent, Segment, TalkSegment, Team, Title, World, Wrestler } from './types';
 import type { Rng } from './rng';
@@ -95,7 +96,7 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
   // Jitter the pecking order a little so the AI doesn't book the same matches every week.
   // Promised wrestlers jump the queue so they get on the show.
   const boost = (w: Wrestler) => (owed(w, 'usage') || owed(w, 'wins') ? 40 : owed(w, 'push') || owed(w, 'title_shot') ? 25 : 0);
-  const jitter = new Map(availableRoster(world, ev.promotionId, ev.day).map((w) => [w, drawRating(w, region) + rng.normal(0, 6) + boost(w)]));
+  const jitter = new Map(rosterForEvent(world, ev).map((w) => [w, drawRating(w, region) + rng.normal(0, 6) + boost(w)]));
   const roster = [...jitter.keys()].sort((a, b) => jitter.get(b)! - jitter.get(a)!);
   const special = ev.kind === 'special';
   const fullBudget = ev.durationMinutes * SHOW_TIME_SHARE;

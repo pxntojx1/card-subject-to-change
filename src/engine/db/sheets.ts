@@ -1,3 +1,4 @@
+import { GIMMICK_KINDS } from '../gimmicks';
 // The database as a spreadsheet: one tab per list, one row per item, one column per field.
 // Nested groups (attributes, popularity per region, contract) become columns named with a
 // dot, e.g. "attrs.mic" or "popularity.usa". Empty cells are left out, so the game
@@ -97,6 +98,7 @@ const WRESTLER_COLS: Col[] = [
   c('sideDeals', 'list', 'Other promotions they work for on non-exclusive deals, separated with ";". Their main contract becomes non-exclusive.', undefined, 24),
   c('manager', 's', 'Their manager or valet: a wrestler name or id on the same roster.'),
   c('managerOnly', 'b', 'TRUE if they only work as a manager and don\'t wrestle.'),
+  c('gimmick', 's', 'The character they play. Empty = the one that suits them best.', GIMMICK_KINDS),
   ...group('popularity', REGIONS, '0-100 in that region.'),
   ...group('attrs', ATTRS, 'Attribute, 0-100.'),
   ...group('hidden', ['potential', 'consistency', 'professionalism', 'ego', 'injuryProneness'], 'Hidden trait, 0-100. Potential is the ceiling they can grow to.'),

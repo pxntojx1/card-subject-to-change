@@ -1,6 +1,8 @@
 import { MATCH_RISK, drawWinner } from './card';
 import { contractWith } from './deals';
 import { ringsideEffect, withMouthpiece } from './managers';
+import { gimmickBonus, gimmickPull } from './gimmicks';
+import { assignCrew, crewEffect } from './staff';
 import { afterHurtMatch, hurtCopy, hurtPenalty, injurySeverity, isInjured } from './hurt';
 import { afterTournamentMatch } from './tournaments';
 import type {
@@ -122,6 +124,13 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
   const ring = ringsideEffect(world, ev, seg, rng);
   if (ring.bonus) { r.rating = round1(Math.max(0, r.rating + ring.bonus)); (r.breakdown as Record<string, number>)['Managers'] = ring.bonus; }
   notes.push(...ring.notes);
+  const crew = crewEffect(world, seg, sides.flat(), rng);
+  r.rating = round1(Math.max(0, r.rating + crew.agent + crew.referee));
+  if (crew.agent) (r.breakdown as Record<string, number>)['Agent'] = crew.agent;
+  if (crew.referee) (r.breakdown as Record<string, number>)['Referee'] = crew.referee;
+  notes.push(...crew.notes);
+  const gb = gimmickBonus(world, sides.flat(), false);
+  if (gb) { r.rating = round1(Math.max(0, r.rating + gb)); (r.breakdown as Record<string, number>)['Gimmicks'] = gb; }
   if (ring.heat && seg.feudId && world.feuds[seg.feudId]) world.feuds[seg.feudId].heat = clamp(world.feuds[seg.feudId].heat + ring.heat);
   const exp = exposure(world, ev);
   const weight = eventWeight(ev) * (isMain ? 1.3 : 1);
@@ -145,6 +154,7 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
       delta -= seg.finish === 'squash' ? 1.0 : decisive ? 0.5 + 0.4 * upset : 0.1;
       w.momentum = clamp(w.momentum - (decisive ? 5 : 1), -100, 100);
     }
+    if (delta > 0) delta *= gimmickPull(world, w);
     // Simply being on the show gets you known, a little.
     delta += 0.12;
     shiftPopularity(w, delta * weight, exp, world.promotions[ev.promotionId].popularity);
@@ -251,11 +261,14 @@ function simulateTalk(world: World, ev: ScheduledEvent, seg: TalkSegment, rng: R
     { kind: seg.kind, style: styleOf(seg), participants: voiced.map((v) => v.w), minutes: seg.minutes, feudHeat: getHeat(world, seg.feudId), region: ev.region, context: talkContext(world, seg, ev.day) },
     rng,
   );
+  const gb = gimmickBonus(world, ps, true);
+  if (gb) { r.rating = round1(clamp(r.rating + gb)); (r.breakdown as Record<string, number>)['Gimmicks'] = gb; }
   const exp = exposure(world, ev);
   const changes: Record<string, number> = {};
   for (const w of ps) {
     const before = popularityIn(w, ev.region);
-    shiftPopularity(w, ((r.rating - expectedRating(popularityIn(w, ev.region))) / 50) * eventWeight(ev), exp, world.promotions[ev.promotionId].popularity);
+    const d = ((r.rating - expectedRating(popularityIn(w, ev.region))) / 50) * eventWeight(ev);
+    shiftPopularity(w, d > 0 ? d * gimmickPull(world, w) : d, exp, world.promotions[ev.promotionId].popularity);
     w.lastAppearanceDay = world.day;
     changes[w.id] = round1(popularityIn(w, ev.region) - before);
     afterTalk(world, w, r.rating);
@@ -288,6 +301,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
     if (seg.kind === 'match' && seg.randomWinner && seg.finish !== 'no_contest' && seg.sides.length >= 2) seg.winner = drawWinner(world, seg, ev.region, rng);
   }
 
+  assignCrew(world, ev);
   stakesShowRan(world, ev, rng);
   const buzz = showBuzz(world, ev);
   // Fans buy tickets to see a hot feud end.

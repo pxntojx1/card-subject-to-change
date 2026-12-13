@@ -70,6 +70,7 @@ export function exportDatabase(world: World, name = 'Card Subject To Change'): R
     } : {}),
     ...(w.managerId && world.wrestlers[w.managerId] ? { manager: w.managerId } : {}),
     ...(w.managerOnly ? { managerOnly: true } : {}),
+    ...(w.gimmick ? { gimmick: w.gimmick.kind } : {}),
     popularity: w.popularity, attrs: w.attrs, hidden: w.hidden,
     ...(w.personality ? { personality: w.personality } : {}),
     morale: Math.round(w.morale), momentum: Math.round(w.momentum),

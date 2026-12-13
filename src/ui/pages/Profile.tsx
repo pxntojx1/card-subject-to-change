@@ -2,7 +2,7 @@ import { ELink, Linked, PLink, TLink, TeamLink, WLinks } from '../links';
 import { type PointerEvent, useMemo, useState } from 'react';
 import type { GameCtx } from '../App';
 import { Avatar, Icon } from '../art';
-import { Score, Stars, StarRating, Trend } from '../components';
+import { Bar, Score, Stars, StarRating, Trend } from '../components';
 import { PostCard } from '../PostCard';
 import { toggleCompare, useCompare } from '../compare';
 import { NegotiationDialog } from '../Negotiation';
@@ -13,7 +13,8 @@ import {
   outLabel, INJURY_SEVERITY_LABEL, canWorkHurt, injurySeverity, isInjured, isSaved, toggleSavedPost, personalityOf, popularityIn, promiseProgress, promiseText, promoRating, regionName, starPowerRating, starsLabel, stats, REGION_IDS, homeRegionOf, release, termsText, owed,
   reignsOf, teamsOf, announceRetirement, careerLine, farewellDraft, inHallOfFame, legacyOf, turnOutlook, outlookLabel, quietTurn, turnDraft, nextPlayerShow, daysSinceTurn, type Alignment,
 } from '../../engine';
-import { canOffer, clausesText, clientsOf, contractWith, contractsOf, eligibleManagers, hireAsManager, managerSalary, openToSideDeals, releaseCost, setManager, worksFor } from '../../engine';
+import { GIMMICKS, gimmickLabel, gimmickOptions, gimmickRating, gimmickWeeks, repackage, repackageProblem, type GimmickKind } from '../../engine';
+import { brandOf, canOffer, clausesText, clientsOf, contractWith, contractsOf, eligibleManagers, hireAsManager, managerSalary, openToSideDeals, releaseCost, setManager, worksFor } from '../../engine';
 
 const OVR_COLOR = '#0a9e98';
 const POP_COLOR = '#e8833a';
@@ -148,7 +149,7 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
           <p className="profile-meta">
             {age} years old, {w.style}, from {regionName(w.nationality)}.{' '}
             {promo && w.contract
-              ? <><button className="linkish" onClick={() => go({ name: 'promotion', id: promo.id })}>{promo.abbr}</button>: {formatMoney(w.contract.amount)} {w.contract.type === 'written' ? 'a week' : 'per show'}, until {formatDate(world.startDate, w.contract.endDay, false)}.{w.sideDeals?.length ? <> Also works for {w.sideDeals.map((d, i) => <span key={d.promotionId}>{i ? ', ' : ''}<PLink id={d.promotionId} /></span>)}.</> : ''}</>
+              ? <><button className="linkish" onClick={() => go({ name: 'promotion', id: promo.id })}>{promo.abbr}</button>{brandOf(world, w, promo.id) ? ` (${brandOf(world, w, promo.id)!.name})` : ''}: {formatMoney(w.contract.amount)} {w.contract.type === 'written' ? 'a week' : 'per show'}, until {formatDate(world.startDate, w.contract.endDay, false)}.{w.sideDeals?.length ? <> Also works for {w.sideDeals.map((d, i) => <span key={d.promotionId}>{i ? ', ' : ''}<PLink id={d.promotionId} /></span>)}.</> : ''}</>
               : w.retired ? '' : 'Free agent.'}
           </p>
           {(() => {
@@ -313,6 +314,7 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
             )}
           </section>
 
+          {!w.retired && <GimmickPanel world={world} w={w} refresh={refresh} />}
           <ManagerPanel world={world} w={w} refresh={refresh} go={go} />
           {world.godMode && <GodPanel w={w} world={world} refresh={refresh} />}
           {worksFor(w, me.id) && !w.retired && <TrainingPanel world={world} w={w} refresh={refresh} />}
@@ -823,6 +825,43 @@ function ManagerPanel({ world, w, refresh, go }: Pick<GameCtx, 'world' | 'refres
           <input type="checkbox" checked={Boolean(w.managerOnly)} onChange={(e) => { if (e.target.checked) { w.managerOnly = true; setManager(world, w, undefined); } else delete w.managerOnly; refresh(); }} />
           <span>Works only as a manager (doesn't wrestle)</span>
         </label>
+      )}
+    </section>
+  );
+}
+
+/** The character they play: how well it suits them, how worn it is, and a change for your own wrestlers. */
+function GimmickPanel({ world, w, refresh }: Pick<GameCtx, 'world' | 'refresh'> & { w: Wrestler }) {
+  const mine = worksFor(w, world.playerPromotionId);
+  const opts = gimmickOptions(world, w);
+  const [pick, setPick] = useState<GimmickKind>(opts.find((o) => o.kind !== w.gimmick?.kind)?.kind ?? opts[0].kind);
+  const [msg, setMsg] = useState('');
+  if (!w.gimmick) return null;
+  const r = gimmickRating(world, w);
+  const weeks = gimmickWeeks(world, w);
+  const problem = repackageProblem(world, w, pick);
+  return (
+    <section className="panel gimmick-panel">
+      <div className="panel-head"><h3>Gimmick</h3><span className="small muted">{gimmickLabel(r)} ({r})</span></div>
+      <p><strong>{GIMMICKS[w.gimmick.kind].label}</strong> <span className="small muted">{GIMMICKS[w.gimmick.kind].blurb}</span></p>
+      <Bar value={r} />
+      <p className="small muted">
+        {weeks < 4 ? 'Brand new: the crowd is still getting used to it.'
+          : weeks > 104 ? `Running for ${Math.round(weeks / 52)} years. It's starting to feel stale.`
+            : `Running for ${weeks >= 52 ? `${Math.round(weeks / 52 * 10) / 10} years` : `${weeks} weeks`}.`}
+        {w.formerGimmicks?.length ? ` Before: ${w.formerGimmicks.map((k) => GIMMICKS[k].label).join(', ')}.` : ''}
+      </p>
+      {mine && (
+        <div className="gimmick-change">
+          <label className="small">Repackage as
+            <select value={pick} onChange={(e) => { setPick(e.target.value as GimmickKind); setMsg(''); }}>
+              {opts.map((o) => <option key={o.kind} value={o.kind} disabled={o.kind === w.gimmick?.kind}>{GIMMICKS[o.kind].label} (fit {o.fit})</option>)}
+            </select>
+          </label>
+          <button className="pill" disabled={Boolean(problem)} title={problem ?? undefined} onClick={() => { setMsg(repackage(world, w, pick)); refresh(); }}>Repackage</button>
+          <p className="small muted">{problem ?? GIMMICKS[pick].blurb + (r >= 60 ? ' Their current act works: changing it costs some popularity and they won\'t be happy.' : '')}</p>
+          {msg && <p className="small">{msg}</p>}
+        </div>
       )}
     </section>
   );

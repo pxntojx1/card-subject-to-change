@@ -1,4 +1,5 @@
 import { outLabel } from './incidents';
+import { brandOf, brandOfEvent, onBrand } from './brands';
 import { aggravationChance, injurySeverity } from './hurt';
 import { MATCH_AIMS } from './ratings/aim';
 import { FORMATS, RULES, STAKES, formatOf, matchKey, ruleOf } from './matchrules';
@@ -178,6 +179,12 @@ export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): C
     if (turnIssue) add('error', turnIssue);
     if (seg.kind === 'match' && seg.farewellOf && !ids.includes(seg.farewellOf)) add('error', `${name(seg.farewellOf)} has to be in their own farewell match.`);
     if (new Set(ids).size !== ids.length) add('error', 'The same wrestler is in this segment twice.');
+    if (seg.kind === 'match' && seg.titleId) {
+      const t = world.titles[seg.titleId];
+      const tb = t?.brandId && world.promotions[ev.promotionId].brands?.find((b) => b.id === t.brandId);
+      const eb = brandOfEvent(world, ev);
+      if (tb && eb && tb.id !== eb.id) add('warning', `The ${t.name} belongs to ${tb.name}.`);
+    }
     for (const id of new Set(ids)) {
       const w = world.wrestlers[id];
       if (!w) continue;
@@ -186,6 +193,7 @@ export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): C
         const clash = bookedElsewhere(world, id, ev.day, ev.promotionId);
         if (clash) add('error', `${w.name} is booked on ${clash.name} (${world.promotions[clash.promotionId]?.abbr ?? 'another promotion'}) that night.`);
       }
+      if (!onBrand(world, w, ev)) add('warning', `${w.name} is on ${brandOf(world, w, ev.promotionId)!.name}, not ${brandOfEvent(world, ev)!.name}. Crossing brands is fine now and then.`);
       if (seg.kind === 'match' && w.managerOnly) add('error', `${w.name} works only as a manager and doesn't wrestle.`);
       const sev = injurySeverity(w, ev.day);
       if (sev && seg.kind !== 'match') {

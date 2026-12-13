@@ -198,6 +198,12 @@ export interface Wrestler {
   sideDeals?: WrestlerContract[];
   /** Can't sign with anyone but this promotion until the day (non-compete clause). */
   noCompete?: { promotionId: string; until: number };
+  /** Brand they were drafted to in their main promotion. */
+  brandId?: string;
+  /** The character they play, and since when. */
+  gimmick?: { kind: import('./gimmicks').GimmickKind; since: number };
+  /** Characters they played before, oldest first. */
+  formerGimmicks?: import('./gimmicks').GimmickKind[];
   /** Ring names they had to give up (the promotion owned them). */
   formerNames?: string[];
   /** Their manager or valet: another wrestler on the same roster. */
@@ -419,6 +425,12 @@ export type PromotionSize = 'local' | 'regional' | 'national' | 'global';
 
 export interface Promotion {
   id: string;
+  /** Separate rosters within the company (see brands.ts). */
+  brands?: import('./brands').Brand[];
+  /** The AI has decided whether to split into brands. */
+  brandsChecked?: boolean;
+  /** Day the company folded; it keeps its history but runs no more shows. */
+  closed?: number;
   /** Card templates the player saved: the shape of a show, without the people. */
   cardTemplates?: import('./templates').CardTemplate[];
   /** AI booking: the first day another stakes match (mask, hair, career...) may go on a card. */
@@ -468,6 +480,8 @@ export type EventKind = 'weekly_tv' | 'special' | 'house_show';
 export interface ShowTemplate {
   id: string;
   name: string;
+  /** The brand whose roster works this show. */
+  brandId?: string;
   kind: EventKind;
   /** 0 = Sunday ... 6 = Saturday */
   dayOfWeek: number;
@@ -582,6 +596,8 @@ export interface TitleReign {
 export interface Title {
   id: string;
   promotionId: string;
+  /** Defended on this brand's shows. */
+  brandId?: string;
   name: string;
   division: 'world' | 'secondary' | 'tag' | 'women' | 'cruiser' | 'trios';
   prestige: number;
@@ -720,6 +736,9 @@ export type Finish =
 export interface MatchSegment {
   kind: 'match';
   id: string;
+  /** Road agent who produced it and the referee (picked before the show). */
+  agentId?: string;
+  refereeId?: string;
   sides: string[][];
   matchType: MatchType;
   /** Format when the match type alone doesn't say it (rules in a non-default format). */
@@ -889,6 +908,8 @@ export interface World {
   playerPromotionId: string;
   wrestlers: Record<string, Wrestler>;
   promotions: Record<string, Promotion>;
+  /** Road agents and referees. */
+  staff?: Record<string, import('./staff').StaffMember>;
   networks: Record<string, TvNetwork>;
   tvContracts: Record<string, TvContract>;
   tvOffers: Record<string, TvOffer>;

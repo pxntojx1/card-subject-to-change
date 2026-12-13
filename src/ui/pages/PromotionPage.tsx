@@ -60,6 +60,7 @@ export function PromotionPage({ world, go, id, refresh }: GameCtx & { id: string
             <div><dt>Prestige</dt><dd>{Math.round(p.prestige)}</dd></div>
             <div><dt>Roster</dt><dd>{roster.length}</dd></div>
             <div><dt>Bank</dt><dd>{formatMoney(p.money)}</dd></div>
+            {p.brands?.length ? <div><dt>Brands</dt><dd>{p.brands.map((b) => b.name).join(', ')}</dd></div> : null}
             <div><dt>Contracts</dt><dd>{world.godMode && !mine ? (
               <select className="policy-select" value={policyOf(p)} onChange={(e) => { p.contractPolicy = e.target.value as ContractPolicy; refresh(); }}>
                 {(['exclusive', 'mixed', 'open'] as ContractPolicy[]).map((k) => <option key={k} value={k}>{POLICY_LABEL[k]}</option>)}

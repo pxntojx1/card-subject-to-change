@@ -1,4 +1,7 @@
 import { ensureMasks } from './stakes';
+import { ensureGimmicks, weeklyGimmicks } from './gimmicks';
+import { ensureStaff, weeklyStaff } from './staff';
+import { ensureBrands, weeklyBrands } from './brands';
 import { isEmptySegment } from './templates';
 import { weeklyIncidents } from './incidents';
 import { afterShowPress, checkMediaPromises, dailyPress, delegatePress, duePress, ensurePress } from './media';
@@ -66,6 +69,9 @@ export function defaultWorld(opts: NewWorldOptions = {}): World {
 /** Finish setting up a generated or imported world. */
 export function startWorld(world: World): World {
   ensurePeople(world);
+  ensureGimmicks(world);
+  ensureStaff(world);
+  ensureBrands(world);
   updateCardPositions(world);
   if (!world.teams) generateTeams(world);
   generateLegends(world);
@@ -190,6 +196,9 @@ function weekly(world: World) {
   weeklyContracts(world);
   weeklyClauses(world);
   weeklyManagers(world);
+  weeklyGimmicks(world);
+  weeklyStaff(world);
+  weeklyBrands(world);
   weeklyTeams(world);
   aiTurns(world);
   weeklyRetirements(world);
@@ -199,6 +208,7 @@ function weekly(world: World) {
   for (const w of Object.values(world.wrestlers)) {
     for (const c of contractsOf(w)) if (c.type === 'written') payroll[c.promotionId] = (payroll[c.promotionId] ?? 0) + c.amount;
   }
+  for (const s of Object.values(world.staff ?? {})) if (s.promotionId) payroll[s.promotionId] = (payroll[s.promotionId] ?? 0) + s.salary;
   for (const [pid, amount] of Object.entries(payroll)) world.promotions[pid].money -= amount;
   const mine = payroll[world.playerPromotionId];
   if (mine) addInbox(world, { category: 'finance', title: 'Weekly payroll', body: `Paid ${formatMoney(mine)} in salaries. Balance: ${formatMoney(world.promotions[world.playerPromotionId].money)}.` });
@@ -263,6 +273,9 @@ export function migrateWorld(world: World): World {
     world.settings.stylesVersion = 2;
   }
   ensurePeople(world);
+  ensureGimmicks(world);
+  ensureStaff(world);
+  ensureBrands(world);
   if (!world.press) { ensurePress(world); world.onboarded ??= true; }
   ensureBoard(world);
   return world;

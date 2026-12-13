@@ -1878,3 +1878,13 @@ b, strong { font-weight: 600; }
 .manager-panel label.check input { accent-color: var(--coral); }
 .policy-seg { margin-bottom: 10px; flex-wrap: wrap; }
 .policy-select { font: inherit; max-width: 100%; }
+.gimmick-panel .bar { margin: 6px 0 8px; }
+.gimmick-change { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; margin-top: 8px; }
+.gimmick-change label { display: flex; flex-direction: column; gap: 4px; }
+.gimmick-change p { flex-basis: 100%; margin: 0; }
+.staff-table td, .staff-table th { padding: 6px 8px; vertical-align: middle; }
+.staff-free { margin: 14px 0 4px; color: var(--muted); font-weight: 600; }
+.brand-row { display: flex; gap: 8px; align-items: center; margin: 6px 0; flex-wrap: wrap; }
+.brand-row input { flex: 1 1 160px; }
+.brand-draft { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+.brand-draft p { flex-basis: 100%; margin: 0; }
