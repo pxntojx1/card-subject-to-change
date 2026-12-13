@@ -149,11 +149,14 @@ export function estimateSegment(world: World, ev: ScheduledEvent, seg: Segment, 
 }
 
 export function estimateCard(world: World, ev: ScheduledEvent, card: Segment[]) {
-  const segments = card.map((s, i) => estimateSegment(world, ev, s, i === card.length - 1));
-  const rated = card.map((s, i) => ({ kind: s.kind, minutes: s.minutes, entrance: entranceMinutes(s), rating: segments[i]?.rating ?? 0 })).filter((_, i) => segments[i]);
+  const dark = (s: Segment) => s.kind === 'match' && Boolean(s.dark);
+  const mainIdx = card.reduce((m, s, i) => (dark(s) ? m : i), -1);
+  const segments = card.map((s, i) => estimateSegment(world, ev, s, i === mainIdx));
+  const rated = card.map((s, i) => ({ kind: s.kind, minutes: s.minutes, entrance: entranceMinutes(s), rating: segments[i]?.rating ?? 0 })).filter((_, i) => segments[i] && !dark(card[i]));
   const show = rated.length ? rateShow(rated, ev.durationMinutes) : null;
-  const used = card.reduce((s, x) => s + slotMinutes(x), 0);
-  const entrances = card.reduce((s, x) => s + entranceMinutes(x), 0);
+  const aired = card.filter((s) => !dark(s));
+  const used = aired.reduce((s, x) => s + slotMinutes(x), 0);
+  const entrances = aired.reduce((s, x) => s + entranceMinutes(x), 0);
   return { segments, show, used, entrances, budget: Math.round(ev.durationMinutes * SHOW_TIME_SHARE) };
 }
 
@@ -179,6 +182,8 @@ export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): C
     if (turnIssue) add('error', turnIssue);
     if (seg.kind === 'match' && seg.farewellOf && !ids.includes(seg.farewellOf)) add('error', `${name(seg.farewellOf)} has to be in their own farewell match.`);
     if (new Set(ids).size !== ids.length) add('error', 'The same wrestler is in this segment twice.');
+    if (seg.kind === 'match' && seg.dark && seg.titleId) add('error', 'A title match has to be on the air, not a dark match.');
+    if (seg.kind === 'match' && seg.dark && seg.blowoff) add('warning', 'Ending a feud in a dark match: the TV audience never sees the payoff.');
     if (seg.kind === 'match' && seg.titleId) {
       const t = world.titles[seg.titleId];
       const tb = t?.brandId && world.promotions[ev.promotionId].brands?.find((b) => b.id === t.brandId);

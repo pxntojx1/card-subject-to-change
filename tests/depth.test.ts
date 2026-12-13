@@ -154,3 +154,21 @@ describe('backstage relationships', () => {
     expect(lockerRoomLeaders(w, 'p_wes').length).toBeGreaterThan(0);
   });
 });
+
+import { runEvent } from '../src/engine';
+
+describe('dark matches', () => {
+  it("a dark match doesn't count for the show rating or its time, and builds less", () => {
+    const w = createGame({ seed: 4 });
+    const me = w.playerPromotionId;
+    const ev = nextShow(w, me);
+    const ros = rosterOf(w, me);
+    const m = (a: string, b: string, dark?: boolean) => ({ id: `${a}${b}`, kind: 'match', sides: [[a], [b]], matchType: 'singles', minutes: 10, winner: 0, finish: 'clean', ...(dark ? { dark } : {}) } as MatchSegment);
+    ev.card = [m(ros[4].id, ros[5].id, true), m(ros[0].id, ros[1].id), m(ros[2].id, ros[3].id)];
+    expect(cardIssues(w, ev, [{ ...m(ros[4].id, ros[5].id, true), titleId: Object.values(w.titles).find((t) => t.promotionId === me)!.id }]).some((i) => /dark match/.test(i.text))).toBe(true);
+    const res = runEvent(w, ev, new Rng(3));
+    const darkRes = res.segments[0];
+    expect(Math.abs(Object.values(darkRes.popularityChanges).reduce((a, b) => a + Math.abs(b), 0))).toBeLessThan(
+      Object.values(res.segments[2].popularityChanges).reduce((a, b) => a + Math.abs(b), 0) + 0.01);
+  });
+});

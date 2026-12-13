@@ -178,7 +178,7 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
 }
 
 function kindText(seg: Segment) {
-  return seg.kind === 'match' ? matchLabel(seg) + (seg.stakes ? `, ${STAKES[seg.stakes].label.toLowerCase()}` : '') : TALK_STYLES[styleOf(seg)].label;
+  return seg.kind === 'match' ? matchLabel(seg) + (seg.stakes ? `, ${STAKES[seg.stakes].label.toLowerCase()}` : '') + (seg.dark ? ', dark match' : '') : TALK_STYLES[styleOf(seg)].label;
 }
 
 function headline(world: GameCtx['world'], seg: Segment) {

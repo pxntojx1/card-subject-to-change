@@ -736,6 +736,8 @@ export type Finish =
 export interface MatchSegment {
   kind: 'match';
   id: string;
+  /** Dark match: before the cameras roll. Only the live crowd sees it; it doesn't count for the show. */
+  dark?: boolean;
   /** Road agent who produced it and the referee (picked before the show). */
   agentId?: string;
   refereeId?: string;

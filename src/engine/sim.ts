@@ -1,4 +1,5 @@
 import { MATCH_RISK, drawWinner } from './card';
+import { rosterForEvent } from './brands';
 import { contractWith } from './deals';
 import { ringsideEffect, withMouthpiece } from './managers';
 import { gimmickBonus, gimmickPull } from './gimmicks';
@@ -22,7 +23,7 @@ import { afterTeamMatch, sideName, sideTeamwork } from './teams';
 import { contractForTemplate, estimateViewers, tvRating } from './tv';
 import { MERCH_PER_HEAD, PPV_PRICE, PPV_PROMOTION_SHARE, VENUES, formatMoney, ppvBuysFor, productionGap, productionOf, showCosts } from './economy';
 import { REGION_IDS } from './regions';
-import { clamp, mean, round1 } from './util';
+import { clamp, mean, newId, round1 } from './util';
 import { addInbox } from './inbox';
 import { resolveTurn } from './turns';
 import { competition, habit, recentQuality } from './ratingswar';
@@ -138,7 +139,8 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
   if (gb) { r.rating = round1(Math.max(0, r.rating + gb)); (r.breakdown as Record<string, number>)['Gimmicks'] = gb; }
   if (ring.heat && seg.feudId && world.feuds[seg.feudId]) world.feuds[seg.feudId].heat = clamp(world.feuds[seg.feudId].heat + ring.heat);
   const exp = exposure(world, ev);
-  const weight = eventWeight(ev) * (isMain ? 1.3 : 1);
+  // Only the people in the building see a dark match.
+  const weight = eventWeight(ev) * (isMain ? 1.3 : 1) * (seg.dark ? 0.25 : 1);
   const changes: Record<string, number> = {};
   // A match only builds a wrestler if it beats what the crowd expects from someone that popular.
   const quality = (w: Wrestler) => ((r.rating - expectedRating(popularityIn(w, ev.region))) / 50) * 1.2;
@@ -300,6 +302,14 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
     ev.card = fillCard(world, ev, rng).filter((s) => !isEmptySegment(s));
     if (!ev.card.length) ev.card = autoBook(world, ev, rng);
   }
+  // AI companies often run a dark match first to try out the lower card.
+  if (ev.promotionId !== world.playerPromotionId && ev.kind === 'weekly_tv' && !ev.card.some((s) => s.kind === 'match' && s.dark) && rng.chance(0.35)) {
+    const used = new Set(ev.card.flatMap((s) => (s.kind === 'match' ? s.sides.flat() : s.participants)));
+    const pool = rosterForEvent(world, ev).filter((w) => !used.has(w.id) && (w.cardPosition === 'jobber' || w.cardPosition === 'opener' || w.cardPosition === 'lower'));
+    const a = pool[0];
+    const b = a && pool.find((w) => w.gender === a.gender && w.id !== a.id);
+    if (a && b) ev.card.unshift({ kind: 'match', id: newId(world, 'm'), sides: [[a.id], [b.id]], matchType: 'singles', minutes: 6, winner: rng.chance(0.5) ? 0 : 1, finish: 'clean', dark: true });
+  }
   const card = ev.card;
   // Matches left to chance get their winner now, before anything else reads it.
   for (const seg of card) {
@@ -312,8 +322,10 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   // Fans buy tickets to see a hot feud end.
   const blowoffHeat = Math.max(0, ...card.map((s) => (s.kind === 'match' && s.blowoff && s.feudId ? world.feuds[s.feudId]?.heat ?? 0 : 0)));
   const blowoffDraw = Math.max(0, blowoffHeat - 40) / 300;
+  // The main event is the last segment on air; dark matches don't count.
+  const mainIdx = card.reduce((m, s, i) => (s.kind === 'match' && s.dark ? m : i), -1);
   const segResults: SegmentResult[] = card.map((seg, i) =>
-    seg.kind === 'match' ? simulateMatch(world, ev, seg, rng, i === card.length - 1) : simulateTalk(world, ev, seg, rng),
+    seg.kind === 'match' ? simulateMatch(world, ev, seg, rng, i === mainIdx) : simulateTalk(world, ev, seg, rng),
   );
   // Matches the crowd came to see play to a hotter room.
   segResults.forEach((r) => {
@@ -326,7 +338,11 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   // Turns happen after the segment they're booked in.
   card.forEach((seg, i) => { if (seg.turn) resolveTurn(world, ev, seg, segResults[i]); });
   card.forEach((seg, i) => { if (seg.kind === 'match' && seg.farewellOf) farewellBonus(world, seg, segResults[i]); });
-  const show = rateShow(card.map((s, i) => ({ kind: s.kind, minutes: s.minutes, entrance: entranceMinutes(s), rating: segResults[i].rating })), ev.durationMinutes);
+  const aired = card.map((s, i) => ({ s, i })).filter((x) => !(x.s.kind === 'match' && x.s.dark));
+  const show = rateShow(aired.map(({ s, i }) => ({ kind: s.kind, minutes: s.minutes, entrance: entranceMinutes(s), rating: segResults[i].rating })), ev.durationMinutes);
+  // A good dark match warms the crowd up for the show.
+  const warm = card.some((s, i) => s.kind === 'match' && s.dark && segResults[i].rating >= 60);
+  if (warm && aired.length) { show.rating = Math.round((show.rating + 0.5) * 10) / 10; show.notes.push('The dark match warmed the crowd up.'); }
   // Production: a show that looks bigger than fans expect plays better, and a cheap one feels small.
   const level = productionOf(p, p.shows.find((t) => t.id === ev.templateId) ?? {});
   const gap = productionGap(p, level);

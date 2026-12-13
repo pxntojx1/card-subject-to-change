@@ -206,7 +206,7 @@ function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, on
     : (seg.participants.length ? talkHeadline(world, seg) : 'Nobody booked yet');
   const tour = seg.kind === 'match' && seg.tournament ? world.tournaments?.[seg.tournament.id] : undefined;
   const kind = seg.kind === 'match'
-    ? `${matchLabel(seg)}${seg.stakes ? `, ${STAKES[seg.stakes].label.toLowerCase()}` : ''}${seg.blowoff ? ', blowoff' : ''}${seg.randomWinner ? ', random winner' : ''}${tour && seg.kind === 'match' && seg.tournament ? `, ${tour.name} ${roundName(tour, seg.tournament.round).toLowerCase()}` : ''}`
+    ? `${matchLabel(seg)}${seg.stakes ? `, ${STAKES[seg.stakes].label.toLowerCase()}` : ''}${seg.blowoff ? ', blowoff' : ''}${seg.kind === 'match' && seg.dark ? ', dark match' : ''}${seg.randomWinner ? ', random winner' : ''}${tour && seg.kind === 'match' && seg.tournament ? `, ${tour.name} ${roundName(tour, seg.tournament.round).toLowerCase()}` : ''}`
     : TALK_STYLES[styleOf(seg)].label;
   const faces = who(participantsOf(seg)).slice(0, 4);
   const worst = issues.find((x) => x.level === 'error') ?? issues[0];
@@ -619,6 +619,11 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
               title="The winner is drawn when the show runs. Popularity, ability and momentum tilt the odds."
               onClick={() => set({ randomWinner: seg.randomWinner ? undefined : true, winner: seg.winner ?? 0 })}>
               {seg.randomWinner && <Icon name="check" size={16} />}Random winner
+            </button>
+            <button className={`pill ${seg.dark ? 'primary' : 'ghost'}`} aria-pressed={!!seg.dark}
+              title="Before the cameras roll: only the live crowd sees it. Good for trying out new talent; it doesn't count for the show rating or time."
+              onClick={() => set({ dark: seg.dark ? undefined : true })}>
+              {seg.dark && <Icon name="check" size={16} />}Dark match
             </button>
             <label>Title
               <select value={seg.titleId ?? ''} onChange={(e) => set({ titleId: e.target.value || undefined })}>
