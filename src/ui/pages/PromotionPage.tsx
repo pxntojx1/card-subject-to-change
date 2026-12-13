@@ -12,14 +12,14 @@ import {
   activeFeuds, formatDate, sideName, starsLabel, overallRating,
   productionLabel,
 } from '../../engine';
-import { worksFor } from '../../engine';
+import { worksFor, policyOf, POLICY_LABEL, type ContractPolicy } from '../../engine';
 
 type Tab = 'all' | 'male' | 'female' | 'tag' | 'champions';
 const TABS: [Tab, string][] = [['all', 'Everyone'], ['male', 'Men'], ['female', 'Women'], ['tag', 'Tag teams'], ['champions', 'Champions']];
 const CARD_RANK: Record<Wrestler['cardPosition'], number> = { main: 0, upper: 1, mid: 2, lower: 3, opener: 4, jobber: 5 };
 const WEEKDAY = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
 
-export function PromotionPage({ world, go, id }: GameCtx & { id: string }) {
+export function PromotionPage({ world, go, id, refresh }: GameCtx & { id: string }) {
   const p = world.promotions[id];
   const [tab, setTab] = useSticky<Tab>('promo.tab', 'all');
   const [sort, setSort] = useSticky<'card' | 'pop' | 'name'>('promo.sort', 'card');
@@ -60,6 +60,11 @@ export function PromotionPage({ world, go, id }: GameCtx & { id: string }) {
             <div><dt>Prestige</dt><dd>{Math.round(p.prestige)}</dd></div>
             <div><dt>Roster</dt><dd>{roster.length}</dd></div>
             <div><dt>Bank</dt><dd>{formatMoney(p.money)}</dd></div>
+            <div><dt>Contracts</dt><dd>{world.godMode && !mine ? (
+              <select className="policy-select" value={policyOf(p)} onChange={(e) => { p.contractPolicy = e.target.value as ContractPolicy; refresh(); }}>
+                {(['exclusive', 'mixed', 'open'] as ContractPolicy[]).map((k) => <option key={k} value={k}>{POLICY_LABEL[k]}</option>)}
+              </select>
+            ) : POLICY_LABEL[policyOf(p)]}</dd></div>
           </dl>
         </div>
       </section>

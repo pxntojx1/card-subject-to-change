@@ -8,7 +8,7 @@ import { Score, StarRating, Trend } from '../components';
 import { useSticky } from '../sticky';
 import { CARD_LABEL, FilterBar, NO_FILTER, feuding, matchesFilter } from '../WrestlerFilter';
 import { TalentCard } from '../TalentCard';
-import { worksFor } from '../../engine';
+import { worksFor, openToSideDeals } from '../../engine';
 
 type Scope = 'mine' | 'free' | 'all';
 const CARD_RANK = { main: 0, upper: 1, mid: 2, lower: 3, opener: 4, jobber: 5 } as const;
@@ -35,11 +35,12 @@ export function RosterPage({ world, go, free = false }: GameCtx & { free?: boole
     const inFeud = feuding(world);
     const ending = new Set(scope === 'free' ? expiringElsewhere(world).map((w) => w.id) : []);
     return Object.values(world.wrestlers)
-      .filter((w) => !w.retired && (scope === 'mine' ? worksFor(w, me.id) : scope === 'free' ? !w.contract || ending.has(w.id) : true))
+      .filter((w) => !w.retired && (scope === 'mine' ? worksFor(w, me.id) : scope === 'free' ? !w.contract || ending.has(w.id) || (openToSideDeals(w) && !worksFor(w, me.id)) : true))
       .filter((w) => matchesFilter(world, w, filter, inFeud))
       .map((w) => {
         const pot = potentialEstimate(world, w);
-        const asking = w.contract ? 0 : demands(world, w, me.id).amount;
+        const side = Boolean(w.contract) && openToSideDeals(w) && !worksFor(w, me.id);
+        const asking = w.contract && !side ? 0 : demands(world, w, me.id, side ? 'per_appearance' : undefined).amount;
         return { w, s: { ...summarize(w, me.homeRegion), pot: pot.mid }, pot, asking, trend: attrTrend(world, w).ovr, ending: ending.has(w.id) };
       });
   }, [world, scope, me, filter]);
@@ -105,6 +106,7 @@ export function RosterPage({ world, go, free = false }: GameCtx & { free?: boole
                 const sub = ending && w.contract
                   ? (w.preContract?.promotionId === me.id ? `Joins you ${formatDate(world.startDate, w.contract.endDay, false)}` : `${world.promotions[w.contract.promotionId]?.abbr} deal ends ${endsIn(w.contract.endDay - world.day)}`)
                   : !w.contract ? `Free agent, asks ${formatMoney(asking)}/wk`
+                    : scope === 'free' && openToSideDeals(w) ? `Non-exclusive with ${world.promotions[w.contract.promotionId]?.abbr}, asks ${formatMoney(asking)} a show`
                     : held.length ? held.map((t) => t.name).join(', ')
                       : `${scope === 'all' ? `${world.promotions[w.contract.promotionId]?.abbr}, ` : ''}${CARD_LABEL[w.cardPosition]}`;
                 return (
@@ -163,6 +165,8 @@ export function RosterPage({ world, go, free = false }: GameCtx & { free?: boole
                   ? (w.preContract?.promotionId === me.id
                     ? <span className="pos">Joins you {formatDate(world.startDate, w.contract.endDay, false)}</span>
                     : <span className="warn" title={`Under contract with ${world.promotions[w.contract.promotionId]?.name} until ${formatDate(world.startDate, w.contract.endDay, false)}. You can agree a deal that starts when it ends.`}><PLink id={w.contract.promotionId} abbr /> deal ends {endsIn(w.contract.endDay - world.day)}</span>)
+                  : w.contract && scope === 'free' && openToSideDeals(w)
+                  ? <span className="muted" title="Their deal is non-exclusive, so they can sign with you too and work both.">Non-exclusive with <PLink id={w.contract.promotionId} abbr />, {formatMoney(asking)} a show</span>
                   : w.contract
                   ? (() => { const left = Math.ceil((w.contract.endDay - world.day) / 7); return <span className={left <= 8 ? 'warn' : 'muted'}>{left <= 8 ? `${left} wk left` : `${Math.round(left / 4.3)} mo`}{w.rivalOffer && w.contract.promotionId === me.id ? ' · offer' : ''}</span>; })()
                   : <span className="muted">{formatMoney(asking)}/wk</span>}</td>

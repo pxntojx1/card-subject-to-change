@@ -15,7 +15,7 @@ import { Bar, Panel } from '../components';
 import { Avatar, Icon } from '../art';
 import { PromotionPage } from './PromotionPage';
 import { PressHistory } from '../PressHistory';
-import { worksFor } from '../../engine';
+import { worksFor, policyOf, POLICY_LABEL, contractsOf, type ContractPolicy } from '../../engine';
 
 export function confidenceLabel(c: number) {
   return c >= 75 ? 'Thrilled' : c >= 55 ? 'Happy' : c >= 40 ? 'Watching closely' : c >= 25 ? 'Losing patience' : 'Your job is on the line';
@@ -125,6 +125,7 @@ export function BoardPage({ world, refresh }: GameCtx) {
       </Panel>
 
       <ProductPanel world={world} refresh={refresh} />
+      <PolicyPanel world={world} refresh={refresh} />
       <Panel title="Year-end awards" wide>
         {!(world.awards ?? []).length && <p className="muted">Ringside Monthly hands out its awards at the end of every year.</p>}
         {[...(world.awards ?? [])].reverse().map((y) => (
@@ -422,6 +423,29 @@ function ProductPanel({ world, refresh }: { world: World; refresh: () => void })
           )}
         </div>
       )}
+    </Panel>
+  );
+}
+
+/** How the company signs talent: everyone exclusive, everyone on side deals, or a mix. */
+function PolicyPanel({ world, refresh }: Pick<GameCtx, 'world' | 'refresh'>) {
+  const me = world.promotions[world.playerPromotionId];
+  const pol = policyOf(me);
+  const deals = Object.values(world.wrestlers).flatMap((w) => contractsOf(w)).filter((c) => c.promotionId === me.id);
+  const excl = deals.filter((c) => c.exclusive).length;
+  return (
+    <Panel title="Signing policy">
+      <div className="segmented policy-seg" role="radiogroup" aria-label="Signing policy">
+        {(['exclusive', 'mixed', 'open'] as ContractPolicy[]).map((k) => (
+          <button key={k} role="radio" aria-checked={pol === k} className={pol === k ? 'on' : ''} title={POLICY_LABEL[k]} onClick={() => { me.contractPolicy = k; refresh(); }}>{k === 'exclusive' ? 'Exclusive only' : k === 'open' ? 'Non-exclusive only' : 'Both'}</button>
+        ))}
+      </div>
+      <p className="small muted">
+        {pol === 'exclusive' ? 'Everyone you sign works only for you. Stars cost more, but nobody can be booked elsewhere.'
+          : pol === 'open' ? 'Everyone you sign is free to work for other companies too. Cheaper, but they can be booked somewhere else the night of your show.'
+            : 'You choose exclusive or non-exclusive with each offer.'}
+      </p>
+      <p className="small">{excl} of {deals.length} current deals are exclusive. Existing deals keep their terms until they end.</p>
     </Panel>
   );
 }

@@ -13,7 +13,7 @@ import {
   outLabel, INJURY_SEVERITY_LABEL, canWorkHurt, injurySeverity, isInjured, isSaved, toggleSavedPost, personalityOf, popularityIn, promiseProgress, promiseText, promoRating, regionName, starPowerRating, starsLabel, stats, REGION_IDS, homeRegionOf, release, termsText, owed,
   reignsOf, teamsOf, announceRetirement, careerLine, farewellDraft, inHallOfFame, legacyOf, turnOutlook, outlookLabel, quietTurn, turnDraft, nextPlayerShow, daysSinceTurn, type Alignment,
 } from '../../engine';
-import { worksFor } from '../../engine';
+import { canOffer, clausesText, clientsOf, contractWith, contractsOf, eligibleManagers, hireAsManager, managerSalary, openToSideDeals, releaseCost, setManager, worksFor } from '../../engine';
 
 const OVR_COLOR = '#0a9e98';
 const POP_COLOR = '#e8833a';
@@ -148,15 +148,15 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
           <p className="profile-meta">
             {age} years old, {w.style}, from {regionName(w.nationality)}.{' '}
             {promo && w.contract
-              ? <><button className="linkish" onClick={() => go({ name: 'promotion', id: promo.id })}>{promo.abbr}</button>: {formatMoney(w.contract.amount)} {w.contract.type === 'written' ? 'a week' : 'per show'}, until {formatDate(world.startDate, w.contract.endDay, false)}.</>
+              ? <><button className="linkish" onClick={() => go({ name: 'promotion', id: promo.id })}>{promo.abbr}</button>: {formatMoney(w.contract.amount)} {w.contract.type === 'written' ? 'a week' : 'per show'}, until {formatDate(world.startDate, w.contract.endDay, false)}.{w.sideDeals?.length ? <> Also works for {w.sideDeals.map((d, i) => <span key={d.promotionId}>{i ? ', ' : ''}<PLink id={d.promotionId} /></span>)}.</> : ''}</>
               : w.retired ? '' : 'Free agent.'}
           </p>
           {(() => {
-            const canOffer = !w.retired && (!w.contract || w.contract.promotionId === me.id || canPoach(world, w, me.id));
+            const offerable = canOffer(world, w, me.id);
             const mine = worksFor(w, world.playerPromotionId);
             return (
               <div className="row hero-actions">
-                {canOffer && <button className="pill primary" onClick={() => setTalking(true)}>{w.contract ? 'Negotiate' : 'Offer a contract'}</button>}
+                {offerable && <button className="pill primary" onClick={() => setTalking(true)}>{worksFor(w, me.id) ? 'Negotiate' : w.contract && openToSideDeals(w) ? 'Offer a deal' : w.contract ? 'Negotiate' : 'Offer a contract'}</button>}
                 {mine && <button className="pill" onClick={() => talk(w.id)}><Icon name="chat" size={16} /> Talk to {w.name.split(' ')[0]}</button>}
                 <CompareButton id={w.id} />
               </div>
@@ -275,16 +275,21 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
 
           <section className="panel contract-panel">
             <div className="panel-head"><h3>Contract</h3></div>
-            {w.contract ? (
-              <>
-                <p className="contract-terms"><button className="linkish" onClick={() => go({ name: 'promotion', id: w.contract!.promotionId })}>{world.promotions[w.contract.promotionId].name}</button><br />
-                  <strong>{formatMoney(w.contract.amount)}</strong> {w.contract.type === 'written' ? 'a week' : 'per show'}</p>
-                {(() => {
-                  const left = Math.ceil((w.contract.endDay - world.day) / 7);
-                  return <p className={`small ${left <= 8 ? 'warn' : 'muted'}`}>Ends {formatDate(world.startDate, w.contract.endDay, false)} ({left} week{left === 1 ? '' : 's'} left)</p>;
-                })()}
-              </>
-            ) : <p className="muted small">Free agent. Anyone can sign them.</p>}
+            {w.contract ? contractsOf(w).map((c) => {
+              const left = Math.ceil((c.endDay - world.day) / 7);
+              return (
+                <div key={c.promotionId} className="deal">
+                  <p className="contract-terms"><button className="linkish" onClick={() => go({ name: 'promotion', id: c.promotionId })}>{world.promotions[c.promotionId].name}</button>
+                    <span className={`tag ${c.exclusive ? '' : 'soft'}`}>{c.exclusive ? 'Exclusive' : 'Non-exclusive'}</span><br />
+                    <strong>{formatMoney(c.amount)}</strong> {c.type === 'written' ? 'a week' : 'per show'}</p>
+                  <p className={`small ${left <= 8 ? 'warn' : 'muted'}`}>{c.notice ? 'Gave notice, leaves' : 'Ends'} {formatDate(world.startDate, c.endDay, false)} ({left} week{left === 1 ? '' : 's'} left)</p>
+                  {clausesText(c.clauses).length > 0 && <ul className="clause-list small">{clausesText(c.clauses).map((t) => <li key={t}>{t}</li>)}</ul>}
+                </div>
+              );
+            }) : <p className="muted small">Free agent. Anyone can sign them.</p>}
+            {openToSideDeals(w) && !worksFor(w, me.id) && <p className="small muted">All their deals are non-exclusive: you can sign them now, on the side or exclusively.</p>}
+            {w.noCompete && w.noCompete.until > world.day && <p className="small warn">Non-compete: can only sign with {world.promotions[w.noCompete.promotionId]?.abbr} until {formatDate(world.startDate, w.noCompete.until, false)}.</p>}
+            {w.formerNames?.length ? <p className="small muted">Formerly known as {w.formerNames.join(', ')}.</p> : null}
             {w.preContract?.promotionId === me.id && w.contract && (
               <p className="small pos">Agreed to join <PLink id={me.id} /> when this deal ends: {termsText(w.preContract)}.</p>
             )}
@@ -297,17 +302,18 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
             <div className="row">
               {worksFor(w, me.id) && !confirmRelease && <button className="pill ghost" onClick={() => setConfirmRelease(true)}>Release</button>}
             </div>
-            {confirmRelease && w.contract && (
+            {confirmRelease && contractWith(w, me.id) && (
               <div className="confirm-inline small">
-                <span>Release {w.name}?{w.contract.type === 'written' ? ` You pay four weeks (${formatMoney(w.contract.amount * 4)}).` : ''} Titles and storylines end.</span>
+                <span>Release {w.name}?{releaseCost(contractWith(w, me.id)!) ? ` You pay ${formatMoney(releaseCost(contractWith(w, me.id)!))}${contractWith(w, me.id)!.clauses?.buyout !== undefined ? ' (exit clause)' : ' (four weeks)'}.` : ''} Titles and storylines end.{contractWith(w, me.id)!.clauses?.nameRights ? ' You keep the ring name.' : ''}</span>
                 <div className="row">
-                  <button className="pill primary" onClick={() => { release(world, w.id); setConfirmRelease(false); refresh(); }}>Release</button>
+                  <button className="pill primary" onClick={() => { release(world, w.id, me.id); setConfirmRelease(false); refresh(); }}>Release</button>
                   <button className="pill ghost" onClick={() => setConfirmRelease(false)}>Keep</button>
                 </div>
               </div>
             )}
           </section>
 
+          <ManagerPanel world={world} w={w} refresh={refresh} go={go} />
           {world.godMode && <GodPanel w={w} world={world} refresh={refresh} />}
           {worksFor(w, me.id) && !w.retired && <TrainingPanel world={world} w={w} refresh={refresh} />}
 
@@ -761,4 +767,65 @@ function GodPanel({ world, w, refresh }: Pick<GameCtx, 'world' | 'refresh'> & { 
 function CompareButton({ id }: { id: string }) {
   const on = useCompare().includes(id);
   return <button className={`pill ${on ? 'on' : 'ghost'}`} aria-pressed={on} onClick={() => toggleCompare(id)}>{on ? 'In comparison' : 'Compare'}</button>;
+}
+
+/** Manager or valet: assign one to a wrestler on your roster, see who they manage, or bring a retired name back to manage. */
+function ManagerPanel({ world, w, refresh, go }: Pick<GameCtx, 'world' | 'refresh' | 'go'> & { w: Wrestler }) {
+  const me = world.playerPromotionId;
+  const mine = worksFor(w, me);
+  const mgr = w.managerId ? world.wrestlers[w.managerId] : undefined;
+  const clients = clientsOf(world, w);
+  const [hire, setHire] = useState(false);
+  if (w.retired) {
+    if (w.contract) return null;
+    const cost = managerSalary(w, world.promotions[me]);
+    return (
+      <section className="panel">
+        <div className="panel-head"><h3>Manager</h3></div>
+        <p className="small muted">Retired from the ring, but they could still work as a manager or valet.</p>
+        {!hire ? <button className="pill" onClick={() => setHire(true)}>Hire as manager</button> : (
+          <div className="confirm-inline small">
+            <span>Bring {w.name} back as a manager for {formatMoney(cost)} a week, for a year? They won't wrestle.</span>
+            <div className="row">
+              <button className="pill primary" onClick={() => { hireAsManager(world, w, me); setHire(false); refresh(); }}>Hire</button>
+              <button className="pill ghost" onClick={() => setHire(false)}>Cancel</button>
+            </div>
+          </div>
+        )}
+      </section>
+    );
+  }
+  if (!mine && !mgr && !clients.length) return null;
+  const options = mine ? eligibleManagers(world, w, me) : [];
+  const bond = w.managerBond ?? 50;
+  return (
+    <section className="panel manager-panel">
+      <div className="panel-head"><h3>Manager</h3>{w.managerOnly && <span className="tag">Manager only</span>}</div>
+      {mgr ? (
+        <p className="small">
+          Managed by <button className="linkish" onClick={() => go({ name: 'wrestler', id: mgr.id })}>{mgr.name}</button>.{' '}
+          <span className={bond >= 60 ? 'pos' : bond >= 35 ? 'muted' : 'neg'}>{bond >= 75 ? 'They work great together.' : bond >= 55 ? 'They get along.' : bond >= 35 ? 'Things are a bit cold.' : 'They barely speak.'}</span>
+        </p>
+      ) : !w.managerOnly && <p className="small muted">No manager. A manager talks for them in promos when they're better on the mic, and helps at ringside.</p>}
+      {mine && !w.managerOnly && (
+        <label className="small mgr-pick">Manager
+          <select value={w.managerId ?? ''} onChange={(e) => { setManager(world, w, e.target.value || undefined); refresh(); }}>
+            <option value="">None</option>
+            {options.sort((a, b) => b.attrs.mic - a.attrs.mic).map((m) => (
+              <option key={m.id} value={m.id}>{m.name} (mic {Math.round(m.attrs.mic)}, charisma {Math.round(m.attrs.charisma)}){m.managerOnly ? ', manager' : ''}</option>
+            ))}
+          </select>
+        </label>
+      )}
+      {clients.length > 0 && (
+        <p className="small">Manages {clients.map((c, i) => <span key={c.id}>{i ? ', ' : ''}<button className="linkish" onClick={() => go({ name: 'wrestler', id: c.id })}>{c.name}</button></span>)}.</p>
+      )}
+      {mine && (
+        <label className="check small">
+          <input type="checkbox" checked={Boolean(w.managerOnly)} onChange={(e) => { if (e.target.checked) { w.managerOnly = true; setManager(world, w, undefined); } else delete w.managerOnly; refresh(); }} />
+          <span>Works only as a manager (doesn't wrestle)</span>
+        </label>
+      )}
+    </section>
+  );
 }

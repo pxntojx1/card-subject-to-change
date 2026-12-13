@@ -902,6 +902,48 @@ Midcard|Mitad de cartelera
 Lower card|Parte baja
 Opener|Apertura
 Jobber|Jobber
+Exclusive|Exclusivo
+Non-exclusive|No exclusivo
+Exclusivity|Exclusividad
+Clauses|Cláusulas
+They want it|Lo pide
+Creative control|Control creativo
+Guaranteed dates|Fechas garantizadas
+Special event bonus|Bono por evento especial
+Exit clause|Cláusula de salida
+We own the ring name|El nombre es nuestro
+Non-compete|No competencia
+They can refuse to lose clean or to turn. They'll take less money for it.|Puede negarse a perder limpio o a cambiar de bando. A cambio acepta menos dinero.
+A minimum number of appearances every four weeks. Missed dates are paid and hurt morale.|Un mínimo de apariciones cada cuatro semanas. Las fechas que faltan se pagan y bajan la moral.
+Extra pay every time they work a special event.|Pago extra cada vez que trabaja un evento especial.
+They can leave on 30 days' notice; you can let them go for a fixed fee.|Puede irse avisando con 30 días; tú puedes dejarlo ir pagando una cantidad fija.
+If they leave, the name stays with you and they have to wrestle under a new one.|Si se va, el nombre se queda contigo y tendrá que luchar con otro.
+After a release or an early exit they can't work for a rival for a while.|Tras un despido o una salida anticipada no puede trabajar para un rival durante un tiempo.
+Bonus per special event|Bono por evento especial
+Buyout fee|Cantidad de rescisión
+Exclusive deals only|Solo contratos exclusivos
+Exclusive and non-exclusive|Exclusivos y no exclusivos
+Non-exclusive deals only|Solo contratos no exclusivos
+Signing policy|Política de fichajes
+Exclusive only|Solo exclusivos
+Non-exclusive only|Solo no exclusivos
+Both|Ambos
+Everyone you sign works only for you. Stars cost more, but nobody can be booked elsewhere.|Todos tus fichajes trabajan solo para ti. Las estrellas cuestan más, pero nadie puede estar anunciado en otro sitio.
+Everyone you sign is free to work for other companies too. Cheaper, but they can be booked somewhere else the night of your show.|Todos tus fichajes pueden trabajar también para otras empresas. Más barato, pero pueden estar anunciados en otro sitio la noche de tu show.
+You choose exclusive or non-exclusive with each offer.|Eliges exclusivo o no exclusivo en cada oferta.
+Manager|Mánager
+Manager only|Solo mánager
+Hire as manager|Contratar como mánager
+Hire|Contratar
+None|Ninguno
+Works only as a manager (doesn't wrestle)|Solo trabaja como mánager (no lucha)
+No manager. A manager talks for them in promos when they're better on the mic, and helps at ringside.|Sin mánager. Un mánager habla por él en las promos cuando es mejor con el micrófono, y ayuda junto al ring.
+Retired from the ring, but they could still work as a manager or valet.|Retirado del ring, pero aún podría trabajar como mánager o valet.
+They work great together.|Trabajan genial juntos.
+They get along.|Se llevan bien.
+Things are a bit cold.|La relación está algo fría.
+They barely speak.|Apenas se hablan.
+All their deals are non-exclusive: you can sign them now, on the side or exclusively.|Todos sus contratos son no exclusivos: puedes ficharlo ya, como acuerdo paralelo o en exclusiva.
 Spanish covers menus, buttons and labels. Stories, news and messages written by the game are still in English.|El español cubre menús, botones y etiquetas. Las historias, noticias y mensajes que escribe el juego siguen en inglés.`;
 
 export const DICT = new Map<string, string>();
@@ -955,6 +997,15 @@ const PATTERNS: Array<[RegExp, (...m: string[]) => string]> = [
   [/^(.+) is injured: keep them out of the physical part\.$/, (_, n) => `${n} está lesionado: mantenlo fuera de la parte física.`],
   [/^Filters \((\d+)\)$/, (_, n) => `Filtros (${n})`],
   [/^Your last (\d+) shows$/, (_, n) => `Tus últimos ${n} shows`],
+  [/^Managed by (.+)\.$/, (_, n) => `Representado por ${n}.`],
+  [/^Manages (.+)\.$/, (_, n) => `Representa a ${n}.`],
+  [/^Formerly known as (.+)\.$/, (_, n) => `Antes conocido como ${n}.`],
+  [/^(\d+) of (\d+) current deals are exclusive\. Existing deals keep their terms until they end\.$/, (_, a, b) => `${a} de ${b} contratos actuales son exclusivos. Los contratos vigentes mantienen sus condiciones hasta que terminan.`],
+  [/^(\d+) every 4 weeks$/, (_, n) => `${n} cada 4 semanas`],
+  [/^Non-exclusive with ([^,]+), asks (.+) a show$/, (_, a, m) => `No exclusivo con ${a}, pide ${m} por show`],
+  [/^Side deal: they keep working for (.+) and can't be booked by both on the same night\.$/, (_, a) => `Acuerdo paralelo: sigue trabajando para ${a} y no puede estar en los dos carteles la misma noche.`],
+  [/^Exclusive: they leave (.+)\.$/, (_, a) => `Exclusivo: deja ${a}.`],
+  [/^Non-compete: can only sign with (\S+) until (.+)\.$/, (_, a, d) => `No competencia: solo puede firmar con ${a} hasta ${tr(d) ?? d}.`],
 ];
 
 function tr(text: string): string | null {
