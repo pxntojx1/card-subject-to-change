@@ -321,7 +321,7 @@ export function promiseProgress(w: Wrestler) {
   return { done: promiseCounter(w, w.promise.kind) - w.promise.base, needed: w.promise.needed, dueDay: w.promise.dueDay };
 }
 
-function makePromise(world: World, w: Wrestler, kind: Promise_['kind']) {
+export function makePromise(world: World, w: Wrestler, kind: Promise_['kind']) {
   const d = PROMISES[kind];
   w.promise = { kind, base: promiseCounter(w, kind), madeDay: world.day, dueDay: world.day + d.days, needed: d.needed };
 }

@@ -1017,6 +1017,38 @@ A friend on the roster|Un amigo en el roster
 Friends on the roster|Amigos en el roster
 Someone they can't stand here|Alguien a quien no soporta
 People they can't stand here|Gente a la que no soporta
+Brand split|División de marcas
+Ask how things are|Preguntar cómo está
+Let them tell you what is on their mind.|Deja que te cuente qué le preocupa.
+Promise more TV time|Prometer más tiempo en TV
+At least 3 appearances in the next 4 weeks.|Al menos 3 apariciones en las próximas 4 semanas.
+Promise a main event|Prometer un evento principal
+A main event within 6 weeks.|Un evento principal en 6 semanas.
+Promise some wins|Prometer algunas victorias
+2 wins in the next 5 weeks.|2 victorias en las próximas 5 semanas.
+Promise a title match|Prometer una lucha titular
+A title match within 8 weeks.|Una lucha titular en 8 semanas.
+Give a 15% raise|Subirle el sueldo un 15%
+Say you haven't forgotten your promise|Decirle que no olvidaste tu promesa
+Keeps them calm while you deliver.|Lo mantiene tranquilo mientras cumples.
+Ask for patience|Pedirle paciencia
+Tell them there is a plan for them. Loyal people buy it.|Dile que hay un plan para él. Los leales se lo creen.
+Tell them to earn it|Decirle que se lo gane
+Tough love. Professionals take it; big egos don't.|Mano dura. Los profesionales lo aceptan; los egos grandes no.
+Calm heads make it work; hot tempers might not.|Con cabeza fría funciona; con mal carácter quizá no.
+Check on their recovery|Preguntar por su recuperación
+Shows you care while they are out.|Demuestra que te importa mientras está fuera.
+Praise them|Elogiarlo
+Warn them|Advertirle
+Tell them they are doing well.|Dile que lo está haciendo bien.
+Tell them to shape up.|Dile que se ponga las pilas.
+You praised them recently: it will mean less.|Lo elogiaste hace poco: significará menos.
+You warned them recently: it will land worse.|Le advertiste hace poco: le sentará peor.
+They are still waiting on your last promise.|Todavía espera tu última promesa.
+About what's bothering them|Sobre lo que le molesta
+Anything else|Otra cosa
+You asked them about this recently.|Ya se lo pediste hace poco.
+Say something|Decir algo
 Spanish covers menus, buttons and labels. Stories, news and messages written by the game are still in English.|El español cubre menús, botones y etiquetas. Las historias, noticias y mensajes que escribe el juego siguen en inglés.`;
 
 export const DICT = new Map<string, string>();
@@ -1084,6 +1116,10 @@ const PATTERNS: Array<[RegExp, (...m: string[]) => string]> = [
   [/^(Works well|Perfect fit|Fine|Not working|A bad fit) \((\d+)\)$/, (_, l, n) => `${tr(l) ?? l} (${n})`],
   [/^closed (.+)$/, (_, d) => `cerró ${tr(d) ?? d}`],
   [/^Closed on (.+)\.$/, (_, d) => `Cerró el ${tr(d) ?? d}.`],
+  [/^Ask them to bury the hatchet with (.+)$/, (_, n) => `Pedirle que haga las paces con ${n}`],
+  [/^Ask them to mentor (.+)$/, (_, n) => `Pedirle que sea mentor de ${n}`],
+  [/^(.+) learns faster for 8 weeks\.?$/, (_, n) => `${n} aprende más rápido durante 8 semanas.`],
+  [/^From (.+) to about (.+)\.$/, (_, a, b) => `De ${a} a unos ${b}.`],
   [/^Filters \((\d+)\)$/, (_, n) => `Filtros (${n})`],
   [/^Your last (\d+) shows$/, (_, n) => `Tus últimos ${n} shows`],
   [/^Managed by (.+)\.$/, (_, n) => `Representado por ${n}.`],

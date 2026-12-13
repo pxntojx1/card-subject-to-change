@@ -4,7 +4,9 @@
 
 import type { Wrestler, World } from './types';
 import { hashString } from './rng';
-import { personalityOf } from './people';
+import { ageOf, makePromise, personalityOf } from './people';
+import { enemiesOf, shiftRelation } from './relationships';
+import { formatMoney } from './economy';
 import { clamp, round1 } from './util';
 import { worksFor } from './deals';
 
@@ -143,4 +145,151 @@ export function teamTalk(world: World): { reached: number; lift: number } | unde
   }
   world.teamTalkDay = world.day;
   return { reached, lift: roster.length ? round1(total / roster.length) : 0 };
+}
+
+// ---------------------------------------------------------------- conversations beyond praise and warn
+
+export type TalkAction =
+  | TalkTone | 'listen' | 'promise_usage' | 'promise_push' | 'promise_wins' | 'promise_title'
+  | 'raise' | 'patience' | 'earn_it' | 'make_peace' | 'checkup' | 'mentor' | 'remind';
+
+export interface TalkOption { id: TalkAction; label: string; hint: string; disabled?: string; topical?: boolean }
+
+/** What's on their mind: the biggest thing hurting their mood (from the weekly happiness report). */
+export function mainConcern(w: Wrestler): string | undefined {
+  return w.happiness?.factors.filter((f) => f.value < 0).sort((a, b) => a.value - b.value)[0]?.label;
+}
+
+const has = (w: Wrestler, label: string) => Boolean(w.happiness?.factors.some((f) => f.value < 0 && f.label.startsWith(label)));
+const recentlyDid = (world: World, w: Wrestler, id: TalkAction, days: number) => (w.talkLog?.[id] ?? -999) > world.day - days;
+
+function enemyHere(world: World, w: Wrestler): Wrestler | undefined {
+  return enemiesOf(world, w.id).find((e) => worksFor(e, world.playerPromotionId) && !e.retired);
+}
+function menteeFor(world: World, w: Wrestler): Wrestler | undefined {
+  return Object.values(world.wrestlers)
+    .filter((k) => k.id !== w.id && worksFor(k, world.playerPromotionId) && !k.retired && ageOf(k, world.day) <= 26 && (k.mentoredUntil ?? -1) < world.day)
+    .sort((a, b) => b.hidden.potential - a.hidden.potential)[0];
+}
+
+/** Everything you could bring up with them right now; the ones that match their worries are marked topical. */
+export function talkOptions(world: World, w: Wrestler): TalkOption[] {
+  const out: TalkOption[] = [];
+  const promised = w.promise ? 'They are still waiting on your last promise.' : undefined;
+  out.push({ id: 'listen', label: 'Ask how things are', hint: 'Let them tell you what is on their mind.' });
+  if (has(w, 'Barely being used') || has(w, 'Wants to be used more'))
+    out.push({ id: 'promise_usage', label: 'Promise more TV time', hint: 'At least 3 appearances in the next 4 weeks.', disabled: promised, topical: true });
+  if (has(w, 'No main events'))
+    out.push({ id: 'promise_push', label: 'Promise a main event', hint: 'A main event within 6 weeks.', disabled: promised, topical: true });
+  if (has(w, 'Losing too often'))
+    out.push({ id: 'promise_wins', label: 'Promise some wins', hint: '2 wins in the next 5 weeks.', disabled: promised, topical: true });
+  if (personalityOf(w).ambition >= 60 && w.momentum >= 10 && !Object.values(world.titles).some((t) => t.holderIds.includes(w.id)))
+    out.push({ id: 'promise_title', label: 'Promise a title match', hint: 'A title match within 8 weeks.', disabled: promised, topical: true });
+  if (has(w, 'Feels underpaid') && w.contract)
+    out.push({ id: 'raise', label: 'Give a 15% raise', hint: `From ${formatMoney(w.contract.amount)} to about ${formatMoney(Math.round(w.contract.amount * 1.15 / 50) * 50)}.`, topical: true });
+  if (w.promise) out.push({ id: 'remind', label: "Say you haven't forgotten your promise", hint: 'Keeps them calm while you deliver.', topical: true });
+  if (w.morale < 55) {
+    out.push({ id: 'patience', label: 'Ask for patience', hint: 'Tell them there is a plan for them. Loyal people buy it.', topical: true });
+    out.push({ id: 'earn_it', label: 'Tell them to earn it', hint: 'Tough love. Professionals take it; big egos don\'t.' });
+  }
+  const enemy = enemyHere(world, w);
+  if (enemy) out.push({ id: 'make_peace', label: `Ask them to bury the hatchet with ${enemy.name}`, hint: 'Calm heads make it work; hot tempers might not.', disabled: recentlyDid(world, w, 'make_peace', 28) ? 'You asked them about this recently.' : undefined, topical: true });
+  if (w.injuredUntil !== undefined && w.injuredUntil > world.day && (w.outReason ?? 'injury') === 'injury')
+    out.push({ id: 'checkup', label: 'Check on their recovery', hint: 'Shows you care while they are out.', topical: true });
+  const kid = ageOf(w, world.day) >= 32 && w.hidden.professionalism >= 50 ? menteeFor(world, w) : undefined;
+  if (kid) out.push({ id: 'mentor', label: `Ask them to mentor ${kid.name}`, hint: `${kid.name} learns faster for 8 weeks.` });
+  out.push({ id: 'praise', label: 'Praise them', hint: talkCooldown(world, w, 'praise') ? 'You praised them recently: it will mean less.' : 'Tell them they are doing well.' });
+  out.push({ id: 'warn', label: 'Warn them', hint: talkCooldown(world, w, 'warn') ? 'You warned them recently: it will land worse.' : 'Tell them to shape up.' });
+  return out;
+}
+
+const CONCERN_LINES: Record<string, string[]> = {
+  'Barely being used': ["Honestly? I'm sitting in catering every week. I came here to wrestle.", "I'm barely on the show. Do you even have plans for me?"],
+  'Wants to be used more': ["I'd like to be on the show more. I'm ready.", 'Give me more time out there and I\'ll show you.'],
+  'No main events lately': ["I'm one of your top names and I keep getting slotted under the main event.", 'I want to close the show again.'],
+  'Losing too often': ["Every week I'm the one taking the pin. It's hard to get over like that.", "I need a win. The fans are starting to see me as a loser."],
+  'Feels underpaid': ["I'll be straight with you: I think I'm worth more than I'm being paid.", "Other places pay more for what I do."],
+  'Cold streak': ["I can't seem to get anything going lately.", 'Nothing I do seems to connect right now.'],
+  'Broken promise': ["You promised me something and didn't deliver. Hard to trust you right now.", "I remember the last thing you promised me."],
+  'Injured': ["Being hurt is driving me crazy. I just want to get back out there."],
+};
+
+function reply(world: World, w: Wrestler, id: TalkAction, morale: number, them: string, you: string, reaction: TalkResult['reaction'], extra: string[] = []): TalkResult {
+  const before = Math.round(w.morale);
+  w.morale = round1(clamp(w.morale + morale));
+  (w.talkLog ??= {})[id] = world.day;
+  const d = Math.round(w.morale) - before;
+  const effects = [...(d ? [`Morale ${d > 0 ? '+' : ''}${d}`] : []), ...extra];
+  return { you, them, reaction, effects: effects.length ? effects : ['No real change'] };
+}
+
+/** Say something to a wrestler. Praise and warn keep their own logic; the rest is here. */
+export function talkAction(world: World, w: Wrestler, id: TalkAction, about?: string): TalkResult {
+  if (id === 'praise' || id === 'warn') {
+    const r = talkTo(world, w, id, about);
+    (w.talkLog ??= {})[id] = world.day;
+    return r;
+  }
+  const p = personalityOf(w);
+  const pro = w.hidden.professionalism;
+  const seed = `${w.id}:${world.day}:${id}`;
+  const distrust = w.brokenPromiseDay !== undefined && world.day - w.brokenPromiseDay < 120;
+  switch (id) {
+    case 'listen': {
+      const c = mainConcern(w);
+      const again = recentlyDid(world, w, 'listen', 7);
+      const line = c ? pickLine(CONCERN_LINES[Object.keys(CONCERN_LINES).find((k) => c.startsWith(k)) ?? ''] ?? [`It's mostly this: ${c.toLowerCase()}.`], seed) : pickLine(["Things are good, boss. No complaints.", "I'm happy. Just keep doing what you're doing.", 'All good here.'], seed);
+      return reply(world, w, id, again ? 0 : w.morale < 50 ? 2 : 0.5, line, 'How are things? Anything on your mind?', c ? 'neutral' : 'good', c ? [`On their mind: ${c.toLowerCase()}`] : []);
+    }
+    case 'promise_usage': case 'promise_push': case 'promise_wins': case 'promise_title': {
+      if (w.promise) return reply(world, w, id, 0, 'You already promised me something. Deliver that first.', "I've got something for you.", 'neutral');
+      const kind = ({ promise_usage: 'usage', promise_push: 'push', promise_wins: 'wins', promise_title: 'title_shot' } as const)[id];
+      const you = ({ promise_usage: "You'll be on the show a lot more. You have my word.", promise_push: "You'll be in a main event soon.", promise_wins: "You'll get some wins. I'll make sure of it.", promise_title: "Keep this up and you'll get a title match." } as const)[id];
+      makePromise(world, w, kind);
+      if (distrust) return reply(world, w, id, 2, "You said something like that before. I'll believe it when I see it.", you, 'bad', ['Promise made', 'They don\'t trust you yet']);
+      return reply(world, w, id, id === 'promise_push' || id === 'promise_title' ? 10 : 8, pickLine(['That\'s all I wanted to hear. Thank you.', "Deal. I'll hold you to it.", 'Okay. I can work with that.'], seed), you, 'good', ['Promise made: break it and they will remember']);
+    }
+    case 'raise': {
+      const c = w.contract!;
+      c.amount = Math.round((c.amount * 1.15) / 50) * 50 || c.amount + 50;
+      return reply(world, w, id, 14, pickLine(["Really? Thank you. I won't forget it.", "That's fair. Appreciate it, boss."], seed), "You're right. Let's fix your pay.", 'good', [`Now ${formatMoney(c.amount)} ${c.type === 'written' ? 'a week' : 'per show'}`]);
+    }
+    case 'remind': {
+      const again = recentlyDid(world, w, 'remind', 14);
+      return reply(world, w, id, again ? -1 : 2, again ? "You keep saying that. Just do it." : 'Good. I\'m counting on it.', "I haven't forgotten what I promised you.", again ? 'bad' : 'good');
+    }
+    case 'patience': {
+      const again = recentlyDid(world, w, 'patience', 28);
+      const d = again ? -2 : p.loyalty >= 60 ? 5 : pro >= 60 ? 2 : -3;
+      return reply(world, w, id, d, again ? "That's what you said last time." : d > 0 ? pickLine(["Okay. I trust you. I'll wait.", "Alright, I'll be patient. For now."], seed) : pickLine(["Patience. Right. Everyone says that.", "I've been patient. It hasn't helped."], seed), "There's a plan for you. Give it a little time.", d > 0 ? 'good' : 'bad');
+    }
+    case 'earn_it': {
+      const d = pro >= 70 ? -2 : -(6 + w.hidden.ego / 10);
+      const extra: string[] = [];
+      if (pro >= 70 && p.ambition >= 55) { w.momentum = clamp(w.momentum + 5, -100, 100); extra.push('Fired up'); }
+      return reply(world, w, id, d, d > -4 ? "Fair enough. I'll make it impossible to ignore me." : pickLine(["Earn it? I've been earning it for months.", "Wow. Okay. Good to know where I stand."], seed), 'Nobody gets handed anything here. Earn it.', d > -4 ? 'neutral' : 'bad', extra);
+    }
+    case 'make_peace': {
+      const e = enemyHere(world, w);
+      if (!e) return reply(world, w, id, 0, 'There\'s nobody here I have a problem with.', 'About that grudge of yours...', 'neutral');
+      const calm = (pro + e.hidden.professionalism) / 2 - (p.temperament + personalityOf(e).temperament) / 4;
+      const ok = (hashString(seed) % 100) < clamp(35 + calm, 10, 85);
+      shiftRelation(world, w.id, e.id, ok ? 30 : 5);
+      return reply(world, w, id, ok ? 2 : -3, ok ? `Fine. I'll talk to ${e.name}. For the good of the show.` : `Me and ${e.name}? Not happening. Don't push it.`, `I need you and ${e.name} to sort it out.`, ok ? 'good' : 'bad', [ok ? `Getting along better with ${e.name}` : 'The grudge stays']);
+    }
+    case 'checkup': {
+      const again = recentlyDid(world, w, 'checkup', 14);
+      return reply(world, w, id, again ? 1 : 4, pickLine(['Thanks for checking in. It means a lot.', "Getting there. Can't wait to be back."], seed), 'How is the recovery going? Take the time you need.', 'good');
+    }
+    case 'mentor': {
+      const kid = menteeFor(world, w);
+      if (!kid) return reply(world, w, id, 0, "There's nobody who needs me right now.", 'Would you look after one of the kids?', 'neutral');
+      if (w.hidden.ego >= 70 && pro < 60) return reply(world, w, id, -3, "I'm not a babysitter. Find someone else.", `Would you take ${kid.name} under your wing?`, 'bad');
+      kid.mentoredUntil = world.day + 56;
+      shiftRelation(world, w.id, kid.id, 30);
+      kid.morale = clamp(kid.morale + 3);
+      return reply(world, w, id, 3, `Sure. ${kid.name} has something. I'll show them the ropes.`, `Would you take ${kid.name} under your wing?`, 'good', [`${kid.name} learns faster for 8 weeks`]);
+    }
+  }
+  return reply(world, w, id, 0, '...', '', 'neutral');
 }

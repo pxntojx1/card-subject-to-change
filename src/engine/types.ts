@@ -169,6 +169,8 @@ export interface Wrestler {
   wornDownUntil?: number;
   /** Last time the player talked to them one-to-one, and how. */
   lastTalk?: { day: number; tone: 'praise' | 'warn' };
+  /** Last day each kind of one-to-one talk happened. */
+  talkLog?: Record<string, number>;
   /** Learning faster thanks to a mentor until this day. */
   mentoredUntil?: number;
   /** Things that happened outside the ring, newest last (capped). */
