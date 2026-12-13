@@ -417,7 +417,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
   const champOf = (wid: string) => titles.find((t) => t.holderIds.includes(wid));
 
   return (
-    <dialog ref={ref} className="seg-dialog select-screen" aria-labelledby="seg-dialog-title"
+    <dialog ref={ref} className={`seg-dialog select-screen ${picking ? 'picking' : ''}`} aria-labelledby="seg-dialog-title"
       onCancel={(e) => { e.preventDefault(); onCancel(); }}
       onClick={(e) => { if (e.target === ref.current) onCancel(); }}>
       <div className="ss-top">
@@ -438,7 +438,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
               <span className="ss-portraits">
                 {members.map((wid) => world.wrestlers[wid]).filter(Boolean).map((w) => (
                   <span key={w.id} className={`ss-fighter ${w.contract?.promotionId === me.id ? '' : 'gone'}`}>
-                    <Avatar w={w} size={members.length > 2 ? 64 : groups.length > 2 ? 76 : 104} shape="portrait" belt={!!champOf(w.id)} />
+                    <Avatar w={w} size={picking ? (members.length > 2 || groups.length > 2 ? 48 : 64) : members.length > 2 ? 64 : groups.length > 2 ? 76 : 104} shape="portrait" belt={!!champOf(w.id)} />
                     <span className="ss-banner">{w.name}</span>
                     {w.contract?.promotionId !== me.id && <span className="ss-gone">Not signed</span>}
                     {seg.kind === 'match' && isInjured(w, ev.day) && (
@@ -457,11 +457,11 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
                   </span>
                 ))}
                 {Array.from({ length: Math.max(0, (seg.kind === 'match' ? cap(si) : 1) - members.length) }, (_, k) => (
-                  <span key={`e${k}`} className="ss-fighter empty"><span className="ss-unknown" style={{ width: groups.length > 2 ? 76 : 104, height: (groups.length > 2 ? 76 : 104) * 1.25 }}>?</span>
+                  <span key={`e${k}`} className="ss-fighter empty"><span className="ss-unknown" style={{ width: picking ? (groups.length > 2 ? 48 : 64) : groups.length > 2 ? 76 : 104, height: (picking ? (groups.length > 2 ? 48 : 64) : groups.length > 2 ? 76 : 104) * 1.25 }}>?</span>
                     <span className="ss-banner">{picking && side === si ? 'Choose' : 'Add wrestler'}</span></span>
                 ))}
               </span>
-              {seg.kind === 'match' && members.length >= 2 && <SideTeam world={world} ids={members} />}
+              {seg.kind === 'match' && members.length >= 2 && !picking && <SideTeam world={world} ids={members} />}
               {seg.kind === 'match' && (
                 <span className={`ss-win ${seg.winner === si && !seg.randomWinner ? 'on' : ''} ${seg.randomWinner ? 'odds' : ''}`} role="radio" aria-checked={seg.winner === si && !seg.randomWinner} tabIndex={0}
                   onClick={(e) => { e.stopPropagation(); set({ winner: si, randomWinner: undefined }); }}
@@ -513,6 +513,8 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
                 sides[side] = ids.slice(0, slotsOf(s)[side] ?? 1);
                 const next = sides.findIndex((x, i) => i !== side && x.length < (slotsOf(s)[i] ?? 1));
                 if (next >= 0) setSide(next);
+                // Every slot filled: back to the match.
+                else if (sides.every((x, i) => x.length >= (slotsOf(s)[i] ?? 1))) setPicking(false);
                 return { ...s, sides };
               })} />
           )}
