@@ -54,6 +54,7 @@ export function PromotionPage({ world, go, id, refresh }: GameCtx & { id: string
         <div className="promo-badge" aria-hidden="true">{p.abbr}</div>
         <div className="promo-id">
           <h2>{p.name}</h2>
+          {p.closed !== undefined && <p className="warn">Closed on {formatDate(world.startDate, p.closed, false)}.</p>}
           <p className="muted">{sizeLabel(p.size)} promotion from {regionName(p.homeRegion)}{p.womenOnly ? ', women only' : ''}. Crowds like {STYLE_PROFILES[matchStyleOf(world, p.id)].label.toLowerCase()}.</p>
           <dl className="promo-facts">
             <div><dt>Popularity at home</dt><dd>{Math.round(p.popularity[p.homeRegion])}</dd></div>

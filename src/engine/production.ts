@@ -4,6 +4,7 @@
  * house shows; cheaper when money is tight, a little grander when the bank is full.
  * They review it once a month and move at most one level at a time.
  */
+import { activePromotions } from './deals';
 import type { Promotion, ShowTemplate, World } from './types';
 import { contractForTemplate } from './tv';
 import { PRODUCTION, expectedProduction, productionOf, showCosts, type ProductionLevel } from './economy';
@@ -35,7 +36,7 @@ export function idealProduction(p: Promotion, t: ShowTemplate): number {
 /** Monthly review of every AI promotion's production. */
 export function aiProduction(world: World) {
   if (weekday(world.startDate, world.day) !== 6 || Math.floor(world.day / 7) % 4 !== 0) return;
-  for (const p of Object.values(world.promotions)) {
+  for (const p of activePromotions(world)) {
     if (p.id === world.playerPromotionId || !p.shows.length) continue;
     const now = new Map(p.shows.map((t) => [t.id, productionOf(p, t)]));
     const target = new Map(p.shows.map((t) => [t.id, clampLevel(idealProduction(p, t))]));

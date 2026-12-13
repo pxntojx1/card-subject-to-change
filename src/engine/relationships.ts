@@ -4,7 +4,7 @@
 
 import type { Wrestler, World } from './types';
 import { Rng, hashString } from './rng';
-import { rosterOf, worksFor, contractsOf } from './deals';
+import { rosterOf, worksFor, contractsOf, activePromotions } from './deals';
 import { ageOf, personalityOf } from './people';
 import { clamp } from './util';
 import { addInbox } from './inbox';
@@ -92,7 +92,7 @@ export function ensureRelations(world: World) {
     if (t.disbandedDay !== undefined) continue;
     for (const a of t.memberIds) for (const b of t.memberIds) if (a < b) setRelation(world, a, b, 45 + rng.int(0, 30));
   }
-  for (const p of Object.values(world.promotions)) {
+  for (const p of activePromotions(world)) {
     const roster = rosterOf(world, p.id).filter((w) => !w.retired);
     for (const w of roster) {
       if (rng.chance(0.35)) {

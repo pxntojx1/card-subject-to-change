@@ -9,7 +9,7 @@ import { personalityOf } from './people';
 import { cardPositionFor } from './generate/wrestler';
 import { updateCardPositions } from './cardpos';
 import { clamp } from './util';
-import { contractWith, contractsOf, defaultExclusive, openToSideDeals, policyAllows, policyOf, worksFor } from './deals';
+import { contractWith, contractsOf, defaultExclusive, openToSideDeals, policyAllows, policyOf, worksFor, activePromotions } from './deals';
 import { afterLeaving, aiClauses, clauseFactor } from './clauses';
 
 /**
@@ -323,7 +323,7 @@ const weeksLeft = (world: World, w: Wrestler) => Math.ceil(((w.contract?.endDay 
 export function weeklyContracts(world: World) {
   const rng = new Rng(hashString(`${world.seed}:contracts:${world.day}`));
   const me = world.playerPromotionId;
-  for (const p of Object.values(world.promotions)) {
+  for (const p of activePromotions(world)) {
     p.rosterTarget ??= Object.values(world.wrestlers).filter((w) => worksFor(w, p.id)).length;
   }
 
@@ -375,7 +375,7 @@ export function weeklyContracts(world: World) {
 /** A promotion that wants this wrestler and can afford them. */
 function pickSuitor(world: World, w: Wrestler, rng: Rng): Promotion | undefined {
   const pop = Math.max(...Object.values(w.popularity));
-  const options = Object.values(world.promotions).filter((p) => {
+  const options = activePromotions(world).filter((p) => {
     if (p.id === world.playerPromotionId || worksFor(w, p.id) || !canWorkFor(p, w) || !policyAllows(p, true)) return false;
     const ask = askingSalary(w, p.size, p.homeRegion);
     // They want people roughly at or above their level, and only spend what they have.
@@ -453,7 +453,7 @@ function aiSignings(world: World, rng: Rng) {
   // Wrestlers on non-exclusive deals can be signed on the side by promotions that allow it.
   const open = Object.values(world.wrestlers).filter((w) => openToSideDeals(w) && !w.managerOnly);
   if (!free.length && !open.length) return;
-  for (const p of Object.values(world.promotions)) {
+  for (const p of activePromotions(world)) {
     if (p.id === world.playerPromotionId) continue;
     const size = Object.values(world.wrestlers).filter((w) => worksFor(w, p.id)).length;
     if (size >= (p.rosterTarget ?? size) || !rng.chance(0.5)) continue;

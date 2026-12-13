@@ -1,4 +1,5 @@
 import { MATCH_RISK, drawWinner } from './card';
+import { noteChampion } from './history';
 import { rosterForEvent } from './brands';
 import { contractWith } from './deals';
 import { ringsideEffect, withMouthpiece } from './managers';
@@ -210,6 +211,7 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
       const beat = seg.sides.flat().filter((id) => !newHolders.includes(id));
       if (title.holderIds.length) endReign(world, title, 'match', ev);
       startReign(world, title, newHolders, ev, beat);
+      noteChampion(world, title.id, newHolders);
       titleChanged = true;
       notes.push(`NEW CHAMPION: ${newHolders.map((id) => world.wrestlers[id].name).join(' & ')} wins the ${title.name}!`);
     } else if (reign) {

@@ -172,3 +172,34 @@ describe('dark matches', () => {
       Object.values(res.segments[2].popularityChanges).reduce((a, b) => a + Math.abs(b), 0) + 0.01);
   });
 });
+
+import { activePromotions, closePromotion, foundPromotion, worksFor } from '../src/engine';
+
+describe('world history', () => {
+  it('a company can open and close, and the world carries on', () => {
+    const w = createGame({ seed: 4 });
+    const p = foundPromotion(w, new Rng(5))!;
+    expect(p).toBeDefined();
+    expect(rosterOf(w, p.id).length).toBeGreaterThanOrEqual(10);
+    expect(Object.values(w.titles).some((t) => t.promotionId === p.id)).toBe(true);
+    advanceDays(w, 14, { autoBookPlayer: true });
+    expect(Object.values(w.events).some((e) => e.promotionId === p.id && e.result)).toBe(true);
+    closePromotion(w, p, 'for a test');
+    expect(Object.values(w.wrestlers).some((x) => worksFor(x, p.id))).toBe(false);
+    expect(activePromotions(w).some((x) => x.id === p.id)).toBe(false);
+    advanceDays(w, 21, { autoBookPlayer: true });
+    expect(Object.values(w.events).some((e) => e.promotionId === p.id && e.day > p.closed!)).toBe(false);
+    expect(w.chronicle!.map((c) => c.kind)).toEqual(expect.arrayContaining(['founded', 'closed']));
+  });
+
+  it('a broke AI company folds or is sold after months in debt', () => {
+    const w = createGame({ seed: 4 });
+    const local = activePromotions(w).find((p) => p.size === 'local' && p.id !== w.playerPromotionId)!;
+    const big = w.promotions.p_abw;
+    local.money = -1e9; big.money = -1e9;
+    advanceDays(w, 7 * 22, { autoBookPlayer: true });
+    expect(local.closed).toBeDefined();
+    expect(big.closed).toBeUndefined();
+    expect(big.money).toBeGreaterThan(-1e9);
+  }, 60_000);
+});

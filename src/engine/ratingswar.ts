@@ -7,6 +7,7 @@
 // can go all out on a big night. Rivals react: a promotion losing the war moves away or
 // spends big; a strong one may come after the player.
 
+import { activePromotions } from './deals';
 import { addInbox } from './inbox';
 import { formatDate, weekdayName } from './calendar';
 import { HOUSEHOLDS } from './economy';
@@ -178,7 +179,7 @@ export function weekGrid(world: World, templateId: string): { dow: number; shows
   const net = c ? world.networks[c.networkId] : undefined;
   return [0, 1, 2, 3, 4, 5, 6].map((dow) => ({
     dow,
-    shows: Object.values(world.promotions).filter((o) => o.id !== p.id).flatMap((o) => o.shows
+    shows: activePromotions(world).filter((o) => o.id !== p.id).flatMap((o) => o.shows
       .filter((s) => s.kind === 'weekly_tv' && s.dayOfWeek === dow)
       .map((s) => {
         const oc = contractForTemplate(world, s.id);
@@ -263,7 +264,7 @@ export function aiRatingsWar(world: World) {
     if (last.length >= 4 && theyWon <= 1 && rng.chance(0.3)) {
       // Losing badly: get out of the way.
       const t = rival.shows.find((s) => s.id === next.templateId)!;
-      const free = [0, 1, 2, 3, 4, 5, 6].filter((d) => !Object.values(world.promotions).some((o) => o.shows.some((s) => s.kind === 'weekly_tv' && s.dayOfWeek === d && contractForTemplate(world, s.id))));
+      const free = [0, 1, 2, 3, 4, 5, 6].filter((d) => !activePromotions(world).some((o) => o.shows.some((s) => s.kind === 'weekly_tv' && s.dayOfWeek === d && contractForTemplate(world, s.id))));
       const dow = free.length ? rng.pick(free) : (t.dayOfWeek + 1) % 7;
       moveShowNight(world, rivalId, t.id, dow);
       addInbox(world, { category: 'tv', title: `${rival.abbr} is moving ${t.name}`, body: `After losing the ratings war to you, ${rival.name} is moving ${t.name} to ${weekdayName(dow)}s.` });
@@ -276,7 +277,7 @@ export function aiRatingsWar(world: World) {
   const myShow = me.shows.find((s) => s.kind === 'weekly_tv' && contractForTemplate(world, s.id));
   if (!myShow || !rng.chance(0.03)) return;
   const myNet = world.networks[contractForTemplate(world, myShow.id)!.networkId];
-  const attacker = Object.values(world.promotions)
+  const attacker = activePromotions(world)
     .filter((o) => o.id !== me.id && o.popularity[me.homeRegion] > me.popularity[me.homeRegion] * 1.2)
     .flatMap((o) => o.shows.filter((s) => s.kind === 'weekly_tv' && s.dayOfWeek !== myShow.dayOfWeek && !o.shows.some((x) => x !== s && x.dayOfWeek === myShow.dayOfWeek))
       .map((s) => ({ o, s, c: contractForTemplate(world, s.id) })))

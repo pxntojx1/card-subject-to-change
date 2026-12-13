@@ -1,7 +1,8 @@
 // Backstage crew: road agents put matches together, referees call them. Each promotion keeps a
 // few of each on salary; their skill adds to (or takes from) the matches they work.
 
-import type { MatchSegment, Promotion, PromotionSize, ScheduledEvent, World, Wrestler } from './types';
+import { activePromotions } from './deals';
+import type { MatchSegment, PromotionSize, ScheduledEvent, World, Wrestler } from './types';
 import { Rng, hashString } from './rng';
 import { realName } from './generate/names';
 import { REGION_IDS } from './regions';
@@ -68,7 +69,7 @@ export function ensureStaff(world: World) {
   world.staff = {};
   const rng = new Rng(hashString(`${world.seed}:staff`));
   const base: Record<PromotionSize, number> = { local: 40, regional: 50, national: 60, global: 70 };
-  for (const p of Object.values(world.promotions)) {
+  for (const p of activePromotions(world)) {
     for (const role of ['agent', 'referee'] as StaffRole[]) {
       for (let i = 0; i < STAFF_TARGET[p.size]; i++) hireStaff(world, makeStaff(world, rng, role, base[p.size] + rng.int(-15, 15)), p.id);
     }
@@ -118,7 +119,7 @@ export function crewEffect(world: World, seg: MatchSegment, wrestlers: Wrestler[
 export function weeklyStaff(world: World) {
   ensureStaff(world);
   const rng = new Rng(hashString(`${world.seed}:staffweek:${world.day}`));
-  for (const p of Object.values(world.promotions) as Promotion[]) {
+  for (const p of activePromotions(world)) {
     if (p.id === world.playerPromotionId || p.closed) continue;
     for (const role of ['agent', 'referee'] as StaffRole[]) {
       if (staffOf(world, p.id, role).length >= STAFF_TARGET[p.size]) continue;

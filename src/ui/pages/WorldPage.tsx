@@ -1,9 +1,14 @@
 import type { GameCtx } from '../App';
-import { formatMoney, regionName, REGIONS, contractForTemplate, matchStyleOf, STYLE_PROFILES } from '../../engine';
+import { formatMoney, formatDate, regionName, REGIONS, contractForTemplate, matchStyleOf, STYLE_PROFILES, type ChronicleKind } from '../../engine';
+import { useState } from 'react';
+import { Linked } from '../links';
 import { Panel, Score } from '../components';
 
 export function WorldPage({ world, go }: GameCtx) {
-  const promos = Object.values(world.promotions).sort((a, b) => b.prestige - a.prestige);
+  const promos = Object.values(world.promotions).filter((p) => p.closed === undefined).sort((a, b) => b.prestige - a.prestige);
+  const closed = Object.values(world.promotions).filter((p) => p.closed !== undefined).sort((a, b) => b.closed! - a.closed!);
+  const [kind, setKind] = useState<'all' | ChronicleKind>('all');
+  const log = [...(world.chronicle ?? [])].reverse().filter((e) => kind === 'all' || e.kind === kind).slice(0, 80);
   return (
     <div className="grid">
       <Panel title="Promotions">
@@ -22,6 +27,23 @@ export function WorldPage({ world, go }: GameCtx) {
           </tbody>
         </table>
       </Panel>
+      <Panel title="History" wide actions={
+        <select className="fsel" aria-label="What to show" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
+          {([['all', 'Everything'], ['world_champion', 'World champions'], ['founded', 'Companies opened'], ['closed', 'Companies closed'], ['owner', 'New owners'], ['legend_retired', 'Retirements'], ['debut', 'Big debuts']] as const).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        </select>}>
+        {log.length === 0 ? <p className="small muted">Nothing yet. Companies opening and closing, new world champions and legends retiring all end up here.</p> : (
+          <ul className="chronicle">
+            {log.map((e, i) => <li key={i}><span className="small muted">{formatDate(world.startDate, e.day, false)}</span> <Linked text={e.text} /></li>)}
+          </ul>
+        )}
+      </Panel>
+      {closed.length > 0 && (
+        <Panel title="Closed companies">
+          <ul className="chronicle">
+            {closed.map((p) => <li key={p.id}><button className="linkish" onClick={() => go({ name: 'promotion', id: p.id })}>{p.name}</button> <span className="small muted">closed {formatDate(world.startDate, p.closed!, false)}</span></li>)}
+          </ul>
+        </Panel>
+      )}
     </div>
   );
 }

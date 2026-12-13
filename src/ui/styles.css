@@ -1891,3 +1891,4 @@ b, strong { font-weight: 600; }
 .leaders { margin-bottom: 16px; }
 .leader-list { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-wrap: wrap; gap: 12px 24px; }
 .leader-list li { display: flex; gap: 10px; align-items: center; }
+.chronicle { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }

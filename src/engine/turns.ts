@@ -14,7 +14,7 @@ import { incidentPost } from './social';
 import { removeFromTeam, teamsOf } from './teams';
 import type { Alignment, ScheduledEvent, Segment, SegmentResult, TurnPlan, TurnRecord, World, Wrestler } from './types';
 import { clamp, newId, round1 } from './util';
-import { worksFor } from './deals';
+import { worksFor, activePromotions } from './deals';
 
 export const ALIGNMENT_LABEL: Record<Alignment, string> = { face: 'face', heel: 'heel', tweener: 'tweener' };
 
@@ -154,7 +154,7 @@ export function turnDraft(world: World, w: Wrestler, to: Alignment, betrayId?: s
 /** AI promotions freshen up stale wrestlers now and then. */
 export function aiTurns(world: World) {
   const rng = new Rng(hashString(`${world.seed}:aiturns:${world.day}`));
-  for (const p of Object.values(world.promotions)) {
+  for (const p of activePromotions(world)) {
     if (p.id === world.playerPromotionId || !rng.chance(0.15)) continue;
     const stale = Object.values(world.wrestlers)
       .filter((w) => worksFor(w, p.id) && !w.retired && w.alignment !== 'tweener' && w.momentum <= -15 && daysSinceTurn(world, w) >= 240)

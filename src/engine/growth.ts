@@ -16,7 +16,7 @@ import { REGION_IDS } from './regions';
 import { formatMoney, productionOf, showCosts } from './economy';
 import { contractForTemplate } from './tv';
 import { clamp, mean } from './util';
-import { worksFor } from './deals';
+import { worksFor, activePromotions } from './deals';
 
 const SIZES: PromotionSize[] = ['local', 'regional', 'national', 'global'];
 
@@ -111,7 +111,7 @@ function recentQuality(world: World, p: Promotion) {
 
 /** Weekly: fans drift, prestige follows, companies grow or shrink, AI owners take their cut. */
 export function weeklyGrowth(world: World) {
-  for (const p of Object.values(world.promotions)) {
+  for (const p of activePromotions(world)) {
     const mine = p.id === world.playerPromotionId;
 
     // Popularity wears off a little; shows put it back.

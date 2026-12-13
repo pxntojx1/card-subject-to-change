@@ -22,7 +22,7 @@ import { participantsOf } from './card';
 import { dateOf } from './calendar';
 import { VENUES } from './economy';
 import { clamp, mean, newId, round1 } from './util';
-import { contractWith, worksFor } from './deals';
+import { contractWith, worksFor, activePromotions } from './deals';
 
 const OUTLETS: [string, string[]][] = [
   ['The Dirt Sheet Daily', ['Rick Mallory', 'Dana Kowalczyk']],
@@ -386,7 +386,7 @@ const Q: Record<string, Builder> = {
   },
   rival: (world) => {
     const p = me(world);
-    const r = Object.values(world.promotions).filter((x) => x.id !== p.id && x.homeRegion === p.homeRegion).sort((a, b) => b.popularity[p.homeRegion] - a.popularity[p.homeRegion])[0];
+    const r = activePromotions(world).filter((x) => x.id !== p.id && x.homeRegion === p.homeRegion).sort((a, b) => b.popularity[p.homeRegion] - a.popularity[p.homeRegion])[0];
     if (!r) return null;
     return {
       topic: 'rival', wrestlerIds: [], data: r.id,

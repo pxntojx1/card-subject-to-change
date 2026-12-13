@@ -2,6 +2,7 @@ import { ensureMasks } from './stakes';
 import { ensureGimmicks, weeklyGimmicks } from './gimmicks';
 import { ensureStaff, weeklyStaff } from './staff';
 import { ensureBrands, weeklyBrands } from './brands';
+import { weeklyHistory } from './history';
 import { ensureRelations, weeklyRelations } from './relationships';
 import { isEmptySegment } from './templates';
 import { weeklyIncidents } from './incidents';
@@ -201,6 +202,7 @@ function weekly(world: World) {
   weeklyGimmicks(world);
   weeklyStaff(world);
   weeklyBrands(world);
+  weeklyHistory(world);
   weeklyTeams(world);
   aiTurns(world);
   weeklyRetirements(world);

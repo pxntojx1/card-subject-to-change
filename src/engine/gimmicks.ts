@@ -129,10 +129,11 @@ export function ensureGimmicks(world: World) {
 
 /** AI promotions repackage acts that clearly don't work. */
 export function weeklyGimmicks(world: World) {
+  ensureGimmicks(world);
   const rng = new Rng(hashString(`${world.seed}:gimmicks:${world.day}`));
   for (const w of Object.values(world.wrestlers)) {
     if (!w.contract || w.retired || worksFor(w, world.playerPromotionId)) continue;
-    if (gimmickRating(world, w) >= 38 || gimmickWeeks(world, w) < 26 || !rng.chance(0.04)) continue;
+    if (gimmickRating(world, w) >= 45 || gimmickWeeks(world, w) < 26 || !rng.chance(0.04)) continue;
     const best = gimmickOptions(world, w).find((o) => o.kind !== w.gimmick?.kind);
     if (best && best.fit > gimmickRating(world, w) + 10) repackage(world, w, best.kind, true);
   }

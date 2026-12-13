@@ -1,5 +1,6 @@
 // Weekly popularity snapshots for every promotion, for the company and promotion pages.
 
+import { activePromotions } from './deals';
 import type { Promotion, RegionId, World } from './types';
 import { round1 } from './util';
 
@@ -15,12 +16,12 @@ function snap(world: World, p: Promotion) {
 
 /** Make sure every promotion has at least today's point (new games, old saves). */
 export function ensurePromotionHistory(world: World) {
-  for (const p of Object.values(world.promotions)) if (!p.popHistory?.length) snap(world, p);
+  for (const p of activePromotions(world)) if (!p.popHistory?.length) snap(world, p);
 }
 
 /** Weekly: record where every promotion stands. */
 export function recordPromotionHistory(world: World) {
-  for (const p of Object.values(world.promotions)) snap(world, p);
+  for (const p of activePromotions(world)) snap(world, p);
 }
 
 /** A promotion's popularity in one region over time, today included. */

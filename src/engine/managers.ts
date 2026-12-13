@@ -1,7 +1,7 @@
 // Managers and valets: someone on the roster who talks for a wrestler and stands in their corner.
 import type { MatchSegment, Promotion, ScheduledEvent, World, Wrestler } from './types';
 import { Rng, hashString } from './rng';
-import { contractsOf, defaultExclusive, rosterOf, worksFor } from './deals';
+import { contractsOf, defaultExclusive, rosterOf, worksFor, activePromotions } from './deals';
 import { askingSalary } from './economy';
 import { round1 } from './util';
 
@@ -100,7 +100,7 @@ export function weeklyManagers(world: World) {
     const m = world.wrestlers[w.managerId];
     if (!m || m.retired || !together(w, m)) delete w.managerId;
   }
-  for (const p of Object.values(world.promotions)) {
+  for (const p of activePromotions(world)) {
     if (p.id === world.playerPromotionId || !rng.chance(0.04)) continue;
     const roster = rosterOf(world, p.id);
     const client = roster.filter((w) => !w.managerId && !w.managerOnly && w.attrs.mic < 45 && w.cardPosition !== 'jobber').sort((a, b) => a.attrs.mic - b.attrs.mic)[0];

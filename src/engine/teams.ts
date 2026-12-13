@@ -11,7 +11,7 @@ import { popularityIn } from './ratings/wrestler';
 import { Rng, hashString } from './rng';
 import type { Feud, MatchSegment, Team, Title, World, Wrestler } from './types';
 import { clamp, newId, round1 } from './util';
-import { worksFor } from './deals';
+import { worksFor, activePromotions } from './deals';
 
 export const TAG_SIZE = { min: 2, max: 3 };
 export const STABLE_SIZE = { min: 3, max: 6 };
@@ -215,7 +215,7 @@ const STABLES_WANTED = { local: 0, regional: 1, national: 2, global: 2 } as cons
 
 /** Computer-run promotions pair up mid-carders when their tag division runs thin. */
 function aiNewTeams(world: World, rng: Rng) {
-  for (const p of Object.values(world.promotions)) {
+  for (const p of activePromotions(world)) {
     if (p.id === world.playerPromotionId || !rng.chance(0.2)) continue;
     const tags = teamsIn(world, p.id, 'tag');
     const teamed = new Set(teamsIn(world, p.id).flatMap((t) => t.memberIds));
@@ -320,7 +320,7 @@ export function teamName(world: World, rng: Rng, kind: Team['kind'], pid: string
 export function generateTeams(world: World) {
   world.teams ??= {};
   const rng = new Rng(hashString(`${world.rosterSeed ?? world.seed}:teams`));
-  for (const p of Object.values(world.promotions)) {
+  for (const p of activePromotions(world)) {
     if (teamsIn(world, p.id).length) continue;
     const region = p.homeRegion;
     const champs = new Set(Object.values(world.titles).filter((t) => t.promotionId === p.id).flatMap((t) => t.holderIds));

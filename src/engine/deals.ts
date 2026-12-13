@@ -64,11 +64,16 @@ export function bookedElsewhere(world: World, wid: string, day: number, pid: str
 
 /** Derive each promotion's policy from the deals it already has (after an import). */
 export function derivePolicies(world: World) {
-  for (const p of Object.values(world.promotions)) {
+  for (const p of activePromotions(world)) {
     if (p.contractPolicy) continue;
     const deals = Object.values(world.wrestlers).map((w) => contractWith(w, p.id)).filter((c): c is WrestlerContract => Boolean(c));
     if (deals.length < 5) continue;
     const share = deals.filter((c) => c.exclusive).length / deals.length;
     p.contractPolicy = share >= 0.9 ? 'exclusive' : share <= 0.1 ? 'open' : 'mixed';
   }
+}
+
+/** Companies still running (closed ones keep their history but do nothing). */
+export function activePromotions(world: World): Promotion[] {
+  return Object.values(world.promotions).filter((p) => p.closed === undefined);
 }

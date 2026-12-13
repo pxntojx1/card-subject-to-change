@@ -11,7 +11,7 @@ import { regionName, REGION_IDS } from './regions';
 import { incidentPost } from './social';
 import { clamp, mean, newId, round1 } from './util';
 import { EXPANSION, resize } from './growth';
-import { worksFor } from './deals';
+import { worksFor, activePromotions } from './deals';
 
 export const QUARTER = 91;
 export const FIRED_AT = 10;
@@ -227,11 +227,11 @@ function giveAwards(world: World, year: number) {
   if (feud) awards.push({ category: 'Feud of the Year', winner: `${name(feud.sideA)} vs ${name(feud.sideB)}`, detail: `${world.promotions[feud.promotionId].abbr}, peak heat ${Math.round(feud.peakHeat ?? feud.heat)}`, wrestlerIds: [...feud.sideA, ...feud.sideB], promotionId: feud.promotionId });
 
   // Promotion of the year: biggest home growth.
-  const potY = Object.values(world.promotions)
+  const potY = activePromotions(world)
     .map((p) => ({ p, gain: p.popularity[p.homeRegion] - (p.yearStartPop ?? p.prestige) }))
     .sort((a, b) => b.gain - a.gain)[0];
   awards.push({ category: 'Promotion of the Year', winner: potY.p.name, detail: `${potY.gain >= 0 ? '+' : ''}${potY.gain.toFixed(1)} popularity in ${regionName(potY.p.homeRegion)}`, promotionId: potY.p.id });
-  for (const p of Object.values(world.promotions)) p.yearStartPop = p.popularity[p.homeRegion];
+  for (const p of activePromotions(world)) p.yearStartPop = p.popularity[p.homeRegion];
 
   (world.awards ??= []).push({ year, awards });
 
@@ -263,7 +263,7 @@ export const DEBT_WEEKS = 12;
 export function ensureBoard(world: World) {
   if (world.board) return;
   world.board = { confidence: 60, objectives: [], lastSetDay: -999, log: [] };
-  for (const p of Object.values(world.promotions)) p.yearStartPop ??= p.popularity[p.homeRegion];
+  for (const p of activePromotions(world)) p.yearStartPop ??= p.popularity[p.homeRegion];
 }
 
 /** Daily: awards on the first day of a new year. */

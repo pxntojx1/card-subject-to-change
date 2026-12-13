@@ -1,4 +1,5 @@
 import type { ScheduledEvent, World } from './types';
+import { activePromotions } from './deals';
 import { occurrences } from './calendar';
 
 export const SCHEDULE_HORIZON = 56;
@@ -7,7 +8,7 @@ export const SCHEDULE_HORIZON = 56;
 export function ensureSchedule(world: World, horizon = SCHEDULE_HORIZON) {
   const from = world.day;
   const to = world.day + horizon;
-  for (const p of Object.values(world.promotions)) {
+  for (const p of activePromotions(world)) {
     const taken = new Set<number>();
     // Yearly flagship first, then monthly specials, then weekly shows: a bigger show takes the date.
     const order = [...p.shows].sort((a, b) => rank(a.frequency) - rank(b.frequency));

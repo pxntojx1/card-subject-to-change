@@ -35,7 +35,7 @@ export const DEFAULT_NETWORKS: TvNetwork[] = [
   { id: 'net_soltv', name: 'Sol TV', type: 'cable', reach: { mexico: 60, latam: 15, usa: 8 }, prestige: 60 },
 ];
 
-interface PromotionDef {
+export interface PromotionDef {
   id: string;
   /** House style for match ratings. */
   style: MatchStyle;

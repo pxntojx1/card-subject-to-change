@@ -16,7 +16,7 @@ import { matchStyleOf } from './ratings/match';
 import { popularityIn } from './ratings/wrestler';
 import { REGION_IDS, regionName } from './regions';
 import { clamp, newId, round1 } from './util';
-import { worksFor } from './deals';
+import { worksFor, activePromotions } from './deals';
 import { GIMMICKS, gimmickOptions, gimmickRating, repackage } from './gimmicks';
 
 export type IncidentType = 'controversy' | 'injury' | 'positive' | 'company';
@@ -704,7 +704,7 @@ function fire(world: World, ctx: Ctx, def: IncidentDef, ws: Wrestler[]) {
 
 /** Weekly: each promotion gets 2-4 off-screen events a month. */
 export function weeklyIncidents(world: World) {
-  for (const pr of Object.values(world.promotions)) {
+  for (const pr of activePromotions(world)) {
     const days = (pr.incidentDays ??= []).filter((d) => d > world.day - 63);
     pr.incidentDays = days;
     const month = days.filter((d) => d > world.day - 28).length;

@@ -6,6 +6,7 @@
 // night). Retired wrestlers with a real career can be inducted into the player's Hall of
 // Fame, a few per year. The world starts with some legends from before the game.
 
+import { noteDebut, noteRetirement } from './history';
 import { retireToStaff } from './staff';
 import { dateOf, formatDate } from './calendar';
 import { participantsOf } from './card';
@@ -76,6 +77,7 @@ export function retireWrestler(world: World, w: Wrestler, ev?: ScheduledEvent) {
   w.retiredDay = world.day;
   if (from) w.retiredFrom = from;
   retireToStaff(world, w);
+  noteRetirement(world, w);
 }
 
 /** Someone new breaks into the business, so the talent pool doesn't dry up as veterans leave. */
@@ -84,6 +86,7 @@ function debut(world: World, region: RegionId) {
   const w = generateWrestler(rng, { id: newId(world, 'w'), nationality: region, age: rng.int(19, 25), level: rng.int(28, 46), homePopularity: rng.range(1, 8) }, world.day);
   delete w.contract;
   world.wrestlers[w.id] = w;
+  noteDebut(world, w);
 }
 
 /** Weekly: who decides to hang up the boots, and farewell tours that ran out of time. */

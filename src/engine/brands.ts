@@ -4,7 +4,7 @@
 import type { ScheduledEvent, World, Wrestler } from './types';
 import { Rng, hashString } from './rng';
 import { availableRoster } from './booking';
-import { rosterOf } from './deals';
+import { rosterOf, activePromotions } from './deals';
 import { drawRating } from './ratings/wrestler';
 import { newId } from './util';
 import { addInbox } from './inbox';
@@ -106,7 +106,7 @@ export function runDraft(world: World, pid: string, everyone = false): { wrestle
  * Afterwards, new signings join the smaller brand.
  */
 export function ensureBrands(world: World) {
-  for (const p of Object.values(world.promotions)) {
+  for (const p of activePromotions(world)) {
     if (p.id === world.playerPromotionId || p.brandsChecked) continue;
     p.brandsChecked = true;
     const weekly = p.shows.filter((s) => s.kind === 'weekly_tv' && s.frequency === 'weekly');
@@ -124,7 +124,7 @@ export function ensureBrands(world: World) {
 
 export function weeklyBrands(world: World) {
   ensureBrands(world);
-  for (const p of Object.values(world.promotions)) {
+  for (const p of activePromotions(world)) {
     if (!p.brands || p.brands.length < 2 || p.id === world.playerPromotionId) continue;
     if (rosterOf(world, p.id).some((w) => !w.brandId && !w.managerOnly)) runDraft(world, p.id);
   }

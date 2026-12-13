@@ -429,6 +429,10 @@ export interface Promotion {
   brands?: import('./brands').Brand[];
   /** The AI has decided whether to split into brands. */
   brandsChecked?: boolean;
+  /** Day an AI company was founded during the game. */
+  founded?: number;
+  /** Weeks in a row with money in the red (AI companies). */
+  brokeWeeks?: number;
   /** Day the company folded; it keeps its history but runs no more shows. */
   closed?: number;
   /** Card templates the player saved: the shape of a show, without the people. */
@@ -910,6 +914,10 @@ export interface World {
   playerPromotionId: string;
   wrestlers: Record<string, Wrestler>;
   promotions: Record<string, Promotion>;
+  /** What happened in the world, oldest first (see history.ts). */
+  chronicle?: import('./history').ChronicleEntry[];
+  /** Companies at the start of the save: openings slow down above it. */
+  startingPromotions?: number;
   /** Backstage feelings between two wrestlers, -100..100, keyed by the two ids sorted and joined with |. */
   relations?: Record<string, number>;
   /** Road agents and referees. */

@@ -10,7 +10,7 @@ import { Rng, hashString } from './rng';
 import { addAlert } from './inbox';
 import { popularityIn, starsLabel } from './ratings/wrestler';
 import { regionName } from './regions';
-import { worksFor } from './deals';
+import { worksFor, activePromotions } from './deals';
 
 const FEED_CAP = 500;
 
@@ -1226,7 +1226,7 @@ export function dailyPosts(world: World) {
 }
 
 function chatter(world: World, rng: Rng) {
-  const promos = Object.values(world.promotions);
+  const promos = activePromotions(world);
   const p = rng.chance(0.4) ? world.promotions[world.playerPromotionId] : rng.weighted(promos.map((x) => [x, 5 + x.prestige] as [Promotion, number]));
   const stars = Object.values(world.wrestlers)
     .filter((w) => worksFor(w, p.id) && !w.retired)
