@@ -189,7 +189,7 @@ export function answerTitle(world: World, topic: string, action: string): string
 export function unifyAfterMatch(world: World, seg: MatchSegment, eventId = ''): string | undefined {
   const played = seg.titleId ? world.titles[seg.titleId] : undefined;
   // Titles don't change hands on a DQ or count-out, so neither do unifications.
-  if (!played || seg.winner === null || seg.finish === 'dq' || seg.finish === 'countout' || seg.finish === 'no_contest') return undefined;
+  if (!played || seg.winner === null || seg.finish === 'dq' || seg.finish === 'countout' || seg.finish === 'no_contest' || seg.finish === 'draw') return undefined;
   const parent = played.interimOf ? world.titles[played.interimOf] : played;
   const interim = parent && interimOf(world, parent);
   if (!parent || !interim) return undefined;

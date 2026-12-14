@@ -25,7 +25,7 @@ import { worksFor, beatFor, storyName, runInOptions } from '../../engine';
 
 const FINISHES: [Finish, string][] = [
   ['clean', 'Clean pin or submission'], ['cheating', 'Cheating'], ['interference', 'Interference'],
-  ['dq', 'Disqualification'], ['countout', 'Count-out'], ['squash', 'Squash'], ['no_contest', 'No contest'],
+  ['dq', 'Disqualification'], ['countout', 'Count-out'], ['squash', 'Squash'], ['no_contest', 'No contest'], ['draw', 'Draw'],
 ];
 
 /** A segment being created (index null) or edited (index into the card). */
@@ -614,7 +614,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
         {seg.kind === 'match' ? (
           <>
             <label>Finish
-              <select value={seg.finish} onChange={(e) => { const finish = e.target.value as Finish; set({ finish, winner: finish === 'no_contest' ? null : seg.winner ?? 0, ...(finish === 'no_contest' ? { randomWinner: undefined } : {}) }); }}>
+              <select value={seg.finish} onChange={(e) => { const finish = e.target.value as Finish; const none = finish === 'no_contest' || finish === 'draw'; set({ finish, winner: none ? null : seg.winner ?? 0, ...(none ? { randomWinner: undefined } : {}) }); }}>
                 {FINISHES.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             </label>

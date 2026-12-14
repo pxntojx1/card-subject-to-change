@@ -9,7 +9,7 @@ import { PostCard } from '../PostCard';
 
 const FINISH_TEXT: Record<string, string> = {
   clean: 'clean', cheating: 'by cheating', interference: 'after interference', dq: 'by disqualification',
-  countout: 'by count-out', squash: 'in a squash', no_contest: 'no contest',
+  countout: 'by count-out', squash: 'in a squash', no_contest: 'no contest', draw: 'draw',
 };
 
 const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -133,7 +133,7 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
                 <p className="live-call">
                   {winner >= 0
                     ? <>{sideName(world, seg.sides[winner])} win{seg.sides[winner].length === 1 ? 's' : ''} {FINISH_TEXT[seg.finish] ?? ''}</>
-                    : 'No winner'}
+                    : seg.finish === 'draw' ? 'Draw' : 'No winner'}
                 </p>
               )}
               {sr.story && sr.story.length > 0 && (

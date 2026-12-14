@@ -56,6 +56,7 @@ function pickFinish(rng: Rng, winner: Wrestler | undefined): Finish {
     ['interference', heel ? 6 : 2],
     ['dq', 2],
     ['countout', 1.5],
+    ['draw', 1],
   ]);
 }
 
@@ -406,7 +407,7 @@ function makeMatch(world: World, sides: Wrestler[][], winner: number | null, fin
   const feud = findFeud(world, ids[0], ids[1]);
   return {
     kind: 'match', id: newId(world, 's'), sides: ids, matchType: ids.length === 2 && ids.every((s) => s.length === 2) ? 'tag' : 'singles', minutes: 10,
-    winner, finish, titleId, feudId: feud?.id,
+    winner: finish === 'draw' ? null : winner, finish, titleId, feudId: feud?.id,
   };
 }
 

@@ -4,7 +4,7 @@ import logoDark from './assets/logo-dark.png';
 import logoLight from './assets/logo-light.png';
 import { useTheme } from './theme';
 import { useMasonry, usePageEnter } from './motion';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type Segment, duePress, quickPress, pressQuestions, delegatePress, unseenAlerts, dismissAlert,
   type World, type Post, needsAnswer, cardIssues, advanceDay, createGame, formatDate, formatMoney, eventsOn, startWorld, migrateWorld,
 } from '../engine';
@@ -204,6 +204,12 @@ export function App() {
 
   const mainRef = useRef<HTMLElement>(null);
   usePageEnter(mainRef, page.name === 'live' ? 'live' : `${loading}:${page.name}:${'id' in page ? page.id : ''}`);
+  useLayoutEffect(() => {
+    // A new page (a wrestler's profile above all) always opens at its top.
+    window.scrollTo(0, 0);
+    mainRef.current?.scrollTo?.(0, 0);
+    for (let el = mainRef.current?.parentElement; el; el = el.parentElement) if (el.scrollTop) el.scrollTop = 0;
+  }, [nav.i, page.name, 'id' in page ? page.id : '']);
   useMasonry(mainRef, `${loading}:${Boolean(world)}`);
   const theme = useTheme();
 

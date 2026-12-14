@@ -46,7 +46,7 @@ function Billboard({ world, seg, fallback }: { world: World; seg?: Segment; fall
   const sides: string[][] = !seg
     ? fallback.map((w) => [w.id])
     : seg.kind === 'match' ? seg.sides.slice(0, 4) : [seg.participants.slice(0, 3)];
-  const big = sides.length <= 2 && sides.every((s) => s.length === 1);
+  const big = sides.length <= 2;
   const size = big ? 150 : sides.length > 2 ? 92 : 112;
   const title = seg?.kind === 'match' && seg.titleId ? world.titles[seg.titleId]?.name : undefined;
   const versus = !seg || seg.kind === 'match';
@@ -60,7 +60,7 @@ function Billboard({ world, seg, fallback }: { world: World; seg?: Segment; fall
             <div key={i} className="bill-side-wrap">
               {i > 0 && versus && <span className="bill-vs" aria-hidden="true">vs</span>}
               <div className="bill-side">
-                <div className="bill-pics">{ws.slice(0, 3).map((w) => <Avatar key={w.id} w={w} size={size} shape="portrait" belt={Boolean(title)} />)}</div>
+                <div className="bill-pics">{ws.slice(0, 1).map((w) => <Avatar key={w.id} w={w} size={size} shape="portrait" belt={Boolean(title)} />)}</div>
                 <strong className="bill-name"><SideLink ids={ws.map((w) => w.id)} /></strong>
               </div>
             </div>

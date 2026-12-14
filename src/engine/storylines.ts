@@ -188,7 +188,7 @@ export const daysLeft = (world: World, s: Storyline) => PHASE_PATIENCE - (world.
 
 // ------------------------------------------------------------------ checking a segment
 
-const decisive = (m: MatchSegment) => m.winner !== null && m.finish !== 'dq' && m.finish !== 'countout' && m.finish !== 'no_contest';
+const decisive = (m: MatchSegment) => m.winner !== null && m.finish !== 'dq' && m.finish !== 'countout' && m.finish !== 'no_contest' && m.finish !== 'draw';
 const has = (ids: string[], who: string[]) => who.length > 0 && who.some((id) => ids.includes(id));
 
 /** Does this segment deliver the phase's need? */

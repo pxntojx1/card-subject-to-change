@@ -158,7 +158,7 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
   const winPop = mean(winners.map((w) => popularityIn(w, ev.region)));
   const losePop = mean(losers.map((w) => popularityIn(w, ev.region)));
   const upset = Math.max(0, (losePop - winPop) / 50);
-  const decisive = seg.finish !== 'dq' && seg.finish !== 'countout' && seg.finish !== 'no_contest';
+  const decisive = seg.finish !== 'dq' && seg.finish !== 'countout' && seg.finish !== 'no_contest' && seg.finish !== 'draw';
 
   for (const w of sides.flat()) {
     const before = popularityIn(w, ev.region);
@@ -330,7 +330,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   const card = ev.card;
   // Matches left to chance get their winner now, before anything else reads it.
   for (const seg of card) {
-    if (seg.kind === 'match' && seg.randomWinner && seg.finish !== 'no_contest' && seg.sides.length >= 2) seg.winner = drawWinner(world, seg, ev.region, rng);
+    if (seg.kind === 'match' && seg.randomWinner && seg.finish !== 'no_contest' && seg.finish !== 'draw' && seg.sides.length >= 2) seg.winner = drawWinner(world, seg, ev.region, rng);
   }
 
   assignCrew(world, ev);
