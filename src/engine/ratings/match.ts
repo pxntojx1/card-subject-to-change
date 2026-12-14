@@ -187,6 +187,7 @@ const FINISH_MOD: Record<Finish, number> = {
   dq: -6,
   countout: -6,
   no_contest: -8,
+  draw: -2,
 };
 
 /** Ceiling by match length: 3 min → 53, 10 → 86, 15 → 96, 20 → 100, 30 → 104. */

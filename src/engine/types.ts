@@ -738,6 +738,8 @@ export type Finish =
   | 'dq'
   | 'countout'
   | 'no_contest'
+  /** Time-limit draw (or double pin): nobody wins, the result counts as a draw. */
+  | 'draw'
   | 'interference'
   | 'squash';
 

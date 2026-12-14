@@ -43,13 +43,13 @@ export function FeudDialog({ world, onClose, onCreated }: { world: World; onClos
     .sort((a, b) => popularityIn(b, me.homeRegion) - popularityIn(a, me.homeRegion));
   const champOf = (wid: string) => titles.find((t) => t.holderIds.includes(wid));
 
-  const add = (wid: string) => setSides((cur) => {
-    const next = cur.map((x) => x.filter((y) => y !== wid));
+  const add = (wid: string) => {
+    const next = sides.map((x) => x.filter((y) => y !== wid));
     if (next[side].length >= size) next[side] = next[side].slice(1);
     next[side] = [...next[side], wid];
+    setSides(next);
     if (next[side].length >= size) { const o = next.findIndex((x, i) => i !== side && x.length < size); if (o >= 0) setSide(o); }
-    return next;
-  });
+  };
   const remove = (wid: string) => setSides((cur) => cur.map((x) => x.filter((y) => y !== wid)));
   const resize = (n: number) => { setSize(n); setSides((cur) => cur.map((x) => x.slice(0, n))); setSide(0); };
 
@@ -133,7 +133,7 @@ export function FeudDialog({ world, onClose, onCreated }: { world: World; onClos
           const out = hurt(w);
           return (
             <button key={w.id} className={`ss-tile ${s >= 0 ? `picked ${sideClass(s)}` : ''}`}
-              onPointerEnter={() => setPeek(w.id)} onFocus={() => setPeek(w.id)}
+              onPointerEnter={(e) => { if (e.pointerType === 'mouse') setPeek(w.id); }} onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) setPeek(w.id); }}
               onClick={() => (s >= 0 ? remove(w.id) : add(w.id))} aria-pressed={s >= 0}
               aria-label={`${w.name}${inFeud.has(w.id) ? ', in a feud' : ''}${out ? `, ${outLabel(w).toLowerCase()}` : ''}`}>
               <Avatar w={w} size={84} shape="portrait" />

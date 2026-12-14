@@ -1196,6 +1196,9 @@ Neutral|Neutral
 Not keen|Poco interesado
 Dislikes it|No le gusta
 Fans lost interest.|El público perdió el interés.
+Any nationality|Cualquier nacionalidad
+No winner|Sin ganador
+No contest|Sin resultado
 Spanish covers menus, buttons and labels. Stories, news and messages written by the game are still in English.|El español cubre menús, botones y etiquetas. Las historias, noticias y mensajes que escribe el juego siguen en inglés.`;
 
 export const DICT = new Map<string, string>();

@@ -9,7 +9,7 @@ import { mean } from '../../engine/util';
 import { Panel, Score, Stars } from '../components';
 
 const TYPES: MatchType[] = ['singles', 'no_dq', 'ladder', 'cage', 'submission'];
-const FINISHES: Finish[] = ['clean', 'cheating', 'interference', 'dq', 'countout', 'no_contest', 'squash'];
+const FINISHES: Finish[] = ['clean', 'cheating', 'interference', 'dq', 'countout', 'no_contest', 'draw', 'squash'];
 
 interface SideState { mode: 'roster' | 'custom'; id: string; level: number; pop: number; alignment: 'face' | 'heel' }
 

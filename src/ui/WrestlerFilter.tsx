@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { CardPosition, World, Wrestler } from '../engine';
 import { ageOf, summarize, teamsOf } from '../engine';
+import { REGIONS } from '../engine/regions';
 
 export interface WrestlerFilter {
   q: string;
@@ -14,6 +15,8 @@ export interface WrestlerFilter {
   feud: boolean;
   /** In an active tag team (or a faction, for 'stable'). */
   team: '' | 'tag' | 'stable' | 'none';
+  /** Nationality (region id); empty for any. */
+  nation?: string;
   /** Minimum and maximum for numbers: age and ratings. Empty ends are open. */
   ranges?: Partial<Record<RangeKey, [number | null, number | null]>>;
 }
@@ -51,6 +54,7 @@ export function matchesFilter(world: World, w: Wrestler, f: WrestlerFilter, inFe
   if (f.status === 'healthy' && hurt) return false;
   if (f.status === 'injured' && !hurt) return false;
   if (f.feud && !inFeud.has(w.id)) return false;
+  if (f.nation && w.nationality !== f.nation) return false;
   if (f.team) {
     const groups = teamsOf(world, w.id);
     if (f.team === 'none' ? groups.length > 0 : !groups.some((t) => t.kind === f.team)) return false;
@@ -172,6 +176,10 @@ export function FilterBar({ value, onChange, compact }: { value: WrestlerFilter;
           <select className={sel(!!value.style)} aria-label="Style" value={value.style} onChange={(e) => set('style', e.target.value)}>
             <option value="">Any style</option>
             {STYLES.map((st) => <option key={st} value={st}>{st.charAt(0).toUpperCase() + st.slice(1)}</option>)}
+          </select>
+          <select className={sel(!!value.nation)} aria-label="Nationality" value={value.nation ?? ''} onChange={(e) => set('nation', e.target.value)}>
+            <option value="">Any nationality</option>
+            {REGIONS.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
           </select>
           <select className={sel(!!value.side)} aria-label="Side" value={value.side} onChange={(e) => set('side', e.target.value)}>
             <option value="">Faces and heels</option><option value="face">Faces</option><option value="heel">Heels</option><option value="tweener">Tweeners</option>

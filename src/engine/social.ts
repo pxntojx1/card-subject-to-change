@@ -931,7 +931,7 @@ function trim(world: World) {
 
 const names = (world: World, ids: string[]) => sideName(world, ids);
 
-const FINISH_WORDS: Record<string, string> = { dq: 'disqualification', countout: 'count-out', no_contest: 'no-contest', interference: 'interference', cheating: 'cheating' };
+const FINISH_WORDS: Record<string, string> = { dq: 'disqualification', countout: 'count-out', no_contest: 'no-contest', draw: 'draw', interference: 'interference', cheating: 'cheating' };
 
 /** Posts reacting to one segment. Shown live during playback and kept in the feed. */
 function segmentPosts(world: World, rng: Rng, ev: ScheduledEvent, seg: Segment, res: SegmentResult, mine: boolean) {
