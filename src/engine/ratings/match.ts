@@ -310,7 +310,7 @@ export function rateMatch(input: MatchInput, rng: Rng): MatchRating {
   // --- Finish -----------------------------------------------------------
   const repeat = input.repeat === true ? 1 : input.repeat || 0;
   const finishMod = round1(FINISH_MOD[finish] * prof.finishScale + (prof.finishes?.[finish] ?? 0) - REPEAT_PENALTY * repeat);
-  if (repeat >= 0.35) notes.push('The crowd has seen this match too recently.');
+  if (repeat >= 0.35) notes.push('The crowd has seen this match too recently: nothing new, so they barely cared.');
   if (finishMod <= -6) notes.push('The crowd hated the non-finish.');
 
   // --- Noise: inconsistent workers are less predictable ------------------

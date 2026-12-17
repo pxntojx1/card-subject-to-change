@@ -1,3 +1,4 @@
+import { dailyPendingMatches } from './segments';
 import { ensureMasks } from './stakes';
 import { ensureGimmicks, weeklyGimmicks } from './gimmicks';
 import { ensureStaff, weeklyStaff } from './staff';
@@ -166,6 +167,7 @@ function endOfDay(world: World, rng: Rng) {
   dailyPress(world);
   dailyProgression(world);
   dailyAcademy(world);
+  dailyPendingMatches(world);
   dailyContracts(world);
   // Daily recovery.
   for (const w of Object.values(world.wrestlers)) {
@@ -237,7 +239,7 @@ function weekly(world: World) {
   weeklyIncidents(world);
   weeklyAcademy(world);
   weeklyProgression(world);
-  for (const [k, d] of Object.entries(world.recentMatchups ?? {})) if (world.day - d > 60) delete world.recentMatchups![k];
+  for (const [k, d] of Object.entries(world.recentMatchups ?? {})) if (world.day - d > 60) { delete world.recentMatchups![k]; delete world.matchupInfo?.[k]; }
   for (const f of Object.values(world.feuds)) {
     if (f.endedDay) continue;
     f.heat = round1(f.heat * 0.9);

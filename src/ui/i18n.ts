@@ -1199,6 +1199,45 @@ Fans lost interest.|El público perdió el interés.
 Any nationality|Cualquier nacionalidad
 No winner|Sin ganador
 No contest|Sin resultado
+Video package|Video
+Pre-taped hype: highlights, a sit-down interview, a vignette.|Material pregrabado: resumen, entrevista sentada o viñeta.
+Edited, so it never flops badly and never steals the show. Safe for poor talkers.|Editado: nunca fracasa del todo ni se roba el show. Seguro para quien habla mal.
+Open challenge|Reto abierto
+Someone dares anyone in the back to step up.|Alguien reta a cualquiera del vestuario a dar la cara.
+Builds the one talking. Much better with a title on the line.|Impulsa a quien habla. Mucho mejor si hay un título en juego.
+Pull-apart brawl|Pelea separada
+They go at it until security and half the locker room pull them apart.|Se pelean hasta que seguridad y medio vestuario los separan.
+Huge feud heat and nobody comes out on top: the fans want to see them settle it.|Muchísimo calor y nadie sale ganando: los fans quieren verlos resolverlo.
+The save|El rescate
+Someone runs out to rescue a wrestler from a beatdown.|Alguien sale corriendo a rescatar a un luchador de una paliza.
+The rescuers get a big pop and momentum. Starts a feud with the ones they ran off.|Los rescatadores reciben una gran ovación y momentum. Empieza un feudo con los que echaron.
+Betrayal|Traición
+A friend or partner turns on someone without warning.|Un amigo o compañero ataca a alguien sin aviso.
+The hottest start a feud can get. Worth far more if they were partners or friends.|El inicio más caliente para un feudo. Vale mucho más si eran compañeros o amigos.
+Rescuers|Rescatadores
+Driven off|Expulsados
+Traitors|Traidores
+if it lands|si funciona
+if it's fine|si es normal
+if it flops|si fracasa
+if great|si es buena
+if it's bad|si es mala
+Heat|Calor
+Script it word for word.|Guion palabra por palabra.
+Helps poor talkers sound better; great talkers lose their spark.|Ayuda a los que hablan mal a sonar mejor; los grandes oradores pierden chispa.
+Same match too soon: it won't add any heat, and a bad one cools the feud.|Misma lucha demasiado pronto: no sumará calor y, si sale mala, enfriará el feudo.
+Match made|Lucha pactada
+Book on the next show|Bookear en el próximo show
+Book on a special|Bookear en un especial
+No show scheduled|No hay show programado
+No special scheduled|No hay especial programado
+Postpone|Posponer
+They signed the contract.|Firmaron el contrato.
+The challenge was accepted.|El reto fue aceptado.
+The fans expect to see it. Where does it happen?|Los fans esperan verla. ¿Dónde se hace?
+If you postpone it, you have 3 weeks to put it on a card yourself. Miss that and your promotion loses the fans' trust.|Si la pospones, tienes 3 semanas para ponerla en una cartelera. Si no, tu empresa pierde la confianza de los fans.
+Sets up the match: you choose where it happens.|Pacta la lucha: tú eliges dónde se hace.
+Sets up a big match: you choose where it happens.|Pacta una gran lucha: tú eliges dónde se hace.
 Spanish covers menus, buttons and labels. Stories, news and messages written by the game are still in English.|El español cubre menús, botones y etiquetas. Las historias, noticias y mensajes que escribe el juego siguen en inglés.`;
 
 export const DICT = new Map<string, string>();

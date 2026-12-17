@@ -454,5 +454,5 @@ export function planStorylines(world: World, ev: ScheduledEvent, roster: Wrestle
 /** Did this exact match happen in the last 3 weeks? */
 export function seenRecently(world: World, sides: string[][]): boolean {
   const last = world.recentMatchups?.[matchupKey(sides)];
-  return last !== undefined && world.day - last < 21;
+  return last !== undefined && world.day - last < 28;
 }

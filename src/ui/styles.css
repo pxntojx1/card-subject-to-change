@@ -1484,6 +1484,10 @@ select.tour-pick { width: auto; }
 @media (hover: hover) and (pointer: fine) { .ss-style:hover:not(.on) { background: var(--raise); } }
 .ss-style.on { background: var(--coral); color: #fff; }
 .ss-style-help { flex-basis: 100%; margin: 0; }
+.ss-heat { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; }
+.ss-heat > span:first-child { font-weight: 600; }
+.ss-script { flex-basis: 100%; display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+.ss-script input { margin-top: 3px; }
 .ss-side-label { font-size: 12px; font-weight: 600; color: var(--side); }
 .ss-estimate { display: inline-flex; align-items: center; gap: 8px; margin-right: 8px; }
 .live-story { display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 560px; text-align: center; }
@@ -1959,3 +1963,11 @@ b, strong { font-weight: 600; }
 .editor-members { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .editor-members li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 @media (max-width: 800px) { .editor-split { grid-template-columns: 1fr; } .editor-list { position: static; max-height: 320px; } }
+
+/* A match a segment set up, waiting to be booked */
+.pending-dialog { max-width: 520px; padding: 24px 28px; }
+.pending-dialog h2 { margin: 0 0 12px; }
+.pending-faces { display: flex; justify-content: center; gap: 24px; margin-bottom: 12px; }
+.pending-side { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; max-width: 160px; }
+.pending-actions { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+.pending-actions .pill { flex-direction: column; justify-content: center; text-align: center; gap: 2px; height: auto; padding-block: 10px; }

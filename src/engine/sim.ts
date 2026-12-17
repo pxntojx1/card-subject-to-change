@@ -14,7 +14,7 @@ import type {
   EventResult, Feud, MatchSegment, RegionId, ScheduledEvent, SegmentResult, TalkSegment, World, Wrestler,
 } from './types';
 import type { Rng } from './rng';
-import { TOP, TOP_KNEE, atmosphereFor, defaultChemistry, matchStyleOf, rateMatch, repeatWeight, softCap } from './ratings/match';
+import { TOP, TOP_KNEE, atmosphereFor, defaultChemistry, matchStyleOf, rateMatch, softCap } from './ratings/match';
 import { chemistryBoost } from './incidents';
 import { entranceMinutes, rateShow, rateTalkSegment } from './ratings/show';
 import { styleShiftEffect } from './stylechange';
@@ -36,8 +36,8 @@ import { deliverAnnouncements, punishBroken, showBuzz, suggestFollowUp } from '.
 import { formatDate } from './calendar';
 import { MATCH_AIMS } from './ratings/aim';
 import { afterMatch, afterTalk } from './people';
-import { applyTalkOutcome, matchStory } from './segments';
-import { TALK_STYLES, styleOf, talkContext } from './talkstyles';
+import { applyTalkOutcome, keepPendingPromise, matchStory } from './segments';
+import { matchHeatDelta, scriptable, styleOf, talkContext, talkHeatDelta } from './talkstyles';
 
 /** How strongly each region "sees" an event (live crowd, TV, PPV). 0-1. */
 export function exposure(world: World, ev: ScheduledEvent): Record<RegionId, number> {
@@ -92,7 +92,7 @@ function getHeat(world: World, feudId?: string) {
 }
 
 export { matchupKey } from './matchups';
-import { matchupKey } from './matchups';
+import { STALE_REPEAT, recordMatchup, rematchCheck } from './matchups';
 
 function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng: Rng, isMain: boolean): SegmentResult {
   seg.feudId ??= findFeud(world, seg.sides[0], seg.sides.slice(1).flat())?.id;
@@ -103,13 +103,12 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
     return sev ? hurtCopy(w, hurtPenalty(sev, seg.minutes, seg.protect?.includes(w.id) ?? false)) : w;
   }));
   const title = seg.titleId ? world.titles[seg.titleId] : undefined;
-  // Running the same match again within 3 weeks burns the crowd out.
-  world.recentMatchups ??= {};
-  const key = matchupKey(seg.sides);
-  const last = world.recentMatchups[key];
-  const tooSoon = last !== undefined && world.day - last < 21;
-  const repeat = repeatWeight(last === undefined ? undefined : world.day - last, Boolean(seg.feudId || seg.titleId));
-  world.recentMatchups[key] = world.day;
+  // The same match again within four weeks needs a reason (blowoff, new stipulation, hotter feud).
+  const heatBefore = getHeat(world, seg.feudId);
+  const rematch = rematchCheck(world, seg, heatBefore);
+  const repeat = rematch.stale ? STALE_REPEAT : 0;
+  recordMatchup(world, seg, heatBefore);
+  if (!seg.dark) keepPendingPromise(world, seg.sides);
   const r = rateMatch(
     {
       sides: rated, matchType: seg.matchType, format: seg.format, stakes: seg.stakes, minutes: seg.minutes, finish: seg.finish,
@@ -201,8 +200,10 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
   // Feud heat: matches build the rivalry (good ones more, non-finishes demand a rematch).
   const feud = seg.feudId ? world.feuds[seg.feudId] : undefined;
   if (feud) {
-    // A quick rematch still builds the feud, just less.
-    feud.heat = clamp(feud.heat + (4 + Math.max(0, r.rating - 50) / 8 + (decisive ? 0 : 4)) * (tooSoon ? 0.5 : 1));
+    // A stale rematch builds nothing; a bad match cools the feud off.
+    const before = feud.heat;
+    feud.heat = clamp(feud.heat + matchHeatDelta(r.rating, decisive, rematch.stale));
+    notes.push(heatNote(feud.heat - before, feud.heat));
     feud.peakHeat = Math.max(feud.peakHeat ?? 0, feud.heat);
     feud.lastMatchDay = world.day;
     if (seg.blowoff) endWithBlowoff(world, ev, seg, feud, r.rating, sides, notes);
@@ -270,12 +271,19 @@ function endWithBlowoff(world: World, ev: ScheduledEvent, seg: MatchSegment, feu
   notes.push(`FEUD OVER: ${sideName(world, win)} won the feud${feud.heat >= 55 ? ', and it meant something' : ''}.`);
 }
 
+/** A line on what a segment did to its feud. */
+function heatNote(d: number, now: number): string {
+  const r = Math.round(d);
+  if (r === 0) return `Feud heat unchanged (${Math.round(now)}).`;
+  return `Feud heat ${r > 0 ? '+' : ''}${r} (now ${Math.round(now)}).`;
+}
+
 function simulateTalk(world: World, ev: ScheduledEvent, seg: TalkSegment, rng: Rng): SegmentResult {
   const ps = seg.participants.map((id) => world.wrestlers[id]);
   // A wrestler who can't talk lets their manager do it.
   const voiced = ps.map((w) => withMouthpiece(world, w, ev.promotionId));
   const r = rateTalkSegment(
-    { kind: seg.kind, style: styleOf(seg), participants: voiced.map((v) => v.w), minutes: seg.minutes, feudHeat: getHeat(world, seg.feudId), region: ev.region, context: talkContext(world, seg, ev.day) },
+    { kind: seg.kind, style: styleOf(seg), participants: voiced.map((v) => v.w), minutes: seg.minutes, feudHeat: getHeat(world, seg.feudId), region: ev.region, context: talkContext(world, seg, ev.day), scripted: seg.scripted && scriptable(seg) },
     rng,
   );
   const gb = gimmickBonus(world, ps, true);
@@ -298,7 +306,9 @@ function simulateTalk(world: World, ev: ScheduledEvent, seg: TalkSegment, rng: R
   // Talking builds rivalries: a good promo heats a feud up fast, a face-off or an attack even faster.
   if (seg.feudId && world.feuds[seg.feudId]) {
     const f = world.feuds[seg.feudId];
-    f.heat = clamp(f.heat + (4 + Math.max(0, r.rating - 45) / 8) * TALK_STYLES[styleOf(seg)].heat);
+    const before = f.heat;
+    f.heat = clamp(f.heat + talkHeatDelta(styleOf(seg), r.rating));
+    out.notes.push(heatNote(f.heat - before, f.heat));
     f.peakHeat = Math.max(f.peakHeat ?? 0, f.heat);
   }
   const mouth = voiced.filter((v) => v.by).map((v) => `${v.by!.name} did the talking for ${v.w.name}.`);

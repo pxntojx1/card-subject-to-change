@@ -7,6 +7,7 @@ import { useMasonry, usePageEnter } from './motion';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type Segment, duePress, quickPress, pressQuestions, delegatePress, unseenAlerts, dismissAlert,
   type World, type Post, needsAnswer, cardIssues, advanceDay, createGame, formatDate, formatMoney, eventsOn, startWorld, migrateWorld,
+  pendingToDecide,
 } from '../engine';
 import { type SaveMeta, deleteSave, exportSave, importSave, listSaves, loadWorld, newSlot, saveWorld } from './storage';
 import { TitleScreen } from './TitleScreen';
@@ -39,6 +40,7 @@ import { SettingsPage } from './pages/Settings';
 import { Icon } from './art';
 import { PromotionPage } from './pages/PromotionPage';
 import { AlertStack, TalkDialog, type TalkAbout } from './TalkDialog';
+import { PendingMatchDialog } from './PendingMatchDialog';
 import { GameOver } from './GameOver';
 import { PressDialog } from './PressDialog';
 import { Onboarding } from './Onboarding';
@@ -400,6 +402,9 @@ export function App() {
       {dayFx && <DayPassing key={dayFx.day} world={world} day={dayFx.day} posts={dayFx.posts} onDone={() => { const t = dayFx.then; setDayFx(null); if (t) setPage(t); }} />}
       {world.onboarded === false && <Onboarding world={world} onDone={refresh} />}
       {world.gameOver && <GameOver world={world} onMenu={() => void toMenu()} onStay={() => setPage({ name: 'company' })} />}
+      {!dayFx && !busy && page.name !== 'live' && world.onboarded !== false && !world.gameOver && !pressConf && pendingToDecide(world)[0] && (
+        <PendingMatchDialog key={pendingToDecide(world)[0].id} world={world} p={pendingToDecide(world)[0]} onDone={refresh} />
+      )}
       {talking && world.wrestlers[talking.id] && (
         <TalkDialog world={world} w={world.wrestlers[talking.id]} about={talking.about} onClose={() => setTalking(null)} onDone={refresh} />
       )}

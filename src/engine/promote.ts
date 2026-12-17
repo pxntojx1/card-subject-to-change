@@ -228,6 +228,8 @@ export function suggestFollowUp(world: World, ev: ScheduledEvent, results: Segme
     .sort((a, b) => b.r - a.r);
   for (const { seg } of options) {
     if (seg.kind === 'match') continue;
+    // Challenges and signings already asked where their match goes.
+    if (seg.style === 'challenge' || seg.style === 'signing') continue;
     const sides = sidesFromTalk(world, seg.participants, seg.feudId);
     if (!sides) continue;
     const hurt = sides.flat().some((id) => (world.wrestlers[id]?.injuredUntil ?? -1) > (shows[0]?.day ?? world.day));

@@ -1,4 +1,5 @@
-import type { Feud, MatchSegment, MatchType, ScheduledEvent, Segment, TalkSegment, World, Wrestler } from './types';
+import type { Feud, MatchSegment, MatchType, PendingMatch, ScheduledEvent, Segment, TalkSegment, World, Wrestler } from './types';
+import { addInbox } from './inbox';
 import { Rng, hashString } from './rng';
 import { TALK_STYLES, isSurprise, styleOf, talkSides } from './talkstyles';
 import { findFeud, freshFeudHeat } from './booking';
@@ -68,6 +69,34 @@ const LINES: Record<string, Record<Tier, string[]>> = {
   },
 };
 
+Object.assign(LINES, {
+  video: {
+    great: ['A slick video package on {a}. The crowd was buzzing when it ended.'],
+    good: ['A short video put {a} over as someone to watch.'],
+    bad: ['A video on {a} aired. Nobody looked up from their phones.'],
+  },
+  open_challenge: {
+    great: ['{a} told anyone in the back to come and try. The place came unglued.'],
+    good: ['{a} laid down an open challenge.'],
+    bad: ['{a} issued an open challenge. The crowd shrugged.'],
+  },
+  brawl: {
+    great: ['{a} and {b} tore into each other. It took the whole locker room to pull them apart.', 'Fists flying, security everywhere: {a} and {b} could not be kept apart.'],
+    good: ['{a} and {b} brawled until security separated them.'],
+    bad: ['{a} and {b} scuffled. It looked staged.'],
+  },
+  save: {
+    great: ['{b} had the numbers, until {a} hit the ring. The crowd went wild.'],
+    good: ['{a} ran out and drove {b} off.'],
+    bad: ['{a} came out to help. Nobody quite knew why.'],
+  },
+  betrayal: {
+    great: ['{a} turned on {b}. The arena fell silent, then exploded.', 'Nobody saw it coming: {a} stabbed {b} in the back.'],
+    good: ['{a} turned on {b} without warning.'],
+    bad: ['{a} attacked {b}. The crowd did not seem to care.'],
+  },
+} satisfies Record<string, Record<Tier, string[]>>);
+
 const UPPER = [
   '{w} came out on top. {l} was left looking up.',
   '{w} got the last word. {l} will want revenge.',
@@ -82,7 +111,7 @@ export function talkStory(world: World, seg: TalkSegment, rating: number, upperH
   const twoSided = Boolean(TALK_STYLES[style].twoSided) && a.length > 0 && b.length > 0;
   const v = { a: names(world, twoSided ? a : seg.participants), b: names(world, b) };
   const lines = [fill(rng.pick(LINES[style]?.[tier(rating)] ?? LINES.promo[tier(rating)]), v)];
-  if (twoSided && upperHand !== undefined && style !== 'attack') {
+  if (twoSided && upperHand !== undefined && style !== 'attack' && style !== 'save' && style !== 'betrayal') {
     const [w, l] = upperHand === 0 ? [a, b] : [b, a];
     lines.push(fill(rng.pick(UPPER), { w: names(world, w), l: names(world, l) }));
   }
@@ -134,13 +163,78 @@ function bookFeudMatch(world: World, promotionId: string, a: string[], b: string
   return { event: target, seg: m };
 }
 
-function bookFollowUp(world: World, ev: ScheduledEvent, seg: TalkSegment, preferSpecial: boolean): string | undefined {
-  if (ev.promotionId !== world.playerPromotionId) return undefined;
-  const [a, b] = talkSides(seg);
-  if (!a.length || !b.length) return undefined;
-  const made = bookFeudMatch(world, ev.promotionId, a, b, { after: ev.day, skip: ev.id, preferSpecial });
-  if (!made) return undefined;
-  return `Match made: ${names(world, a)} vs ${names(world, b)} at ${made.event.name}, ${formatDate(world.startDate, made.event.day, false)}.`;
+/** Days the fans wait for a promised match once it has been put off. */
+export const PENDING_GRACE = 21;
+
+const sameSides = (p: PendingMatch, sides: string[][]) => {
+  const flat = sides.flat();
+  return p.sides.every((s) => s.every((id) => flat.includes(id))) && sides.length >= 2;
+};
+
+function addPendingMatch(world: World, promotionId: string, a: string[], b: string[], feudId: string | undefined, big: boolean) {
+  world.pendingMatches ??= [];
+  if (world.pendingMatches.some((p) => sameSides(p, [a, b]))) return;
+  world.pendingMatches.push({ id: newId(world, 'pm'), promotionId, sides: [[...a], [...b]], feudId, big, day: world.day });
+}
+
+/** The matches waiting for the player's decision right now (not put off). */
+export const pendingToDecide = (world: World) => (world.pendingMatches ?? []).filter((p) => p.promotionId === world.playerPromotionId && p.deadline === undefined);
+
+/** Where a pending match would land: the next show, or the next special within six weeks. */
+export function pendingTarget(world: World, p: PendingMatch, where: 'show' | 'special') {
+  const upcoming = Object.values(world.events)
+    .filter((e) => e.promotionId === p.promotionId && !e.result && e.day > world.day)
+    .sort((x, y) => x.day - y.day);
+  return where === 'special' ? upcoming.find((e) => e.kind === 'special') : upcoming.find((e) => e.kind !== 'house_show') ?? upcoming[0];
+}
+
+/** Put a pending match on a card. */
+export function bookPending(world: World, id: string, where: 'show' | 'special') {
+  const p = world.pendingMatches?.find((x) => x.id === id);
+  if (!p) return undefined;
+  const target = pendingTarget(world, p, where);
+  if (!target) return undefined;
+  const made = bookFeudMatch(world, p.promotionId, p.sides[0], p.sides[1], { after: target.day - 1, preferSpecial: where === 'special' });
+  world.pendingMatches = world.pendingMatches!.filter((x) => x.id !== id);
+  return made?.event ?? target;
+}
+
+/** Put it off: the fans give you a few weeks, and you get a reminder. */
+export function postponePending(world: World, id: string) {
+  const p = world.pendingMatches?.find((x) => x.id === id);
+  if (!p) return;
+  p.deadline = world.day + PENDING_GRACE;
+  addInbox(world, {
+    category: 'show', title: `Book ${names(world, p.sides[0])} vs ${names(world, p.sides[1])}`,
+    body: `The fans were promised ${names(world, p.sides[0])} vs ${names(world, p.sides[1])}. Put it on a card by ${formatDate(world.startDate, p.deadline, false)} or they will stop trusting what your shows promise.`,
+  });
+}
+
+/** A match ran: any promise it keeps is done. */
+export function keepPendingPromise(world: World, sides: string[][]) {
+  if (!world.pendingMatches?.length) return;
+  world.pendingMatches = world.pendingMatches.filter((p) => !sameSides(p, sides));
+}
+
+/** Daily: a put-off match that passed its deadline without being booked costs the fans' trust. */
+export function dailyPendingMatches(world: World) {
+  if (!world.pendingMatches?.length) return;
+  const booked = (p: PendingMatch) => Object.values(world.events).some((e) => !e.result && e.promotionId === p.promotionId
+    && (e.card ?? []).some((s) => s.kind === 'match' && sameSides(p, s.sides)));
+  world.pendingMatches = world.pendingMatches.filter((p) => {
+    if (!world.promotions[p.promotionId] || p.sides.flat().some((id) => !world.wrestlers[id] || world.wrestlers[id].retired)) return false;
+    if (p.deadline === undefined || world.day <= p.deadline) return true;
+    if (booked(p)) return false;
+    const promo = world.promotions[p.promotionId];
+    for (const r of Object.keys(promo.popularity) as (keyof typeof promo.popularity)[]) promo.popularity[r] = Math.max(0, round1(promo.popularity[r] - (p.big ? 1.5 : 0.8)));
+    const feud = p.feudId ? world.feuds[p.feudId] : undefined;
+    if (feud && !feud.endedDay) feud.heat = clamp(feud.heat - 12);
+    if (p.promotionId === world.playerPromotionId) addInbox(world, {
+      category: 'show', title: 'The fans feel cheated',
+      body: `${names(world, p.sides[0])} vs ${names(world, p.sides[1])} was promised and never happened. Your promotion lost popularity${feud ? ', and the feud cooled off' : ''}.`,
+    });
+    return false;
+  });
 }
 
 /** The blowoff already booked for a feud, if any. */
@@ -191,8 +285,15 @@ export function applyTalkOutcome(world: World, ev: ScheduledEvent, seg: TalkSegm
   }
 
   let upperHand: 0 | 1 | undefined;
-  if (twoSided) {
-    if (style === 'attack') upperHand = 0;
+  if (twoSided && style === 'brawl') {
+    // Nobody wins a pull-apart brawl: both look tough, the fans want more.
+    for (const w of ws(seg.participants)) mom(w, 1 + Math.max(0, swing) / 2);
+  } else if (twoSided && style === 'betrayal') {
+    upperHand = 0;
+    for (const w of ws(a)) mom(w, 3 + Math.max(0, swing));
+    for (const w of ws(b)) mom(w, 3); // sympathy
+  } else if (twoSided) {
+    if (style === 'attack' || style === 'save') upperHand = 0;
     else {
       const skill = (ids: string[]) => mean(ws(ids).map((w) => info.skill(w.attrs)));
       // A signing usually breaks down into a brawl: then fists decide it.
@@ -202,11 +303,14 @@ export function applyTalkOutcome(world: World, ev: ScheduledEvent, seg: TalkSegm
       if (brawl) notes.push('It broke down into a brawl.');
     }
     const [win, lose] = upperHand === 0 ? [a, b] : [b, a];
-    for (const w of ws(win)) mom(w, 4 + Math.max(0, swing));
+    for (const w of ws(win)) mom(w, (style === 'save' ? 6 : 4) + Math.max(0, swing));
     for (const w of ws(lose)) mom(w, -2);
   } else if (style === 'celebration') {
     const champs = ws(seg.participants).filter((w) => Object.values(world.titles).some((t) => t.holderIds.includes(w.id)));
     for (const w of champs) mom(w, 4 + swing);
+  } else if (style === 'open_challenge') {
+    const champ = ws(seg.participants).some((w) => Object.values(world.titles).some((t) => t.holderIds.includes(w.id)));
+    for (const w of ws(seg.participants)) mom(w, (champ ? 3 : 1) + swing / 2);
   } else if (style === 'debut') {
     for (const w of ws(seg.participants)) mom(w, isSurprise(w, ev.day) ? 8 + Math.max(0, swing) : swing / 2);
   } else {
@@ -224,9 +328,9 @@ export function applyTalkOutcome(world: World, ev: ScheduledEvent, seg: TalkSegm
     }
   }
 
-  if (style === 'challenge' || style === 'signing') {
-    const made = bookFollowUp(world, ev, seg, style === 'signing');
-    if (made) notes.push(made);
+  if ((style === 'challenge' || style === 'signing') && twoSided && ev.promotionId === world.playerPromotionId) {
+    addPendingMatch(world, ev.promotionId, a, b, seg.feudId, style === 'signing');
+    notes.push(`${names(world, a)} vs ${names(world, b)} is set. You choose where it happens.`);
   }
 
   return { notes, upperHand, story: talkStory(world, seg, rating, upperHand) };
