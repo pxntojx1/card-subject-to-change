@@ -17,7 +17,7 @@ import { outLabel,
   turnOutlook, outlookLabel, type TurnPlan, type Alignment,
   adCost, adProblem, advertOf, advertiseMatch, announces, appealLabel, matchAppeal, toggleAnnounce, upcomingMatches, televised, formatMoney,
   rivalsOn, allOutCost, goAllOut, warRecord,
-  TALK_GROUPS, TALK_STYLES, blowoffOutlook, randomWinnerOdds, recentBlowoff, estimateSegment, restyleTalk, styleOf, talkSides,
+  TALK_GROUPS, TALK_STYLES, scriptable, talkHeatDelta, matchHeatDelta, rematchCheck, blowoffOutlook, randomWinnerOdds, recentBlowoff, estimateSegment, restyleTalk, styleOf, talkSides,
 } from '../../engine';
 import { Bar, Panel, Score } from '../components';
 import { CardTemplates } from '../CardTemplates';
@@ -572,6 +572,18 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
             </div>
           ))}
           <p className="ss-style-help small"><span>{talkInfo!.blurb}</span> <span className="muted">{talkInfo!.effect} Best at {talkInfo!.ideal[0]}-{talkInfo!.ideal[1]} min.</span></p>
+          <p className="ss-heat small">
+            <span>Feud heat</span>
+            <span className="pos"><b>+{Math.round(talkHeatDelta(styleOf(seg), 70))}</b> <span>if it lands</span></span>
+            <span className="muted"><b>+{Math.round(talkHeatDelta(styleOf(seg), 50))}</b> <span>if it's fine</span></span>
+            <span className="neg"><b>{Math.round(talkHeatDelta(styleOf(seg), 25))}</b> <span>if it flops</span></span>
+          </p>
+          {scriptable(seg) && (
+            <label className="ss-script small">
+              <input type="checkbox" checked={!!(seg as TalkSegment).scripted} onChange={(e) => set({ scripted: e.target.checked || undefined } as Partial<TalkSegment>)} />
+              <span><strong>Script it word for word.</strong> <span className="muted">Helps poor talkers sound better; great talkers lose their spark.</span></span>
+            </label>
+          )}
         </div>
       )}
 
@@ -719,6 +731,13 @@ function MatchFeud({ world, seg, onMakeFeud, onBlowoff }: {
         {seg.blowoff && <Icon name="check" size={16} />}Blowoff match
       </button>
       <span className="small muted blowoff-hint">{seg.blowoff ? `Ends the feud. ${blowoffOutlook(feud.heat)}` : 'Make this the match that ends the feud.'}</span>
+      {!seg.blowoff && (() => {
+        const stale = rematchCheck(world, seg, feud.heat).stale;
+        const decisive = !['dq', 'countout', 'no_contest', 'draw'].includes(seg.finish);
+        return stale
+          ? <span className="small warn">Same match too soon: it won't add any heat, and a bad one cools the feud.</span>
+          : <span className="ss-heat small"><span>Heat</span><span className="pos"><b>+{Math.round(matchHeatDelta(70, decisive, false))}</b> <span>if great</span></span><span className="muted"><b>+{Math.round(matchHeatDelta(50, decisive, false))}</b> <span>if it's fine</span></span><span className="neg"><b>{Math.round(matchHeatDelta(25, decisive, false))}</b> <span>if it's bad</span></span></span>;
+      })()}
     </span>
   );
 }

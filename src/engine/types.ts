@@ -808,7 +808,8 @@ export interface Tournament {
   endedDay?: number;
 }
 
-export type TalkStyle = 'promo' | 'interview' | 'faceoff' | 'challenge' | 'celebration' | 'angle' | 'attack' | 'signing' | 'debut';
+export type TalkStyle = 'promo' | 'interview' | 'faceoff' | 'challenge' | 'celebration' | 'angle' | 'attack' | 'signing' | 'debut'
+  | 'video' | 'brawl' | 'save' | 'betrayal' | 'open_challenge';
 
 export interface TalkSegment {
   kind: 'promo' | 'angle';
@@ -823,6 +824,21 @@ export interface TalkSegment {
   feudId?: string;
   /** Someone turns in this segment. */
   turn?: TurnPlan;
+  /** Promo written word for word by the office: weak talkers sound better, great ones lose their spark. */
+  scripted?: boolean;
+}
+
+/** A match a challenge or contract signing set up, waiting for the player to put it on a card. */
+export interface PendingMatch {
+  id: string;
+  promotionId: string;
+  sides: [string[], string[]];
+  feudId?: string;
+  /** A contract signing: meant for a special. */
+  big: boolean;
+  day: number;
+  /** Put off: it must be on a card by this day or the fans lose faith. */
+  deadline?: number;
 }
 
 export type Segment = MatchSegment | TalkSegment;
@@ -959,6 +975,10 @@ export interface World {
   settings?: WorldSettings;
   /** matchupKey -> last day that exact match happened (pruned weekly). */
   recentMatchups?: Record<string, number>;
+  /** How the last meeting of each matchup looked: its stipulation and the feud's heat then. */
+  matchupInfo?: Record<string, { type: string; stakes?: string; heat?: number }>;
+  /** Matches set up by segments that the player still has to book. */
+  pendingMatches?: PendingMatch[];
   /** Social media posts, oldest first (capped). */
   feed?: Post[];
   /** Posts the player saved (copies, so they survive the feed being trimmed). */

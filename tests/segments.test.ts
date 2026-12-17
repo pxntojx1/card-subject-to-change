@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bookPending, pendingToDecide,
   Rng, TALK_STYLES, advanceDays, cardIssues, createGame, findFeud, newMatch, newTalk, nextPlayerShow, rateTalkSegment, restyleTalk,
   talkContext, type MatchSegment, type TalkSegment, type World,
 } from '../src/engine';
@@ -22,7 +23,7 @@ function setup(seed: number, style: TalkSegment['style']) {
 }
 
 describe('segment types', () => {
-  it('a challenge starts a rivalry, decides who looked better and books the match on the next show', () => {
+  it('a challenge starts a rivalry, decides who looked better and leaves the match for the player to book', () => {
     const { w, ev, a, b, talk } = setup(4, 'challenge');
     expect(findFeud(w, [a.id], [b.id])).toBeUndefined();
     advanceDays(w, ev.day - w.day + 1, { autoBookPlayer: true });
@@ -30,7 +31,12 @@ describe('segment types', () => {
     expect(r.story?.length).toBeGreaterThan(0);
     expect([0, 1]).toContain(r.upperHand);
     expect(findFeud(w, [a.id], [b.id])).toBeTruthy();
-    expect(r.notes.some((n) => n.startsWith('Match made'))).toBe(true);
+    const pending = pendingToDecide(w);
+    expect(pending).toHaveLength(1);
+    const next0 = Object.values(w.events).filter((e) => e.promotionId === w.playerPromotionId && !e.result).sort((x, y) => x.day - y.day)[0];
+    expect((next0.card ?? []).some((s) => s.kind === 'match' && s.sides.flat().includes(a.id) && s.sides.flat().includes(b.id))).toBe(false);
+    bookPending(w, pending[0].id, 'show');
+    expect(pendingToDecide(w)).toHaveLength(0);
     const next = Object.values(w.events).filter((e) => e.promotionId === w.playerPromotionId && !e.result).sort((x, y) => x.day - y.day)[0];
     const booked = next.card!.find((s) => s.kind === 'match' && s.sides.flat().includes(a.id) && s.sides.flat().includes(b.id)) as MatchSegment;
     expect(booked).toBeTruthy();

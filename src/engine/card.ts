@@ -4,12 +4,12 @@ import { aggravationChance, injurySeverity } from './hurt';
 import { MATCH_AIMS } from './ratings/aim';
 import { FORMATS, RULES, STAKES, formatOf, matchKey, ruleOf } from './matchrules';
 import type { Feud, MatchFormat, MatchSegment, MatchType, Post, PostIdea, RegionId, ScheduledEvent, Segment, TalkSegment, TalkStyle, World } from './types';
-import { SURPRISE_DAYS, TALK_STYLES, styleOf, talkContext } from './talkstyles';
+import { SURPRISE_DAYS, TALK_STYLES, scriptable, styleOf, talkContext } from './talkstyles';
 import { Rng, hashString } from './rng';
-import { atmosphereFor, matchStyleOf, rateMatch, repeatWeight } from './ratings/match';
+import { atmosphereFor, matchStyleOf, rateMatch } from './ratings/match';
 import { SHOW_TIME_SHARE, entranceMinutes, rateShow, rateTalkSegment, slotMinutes } from './ratings/show';
-import { findFeud, freshFeudHeat, seenRecently } from './booking';
-import { matchupKey } from './matchups';
+import { findFeud, freshFeudHeat } from './booking';
+import { STALE_REPEAT, rematchCheck } from './matchups';
 import { canHoldTitle, titleGender } from './titles';
 import { runInHelpers, sideTeamwork } from './teams';
 import { advertIssues } from './promote';
@@ -134,7 +134,7 @@ export function estimateSegment(world: World, ev: ScheduledEvent, seg: Segment, 
         sides, matchType: seg.matchType, minutes: seg.minutes, finish: seg.finish, feudHeat: feud?.heat,
         titlePrestige: title?.prestige, region, chemistry: () => 0, teamwork: sideTeamwork(world, seg.sides), atmosphere: atmosphereFor(ev.kind, ev.flagship, isMain),
         style: matchStyleOf(world, ev.promotionId),
-        repeat: repeatWeight(daysSinceMatch(world, seg.sides), Boolean(feud || title)), aim: seg.aim,
+        repeat: rematchCheck(world, seg, feud?.heat).stale ? STALE_REPEAT : 0, aim: seg.aim,
       }, rng));
     const r = runs.map((x) => x.rating).sort((a, b) => a - b);
     const notes = [...new Set(runs.flatMap((x) => x.notes).filter((n) => !n.startsWith('An instant') && !n.includes('chemistry')))];
@@ -143,7 +143,7 @@ export function estimateSegment(world: World, ev: ScheduledEvent, seg: Segment, 
   if (seg.participants.length === 0) return null;
   const feud = seg.feudId ? world.feuds[seg.feudId] : undefined;
   const runs = Array.from({ length: RUNS }, () =>
-    rateTalkSegment({ kind: seg.kind, style: styleOf(seg), participants: seg.participants.map((id) => world.wrestlers[id]), minutes: seg.minutes, feudHeat: feud?.heat, region, context: talkContext(world, seg, ev.day) }, rng));
+    rateTalkSegment({ kind: seg.kind, style: styleOf(seg), participants: seg.participants.map((id) => world.wrestlers[id]), minutes: seg.minutes, feudHeat: feud?.heat, region, context: talkContext(world, seg, ev.day), scripted: seg.scripted && scriptable(seg) }, rng));
   const r = runs.map((x) => x.rating).sort((a, b) => a - b);
   return { rating: round1(mean(r)), low: r[Math.floor(RUNS * 0.1)], high: r[Math.floor(RUNS * 0.9)], notes: [...new Set(runs.flatMap((x) => x.notes))] };
 }
@@ -234,9 +234,11 @@ export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): C
           if (w && !canHoldTitle(world, t, w)) add('error', `${w.name} can't hold the ${t.name} (${titleGender(world, t) === 'female' ? "women's" : "men's"} title).`);
         }
       }
-      if (seg.sides.length >= 2 && seg.sides.every((s) => s.length) && seenRecently(world, seg.sides)) {
-        const days = daysSinceMatch(world, seg.sides)!;
-        add('warning', `This exact match happened ${days === 7 ? 'last week' : `${days} days ago`}; ${repeatWeight(days, Boolean(seg.feudId || seg.titleId || findFeud(world, seg.sides[0], seg.sides.slice(1).flat()))) >= 0.5 ? 'the crowd will be a bit less into it' : 'the crowd will barely mind'}.`);
+      if (seg.sides.length >= 2 && seg.sides.every((s) => s.length)) {
+        const feudNow = seg.feudId ? world.feuds[seg.feudId] : findFeud(world, seg.sides[0], seg.sides.slice(1).flat());
+        const rm = rematchCheck(world, seg, feudNow?.heat);
+        const when = rm.days === 7 ? 'last week' : `${rm.days} days ago`;
+        if (rm.stale) add('warning', `This exact match happened ${when}. Unless it's the blowoff, has a new stipulation or the feud got hotter, the crowd will barely care.`);
       }
       if (seg.winner === null && !seg.randomWinner && seg.finish !== 'no_contest') add('warning', 'No winner set: use "No contest" as the finish, or pick a winner.');
       if (seg.blowoff) {
@@ -288,11 +290,6 @@ export function activeFeuds(world: World, promotionId: string): Feud[] {
   return Object.values(world.feuds).filter((f) => f.promotionId === promotionId && !f.endedDay).sort((a, b) => b.heat - a.heat);
 }
 
-/** Days since this exact match last happened, if it has. */
-function daysSinceMatch(world: World, sides: string[][]): number | undefined {
-  const last = world.recentMatchups?.[matchupKey(sides)];
-  return last === undefined ? undefined : world.day - last;
-}
 
 /** The player's next show that hasn't happened yet. */
 export function nextPlayerShow(world: World): ScheduledEvent | undefined {

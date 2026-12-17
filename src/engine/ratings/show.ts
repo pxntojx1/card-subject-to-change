@@ -32,13 +32,18 @@ export interface TalkInput {
   region?: RegionId;
   /** Facts about the people in it (champions, surprises, face vs heel). */
   context?: TalkContext;
+  /** Written word for word by the office. */
+  scripted?: boolean;
 }
 
 export function rateTalkSegment(input: TalkInput, rng: Rng) {
   const ps = input.participants;
   const notes: string[] = [];
   const info = TALK_STYLES[input.style ?? input.context?.style ?? input.kind];
-  const talk = ps.map((w) => clamp(info.skill(w.attrs)) + moraleEffect(w.morale));
+  // A script lifts weak talkers toward the middle and holds great ones back.
+  const script = (x: number) => (input.scripted ? 0.55 * x + 25 : x);
+  const talk = ps.map((w) => script(clamp(info.skill(w.attrs))) + moraleEffect(w.morale));
+  if (input.scripted) notes.push('Scripted word for word: safe, but it sounded rehearsed.');
   // The best talker leads the segment.
   const talkScore = mean(talk) + 0.4 * (Math.max(...talk) - mean(talk));
   const pop = Math.max(...ps.map((w) => popularityIn(w, input.region)));
