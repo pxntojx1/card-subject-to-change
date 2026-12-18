@@ -1238,6 +1238,13 @@ The fans expect to see it. Where does it happen?|Los fans esperan verla. ¿Dónd
 If you postpone it, you have 3 weeks to put it on a card yourself. Miss that and your promotion loses the fans' trust.|Si la pospones, tienes 3 semanas para ponerla en una cartelera. Si no, tu empresa pierde la confianza de los fans.
 Sets up the match: you choose where it happens.|Pacta la lucha: tú eliges dónde se hace.
 Sets up a big match: you choose where it happens.|Pacta una gran lucha: tú eliges dónde se hace.
+Run-ins|Run-ins
+helps|ayuda a
+Add someone who runs in…|Añadir alguien que interviene…
+No feud with the other side yet: this starts one.|Aún no hay feudo con el otro lado: esto lo empieza.
+are feuding and have to team up: their feud heats up either way.|están en feudo y tienen que hacer equipo: su feudo se calienta pase lo que pase.
+are feuding and cross paths here: their feud heats up too.|están en feudo y se cruzan aquí: su feudo también se calienta.
+Feud heat +7 if their side wins, +5 if not|Calor del feudo +7 si gana su lado, +5 si no
 Spanish covers menus, buttons and labels. Stories, news and messages written by the game are still in English.|El español cubre menús, botones y etiquetas. Las historias, noticias y mensajes que escribe el juego siguen en inglés.`;
 
 export const DICT = new Map<string, string>();
