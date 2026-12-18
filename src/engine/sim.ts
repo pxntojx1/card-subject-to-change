@@ -1,3 +1,4 @@
+import { applySharedMatchHeat, individualRunIns } from './feudheat';
 import { MATCH_RISK, drawWinner } from './card';
 import { noteChampion } from './history';
 import { rosterForEvent } from './brands';
@@ -145,6 +146,11 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
   if (runIn.bonus) { r.rating = round1(Math.max(0, r.rating + runIn.bonus)); (r.breakdown as Record<string, number>)['Run-in'] = runIn.bonus; }
   notes.push(...runIn.notes);
   if (runIn.heat && seg.feudId && world.feuds[seg.feudId]) world.feuds[seg.feudId].heat = clamp(world.feuds[seg.feudId].heat + runIn.heat);
+  const solo = individualRunIns(world, ev, seg);
+  if (solo.bonus) { r.rating = round1(Math.max(0, r.rating + solo.bonus)); const b = r.breakdown as Record<string, number>; b['Run-in'] = round1((b['Run-in'] ?? 0) + solo.bonus); }
+  notes.push(...solo.notes);
+  // Someone running in for a side also heats the booked feud.
+  if (solo.notes.length && seg.feudId && world.feuds[seg.feudId]) world.feuds[seg.feudId].heat = clamp(world.feuds[seg.feudId].heat + 3);
   if (ring.heat && seg.feudId && world.feuds[seg.feudId]) world.feuds[seg.feudId].heat = clamp(world.feuds[seg.feudId].heat + ring.heat);
   const exp = exposure(world, ev);
   // Only the people in the building see a dark match.
@@ -197,6 +203,8 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
     }
   }
 
+  // Rivals who share this match, though it isn't their feud's match, heat that feud too.
+  notes.push(...applySharedMatchHeat(world, seg, r.rating, decisive));
   // Feud heat: matches build the rivalry (good ones more, non-finishes demand a rematch).
   const feud = seg.feudId ? world.feuds[seg.feudId] : undefined;
   if (feud) {

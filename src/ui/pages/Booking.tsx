@@ -21,7 +21,7 @@ import { outLabel,
 } from '../../engine';
 import { Bar, Panel, Score } from '../components';
 import { CardTemplates } from '../CardTemplates';
-import { worksFor, beatFor, storyName, runInOptions } from '../../engine';
+import { worksFor, beatFor, storyName, runInOptions, runInFeuds, feudsInMatch, RUN_IN_HEAT } from '../../engine';
 
 const FINISHES: [Finish, string][] = [
   ['clean', 'Clean pin or submission'], ['cheating', 'Cheating'], ['interference', 'Interference'],
@@ -209,7 +209,7 @@ function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, on
     : (seg.participants.length ? talkHeadline(world, seg) : 'Nobody booked yet');
   const tour = seg.kind === 'match' && seg.tournament ? world.tournaments?.[seg.tournament.id] : undefined;
   const kind = seg.kind === 'match'
-    ? `${matchLabel(seg)}${seg.stakes ? `, ${STAKES[seg.stakes].label.toLowerCase()}` : ''}${seg.blowoff ? ', blowoff' : ''}${seg.kind === 'match' && seg.dark ? ', dark match' : ''}${seg.kind === 'match' && seg.runIn ? ', faction run-in' : ''}${seg.randomWinner ? ', random winner' : ''}${tour && seg.kind === 'match' && seg.tournament ? `, ${tour.name} ${roundName(tour, seg.tournament.round).toLowerCase()}` : ''}`
+    ? `${matchLabel(seg)}${seg.stakes ? `, ${STAKES[seg.stakes].label.toLowerCase()}` : ''}${seg.blowoff ? ', blowoff' : ''}${seg.kind === 'match' && seg.dark ? ', dark match' : ''}${seg.kind === 'match' && seg.runIn ? ', faction run-in' : ''}${seg.kind === 'match' && seg.runIns?.length ? `, run-in${seg.runIns.length > 1 ? 's' : ''}` : ''}${seg.randomWinner ? ', random winner' : ''}${tour && seg.kind === 'match' && seg.tournament ? `, ${tour.name} ${roundName(tour, seg.tournament.round).toLowerCase()}` : ''}`
     : TALK_STYLES[styleOf(seg)].label;
   const faces = who(participantsOf(seg)).slice(0, 4);
   const worst = issues.find((x) => x.level === 'error') ?? issues[0];
@@ -654,6 +654,8 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
               </select>
             </label>
             <MatchFeud world={world} seg={seg} onMakeFeud={onMakeFeud} onBlowoff={(on) => set({ blowoff: on || undefined })} />
+            <RunInsField world={world} seg={seg} onChange={(runIns) => set({ runIns: runIns.length ? runIns : undefined })} />
+            <SharedFeuds world={world} seg={seg} />
           </>
         ) : (
           <>
@@ -708,6 +710,65 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
         </div>
       </div>
     </dialog>
+  );
+}
+
+/** Wrestlers not in the match who run in to help a side; heats any feud they have with the people they attack. */
+function RunInsField({ world, seg, onChange }: { world: World; seg: MatchSegment; onChange: (r: NonNullable<MatchSegment['runIns']>) => void }) {
+  const ready = seg.sides.length >= 2 && seg.sides.every((s) => s.length);
+  if (!ready) return null;
+  const me = world.promotions[world.playerPromotionId];
+  const list = seg.runIns ?? [];
+  const inMatch = new Set(seg.sides.flat());
+  const pool = Object.values(world.wrestlers)
+    .filter((w) => worksFor(w, me.id) && !w.retired && !inMatch.has(w.id) && !list.some((r) => r.id === w.id))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const sideLabel = (i: number) => sideName(world, seg.sides[i]);
+  return (
+    <div className="runins" role="group" aria-label="Run-ins">
+      <span className="ss-field-label">Run-ins</span>
+      {list.map((r, i) => {
+        const w = world.wrestlers[r.id];
+        if (!w) return null;
+        const feuds = runInFeuds(world, seg, r.id, r.side);
+        return (
+          <div key={r.id} className="runin-row">
+            <strong>{w.name}</strong>
+            <label className="small">helps
+              <select value={r.side} onChange={(e) => onChange(list.map((x, j) => (j === i ? { ...x, side: Number(e.target.value) } : x)))}>
+                {seg.sides.map((_, si) => <option key={si} value={si}>{sideLabel(si)}</option>)}
+              </select>
+            </label>
+            <button className="pill ghost small" aria-label={`Remove ${w.name}`} onClick={() => onChange(list.filter((_, j) => j !== i))}><Icon name="close" size={14} /></button>
+            <span className="small runin-fx">
+              {feuds.length
+                ? <><span className="pos">{`Feud heat +${RUN_IN_HEAT.won} if their side wins, +${RUN_IN_HEAT.lost} if not`}</span> <span className="muted">{`(vs ${feuds.map((f) => sideName(world, f.sideA.includes(r.id) ? f.sideB : f.sideA)).join(', ')})`}</span></>
+                : <span className="muted">No feud with the other side yet: this starts one.</span>}
+            </span>
+          </div>
+        );
+      })}
+      <select value="" aria-label="Add a run-in" onChange={(e) => e.target.value && onChange([...list, { id: e.target.value, side: 0 }])}>
+        <option value="">Add someone who runs in…</option>
+        {pool.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+      </select>
+    </div>
+  );
+}
+
+/** Other feuds whose rivals end up in this match. */
+function SharedFeuds({ world, seg }: { world: World; seg: MatchSegment }) {
+  const shared = feudsInMatch(world, seg);
+  if (!shared.length) return null;
+  return (
+    <ul className="shared-feuds small">
+      {shared.map(({ f, partners }) => (
+        <li key={f.id}>
+          <span>{`${sideName(world, f.sideA)} and ${sideName(world, f.sideB)}`}</span>{' '}
+          <span className="muted">{partners ? 'are feuding and have to team up: their feud heats up either way.' : 'are feuding and cross paths here: their feud heats up too.'}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 

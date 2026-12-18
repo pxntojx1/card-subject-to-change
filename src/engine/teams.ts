@@ -1,3 +1,4 @@
+import { factionRunInFeuds } from './feudheat';
 // Tag teams and factions.
 //
 // A tag team is 2-3 wrestlers who team up; a faction is 3-6 under a leader. Teams build
@@ -510,11 +511,12 @@ export function runInEffect(world: World, ev: ScheduledEvent, seg: MatchSegment)
   for (const w of helpers) w.lastAppearanceDay = world.day;
   const names = helpers.map((w) => w.name).join(' and ');
   const taste = tasteAt(world, ev);
+  const extra = factionRunInFeuds(world, seg, helpers, side, seg.winner === side);
   if (seg.winner === side) {
     const bonus = round1((taste.story - 50) / 25 - 0.5);
     for (const id of seg.sides[side]) { const w = world.wrestlers[id]; if (w.alignment === 'heel') w.momentum = clamp(w.momentum + 3, -100, 100); }
-    return { bonus, heat: 8, notes: [`${t.name} ran in: ${names} made sure of it.`] };
+    return { bonus, heat: 8, notes: [`${t.name} ran in: ${names} made sure of it.`, ...extra] };
   }
   for (const id of seg.sides.filter((_, i) => i !== side).flat()) { const w = world.wrestlers[id]; w.momentum = clamp(w.momentum + 4, -100, 100); }
-  return { bonus: round1((taste.story - 50) / 40), heat: 5, notes: [`${t.name} ran in, and it backfired.`] };
+  return { bonus: round1((taste.story - 50) / 40), heat: 5, notes: [`${t.name} ran in, and it backfired.`, ...extra] };
 }

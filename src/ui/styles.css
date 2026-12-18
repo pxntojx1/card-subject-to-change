@@ -1971,3 +1971,11 @@ b, strong { font-weight: 600; }
 .pending-side { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; max-width: 160px; }
 .pending-actions { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
 .pending-actions .pill { flex-direction: column; justify-content: center; text-align: center; gap: 2px; height: auto; padding-block: 10px; }
+
+/* Individual run-ins and feuds that share a match */
+.runins { flex-basis: 100%; display: flex; flex-direction: column; gap: 6px; }
+.runin-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.runin-row label { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; }
+.runin-fx { flex-basis: 100%; }
+.runins > select { max-width: 320px; }
+.shared-feuds { flex-basis: 100%; margin: 0; padding-left: 18px; }

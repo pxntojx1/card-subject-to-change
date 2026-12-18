@@ -781,6 +781,8 @@ export interface MatchSegment {
   randomWinner?: boolean;
   /** A faction's members not in the match run in to help (team id). */
   runIn?: string;
+  /** Wrestlers not in the match who run in to help a side (index into sides). */
+  runIns?: { id: string; side: number }[];
   /** A match in a tournament bracket. */
   tournament?: { id: string; round: number; slot: number };
 }

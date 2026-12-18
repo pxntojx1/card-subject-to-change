@@ -1,6 +1,6 @@
 import { outLabel } from './incidents';
 import { brandOf, brandOfEvent, onBrand } from './brands';
-import { aggravationChance, injurySeverity } from './hurt';
+import { aggravationChance, injurySeverity, isInjured } from './hurt';
 import { MATCH_AIMS } from './ratings/aim';
 import { FORMATS, RULES, STAKES, formatOf, matchKey, ruleOf } from './matchrules';
 import type { Feud, MatchFormat, MatchSegment, MatchType, Post, PostIdea, RegionId, ScheduledEvent, Segment, TalkSegment, TalkStyle, World } from './types';
@@ -184,6 +184,15 @@ export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): C
     if (new Set(ids).size !== ids.length) add('error', 'The same wrestler is in this segment twice.');
     if (seg.kind === 'match' && seg.dark && seg.titleId) add('error', 'A title match has to be on the air, not a dark match.');
     if (seg.kind === 'match' && seg.dark && seg.blowoff) add('warning', 'Ending a feud in a dark match: the TV audience never sees the payoff.');
+    if (seg.kind === 'match' && seg.runIns?.length) {
+      for (const r of seg.runIns) {
+        const w = world.wrestlers[r.id];
+        if (!w) continue;
+        if (seg.sides.flat().includes(r.id)) add('error', `${w.name} is in the match and can't also run in.`);
+        else if (isInjured(w, ev.day)) add('warning', `${w.name} is hurt and can't run in.`);
+        else if (r.side >= seg.sides.length) add('error', `${w.name} runs in for a side that isn't there.`);
+      }
+    }
     if (seg.kind === 'match' && seg.runIn) {
       const t = world.teams?.[seg.runIn];
       if (!t || !seg.sides.flat().some((id) => t.memberIds.includes(id))) add('error', 'The faction running in has nobody in this match.');

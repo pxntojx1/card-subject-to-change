@@ -45,6 +45,7 @@ export * from './retirement';
 export * from './stylechange';
 export * from './ratingswar';
 export * from './teams';
+export * from './feudheat';
 export * from './potential';
 export * from './tvdeals';
 export * from './cardpos';
