@@ -22,7 +22,7 @@ import { outLabel,
 import { Bar, Panel, Score } from '../components';
 import { CardTemplates } from '../CardTemplates';
 import { SegmentBoard } from '../SegmentBoard';
-import { worksFor, beatFor, storyName, runInOptions, runInFeuds, feudsInMatch, RUN_IN_HEAT } from '../../engine';
+import { bookPending, upcomingEvents, worksFor, beatFor, storyName, runInOptions, runInFeuds, feudsInMatch, RUN_IN_HEAT } from '../../engine';
 
 const FINISHES: [Finish, string][] = [
   ['clean', 'Clean pin or submission'], ['cheating', 'Cheating'], ['interference', 'Interference'],
@@ -158,6 +158,7 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
               })}
             </Panel>
           )}
+          <OwedMatches world={world} ev={ev} card={card} onChange={refresh} />
           <HeadToHead world={world} ev={ev} onChange={refresh} />
           <AnnouncePanel world={world} ev={ev} onChange={refresh} onOpen={(e) => go({ name: 'booking', id: e })} />
           <StorylinesPanel world={world} refresh={refresh} go={go} />
@@ -661,7 +662,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
                 {FINISHES.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             </label>
-            <button className={`pill ${seg.randomWinner ? 'primary' : 'ghost'} ss-random`} aria-pressed={!!seg.randomWinner} disabled={seg.finish === 'no_contest'}
+            <button className={`pill ${seg.randomWinner ? 'primary' : 'ghost'} ss-random`} aria-pressed={!!seg.randomWinner} disabled={seg.finish === 'no_contest' || seg.finish === 'draw'}
               title="The winner is drawn when the show runs. Popularity, ability and momentum tilt the odds."
               onClick={() => set({ randomWinner: seg.randomWinner ? undefined : true, winner: seg.winner ?? 0 })}>
               {seg.randomWinner && <Icon name="check" size={16} />}Random winner
@@ -821,6 +822,30 @@ function AdvertRow({ world, ev, seg, onAdvertise }: { world: World; ev: Schedule
         <button className="pill small-pill" disabled={Boolean(why)} title={why ?? ''} onClick={onAdvertise}>Advertise for {formatMoney(adCost(world, ev))}</button>
       )}
     </div>
+  );
+}
+
+/** Matches the fans were promised and that aren't on any card yet. */
+function OwedMatches({ world, ev, card, onChange }: { world: World; ev: ScheduledEvent; card: Segment[]; onChange: () => void }) {
+  const has = (c: Segment[] | undefined, ids: string[]) => (c ?? []).some((s) => s.kind === 'match' && ids.every((id) => s.sides.flat().includes(id)));
+  const owed = (world.pendingMatches ?? []).filter((p) => p.promotionId === ev.promotionId && p.deadline !== undefined && !has(card, p.sides.flat()));
+  if (!owed.length) return null;
+  return (
+    <Panel title="Matches you promised">
+      {owed.map((p) => {
+        const other = upcomingEvents(world, ev.promotionId, 90).find((e) => e.id !== ev.id && !e.result && has(e.card, p.sides.flat()));
+        const left = p.deadline! - world.day;
+        return (
+          <div key={p.id} className="owed-row">
+            <span>
+              <strong>{p.sides.map((s) => sideName(world, s)).join(' vs ')}</strong>
+              <span className={`small ${!other && left <= 7 ? 'neg' : 'muted'}`}>{other ? `Booked on ${other.name}` : left <= 0 ? 'The fans are out of patience' : left === 1 ? 'The fans will wait 1 more day' : `The fans will wait ${left} more days`}</span>
+            </span>
+            {!other && <button className="pill" onClick={() => { bookPending(world, p.id, ev); onChange(); }}>Add to this card</button>}
+          </div>
+        );
+      })}
+    </Panel>
   );
 }
 

@@ -46,6 +46,16 @@ export function withMouthpiece(world: World, w: Wrestler, pid: string): { w: Wre
   };
 }
 
+/** What the managers at ringside add to a match just by being there. */
+export function managerPull(world: World, ev: ScheduledEvent, seg: MatchSegment): number {
+  let bonus = 0;
+  for (const side of seg.sides) {
+    const ms = side.map((id) => world.wrestlers[id]).map((w) => w && managerAt(world, w, ev.promotionId, ev.day));
+    for (const m of new Set(ms)) if (m) bonus += Math.max(0, (m.attrs.charisma - 50) / 30);
+  }
+  return round1(Math.min(bonus, 2.5));
+}
+
 /**
  * A match with managers at ringside. Their charisma adds to the atmosphere; a heel manager
  * may get involved to win it, which draws heat but cheapens the match.

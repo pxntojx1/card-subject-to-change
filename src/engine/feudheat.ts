@@ -42,6 +42,15 @@ export function runInFeuds(world: World, seg: MatchSegment, helperId: string, si
   return active(world).filter((f) => across(f, [helperId], victims));
 }
 
+const runInShare = (story: number, won: boolean) => (won ? (story - 50) / 30 - 0.3 : (story - 50) / 50);
+
+/** What the individual run-ins add to (or take from) the match rating. Changes nothing. */
+export function runInRating(world: World, ev: ScheduledEvent, seg: MatchSegment): number {
+  const story = tasteAt(world, ev).story;
+  const sum = runInWrestlers(world, seg, ev.day).reduce((s, { side }) => s + runInShare(story, seg.winner === side), 0);
+  return round1(Math.max(-3, Math.min(4, sum)));
+}
+
 /**
  * Individual run-ins. Each one: a cheap win the story crowd likes (or a backfire),
  * heat on every feud the helper has with the people they attack, and a new feud
@@ -51,12 +60,9 @@ export function individualRunIns(world: World, ev: ScheduledEvent, seg: MatchSeg
   const helpers = runInWrestlers(world, seg, ev.day);
   if (!helpers.length) return { bonus: 0, notes: [] };
   const notes: string[] = [];
-  const taste = tasteAt(world, ev);
-  let bonus = 0;
   for (const { w, side } of helpers) {
     w.lastAppearanceDay = world.day;
     const won = seg.winner === side;
-    bonus += won ? (taste.story - 50) / 30 - 0.3 : (taste.story - 50) / 50;
     w.momentum = clamp(w.momentum + (won ? 3 : 1), -100, 100);
     const victims = seg.sides.filter((_, i) => i !== side).flat();
     notes.push(won ? `${w.name} ran in and made the difference for ${sideName(world, seg.sides[side])}.` : `${w.name} ran in, and it still wasn't enough.`);
@@ -75,7 +81,7 @@ export function individualRunIns(world: World, ev: ScheduledEvent, seg: MatchSeg
       }
     }
   }
-  return { bonus: round1(Math.max(-3, Math.min(4, bonus))), notes };
+  return { bonus: runInRating(world, ev, seg), notes };
 }
 
 /** A faction run-in also heats the helpers' own feuds with the people they attacked. */

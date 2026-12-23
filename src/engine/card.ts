@@ -1,23 +1,27 @@
 import { eventsOf } from './eventindex';
 import { outLabel } from './incidents';
 import { brandOf, brandOfEvent, onBrand } from './brands';
-import { aggravationChance, injurySeverity, isInjured } from './hurt';
+import { aggravationChance, hurtCopy, hurtPenalty, injurySeverity, isInjured } from './hurt';
 import { MATCH_AIMS } from './ratings/aim';
 import { FORMATS, RULES, STAKES, formatOf, matchKey, ruleOf } from './matchrules';
-import type { Feud, MatchFormat, MatchSegment, MatchType, Post, PostIdea, RegionId, ScheduledEvent, Segment, TalkSegment, TalkStyle, World } from './types';
+import type { Feud, MatchFormat, MatchSegment, MatchType, Post, PostIdea, RegionId, ScheduledEvent, Segment, TalkSegment, TalkStyle, World, Wrestler } from './types';
 import { TALK_STYLES, styleOf } from './talkstyles';
-import { ENDINGS, OPENINGS, beatWarnings, beatsForStyle, castOf, ensureBeats, idealMinutes, isPhysical, needsRival, rateBeats } from './beats';
-import { withMouthpiece } from './managers';
+import { ENDINGS, OPENINGS, beatWarnings, beatsForStyle, buildUp, castOf, ensureBeats, idealMinutes, isPhysical, needsRival, rateBeats } from './beats';
+import { managerPull, withMouthpiece } from './managers';
+import { assignCrew, crewEffect } from './staff';
+import { productionGap, productionOf } from './economy';
+import { relationInMatch } from './relationships';
+import { runInRating } from './feudheat';
 import { gimmickBonus } from './gimmicks';
-import { tasteBonus } from './product';
+import { mixVerdict, tasteAt, tasteBonus } from './product';
 import { Rng, hashString } from './rng';
 import { atmosphereFor, matchStyleOf, rateMatch } from './ratings/match';
 import { SHOW_TIME_SHARE, entranceMinutes, rateShow, slotMinutes } from './ratings/show';
 import { findFeud, freshFeudHeat } from './booking';
 import { STALE_REPEAT, rematchCheck } from './matchups';
 import { canHoldTitle, titleGender } from './titles';
-import { runInHelpers, sideTeamwork } from './teams';
-import { advertIssues } from './promote';
+import { factionRunInRating, runInHelpers, sideTeamwork } from './teams';
+import { advertIssues, showBuzz } from './promote';
 import { turnProblem } from './turns';
 import { clamp, mean, newId, round1 } from './util';
 import { inRingRating, popularityIn } from './ratings/wrestler';
@@ -131,17 +135,24 @@ export function estimateSegment(world: World, ev: ScheduledEvent, seg: Segment, 
   const region = ev.region;
   if (seg.kind === 'match') {
     if (seg.sides.length < 2 || seg.sides.some((s) => s.length === 0)) return null;
-    const sides = seg.sides.map((s) => s.map((id) => world.wrestlers[id]));
+    const healthy = seg.sides.map((s) => s.map((id) => world.wrestlers[id]));
+    // Anyone working hurt performs below their best.
+    const sides = healthy.map((s) => s.map((w) => {
+      const sev = injurySeverity(w, ev.day);
+      return sev ? hurtCopy(w, hurtPenalty(sev, seg.minutes, seg.protect?.includes(w.id) ?? false)) : w;
+    }));
     const feud = seg.feudId ? world.feuds[seg.feudId] : findFeud(world, seg.sides[0], seg.sides.slice(1).flat());
     const title = seg.titleId ? world.titles[seg.titleId] : undefined;
     const runs = Array.from({ length: RUNS }, () =>
       rateMatch({
-        sides, matchType: seg.matchType, minutes: seg.minutes, finish: seg.finish, feudHeat: feud?.heat,
+        sides, matchType: seg.matchType, format: seg.format, stakes: seg.stakes, minutes: seg.minutes, finish: seg.finish, feudHeat: feud?.heat,
         titlePrestige: title?.prestige, region, chemistry: () => 0, teamwork: sideTeamwork(world, seg.sides), atmosphere: atmosphereFor(ev.kind, ev.flagship, isMain),
         style: matchStyleOf(world, ev.promotionId),
         repeat: rematchCheck(world, seg, feud?.heat).stale ? STALE_REPEAT : 0, aim: seg.aim,
+        ...(seg.blowoff && feud ? { blowoff: { special: ev.kind === 'special' } } : {}),
       }, rng));
-    const r = runs.map((x) => x.rating).sort((a, b) => a - b);
+    const more = matchExtras(world, ev, seg, healthy, feud);
+    const r = runs.map((x) => round1(clamp(x.rating + more))).sort((a, b) => a - b);
     const notes = [...new Set(runs.flatMap((x) => x.notes).filter((n) => !n.startsWith('An instant') && !n.includes('chemistry')))];
     return { rating: round1(mean(r)), low: r[Math.floor(RUNS * 0.1)], high: r[Math.floor(RUNS * 0.9)], notes };
   }
@@ -155,13 +166,41 @@ export function estimateSegment(world: World, ev: ScheduledEvent, seg: Segment, 
   return { rating, low: clamp(rating - 4), high: clamp(rating + 4), notes: r.notes };
 }
 
+/** The card with an agent and a referee on every match, the way the show will staff it. Copies; the card stays as it is. */
+function withCrew(world: World, ev: ScheduledEvent, card: Segment[]): Segment[] {
+  const staffed = card.map((s) => ({ ...s }));
+  assignCrew(world, { ...ev, card: staffed });
+  return staffed;
+}
+
+/** What a match gets on top of the wrestling: ringside, the crew, gimmicks, taste, run-ins and a feud's build. */
+function matchExtras(world: World, ev: ScheduledEvent, seg: MatchSegment, sides: Wrestler[][], feud?: Feud): number {
+  // No luck in an estimate: nothing with a chance of happening happens.
+  const never = { chance: () => false } as unknown as Rng;
+  const all = sides.flat();
+  const crew = crewEffect(world, withCrew(world, ev, [seg])[0] as MatchSegment, all, never);
+  const win = seg.randomWinner || seg.winner === null ? undefined : seg.sides[seg.winner];
+  const built = seg.blowoff && feud ? buildUp(feud, win && (win.some((id) => feud.sideA.includes(id)) ? 0 : win.some((id) => feud.sideB.includes(id)) ? 1 : undefined)).bonus : 0;
+  // The crowd came for an advertised match.
+  const ads = showBuzz(world, { ...ev, card: [seg] }).bonus[seg.id] ?? 0;
+  return ads + managerPull(world, ev, seg) + crew.agent + crew.referee + relationInMatch(world, sides, never).rating
+    + gimmickBonus(world, all, false) + tasteBonus(world, ev, seg).bonus + factionRunInRating(world, ev, seg) + runInRating(world, ev, seg) + built;
+}
+
 export function estimateCard(world: World, ev: ScheduledEvent, card: Segment[]) {
   const dark = (s: Segment) => s.kind === 'match' && Boolean(s.dark);
   const mainIdx = card.reduce((m, s, i) => (dark(s) ? m : i), -1);
-  const segments = card.map((s, i) => estimateSegment(world, ev, s, i === mainIdx));
+  const segments = withCrew(world, ev, card).map((s, i) => estimateSegment(world, ev, s, i === mainIdx));
   const rated = card.map((s, i) => ({ kind: s.kind, minutes: s.minutes, entrance: entranceMinutes(s), rating: segments[i]?.rating ?? 0 })).filter((_, i) => segments[i] && !dark(card[i]));
   const show = rated.length ? rateShow(rated, ev.durationMinutes) : null;
   const aired = card.filter((s) => !dark(s));
+  if (show) {
+    // The mix this crowd wants and how big the show looks count too.
+    const p = world.promotions[ev.promotionId];
+    const mix = aired.length >= 3 ? mixVerdict(tasteAt(world, ev), aired).bonus : 0;
+    const gap = productionGap(p, productionOf(p, p.shows.find((t) => t.id === ev.templateId) ?? {}));
+    show.rating = round1(clamp(show.rating + mix + gap * 2));
+  }
   const used = aired.reduce((s, x) => s + slotMinutes(x), 0);
   const entrances = aired.reduce((s, x) => s + entranceMinutes(x), 0);
   return { segments, show, used, entrances, budget: Math.round(ev.durationMinutes * SHOW_TIME_SHARE) };
@@ -256,7 +295,9 @@ export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): C
         const when = rm.days === 7 ? 'last week' : `${rm.days} days ago`;
         if (rm.stale) add('warning', `This exact match happened ${when}. Unless it's the blowoff, has a new stipulation or the feud got hotter, the crowd will barely care.`);
       }
-      if (seg.winner === null && !seg.randomWinner && seg.finish !== 'no_contest') add('warning', 'No winner set: use "No contest" as the finish, or pick a winner.');
+      const noWinner = seg.finish === 'no_contest' || seg.finish === 'draw';
+      if (seg.winner === null && !seg.randomWinner && !noWinner) add('warning', 'No winner set: use "Draw" or "No contest" as the finish, or pick a winner.');
+      if (noWinner && seg.tournament) add('warning', `Nobody moves on in the tournament after a ${seg.finish === 'draw' ? 'draw' : 'no contest'}. You would have to book this match again.`);
       if (seg.blowoff) {
         const feud = seg.feudId ? world.feuds[seg.feudId] : seg.sides.length >= 2 ? findFeud(world, seg.sides[0], seg.sides.slice(1).flat()) : undefined;
         if (!feud || feud.endedDay !== undefined) add('error', 'A blowoff match needs an active feud between these wrestlers.');

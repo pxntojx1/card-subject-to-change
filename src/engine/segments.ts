@@ -10,6 +10,7 @@ import { shiftRelation } from './relationships';
 import { removeFromTeam, tagTeamOf } from './teams';
 import { findFeud, freshFeudHeat } from './booking';
 import { rosterForEvent } from './brands';
+import { worksFor } from './deals';
 import { clamp, newId, round1 } from './util';
 import { formatDate } from './calendar';
 
@@ -97,14 +98,16 @@ export function pendingTarget(world: World, p: PendingMatch, where: 'show' | 'sp
   return where === 'special' ? upcoming.find((e) => e.kind === 'special') : upcoming.find((e) => e.kind !== 'house_show') ?? upcoming[0];
 }
 
-/** Put a pending match on a card. */
-export function bookPending(world: World, id: string, where: 'show' | 'special') {
+/** Put a pending match on a card: the next show, the next special, or one show in particular. */
+export function bookPending(world: World, id: string, where: 'show' | 'special' | ScheduledEvent) {
   const p = world.pendingMatches?.find((x) => x.id === id);
   if (!p) return undefined;
-  const target = pendingTarget(world, p, where);
+  const target = typeof where === 'string' ? pendingTarget(world, p, where) : where;
   if (!target) return undefined;
-  const made = bookFeudMatch(world, p.promotionId, p.sides[0], p.sides[1], { after: target.day - 1, preferSpecial: where === 'special' });
-  world.pendingMatches = world.pendingMatches!.filter((x) => x.id !== id);
+  const made = bookFeudMatch(world, p.promotionId, p.sides[0], p.sides[1], { after: target.day - 1, preferSpecial: target.kind === 'special' });
+  // The promise stands until the match happens: taking it off the card doesn't make the fans forget.
+  p.deadline = Math.max(p.deadline ?? 0, target.day);
+  delete p.answer;
   return made?.event ?? target;
 }
 
@@ -138,7 +141,12 @@ export function dailyPendingMatches(world: World) {
   world.pendingMatches = world.pendingMatches.filter((p) => {
     if (!world.promotions[p.promotionId] || p.sides.flat().some((id) => !world.wrestlers[id] || world.wrestlers[id].retired)) return false;
     if (p.deadline === undefined || world.day <= p.deadline) return true;
-    if (booked(p)) return false;
+    if (booked(p)) return true;
+    // Nobody blames you for an injury: the promise waits until they're back.
+    const hurt = Math.max(0, ...p.sides.flat().map((id) => world.wrestlers[id].injuredUntil ?? 0));
+    if (hurt >= world.day) { p.deadline = hurt + 14; return true; }
+    // Someone who left can't keep it for you.
+    if (p.sides.flat().some((id) => !worksFor(world.wrestlers[id], p.promotionId))) return false;
     const promo = world.promotions[p.promotionId];
     for (const r of Object.keys(promo.popularity) as (keyof typeof promo.popularity)[]) promo.popularity[r] = Math.max(0, round1(promo.popularity[r] - (p.big ? 1.5 : 0.8)));
     const feud = p.feudId ? world.feuds[p.feudId] : undefined;

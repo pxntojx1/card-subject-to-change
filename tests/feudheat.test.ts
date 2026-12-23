@@ -24,7 +24,8 @@ describe('more feud heat', () => {
     m.runIns = [{ id: c.id, side: 0 }];
     ev.card = [m];
     advanceDays(w, ev.day - w.day + 1, { autoBookPlayer: true });
-    expect(w.feuds.fx.heat).toBeGreaterThan(30 * 0.9 + 0.1 - 3); // weekly cooling may also have run
+    // At most one week of cooling (x0.9) can have run on top of the run-in's +7.
+    expect(w.feuds.fx.heat).toBeGreaterThanOrEqual((30 + 7) * 0.9 - 0.2);
     const res = w.events[ev.id].result!.segments[0];
     expect(res.notes.some((n) => n.includes('heats up'))).toBe(true);
   });

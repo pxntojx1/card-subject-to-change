@@ -169,3 +169,31 @@ Nothing is promised yet. Where does it happen?|Todavía no se ha prometido nada.
 Let it go|Dejarlo pasar
 Nothing is promised until you say yes. Letting it go costs you nothing.|Nada está prometido hasta que digas que sí. Dejarlo pasar no te cuesta nada.
 `;
+
+export const TODO = `
+To do|Pendientes
+Show less|Ver menos
+Show all {n}|Ver todo ({n})
+{ev} has an empty card.|{ev} tiene la cartelera vacía.
+You promised the fans {a}.|Le prometiste al público {a}.
+{n} messages are waiting for your answer.|{n} mensajes esperan tu respuesta.
+1 message is waiting for your answer.|1 mensaje espera tu respuesta.
+{a}'s contract is running out.|El contrato de {a} está por terminar.
+The TV deal with {a} is running out.|El contrato de TV con {a} está por terminar.
+You promised {a} more TV time.|Le prometiste a {a} más tiempo en TV.
+You promised {a} a main event.|Le prometiste a {a} una lucha estelar.
+You promised {a} a title match.|Le prometiste a {a} una lucha por un título.
+You promised {a} some wins.|Le prometiste a {a} algunas victorias.
+You told the press: {x:t}|Le dijiste a la prensa: {x:t}
+The owner wants: {x:t}|El dueño quiere: {x:t}
+Matches you promised|Luchas que prometiste
+Add to this card|Añadir a esta cartelera
+Booked on {ev}|Programada en {ev}
+The fans are out of patience|Al público se le acabó la paciencia
+The fans will wait 1 more day|El público esperará 1 día más
+The fans will wait {n} more days|El público esperará {n} días más
+No winner set: use "Draw" or "No contest" as the finish, or pick a winner.|Falta el ganador: usa "Empate" o "Sin resultado" como final, o elige un ganador.
+Nobody moves on in the tournament after a draw. You would have to book this match again.|Nadie avanza en el torneo con un empate. Tendrías que programar esta lucha otra vez.
+Nobody moves on in the tournament after a no contest. You would have to book this match again.|Nadie avanza en el torneo sin un resultado. Tendrías que programar esta lucha otra vez.
+The match was a draw, so {a} keeps the {t}.|La lucha terminó en empate, así que {a} conserva el {t}.
+`;

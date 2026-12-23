@@ -60,8 +60,16 @@ function makeObjective(world: World, kind: ObjectiveKind, p: Promotion): Objecti
       const target = Math.round(p.money + PROFIT[p.size]);
       return { ...base, target, base: p.money, text: `Have ${formatMoney(target)} in the bank (+${formatMoney(PROFIT[p.size])})` };
     }
-    case 'great_show': return { ...base, target: SHOW_BAR[p.size], text: `Run a show rated ${SHOW_BAR[p.size]} or better` };
-    case 'great_match': return { ...base, target: MATCH_BAR[p.size], text: `Put on a match rated ${MATCH_BAR[p.size]} or better` };
+    case 'great_show':
+    case 'great_match': {
+      // The owner asks for more than your best of late, up to what a promotion this size should manage.
+      const show = kind === 'great_show';
+      const past = eventsOf(world, p.id).filter((e) => e.result && e.day >= world.day - QUARTER && e.kind !== 'house_show');
+      const best = Math.max(0, ...past.map((e) => (show ? e.result!.rating : Math.max(0, ...e.result!.segments.filter((s) => e.card?.some((c) => c.id === s.segmentId && c.kind === 'match')).map((s) => s.rating)))));
+      const bar = (show ? SHOW_BAR : MATCH_BAR)[p.size];
+      const target = best ? Math.min(bar, Math.max(bar - 20, Math.round(best + 3))) : bar;
+      return { ...base, target, text: show ? `Run a show rated ${target} or better` : `Put on a match rated ${target} or better` };
+    }
     case 'morale': return { ...base, target: 50, text: 'Keep average roster morale at 50 or more' };
     case 'tv': return { ...base, target: 1, text: 'Land a TV deal' };
     case 'media': return { ...base, target: 1, text: 'Keep every promise you make to the press' };

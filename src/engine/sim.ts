@@ -232,6 +232,19 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
 
   // Title changes.
   let titleChanged = false;
+  const defended = (t: NonNullable<typeof title>, reign: NonNullable<typeof title>['history'][number]) => {
+    reign.defenses++;
+    if (t.holderIds.length) (reign.defenseLog ??= []).push({
+      day: world.day, eventId: ev.id, eventName: ev.name, rating: Math.round(r.rating),
+      opponents: seg.sides.flat().filter((id) => !t.holderIds.includes(id)),
+    });
+  };
+  if (title && seg.winner === null && seg.finish === 'draw') {
+    // A draw means the champion keeps it.
+    const reign = title.history[title.history.length - 1];
+    if (title.holderIds.length && reign) { defended(title, reign); notes.push(`The match was a draw, so ${sideName(world, title.holderIds)} keeps the ${title.name}.`); }
+    title.prestige = round1(clamp(title.prestige + (r.rating - 55) / 40));
+  }
   if (title && seg.winner !== null) {
     const newHolders = seg.sides[seg.winner];
     const reign = title.history[title.history.length - 1];
@@ -243,11 +256,7 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
       titleChanged = true;
       notes.push(`NEW CHAMPION: ${newHolders.map((id) => world.wrestlers[id].name).join(' & ')} wins the ${title.name}!`);
     } else if (reign) {
-      reign.defenses++;
-      if (title.holderIds.length) (reign.defenseLog ??= []).push({
-        day: world.day, eventId: ev.id, eventName: ev.name, rating: Math.round(r.rating),
-        opponents: seg.sides.flat().filter((id) => !title.holderIds.includes(id)),
-      });
+      defended(title, reign);
     }
     // Great title matches raise prestige, bad ones lower it.
     title.prestige = round1(clamp(title.prestige + (r.rating - 55) / 40));
