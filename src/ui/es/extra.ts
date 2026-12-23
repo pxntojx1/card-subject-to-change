@@ -1,0 +1,86 @@
+/** Sentences that don't come from one engine file, `English|Spanish`. */
+export const EXTRA = `
+{a} is the No. 1 contender|{a} es el retador número 1
+{a} won the No. 1 contender's match at {b} and is next in line for the {c}.|{a} ganó la lucha por ser retador número 1 en {b} y es la siguiente oportunidad por el {c}.
+the {a} backstage promo|la promo entre bastidores de {a}
+the {a} face-off|el cara a cara de {a}
+the {a} challenge|el reto de {a}
+the {a} title promo|la promo por el título de {a}
+the {a} backstage scene|la escena entre bastidores de {a}
+the {a} attack|el ataque de {a}
+the {a} contract signing|la firma de contrato de {a}
+the {a} debut or return|el debut o regreso de {a}
+the {a} video package|el video de {a}
+the {a} open challenge|el reto abierto de {a}
+the {a} pull-apart brawl|la pelea campal de {a}
+the {a} the save|el rescate de {a}
+the {a} betrayal|la traición de {a}
+{a} a week for {b:t}|{a} a la semana durante {b}
+{a} per show for {b:t}|{a} por show durante {b}
+{a} a week exclusive for {b:t}|{a} a la semana en exclusiva durante {b}
+{a} per show exclusive for {b:t}|{a} por show en exclusiva durante {b}
+{a} a week non-exclusive for {b:t}|{a} a la semana sin exclusividad durante {b}
+{a} per show non-exclusive for {b:t}|{a} por show sin exclusividad durante {b}
+{a} joined.|{a} se unió.
+{a} retired.|{a} se retiró.
+{a} arrested|Arrestaron a {a}
+{a} injured|{a} se lesionó
+{a} is tired of losing|{a} no quiere perder más
+{a} wants more TV time|{a} quiere más tiempo en la tele
+{a} wants a bigger push|{a} quiere más protagonismo
+{a} wants a raise|{a} quiere un aumento
+{a} wants a title shot|{a} quiere una oportunidad por el título
+{a} changed hands {b:t}.|{a} cambió de manos {b}.
+{a} is on {b} a week until {c:t}.|{a} cobra {b} a la semana hasta el {c}.
+{a} is on {b} per show until {c:t}.|{a} cobra {b} por show hasta el {c}.
+A classic|Un clásico
+The card is empty. Add a match or a segment, or let the assistant book it and adjust.|La cartelera está vacía. Añade una lucha o un segmento, o deja que tu asistente la arme y ajústala.
+Technique|Técnica
+Brawling|Golpeo
+Aerial|Vuelo
+Selling|Venta
+Safety|Seguridad
+Stamina|Resistencia
+Strength|Fuerza
+Agility|Agilidad
+Toughness|Dureza
+Acting|Actuación
+Even-tempered|Tranquilo
+Hot-headed|Explosivo
+{a} deal ends in {b:t}|el contrato con {a} termina en {b}
+{a} deal ends today|el contrato con {a} termina hoy
+PPV and streaming|PPV y streaming
+injury|lesión
+your home region|tu región
+broadcast|señal abierta
+no_contest|sin resultado
+double_dq|doble descalificación
+double_countout|doble conteo
+time_limit|límite de tiempo
+clean|limpia
+episode|episodio
+Count-out|Conteo fuera del ring
+cheat|con trampa
+interference|interferencia
+squash|paliza
+Dream main event|Estelar soñada
+Two elite workers (90), huge stars (85 pop), hot feud, world title, 25 min|Dos luchadores de élite (90), estrellas enormes (85 de pop.), feudo caliente, título mundial, 25 min
+Great workers, unknown|Grandes luchadores, desconocidos
+Elite in-ring (88) but indie-level popularity (25), 20 min, no feud|Élite en el ring (88) pero popularidad de circuito independiente (25), 20 min, sin feudo
+Big stars, limited workers|Grandes estrellas, luchadores limitados
+Popular (85) but poor in-ring (45) attractions, 15 min|Atracciones populares (85) pero flojas en el ring (45), 15 min
+Solid midcard|Media cartelera sólida
+Average workers (60), average popularity (50), 12 min|Luchadores medios (60), popularidad media (50), 12 min
+Undercard filler|Relleno de cartelera
+Below-average workers (40), low popularity (20), 8 min|Luchadores por debajo de la media (40), poca popularidad (20), 8 min
+Rookies, too long|Novatos, demasiado larga
+Green workers (30, stamina 30) asked to go 20 min|Luchadores verdes (30, resistencia 30) a los que se les piden 20 min
+Elite carries rookie|La élite lleva a un novato
+Elite worker (90) with a green rookie (35), 12 min|Luchador de élite (90) con un novato verde (35), 12 min
+Elite, rushed|Élite, con prisa
+Elite workers (90) given only 4 minutes|Luchadores de élite (90) con solo 4 minutos
+Star squash|Paliza de una estrella
+Top star (85 pop) squashes a jobber in 3 min|Una gran estrella (85 de pop.) aplasta a un jobber en 3 min
+Good match, DQ finish|Buena lucha, final por descalificación
+Solid upper-midcard (72), 15 min, but a DQ finish|Media cartelera alta y sólida (72), 15 min, pero con final por descalificación
+`;

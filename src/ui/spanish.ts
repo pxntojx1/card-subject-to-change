@@ -24,7 +24,7 @@ Family, old friendships, things you can't take back. It needs history.|Familia, 
 Mockery|Burla
 Laughing at the other side. A heel's favourite game.|Reírse del otro lado. El juego favorito de un heel.
 Respect|Respeto
-Kind words and a handshake. Good for reputations, bad for bad blood.|Palabras amables y un apretón de manos. Bueno para la reputación, malo para la rivalidad.
+Kind words and a handshake. Good for reputations, bad for bad blood.|Palabras amables y un apretón de manos. Bueno para la reputación, malo para el feudo.
 The match ahead|La lucha que viene
 Selling a match that is already booked. It works like free advertising.|Vender una lucha que ya está programada. Funciona como publicidad gratis.
 The last word|La última palabra
@@ -32,7 +32,7 @@ One line, mic down, music.|Una frase, micrófono al suelo, música.
 A little momentum for whoever gets it.|Un poco de impulso para quien la tenga.
 Walks away|Se va
 They leave the other side standing there. Unfinished business.|Dejan al otro lado plantado. Asunto pendiente.
-Little heat now, but the feud's next segment hits harder.|Poco calor ahora, pero el próximo segmento de la rivalidad pega más fuerte.
+Little heat now, but the feud's next segment hits harder.|Poco calor ahora, pero el próximo segmento del feudo pega más fuerte.
 Staredown|Duelo de miradas
 Nose to nose. Nobody blinks.|Nariz con nariz. Nadie parpadea.
 Heat without giving anything away. Nobody comes out on top.|Calor sin regalar nada. Nadie sale ganando.
@@ -43,13 +43,13 @@ Someone stands tall|Alguien queda de pie
 It gets physical and one side is left lying.|Se llega a los golpes y un lado queda en el suelo.
 Momentum for the winner, less for the loser. Small injury risk.|Impulso para quien gana, menos para quien pierde. Pequeño riesgo de lesión.
 One side is getting beaten down until help arrives.|Un lado recibe una paliza hasta que llega la ayuda.
-A big pop for whoever runs in, and a feud with the side they run off.|Gran ovación para quien llega, y una rivalidad con el lado que ahuyenta.
+A big pop for whoever runs in, and a feud with the side they run off.|Gran ovación para quien llega, y un feudo con el lado que ahuyenta.
 A cheap shot from behind when it looked over.|Un golpe por la espalda cuando parecía que había terminado.
 Huge heat. The victim gets sympathy, and can get hurt.|Muchísimo calor. La víctima se gana al público, y puede lesionarse.
 Fists fly until security and half the locker room pull them apart.|Vuelan los puños hasta que seguridad y medio vestuario los separan.
 Huge heat and nobody comes out on top. Either side can get hurt.|Muchísimo calor y nadie sale ganando. Cualquiera puede lesionarse.
 They were on the same side. Not any more.|Estaban del mismo lado. Ya no.
-The hottest start a feud can get, if they really were partners or friends.|El inicio más caliente para una rivalidad, si de verdad eran compañeros o amigos.
+The hottest start a feud can get, if they really were partners or friends.|El inicio más caliente para un feudo, si de verdad eran compañeros o amigos.
 How it starts|Cómo empieza
 What it's about|De qué trata
 How it ends|Cómo termina
@@ -71,7 +71,7 @@ Who is doing the beating?|¿Quién da la paliza?
 Who turns on the other?|¿Quién traiciona a quién?
 Nobody comes out on top with this ending.|Con este final nadie sale ganando.
 Afterwards|Después
-In this feud|En esta rivalidad
+In this feud|En este feudo
 Best at {lo}-{hi} minutes.|Funciona mejor en {lo}-{hi} minutos.
 Somebody can get hurt.|Alguien puede lesionarse.
 Who leads it|Quién lo lleva
@@ -103,7 +103,7 @@ Away from the crowd, a weak talker looks fine.|Lejos del público, quien no sabe
 A talker this good should be in front of the crowd.|Alguien que habla así de bien debería estar frente al público.
 The crowd won't see it coming.|El público no lo verá venir.
 They were on TV in the last {n} days. No surprise at all.|Salieron en TV en los últimos {n} días. No es ninguna sorpresa.
-With a feud this hot, the crowd wants to hear about the rival.|Con una rivalidad tan caliente, el público quiere oír hablar del rival.
+With a feud this hot, the crowd wants to hear about the rival.|Con un feudo tan caliente, el público quiere oír hablar del rival.
 Champion and challenger. This is what it's all for.|Campeón y retador. Para esto es todo.
 There is gold in the room.|Hay oro en juego.
 Nobody here is near a title.|Nadie aquí está cerca de un título.
@@ -112,7 +112,7 @@ They wrestled {n} days ago. It still stings.|Lucharon hace {n} días. Todavía d
 They haven't wrestled in the last four weeks. Which match?|No han luchado en las últimas cuatro semanas. ¿Cuál lucha?
 They know each other too well.|Se conocen demasiado bien.
 They have real history. Every word lands.|Tienen historia de verdad. Cada palabra pega.
-The feud is hot enough for it to feel real.|La rivalidad está tan caliente que se siente real.
+The feud is hot enough for it to feel real.|El feudo está tan caliente que se siente real.
 They have no history. It comes out of nowhere.|No tienen historia. Sale de la nada.
 There is nobody to laugh at.|No hay de quién burlarse.
 It takes charisma to be funny.|Hace falta carisma para ser gracioso.
@@ -127,7 +127,7 @@ Two people this heated, inches apart. The place holds its breath.|Tanto odio a c
 They already have a match booked at {ev}.|Ya tienen una lucha programada en {ev}.
 An open challenge with a title on the line.|Un reto abierto con un título en juego.
 An open challenge means more with a title.|Un reto abierto vale más con un título.
-A feud this hot deserves a big match.|Una rivalidad tan caliente merece una gran lucha.
+A feud this hot deserves a big match.|Un feudo tan caliente merece una gran lucha.
 Nobody is asking for this match yet.|Nadie está pidiendo esta lucha todavía.
 Hard to believe they could leave someone that big lying.|Cuesta creer que dejen en el suelo a una figura tan grande.
 Nobody comes to make the save.|Nadie llega al rescate.
@@ -142,23 +142,23 @@ They ended a segment this way not long ago. The crowd has seen it.|Hace poco ter
 It's always the same side on top. The crowd stops believing in the other.|Siempre gana el mismo lado. El público deja de creer en el otro.
 Last time somebody walked away. Now it gets answered.|La última vez alguien se fue. Ahora llega la respuesta.
 Payback for last time.|La revancha de la última vez.
-The feud keeps climbing.|La rivalidad sigue subiendo.
+The feud keeps climbing.|El feudo sigue subiendo.
 A step back after how it ended last time.|Un paso atrás después de cómo terminó la última vez.
 Weeks of build paid off.|Las semanas de preparación dieron fruto.
 After weeks of being beaten down, they got the last laugh.|Tras semanas de palizas, ríe mejor quien ríe al último.
 The segment dragged.|El segmento se hizo largo.
 It felt rushed.|Se sintió apurado.
 Scripted word for word: safe, but it sounded rehearsed.|Con guion palabra por palabra: seguro, pero sonó ensayado.
-A new rivalry: {a} vs {b}.|Una nueva rivalidad: {a} vs {b}.
+A new rivalry: {a} vs {b}.|Un nuevo feudo: {a} vs {b}.
 {t} are finished.|{t} se acabó.
-The handshake took some of the heat out of the feud.|El apretón de manos le quitó algo de calor a la rivalidad.
+The handshake took some of the heat out of the feud.|El apretón de manos le quitó algo de calor al feudo.
 {a} is injured from the attack and out about {n} weeks.|{a} se lesionó en el ataque y estará fuera unas {n} semanas.
 {a} is injured from the attack and out about {n} week.|{a} se lesionó en el ataque y estará fuera alrededor de {n} semana.
 {a} vs {b} is set. You choose where it happens.|{a} vs {b} queda pactado. Tú eliges dónde se hace.
 {x} wants to answer the open challenge from {a}.|{x} quiere responder al reto abierto de {a}.
 It sold tickets for {ev}.|Vendió boletos para {ev}.
-Feud heat unchanged ({n}).|El calor de la rivalidad no cambió ({n}).
-Feud heat {d} (now {n}).|Calor de la rivalidad {d} (ahora {n}).
+Feud heat unchanged ({n}).|El calor del feudo no cambió ({n}).
+Feud heat {d} (now {n}).|Calor del feudo {d} (ahora {n}).
 {a} turned on {b}.|{a} traicionó a {b}.
 The segment needs someone to lead it.|El segmento necesita a alguien que lo lleve.
 "{x:t}" needs someone on the other side.|"{x:t}" necesita a alguien del otro lado.

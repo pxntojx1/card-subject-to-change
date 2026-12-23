@@ -11,7 +11,7 @@ describe('spanish dictionary', () => {
   it('handles dates and numbers, keeps spacing', () => {
     expect(translate('Tue, Mar 16, 2027')).toBe('Mar, 16 mar 2027');
     expect(translate(' Roster ')).toBe(' Plantilla ');
-    expect(translate('24 wrestlers, ratings for United States')).toBe('24 luchadores, calificaciones para United States');
+    expect(translate('24 wrestlers, ratings for United States')).toBe('24 luchadores, calificaciones para Estados Unidos');
     expect(translate('Jake Kane')).toBe('Jake Kane');
   });
 });

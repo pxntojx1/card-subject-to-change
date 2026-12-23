@@ -126,10 +126,12 @@ export function weeklyRetirements(world: World) {
       if (big && pid) incidentPost(world, `retire:${w.id}`, pid, 'insider', ['{n} has retired. What a career.', 'End of an era: {n} is hanging up the boots.'], 'neutral', { n: w.name }, w);
       continue;
     }
+    const reasons = retirementRisk(world, w).reasons.slice(1).join(', ');
+    const why = reasons ? reasons.charAt(0).toUpperCase() + reasons.slice(1) : 'Time catches up with everyone';
     w.retireTalkDay = world.day;
     addInbox(world, {
       category: 'roster', title: `${w.name} is thinking about retiring`,
-      body: `${w.name} (${ageOf(w, world.day)}) came to the office. ${retirementRisk(world, w).reasons.slice(1).join(', ') || 'Time catches up with everyone'}. They're ready to call it a career.`,
+      body: `${w.name} (${ageOf(w, world.day)}) came to the office. ${why}. They're ready to call it a career.`,
       ref: { type: 'wrestler', id: w.id }, topic: `retire:${w.id}`,
       actions: [
         { id: 'ret_farewell', label: 'Give them a farewell match' },

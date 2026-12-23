@@ -912,6 +912,11 @@ const CLOSE: Record<PostMood, string[]> = {
   hype: ['WHAT A NIGHT!', 'I can\'t breathe.', 'Never stop.', 'This is why I watch.', 'Unbelievable.', 'Peak.', 'Chills everywhere.'],
 };
 
+/** Every bank by name, for the Spanish version of the feed. */
+export const SOCIAL_LINES = T;
+export const SOCIAL_OPEN = OPEN;
+export const SOCIAL_CLOSE = CLOSE;
+
 function compose(rng: Rng, text: string, mood: PostMood, author: PostAuthor, tag?: string): string {
   if (author.kind === 'fan') {
     if (rng.chance(0.3)) text = `${rng.pick(OPEN[mood])} ${text}`;

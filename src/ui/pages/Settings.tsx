@@ -26,7 +26,7 @@ export function SettingsPage({ world, refresh, go, slot }: GameCtx & { slot: str
           <option value="en">English</option>
           <option value="es">Español</option>
         </select>
-        <p className="small muted">{getLang() === 'es' ? 'Spanish covers menus, buttons and labels. Stories, news and messages written by the game are still in English.' : 'Español covers menus, buttons and labels. Stories and news stay in English for now.'}</p>
+        <p className="small muted">{getLang() === 'es' ? 'Spanish covers the whole game: menus, stories, news and posts. Names of people, shows and titles stay as they are.' : 'Español covers the whole game: menus, stories, news and posts.'}</p>
       </Panel>
 
       <Panel title="Your save">

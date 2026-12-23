@@ -87,7 +87,7 @@ export function MovesPanel({ world, w, refresh }: Pick<GameCtx, 'world' | 'refre
       <div className="panel-head"><h3>Moves</h3></div>
       <div className="move-row">
         <span className="small muted">Finisher</span>
-        <strong className="move-name">{m.finisher.name}</strong>
+        <strong className="move-name" data-no-i18n>{m.finisher.name}</strong>
         <span className="small muted">{MOVES[m.finisher.move]?.label}</span>
         {mine && <button className="linkish small" aria-expanded={edit === 'finisher'} onClick={() => open('finisher')}>Change</button>}
       </div>
@@ -100,7 +100,7 @@ export function MovesPanel({ world, w, refresh }: Pick<GameCtx, 'world' | 'refre
         : 'The more matches it ends, the more the crowd believes in it. Kick-outs use that up.'}</p>
       <div className="move-row">
         <span className="small muted">Signature</span>
-        <strong className="move-name">{m.signature.name}</strong>
+        <strong className="move-name" data-no-i18n>{m.signature.name}</strong>
         <span className="small muted">{MOVES[m.signature.move]?.label}</span>
         {mine && <button className="linkish small" aria-expanded={edit === 'signature'} onClick={() => open('signature')}>Change</button>}
       </div>
