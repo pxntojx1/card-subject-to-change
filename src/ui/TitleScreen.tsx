@@ -4,6 +4,7 @@ import { Icon } from './art';
 import { setTheme, useTheme } from './theme';
 import { useState } from 'react';
 import type { SaveMeta } from './storage';
+import { CopyReport } from './ErrorBoundary';
 
 interface Props {
   saves: SaveMeta[];
@@ -11,6 +12,10 @@ interface Props {
   onNew: () => void;
   onDelete: (slot: string) => void;
   onExport: (slot: string) => void;
+  /** The save just picked would not open. */
+  broken?: boolean;
+  /** Brings back a save's older copy as a new save. */
+  onRestore: (slot: string) => Promise<boolean>;
   /** Resolves to an error message, or '' when the save was added. */
   onImport: (file: File) => Promise<string>;
 }
@@ -27,8 +32,8 @@ function ago(ts: number) {
 }
 
 /** First screen: start a new save or pick one up. */
-export function TitleScreen({ saves, onLoad, onNew, onDelete, onExport, onImport }: Props) {
-  const [view, setView] = useState<'menu' | 'load'>('menu');
+export function TitleScreen({ saves, broken, onLoad, onNew, onDelete, onExport, onImport, onRestore }: Props) {
+  const [view, setView] = useState<'menu' | 'load'>(broken ? 'load' : 'menu');
   const [deleting, setDeleting] = useState<string | null>(null);
   const [importMsg, setImportMsg] = useState('');
   const latest = saves[0];
@@ -68,6 +73,7 @@ export function TitleScreen({ saves, onLoad, onNew, onDelete, onExport, onImport
               <button className="pill ghost" onClick={() => { setView('menu'); setDeleting(null); setImportMsg(''); }}>Back</button>
             </div>
             <p className="small muted">Saves live in this browser. To play on another site or computer, export a save here and import it there.</p>
+            {broken && <div className="notice" role="alert"><span>That save would not open. Bring back its older copy if it has one, or export it and send it along with the details.</span><CopyReport /></div>}
             {saves.length === 0 && <p className="small">No saves in this browser yet.</p>}
             <ul className="save-list">
               {saves.map((s) => (
@@ -76,6 +82,7 @@ export function TitleScreen({ saves, onLoad, onNew, onDelete, onExport, onImport
                   <div className="save-info">
                     <strong>{s.promotion}</strong>
                     <span className="small muted">{s.date} · {s.money} · saved {ago(s.savedAt)}</span>
+                    {s.backup && <button className="linkish small" title="Adds it to this list as a save of its own" onClick={async () => { setImportMsg((await onRestore(s.slot)) ? 'Imported the older copy.' : 'There is no older copy to bring back.'); }}>{`Bring back the copy from ${s.backup.date}`}</button>}
                   </div>
                   {deleting === s.slot ? (
                     <span className="save-confirm">

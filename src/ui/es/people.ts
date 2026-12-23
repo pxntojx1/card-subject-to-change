@@ -465,7 +465,7 @@ They liked the old act, and some fans miss it.|Le gustaba su personaje anterior,
 Expect it to take a month to catch on.|Tardará más o menos un mes en cuajar.
 // retirement.ts
 {a:t} years old|{a} años de edad
-the body is slowing down|el cuerpo ya no responde igual
+The body is slowing down|El cuerpo ya no responde igual
 a long injury|una lesión larga
 no job|sin trabajo
 going nowhere|sin rumbo

@@ -96,4 +96,24 @@ retired at {a} from {b} on {c:t}. Legacy: {d}.|se retiró a los {a} años de {b}
 retired at {a} on {c:t}. Legacy: {d}.|se retiró a los {a} años el {c}. Legado: {d}.
 They want about {a} of a TV show spent on talking and angles, and {b} of a special.|Quieren más o menos el {a} de un show de TV en promos y ángulos, y el {b} de un especial.
 Matches, promos and hardcore stipulations that suit this taste rate higher; ones that don't, rate lower.|Las luchas, promos y estipulaciones hardcore que encajan con este gusto puntúan más; las que no, menos.
+The body is slowing down.|El cuerpo ya no responde igual.
+Copy the details|Copiar los detalles
+Copied|Copiado
+Bug report|Informe del error
+This page broke|Esta página se rompió
+The rest of the game still works. If it keeps happening, copy the details and send them along with your save so it can be fixed. Once you have played a week, the main menu can also bring back an older copy of it, under Load save.|El resto del juego sigue funcionando. Si vuelve a pasar, copia los detalles y mándalos junto con tu partida para poder arreglarlo. Cuando lleves una semana jugada, el menú principal también puede recuperar una copia anterior, en Cargar partida.
+Reload the game|Recargar el juego
+Go to the Office|Ir a la Oficina
+Go to the main menu|Ir al menú principal
+This browser isn't storing your save, so closing the page would lose it. Export it before you go.|Este navegador no está guardando tu partida, así que se perdería al cerrar la página. Expórtala antes de irte.
+Something broke while that day was being played, so the game went back to your last save. Try the day again.|Algo se rompió mientras se jugaba ese día, así que el juego volvió a tu última partida guardada. Vuelve a jugar el día.
+That save would not open. Bring back its older copy if it has one, or export it and send it along with the details.|Esa partida no se pudo abrir. Recupera su copia anterior si la tiene, o expórtala y mándala junto con los detalles.
+Bring back the copy from {a:t}|Recuperar la copia del {a}
+Adds it to this list as a save of its own|La añade a esta lista como una partida aparte
+Imported the older copy.|Copia anterior recuperada.
+There is no older copy to bring back.|No hay ninguna copia anterior que recuperar.
+This browser has no room for that save. Delete one you no longer play, or allow storage for this site.|Este navegador no tiene espacio para esa partida. Borra alguna que ya no juegues, o permite que este sitio guarde datos.
+Report a problem|Informar de un problema
+Copy the details, say what you were doing, and send them with your save. They hold the game version, the page, the date in your save and any errors, and nothing about you.|Copia los detalles, cuenta qué estabas haciendo y mándalos con tu partida. Incluyen la versión del juego, la página, la fecha de tu partida y los errores, y nada sobre ti.
+Version|Versión
 `;

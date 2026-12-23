@@ -4,7 +4,9 @@ import { type Alignment, type Gender, type NewWrestler, type Style, DUTIES, GOD_
 import { Panel } from '../components';
 import { setTheme, useTheme } from '../theme';
 import { type Lang, getLang, setLang } from '../i18n';
-import { exportSave, saveWorld } from '../storage';
+import { exportWorld } from '../storage';
+import { CopyReport } from '../ErrorBoundary';
+import { VERSION } from '../report';
 
 const STYLES: Style[] = ['technician', 'brawler', 'highflyer', 'powerhouse', 'allrounder', 'entertainer', 'hardcore'];
 
@@ -31,8 +33,14 @@ export function SettingsPage({ world, refresh, go, slot }: GameCtx & { slot: str
 
       <Panel title="Your save">
         <p className="small muted">Download this save as a file to keep a backup or move it to another browser. Load it from Load save on the main menu.</p>
-        <button className="pill" disabled={!slot} onClick={async () => { if (!slot) return; await saveWorld(world, slot); await exportSave(slot); setExported(true); }}>Export save</button>
+        <button className="pill" disabled={!slot} onClick={async () => { await exportWorld(world); setExported(true); }}>Export save</button>
         {exported && <p className="small pos">Saved to your downloads.</p>}
+      </Panel>
+
+      <Panel title="Report a problem">
+        <p className="small muted">Copy the details, say what you were doing, and send them with your save. They hold the game version, the page, the date in your save and any errors, and nothing about you.</p>
+        <CopyReport world={world} />
+        <p className="small muted">Version <span data-no-i18n>{VERSION}</span></p>
       </Panel>
 
       <Panel title="Assistant">

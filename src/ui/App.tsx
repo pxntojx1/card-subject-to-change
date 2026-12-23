@@ -11,7 +11,9 @@ import { type Segment, duePress, quickPress, pressQuestions, delegatePress, unse
   type World, type Post, needsAnswer, cardIssues, advanceDay, createGame, formatDate, formatMoney, eventsOn, startWorld, migrateWorld,
   pendingToDecide,
 } from '../engine';
-import { type SaveMeta, deleteSave, exportSave, importSave, listSaves, loadWorld, newSlot, saveWorld } from './storage';
+import { type SaveMeta, deleteSave, exportSave, exportWorld, importSave, keepStorage, listSaves, loadWorld, newSlot, restoreBackup, saveWorld } from './storage';
+import { CopyReport, ErrorBoundary } from './ErrorBoundary';
+import { noteError, setReportPage } from './report';
 import { TitleScreen } from './TitleScreen';
 import { NewGame } from './NewGame';
 import { Dashboard } from './pages/Dashboard';
@@ -108,7 +110,7 @@ export function App() {
     const stack = [...n.stack.slice(0, n.i + 1), p].slice(-60);
     return { stack, i: stack.length - 1 };
   }), []);
-  const resetNav = () => setNav({ stack: [{ name: 'dashboard' }], i: 0 });
+  const resetNav = useCallback(() => setNav({ stack: [{ name: 'dashboard' }], i: 0 }), []);
   const canBack = nav.i > 0;
   const canForward = nav.i < nav.stack.length - 1;
   const back = useCallback(() => setNav((n) => (n.i > 0 ? { ...n, i: n.i - 1 } : n)), []);
@@ -128,6 +130,9 @@ export function App() {
   const [dayFx, setDayFx] = useState<{ day: number; posts: Post[]; then?: Page } | null>(null);
   /** A message someone is waiting on that arrived while our show was on: opened on the next Advance. */
   const [pendingMsg, setPendingMsg] = useState<string | null>(null);
+  /** Whether the browser is really storing the save. */
+  const [saving, setSaving] = useState(true);
+  const [problem, setProblem] = useState<'load' | 'day' | null>(null);
 
   useEffect(() => {
     listSaves().then((s) => { setSaves(s); setLoading(false); });
@@ -135,15 +140,38 @@ export function App() {
 
   const refresh = useCallback(() => {
     setVersion((v) => v + 1);
-    if (world && slot) void saveWorld(world, slot);
+    if (world && slot) void saveWorld(world, slot).then(setSaving);
   }, [world, slot]);
 
   const load = async (s: string) => {
     setLoading(true);
-    const w = await loadWorld(s);
-    if (w) { setWorld(migrateWorld(w)); setSlot(s); resetNav(); }
+    setProblem(null);
+    try {
+      const w = await loadWorld(s);
+      if (w) { setWorld(migrateWorld(w)); setSlot(s); resetNav(); keepStorage(); }
+    } catch (e) {
+      noteError(e, 'loading a save');
+      setProblem('load');
+    }
     setLoading(false);
   };
+
+  /**
+   * A day that broke halfway leaves the world half changed: go back to the last save, taken before it.
+   * New dice, so playing the day again doesn't have to break the same way.
+   */
+  const recover = useCallback(async (e: unknown) => {
+    noteError(e, 'playing a day');
+    setBusy(false);
+    setDayFx(null);
+    setProblem('day');
+    const w = slot ? await loadWorld(slot) : undefined;
+    if (!w) return;
+    w.rngState = (w.rngState + 0x9e3779b9) >>> 0;
+    setWorld(migrateWorld(w));
+    resetNav();
+  }, [slot, resetNav]);
+
   const toMenu = async () => {
     if (world && slot) await saveWorld(world, slot);
     setWorld(null);
@@ -166,7 +194,8 @@ export function App() {
     setTimeout(() => {
       const seen = new Set(world.inbox.map((m) => m.id));
       const playedDay = world.day;
-      const res = advanceDay(world);
+      let res: ReturnType<typeof advanceDay>;
+      try { res = advanceDay(world); } catch (e) { void recover(e); return; }
       if (res.status === 'needs_booking') setPage({ name: 'booking', id: res.eventId });
       else if (res.status === 'press') setPressId(res.pressId);
       else {
@@ -181,7 +210,7 @@ export function App() {
       setBusy(false);
       refresh();
     }, 10);
-  }, [world, refresh, pendingMsg]);
+  }, [world, refresh, pendingMsg, recover]);
 
   /** The top button (Advance, Book the show or Run show): Space presses it. */
   const nextBtn = useRef<HTMLButtonElement>(null);
@@ -219,11 +248,13 @@ export function App() {
 
   // Names can change any day (new talent, a renamed show); in Spanish the translator has to know them before the page is drawn.
   if (world && getLang() === 'es') keepNames(worldNames(world));
+  setReportPage(world ? page.name : creating ? 'new save' : 'title screen');
 
   if (loading) return <div className="splash">Loading…</div>;
   if (!world && !creating) {
     return (
-      <TitleScreen saves={saves} onLoad={(s) => void load(s)} onNew={() => setCreating(true)}
+      <TitleScreen saves={saves} broken={problem === 'load'} onLoad={(s) => void load(s)} onNew={() => setCreating(true)}
+        onRestore={async (s) => { const to = await restoreBackup(s); setSaves(await listSaves()); return Boolean(to); }}
         onDelete={(s) => { void deleteSave(s).then(listSaves).then(setSaves); }}
         onExport={(s) => void exportSave(s)}
         onImport={async (f) => { const err = await importSave(f); setSaves(await listSaves()); return err; }} />
@@ -233,7 +264,7 @@ export function App() {
     return (
       <NewGame
         onBack={() => setCreating(false)}
-        onStart={(w) => { const s = newSlot(); setWorld(w); setSlot(s); setCreating(false); resetNav(); void saveWorld(w, s); }}
+        onStart={(w) => { const s = newSlot(); setWorld(w); setSlot(s); setCreating(false); resetNav(); keepStorage(); void saveWorld(w, s).then(setSaving); }}
         createDefault={(seed, promotionId, matchStyle) => createGame({ seed, playerPromotionId: promotionId, matchStyle })}
         startImported={startWorld}
       />
@@ -254,7 +285,8 @@ export function App() {
   /** Play today with our show on it, then watch it live. */
   const runShow = (id: string) => {
     const seen = new Set(world.inbox.map((m) => m.id));
-    const r = advanceDay(world);
+    let r: ReturnType<typeof advanceDay>;
+    try { r = advanceDay(world); } catch (e) { void recover(e); return; }
     if (r.status === 'press') { setPressId(r.pressId); refresh(); return; }
     if (r.status === 'needs_booking') { setPage({ name: 'booking', id: r.eventId }); refresh(); return; }
     const waiting = world.inbox.find((m) => !seen.has(m.id) && needsAnswer(m));
@@ -344,7 +376,21 @@ export function App() {
               </div>
             ); })()}
         </header>
+        {!saving && (
+          <div className="notice" role="status">
+            <span>This browser isn't storing your save, so closing the page would lose it. Export it before you go.</span>
+            <button className="pill small-pill" onClick={() => void exportWorld(world)}>Export save</button>
+          </div>
+        )}
+        {problem === 'day' && (
+          <div className="notice" role="alert">
+            <span>Something broke while that day was being played, so the game went back to your last save. Try the day again.</span>
+            <CopyReport world={world} />
+            <button className="pill ghost small-pill" onClick={() => setProblem(null)}>Close</button>
+          </div>
+        )}
         <main ref={mainRef}>
+          <ErrorBoundary world={world} resetKey={`${slot}:${nav.i}:${page.name}:${'id' in page ? page.id : ''}`} escape={page.name === 'dashboard' ? { label: 'Go to the main menu', run: () => void toMenu() } : { label: 'Go to the Office', run: () => setPage({ name: 'dashboard' }) }}>
           {page.name === 'dashboard' && <Dashboard {...ctx} />}
           {page.name === 'inbox' && <InboxPage {...ctx} openId={page.id} key={page.id ?? 'inbox'} />}
           {page.name === 'calendar' && <CalendarPage {...ctx} />}
@@ -380,6 +426,7 @@ export function App() {
           {page.name === 'legends' && <LegendsPage {...ctx} />}
           {page.name === 'academy' && <AcademyPage {...ctx} />}
           {page.name === 'promotion' && <PromotionPage {...ctx} id={page.id} key={page.id} />}
+          </ErrorBoundary>
         </main>
       </div>
 

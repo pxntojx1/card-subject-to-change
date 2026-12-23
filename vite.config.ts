@@ -1,3 +1,5 @@
+import { execSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { type Plugin, defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { viteSingleFile } from 'vite-plugin-singlefile';
@@ -17,9 +19,16 @@ const escapeReplacementChar = (): Plugin => ({
   },
 });
 
+/** Which commit a build came from, for bug reports. */
+const build = () => {
+  if (process.env.VERCEL_GIT_COMMIT_SHA) return process.env.VERCEL_GIT_COMMIT_SHA.slice(0, 7);
+  try { return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { return ''; }
+};
+
 // SINGLEFILE=1 builds one self-contained index.html (used for shareable previews).
 export default defineConfig({
   plugins: [react(), ...(process.env.SINGLEFILE ? [viteSingleFile()] : []), escapeReplacementChar()],
+  define: { __VERSION__: JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version), __BUILD__: JSON.stringify(build()) },
   // Some tests simulate months of play; give them room on slow machines.
   test: { include: ['tests/**/*.test.ts'], testTimeout: 30_000 },
 });
