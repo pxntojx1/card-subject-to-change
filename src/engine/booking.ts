@@ -10,6 +10,7 @@ import { matchupKey } from './matchups';
 import { bestAim } from './ratings/aim';
 import { matchStyleOf, matchTypeFit } from './ratings/match';
 import { RULES, formatOf, matchKey, stakeProblem } from './matchrules';
+import { pushed } from './renewal';
 import { bookedElsewhere, worksFor } from './deals';
 import { tasteAt, tasteOf } from './product';
 
@@ -100,7 +101,8 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
   // Jitter the pecking order a little so the AI doesn't book the same matches every week.
   // Promised wrestlers jump the queue so they get on the show.
   const boost = (w: Wrestler) => (owed(w, 'usage') || owed(w, 'wins') ? 40 : owed(w, 'push') || owed(w, 'title_shot') ? 25 : 0);
-  const jitter = new Map(rosterForEvent(world, ev).map((w) => [w, drawRating(w, region) + rng.normal(0, 6) + boost(w)]));
+  const promo = world.promotions[ev.promotionId];
+  const jitter = new Map(rosterForEvent(world, ev).map((w) => [w, drawRating(w, region) + rng.normal(0, 6) + boost(w) + (pushed(promo, w.id) ? 8 : 0)]));
   const roster = [...jitter.keys()].sort((a, b) => jitter.get(b)! - jitter.get(a)!);
   const special = ev.kind === 'special';
   const fullBudget = ev.durationMinutes * SHOW_TIME_SHARE;
@@ -232,7 +234,9 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
       if (!champ || used.has(champ.id) || !roster.includes(champ)) continue;
       const eligible = (w: Wrestler) => w.id !== champ.id && !used.has(w.id) && w.gender === champ.gender &&
         (t.division !== 'secondary' || !titles.some((o) => o.division === 'world' && o.holderIds.includes(w.id)));
-      const contender = roster.find((w) => eligible(w) && owed(w, 'title_shot')) ?? roster.find(eligible);
+      // Someone on the way up gets a shot at the smaller belts now and then.
+      const rising = t.division === 'secondary' && rng.chance(0.4) ? roster.find((w) => eligible(w) && pushed(promo, w.id)) : undefined;
+      const contender = roster.find((w) => eligible(w) && owed(w, 'title_shot')) ?? rising ?? roster.find(eligible);
       if (!contender) continue;
       used.add(champ.id);
       used.add(contender.id);
@@ -266,6 +270,7 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
     const gap = drawRating(a, region) - drawRating(b, region);
     const favWins = rng.chance(0.62 + Math.min(0.3, Math.abs(gap) / 100));
     let winner = (gap >= 0) === favWins ? 0 : 1;
+    if (pushed(promo, a.id) !== pushed(promo, b.id) && rng.chance(0.75)) winner = pushed(promo, a.id) ? 0 : 1;
     if (owed(a, 'wins') !== owed(b, 'wins')) winner = owed(a, 'wins') ? 0 : 1;
     const squash = Math.abs(gap) > 30 && favWins;
     matches.push(makeMatch(world, [[a], [b]], winner, squash ? 'squash' : pickFinish(rng, winner === 0 ? a : b)));

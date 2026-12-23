@@ -178,6 +178,8 @@ export interface Wrestler {
   lastAppearanceDay?: number;
   contract?: WrestlerContract;
   retired?: boolean;
+  /** Day they last lost their only deal; a long wait and they leave the business. */
+  idleSince?: number;
   /** Personality beyond the hidden attributes (filled in for old saves). */
   personality?: Personality;
   /** Career record, updated after every segment. */
@@ -469,6 +471,8 @@ export interface Promotion {
   lastDevReportDay?: number;
   /** Roster size the AI tries to keep by signing free agents. */
   rosterTarget?: number;
+  /** Other companies: young wrestlers being pushed, and until when. */
+  pushes?: { id: string; until: number }[];
   /** Home popularity on Jan 1, for the promotion of the year. */
   yearStartPop?: number;
   /** Day the promotion last grew a size. */
@@ -690,6 +694,8 @@ export interface Feud {
   lastMatchDay?: number;
   /** Highest heat the feud reached. */
   peakHeat?: number;
+  /** How its latest segments went, oldest first. */
+  angles?: FeudAngle[];
   /** Ended by a blowoff match: who won it, and where. */
   blowoff?: { winner: string[]; eventId: string; rating: number };
 }
@@ -813,11 +819,39 @@ export interface Tournament {
 export type TalkStyle = 'promo' | 'interview' | 'faceoff' | 'challenge' | 'celebration' | 'angle' | 'attack' | 'signing' | 'debut'
   | 'video' | 'brawl' | 'save' | 'betrayal' | 'open_challenge';
 
+/** How a segment starts, what it's about and how it ends (see beats.ts). */
+export type OpenBeat = 'alone' | 'interrupted' | 'face' | 'ambush' | 'backstage' | 'video' | 'return';
+export type AboutBeat = 'self' | 'title' | 'match' | 'personal' | 'mock' | 'respect' | 'hype';
+export type EndBeat = 'last_word' | 'walk_off' | 'staredown' | 'challenge' | 'signing' | 'stand_tall' | 'save' | 'sneak' | 'brawl' | 'betray';
+export interface SegmentBeats {
+  open: OpenBeat;
+  about: AboutBeat;
+  end: EndBeat;
+  /** Who comes out on top: 0 = the lead side, 1 = the other. */
+  top?: 0 | 1;
+}
+
+/** One segment in a feud's memory. */
+export interface FeudAngle {
+  day: number;
+  open: OpenBeat;
+  about: AboutBeat;
+  end: EndBeat;
+  /** The feud's side that came out on top: 0 = side A, 1 = side B. */
+  top?: 0 | 1;
+  rating: number;
+  eventName: string;
+}
+
 export interface TalkSegment {
   kind: 'promo' | 'angle';
   id: string;
-  /** What kind of segment it is; older saves only have kind. */
+  /** What kind of segment it amounts to; older saves only have kind. */
   style?: TalkStyle;
+  /** The three beats it's built from. Older saves get theirs from the style. */
+  beats?: SegmentBeats;
+  /** "The save": who runs in to help (a subset of participants, on neither side). */
+  savers?: string[];
   /** Everyone in it. */
   participants: string[];
   /** For two-sided styles: the people on the receiving end (a subset of participants). */
@@ -883,6 +917,8 @@ export interface SegmentResult {
   notes: string[];
   /** What happened, told in a few lines for the live show and the report. */
   story?: string[];
+  /** How the crowd took each beat of a talking segment, with a line on what happened. */
+  beats?: { beat: 'open' | 'about' | 'end'; id: string; score: number; text: string }[];
   /** Two-sided segments: 0 = the first side came out on top, 1 = the other. */
   upperHand?: 0 | 1;
 }

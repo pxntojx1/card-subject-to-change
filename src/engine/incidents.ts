@@ -4,6 +4,7 @@
 // decide for themselves and their events show up as news on social.
 // Uses its own hash-seeded RNG so the match simulation is never affected.
 
+import { eventsBetween } from './eventindex';
 import { relation, setRelation, shiftRelation } from './relationships';
 import type { InboxMessage, IncidentRecord, OutReason, Promotion, World, Wrestler } from './types';
 import { Rng, hashString } from './rng';
@@ -85,8 +86,8 @@ const pairKey = (a: string, b: string) => [a, b].sort().join('|');
 /** Pull a wrestler from any card in the next `days` days. Returns the shows affected. */
 function pullFromCards(world: World, w: Wrestler, days: number): string[] {
   const shows: string[] = [];
-  for (const ev of Object.values(world.events)) {
-    if (ev.result || !ev.card?.length || ev.day < world.day || ev.day > world.day + days) continue;
+  for (const ev of eventsBetween(world, world.day, world.day + days)) {
+    if (ev.result || !ev.card?.length) continue;
     const before = ev.card.length;
     ev.card = ev.card.filter((s) => (s.kind === 'match' ? !s.sides.flat().includes(w.id) : !s.participants.includes(w.id)));
     if (ev.card.length !== before) shows.push(ev.name);
@@ -629,7 +630,7 @@ export const INCIDENTS: IncidentDef[] = [
   {
     kind: 'review', type: 'company', label: 'Glowing review', weight: 3,
     pick: ({ world, p: pr, roster }) => {
-      const good = Object.values(world.events).some((e) => e.promotionId === pr.id && e.result && e.day >= world.day - 10 && e.result.rating >= 65);
+      const good = eventsBetween(world, world.day - 10, world.day).some((e) => e.promotionId === pr.id && e.result && e.result.rating >= 65);
       return good && roster.length ? [roster[0]] : null;
     },
     run: ({ p: pr }) => {

@@ -115,7 +115,7 @@ export function resolveTurn(world: World, ev: ScheduledEvent, seg: Segment, r: S
   w.popularity[region] = round1(clamp(w.popularity[region] + fx.pop));
   // Stale wrestlers welcome a change; hot ones wonder why.
   w.morale = clamp(w.morale + (was <= -10 ? 5 : was >= 30 ? -4 : 0) + (result === 'flop' ? -3 : 0));
-  r.rating = clamp(r.rating + fx.rating);
+  r.rating = round1(clamp(r.rating + fx.rating));
   r.breakdown['Turn'] = fx.rating;
   r.notes.push(RESULT_TEXT[result](w.name, plan.to));
 

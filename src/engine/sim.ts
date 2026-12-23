@@ -152,6 +152,8 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
   // Someone running in for a side also heats the booked feud.
   if (solo.notes.length && seg.feudId && world.feuds[seg.feudId]) world.feuds[seg.feudId].heat = clamp(world.feuds[seg.feudId].heat + 3);
   if (ring.heat && seg.feudId && world.feuds[seg.feudId]) world.feuds[seg.feudId].heat = clamp(world.feuds[seg.feudId].heat + ring.heat);
+  // Every bonus is in: nothing goes past a perfect score.
+  r.rating = Math.min(100, r.rating);
   const exp = exposure(world, ev);
   // Only the people in the building see a dark match.
   const weight = eventWeight(ev) * (isMain ? 1.3 : 1) * (seg.dark ? 0.25 : 1);
@@ -366,7 +368,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   segResults.forEach((r) => {
     const b = buzz.bonus[r.segmentId];
     if (!b) return;
-    r.rating = Math.round(softCap(r.rating + b, TOP, TOP_KNEE) * 10) / 10;
+    r.rating = Math.min(100, Math.round(softCap(r.rating + b, TOP, TOP_KNEE) * 10) / 10);
     r.breakdown['Advertised'] = b;
     r.notes.push('The crowd came for this one.');
   });
@@ -388,7 +390,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   // Production: a show that looks bigger than fans expect plays better, and a cheap one feels small.
   const level = productionOf(p, p.shows.find((t) => t.id === ev.templateId) ?? {});
   const gap = productionGap(p, level);
-  if (card.length) show.rating = Math.round(Math.max(0, softCap(show.rating + gap * 2, TOP, TOP_KNEE)) * 10) / 10;
+  if (card.length) show.rating = Math.min(100, Math.round(Math.max(0, softCap(show.rating + gap * 2, TOP, TOP_KNEE)) * 10) / 10);
 
   // --- Attendance & gate ---
   const participants = [...new Set(card.flatMap((s) => (s.kind === 'match' ? s.sides.flat() : s.participants)))].map((id) => world.wrestlers[id]);
@@ -398,7 +400,9 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   const boost = ev.flagship ? 1.3 : ev.kind === 'special' ? 1.15 : 1;
   const shift = styleShiftEffect(p, world.day);
   const fill = clamp((0.25 + 0.75 * Math.pow(hype / 70, 1.3)) * boost * (1 + gap * 0.04) * (1 + buzz.attendance + blowoffDraw) * shift.attendance * (0.9 + rng.next() * 0.2), 0.08, 1);
-  const attendance = Math.round(venue.capacity * fill);
+  // Nobody to put in the ring: the doors stay shut and the tickets are refunded.
+  const cancelled = card.length === 0;
+  const attendance = cancelled ? 0 : Math.round(venue.capacity * fill);
   const price = p.ticketPrice * (ev.kind === 'special' ? 1.5 : 1);
   const gate = Math.round(attendance * price);
   // Merch at the building: more when the stars on the card are hot.
@@ -415,7 +419,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
     comp = competition(world, ev);
     viewers = Math.round(estimateViewers(p, net, recentQuality(world, ev.templateId)) * (1 + buzz.viewers) * comp * habit(world, ev) * (ev.allOut ? 1.05 : 1) * (1 + gap * 0.04) * (0.93 + rng.next() * 0.14));
     tvR = tvRating(viewers, net);
-    tvRevenue = contract.feePerEpisode;
+    tvRevenue = cancelled ? 0 : contract.feePerEpisode;
     contract.history.push({ day: world.day, rating: tvR, viewers });
     if (contract.history.length > 60) contract.history.shift();
   }
@@ -423,7 +427,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   // --- PPV / streaming special ---
   let ppvBuys: number | undefined;
   let ppvRevenue = 0;
-  if (ev.kind === 'special' && p.size !== 'local' && !contract) {
+  if (ev.kind === 'special' && p.size !== 'local' && !contract && !cancelled) {
     const buys = ppvBuysFor(p.popularity);
     ppvBuys = Math.round(buys * (ev.flagship ? 1.8 : 1) * (0.6 + mean(topDraw) / 100) * (1 + buzz.ppv + blowoffDraw * 1.5));
     ppvRevenue = Math.round(ppvBuys * PPV_PRICE * PPV_PROMOTION_SHARE);

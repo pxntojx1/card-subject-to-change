@@ -1,3 +1,4 @@
+import { eventsOf } from './eventindex';
 import type { Feud, MatchSegment, MatchType, PendingMatch, ScheduledEvent, Segment, TalkSegment, World, Wrestler } from './types';
 import { addInbox } from './inbox';
 import { Rng, hashString } from './rng';
@@ -138,8 +139,8 @@ function matchTypeFor(a: number, b: number): MatchType {
 
 /** Put a match between two sides on an upcoming show of the promotion. */
 function bookFeudMatch(world: World, promotionId: string, a: string[], b: string[], opts: { after: number; skip?: string; preferSpecial: boolean; blowoff?: boolean }) {
-  const upcoming = Object.values(world.events)
-    .filter((e) => e.promotionId === promotionId && !e.result && e.id !== opts.skip && e.day > opts.after)
+  const upcoming = [...eventsOf(world, promotionId)]
+    .filter((e) => !e.result && e.id !== opts.skip && e.day > opts.after)
     .sort((x, y) => x.day - y.day);
   const target = (opts.preferSpecial ? upcoming.find((e) => e.kind === 'special' && e.day - opts.after <= 42) : undefined) ?? upcoming[0];
   if (!target) return undefined;
@@ -182,8 +183,8 @@ export const pendingToDecide = (world: World) => (world.pendingMatches ?? []).fi
 
 /** Where a pending match would land: the next show, or the next special within six weeks. */
 export function pendingTarget(world: World, p: PendingMatch, where: 'show' | 'special') {
-  const upcoming = Object.values(world.events)
-    .filter((e) => e.promotionId === p.promotionId && !e.result && e.day > world.day)
+  const upcoming = [...eventsOf(world, p.promotionId)]
+    .filter((e) => !e.result && e.day > world.day)
     .sort((x, y) => x.day - y.day);
   return where === 'special' ? upcoming.find((e) => e.kind === 'special') : upcoming.find((e) => e.kind !== 'house_show') ?? upcoming[0];
 }
@@ -219,7 +220,7 @@ export function keepPendingPromise(world: World, sides: string[][]) {
 /** Daily: a put-off match that passed its deadline without being booked costs the fans' trust. */
 export function dailyPendingMatches(world: World) {
   if (!world.pendingMatches?.length) return;
-  const booked = (p: PendingMatch) => Object.values(world.events).some((e) => !e.result && e.promotionId === p.promotionId
+  const booked = (p: PendingMatch) => eventsOf(world, p.promotionId).some((e) => !e.result
     && (e.card ?? []).some((s) => s.kind === 'match' && sameSides(p, s.sides)));
   world.pendingMatches = world.pendingMatches.filter((p) => {
     if (!world.promotions[p.promotionId] || p.sides.flat().some((id) => !world.wrestlers[id] || world.wrestlers[id].retired)) return false;
@@ -239,8 +240,8 @@ export function dailyPendingMatches(world: World) {
 
 /** The blowoff already booked for a feud, if any. */
 export function bookedBlowoff(world: World, feud: Feud) {
-  for (const e of Object.values(world.events)) {
-    if (e.result || e.promotionId !== feud.promotionId) continue;
+  for (const e of eventsOf(world, feud.promotionId)) {
+    if (e.result) continue;
     const seg = e.card?.find((s): s is MatchSegment => s.kind === 'match' && !!s.blowoff
       && (s.feudId === feud.id || (feud.sideA.some((x) => s.sides.flat().includes(x)) && feud.sideB.some((x) => s.sides.flat().includes(x)))));
     if (seg) return { event: e, seg };

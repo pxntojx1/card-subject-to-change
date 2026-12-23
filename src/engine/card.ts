@@ -1,3 +1,4 @@
+import { eventsOf } from './eventindex';
 import { outLabel } from './incidents';
 import { brandOf, brandOfEvent, onBrand } from './brands';
 import { aggravationChance, injurySeverity, isInjured } from './hurt';
@@ -302,8 +303,8 @@ export function activeFeuds(world: World, promotionId: string): Feud[] {
 
 /** The player's next show that hasn't happened yet. */
 export function nextPlayerShow(world: World): ScheduledEvent | undefined {
-  return Object.values(world.events)
-    .filter((e) => e.promotionId === world.playerPromotionId && !e.result && e.day >= world.day)
+  return [...eventsOf(world, world.playerPromotionId)]
+    .filter((e) => !e.result && e.day >= world.day)
     .sort((a, b) => a.day - b.day)[0];
 }
 

@@ -6,6 +6,7 @@
 // taste that fits its style; each region adds its own flavour (touring shows feel it
 // more); and over time the crowd comes to want what you keep giving them.
 
+import { eventsOf } from './eventindex';
 import { activePromotions } from './deals';
 import { ruleInfo } from './matchrules';
 import type { MatchSegment, MatchStyle, Promotion, RegionId, ScheduledEvent, Segment, World, Wrestler } from './types';
@@ -133,7 +134,7 @@ export function mixVerdict(taste: CrowdTaste, card: { kind: string; minutes: num
 
 /** What a company's recent shows have actually been, on the same 0-100 scales. */
 export function recentProduct(world: World, pid: string, days = 56): CrowdTaste | undefined {
-  const evs = Object.values(world.events).filter((e) => e.promotionId === pid && e.result && e.card && world.day - e.day <= days && e.kind !== 'house_show');
+  const evs = eventsOf(world, pid).filter((e) => e.result && e.card && world.day - e.day <= days && e.kind !== 'house_show');
   if (evs.length < 2) return undefined;
   const segs = evs.flatMap((e) => e.card!.filter((s) => !(s.kind === 'match' && s.dark)));
   const matches = segs.filter((s): s is MatchSegment => s.kind === 'match');

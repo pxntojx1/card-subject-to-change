@@ -2,6 +2,7 @@
 // local promotion to a global one, and the year-end awards.
 // Everything runs from the weekly upkeep and never touches the simulation RNG.
 
+import { eventsOf } from './eventindex';
 import type { Award, Objective, ObjectiveKind, Promotion, PromotionSize, RegionId, World, Wrestler } from './types';
 import { Rng, hashString } from './rng';
 import { addInbox } from './inbox';
@@ -89,7 +90,7 @@ function setObjectives(world: World) {
 
 function progressOf(world: World, o: Objective): { value: number; met: boolean } {
   const p = me(world);
-  const inWindow = Object.values(world.events).filter((e) => e.promotionId === p.id && e.result && e.day >= o.startDay && e.day <= o.dueDay);
+  const inWindow = eventsOf(world, p.id).filter((e) => e.result && e.day >= o.startDay && e.day <= o.dueDay);
   switch (o.kind) {
     case 'popularity':
     case 'expand': { const v = p.popularity[o.region!]; return { value: v, met: v >= o.target }; }

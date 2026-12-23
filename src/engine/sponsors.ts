@@ -3,6 +3,7 @@
 // player can pitch to. Every offer can be negotiated: ask for more and the
 // sponsor either agrees, meets you halfway or walks away.
 
+import { eventsOf } from './eventindex';
 import type { MatchType, Promotion, PromotionSize, World } from './types';
 import { Rng, hashString } from './rng';
 import { addInbox } from './inbox';
@@ -108,7 +109,7 @@ export function sponsorInterest(world: World, s: Sponsor): { value: number; labe
   const p = me(world);
   const gap = SIZE_RANK[p.size] - SIZE_RANK[s.tier];
   if (gap < -1) return { value: 0, label: 'Out of reach', blocked: `They only work with ${s.tier} promotions or bigger.` };
-  const shows = Object.values(world.events).filter((e) => e.promotionId === p.id && e.result && e.day >= world.day - 56);
+  const shows = eventsOf(world, p.id).filter((e) => e.result && e.day >= world.day - 56);
   const quality = shows.length ? mean(shows.map((e) => e.result!.rating)) : 45;
   let v = p.popularity[p.homeRegion] * 0.6 + p.prestige * 0.3 + (quality - 45) * 0.6 + gap * 12 + 20;
   if (s.family && hardcoreShare(world) > 0.15) v -= 25;
@@ -118,8 +119,8 @@ export function sponsorInterest(world: World, s: Sponsor): { value: number; labe
 
 /** Share of our recent matches that were hardcore. */
 function hardcoreShare(world: World) {
-  const segs = Object.values(world.events)
-    .filter((e) => e.promotionId === world.playerPromotionId && e.result && e.day >= world.day - 56)
+  const segs = eventsOf(world, world.playerPromotionId)
+    .filter((e) => e.result && e.day >= world.day - 56)
     .flatMap((e) => e.card ?? []).filter((s) => s.kind === 'match');
   return segs.length ? segs.filter((s) => s.kind === 'match' && VIOLENT.has(s.matchType)).length / segs.length : 0;
 }

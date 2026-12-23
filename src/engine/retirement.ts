@@ -6,6 +6,7 @@
 // night). Retired wrestlers with a real career can be inducted into the player's Hall of
 // Fame, a few per year. The world starts with some legends from before the game.
 
+import { eventsBetween } from './eventindex';
 import { noteDebut, noteRetirement } from './history';
 import { retireToStaff } from './staff';
 import { dateOf, formatDate } from './calendar';
@@ -38,7 +39,7 @@ export function retirementRisk(world: World, w: Wrestler): { chance: number; rea
   const reasons: string[] = [];
   if (w.retired || age < 35) return { chance: 0, reasons };
   // Weekly odds: about 3% a year in the late thirties, a quarter at 45-47, most past 50.
-  let chance = age >= 51 ? 0.04 : age >= 48 ? 0.022 : age >= 45 ? 0.012 : age >= 42 ? 0.006 : age >= 39 ? 0.003 : 0.0008;
+  let chance = age >= 51 ? 0.045 : age >= 48 ? 0.028 : age >= 45 ? 0.016 : age >= 42 ? 0.008 : age >= 39 ? 0.0035 : 0.0008;
   reasons.push(`${age} years old`);
   const mul = (m: number, why: string) => { chance *= m; reasons.push(why); };
   if (inRingRating(w.attrs) < 45) mul(1.5, 'the body is slowing down');
@@ -49,8 +50,8 @@ export function retirementRisk(world: World, w: Wrestler): { chance: number; rea
   const region = w.contract ? world.promotions[w.contract.promotionId]?.homeRegion : w.nationality;
   if (popularityIn(w, region) >= 60) mul(0.6, 'still a big star');
   // Wrestlers near the top of the card have the most reason to keep going.
-  if (w.contract && w.cardPosition === 'main') mul(0.35, 'still in the main event');
-  else if (w.contract && w.cardPosition === 'upper') mul(0.5, 'still near the top of the card');
+  if (w.contract && w.cardPosition === 'main') mul(0.55, 'still in the main event');
+  else if (w.contract && w.cardPosition === 'upper') mul(0.65, 'still near the top of the card');
   if (personalityOf(w).ambition >= 70) mul(0.8, 'still hungry');
   return { chance: Math.min(0.5, chance), reasons };
 }
@@ -63,7 +64,7 @@ export function retireWrestler(world: World, w: Wrestler, ev?: ScheduledEvent) {
   for (const t of Object.values(world.titles)) if (t.holderIds.includes(w.id)) endReign(world, t, 'retired', ev);
   for (const t of teamsOf(world, w.id)) removeFromTeam(world, t, w.id, `${w.name} retired.`);
   for (const f of Object.values(world.feuds)) if (!f.endedDay && (f.sideA.includes(w.id) || f.sideB.includes(w.id))) f.endedDay = world.day;
-  for (const e of Object.values(world.events)) {
+  for (const e of eventsBetween(world, world.day)) {
     if (e.result || !e.card || e === ev) continue;
     e.card = e.card.filter((s) => !participantsOf(s).includes(w.id));
   }
@@ -83,7 +84,14 @@ export function retireWrestler(world: World, w: Wrestler, ev?: ScheduledEvent) {
 /** Someone new breaks into the business, so the talent pool doesn't dry up as veterans leave. */
 function debut(world: World, region: RegionId) {
   const rng = new Rng(hashString(`${world.seed}:debut:${world.day}:${world.nextId}`));
-  const w = generateWrestler(rng, { id: newId(world, 'w'), nationality: region, age: rng.int(19, 25), level: rng.int(28, 46), homePopularity: rng.range(1, 8) }, world.day);
+  // Most rookies are raw. Now and then one arrives that everybody in the business is talking about.
+  const gift = rng.next();
+  const [lo, hi, ceiling] = gift < 0.06 ? [42, 55, rng.int(86, 97)] : gift < 0.24 ? [36, 50, rng.int(72, 86)] : [28, 46, 0];
+  const w = generateWrestler(rng, { id: newId(world, 'w'), nationality: region, age: rng.int(19, 25), level: rng.int(lo, hi), homePopularity: rng.range(1, 8) }, world.day);
+  if (ceiling) {
+    w.hidden.potential = Math.max(w.hidden.potential, ceiling);
+    if (ceiling >= 86) for (const k of ['starQuality', 'charisma'] as const) w.attrs[k] = Math.max(w.attrs[k], rng.int(55, 78));
+  }
   delete w.contract;
   world.wrestlers[w.id] = w;
   noteDebut(world, w);
@@ -95,6 +103,12 @@ export function weeklyRetirements(world: World) {
   const me = world.playerPromotionId;
   for (const w of Object.values(world.wrestlers)) {
     if (w.retired || w.managerOnly) continue;
+    // Nobody has booked them in over a year: most find another line of work.
+    if (w.contract) delete w.idleSince;
+    else if (world.day - (w.idleSince ??= world.day) > 365 && rng.chance((ageOf(w, world.day) >= 30 ? 0.025 : 0.01) * (popularityIn(w) >= 30 ? 0.3 : 1))) {
+      retireWrestler(world, w);
+      continue;
+    }
     const mine = worksFor(w, me);
     if (w.farewell) {
       if (world.day >= w.farewell.byDay) {
@@ -181,7 +195,7 @@ export function farewellBonus(world: World, seg: MatchSegment, r: SegmentResult)
   const w = seg.farewellOf ? world.wrestlers[seg.farewellOf] : undefined;
   if (!w || !seg.sides.flat().includes(w.id)) return;
   const b = Math.round(3 + popularityIn(w) / 20);
-  r.rating = clamp(r.rating + b);
+  r.rating = Math.round(clamp(r.rating + b) * 10) / 10;
   r.breakdown['Farewell'] = b;
   r.notes.push(`${w.name}'s farewell. The crowd gave them a standing ovation.`);
 }

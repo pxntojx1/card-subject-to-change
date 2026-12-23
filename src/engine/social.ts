@@ -1,6 +1,7 @@
 // Social media: fans, wrestlers, insiders and promotions posting about what happens.
 // Posts use their own seeded RNG so they never change simulation outcomes.
 
+import { eventsBetween } from './eventindex';
 import type { Promotion,
   MatchSegment, Post, PostAuthor, PostIdea, PostMood, ScheduledEvent, Segment, SegmentResult, TalkSegment, World, Wrestler,
 } from './types';
@@ -1114,7 +1115,7 @@ export function dailyPosts(world: World) {
   const roster = Object.values(world.wrestlers).filter((w) => worksFor(w, me.id) && !w.retired);
 
   // Hype for an upcoming special, 1 to 3 days out.
-  const next = Object.values(world.events).find((e) => e.promotionId === me.id && !e.result && e.kind === 'special' && e.day - world.day >= 1 && e.day - world.day <= 3);
+  const next = eventsBetween(world, world.day + 1, world.day + 3).find((e) => e.promotionId === me.id && !e.result && e.kind === 'special');
   if (next) {
     const days = next.day - world.day;
     const v = { show: next.name, days: days === 1 ? 'One day' : `${days} days`, tag: hashtag(next.name) };
@@ -1233,7 +1234,7 @@ function chatter(world: World, rng: Rng) {
     .sort((a, b) => popularityIn(b, p.homeRegion) - popularityIn(a, p.homeRegion))
     .slice(0, 8);
   if (!stars.length) return;
-  const show = Object.values(world.events).filter((e) => e.promotionId === p.id && !e.result && e.day > world.day).sort((a, b) => a.day - b.day)[0];
+  const show = eventsBetween(world, world.day + 1).find((e) => e.promotionId === p.id && !e.result);
   const author = rng.chance(0.2) ? rng.pick(INSIDERS.slice(0, 3)) : fan(rng);
   post(world, rng, p.homeRegion, author, T.worldChatter, rng.chance(0.7) ? 'positive' : 'neutral',
     { promo: p.name, n: rng.pick(stars).name, show: show?.name ?? `${p.abbr} TV`, region: regionName(p.homeRegion), tag: hashtag(p.abbr) }, { promotionId: p.id });

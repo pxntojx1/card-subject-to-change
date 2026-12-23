@@ -8,6 +8,7 @@
 // Talk segments also open doors: a promo or angle that lands can lead straight to a match
 // on the next show or the next special, and the player is asked whether to book it.
 
+import { eventsOf } from './eventindex';
 import { findFeud } from './booking';
 import { formatDate } from './calendar';
 import { participantsOf } from './card';
@@ -101,8 +102,8 @@ export function advertiseMatch(world: World, ev: ScheduledEvent, seg: MatchSegme
 
 /** Matches on the player's later cards that this show could announce. */
 export function upcomingMatches(world: World, show: ScheduledEvent, withinDays = 42): { ev: ScheduledEvent; seg: MatchSegment }[] {
-  return Object.values(world.events)
-    .filter((e) => e.promotionId === show.promotionId && !e.result && e.day > show.day && e.day <= show.day + withinDays)
+  return [...eventsOf(world, show.promotionId)]
+    .filter((e) => !e.result && e.day > show.day && e.day <= show.day + withinDays)
     .sort((a, b) => a.day - b.day)
     .flatMap((e) => (e.card ?? []).filter((s): s is MatchSegment => s.kind === 'match' && filled(s)).map((seg) => ({ ev: e, seg })));
 }
@@ -200,8 +201,8 @@ function talkSides(world: World, participants: string[], feudId?: string): strin
 
 /** Shows a follow-up match could go on: the next show, and the next special if it's different. */
 export function followUpShows(world: World, after: ScheduledEvent): ScheduledEvent[] {
-  const later = Object.values(world.events)
-    .filter((e) => e.promotionId === after.promotionId && !e.result && e.day > after.day)
+  const later = [...eventsOf(world, after.promotionId)]
+    .filter((e) => !e.result && e.day > after.day)
     .sort((a, b) => a.day - b.day);
   const next = later[0];
   const special = later.find((e) => e.kind === 'special' && e.day <= after.day + 42);
