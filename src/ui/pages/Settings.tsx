@@ -6,6 +6,7 @@ import { setTheme, useTheme } from '../theme';
 import { type Lang, getLang, setLang } from '../i18n';
 import { exportWorld } from '../storage';
 import { CopyReport } from '../ErrorBoundary';
+import { dayPace, setDayPace } from '../DayTicker';
 import { VERSION } from '../report';
 
 const STYLES: Style[] = ['technician', 'brawler', 'highflyer', 'powerhouse', 'allrounder', 'entertainer', 'hardcore'];
@@ -13,6 +14,7 @@ const STYLES: Style[] = ['technician', 'brawler', 'highflyer', 'powerhouse', 'al
 export function SettingsPage({ world, refresh, go, slot }: GameCtx & { slot: string | null }) {
   const theme = useTheme();
   const [exported, setExported] = useState(false);
+  const [pace, setPace] = useState(dayPace);
   return (
     <div className="grid settings">
       <Panel title="Look">
@@ -21,6 +23,15 @@ export function SettingsPage({ world, refresh, go, slot }: GameCtx & { slot: str
             <button key={t} role="radio" aria-checked={theme === t} className={theme === t ? 'on' : ''} onClick={() => setTheme(t)}>{t === 'light' ? 'Light mode' : 'Dark mode'}</button>
           ))}
         </div>
+      </Panel>
+
+      <Panel title="Between days">
+        <div className="seg-toggle" role="radiogroup" aria-label="Between days">
+          {([['posts', "The day's posts"], ['date', 'Just the date'], ['none', 'Nothing']] as const).map(([p, label]) => (
+            <button key={p} role="radio" aria-checked={pace === p} className={pace === p ? 'on' : ''} onClick={() => { setDayPace(p); setPace(p); }}>{label}</button>
+          ))}
+        </div>
+        <p className="small muted">What you see each time you press Advance.</p>
       </Panel>
 
       <Panel title="Language">

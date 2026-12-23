@@ -250,7 +250,6 @@ Slams and drivers|Azotones
 Strikes|Golpes
 From the top|Desde las cuerdas
 Submissions|Rendiciones
-{m:t} (fit {n})|{m:t} (le va {n})
 Sit-out powerbomb|Powerbomb sentado
 Piledriver|Martinete
 Fireman's carry driver|Driver desde los hombros

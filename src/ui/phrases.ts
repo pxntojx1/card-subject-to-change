@@ -18,7 +18,7 @@ const PACKS = [...Object.values(spanish), PRESS, PEOPLE, INCIDENTS, SHOWS, OFFIC
  */
 type Phrase = [en: string, es: string];
 
-interface Compiled { re: RegExp; loose?: RegExp; src: string; keys: { name: string; t: boolean }[]; es: string; probe: string; strict: boolean }
+interface Compiled { re: RegExp; loose?: RegExp; src: string; keys: { name: string; t: boolean }[]; es: string; probe: string; strict: boolean; vague: boolean }
 
 const VAR = /\{(\w+)(:t)?\}/g;
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -37,7 +37,8 @@ function compile([en, es]: Phrase): Compiled {
     at = m.index! + m[0].length;
   }
   src += esc(en.slice(at));
-  return { re: new RegExp(`^${src}$`), src, keys, es, probe: literals.reduce((a, b) => (b.length > a.length ? b : a), ''), strict: literals.join('').replace(/[^\p{L}]/gu, '').length < 11 };
+  const letters = literals.join('').replace(/[^\p{L}]/gu, '').length;
+  return { re: new RegExp(`^${src}$`), src, keys, es, probe: literals.reduce((a, b) => (b.length > a.length ? b : a), ''), strict: letters < 11, vague: letters < 5 && en.startsWith('{') };
 }
 
 const LINKING = /^(and|&|the|of|vs\.?|de|del|la|las|los|el|y|a|an|von|van|da|di|-|\+)$/;
@@ -121,12 +122,15 @@ function fill(c: Compiled, m: RegExpExecArray, tr: Tr): string {
   return contract(es.replace(VAR, (_, k: string) => v[k] ?? ''));
 }
 
-/** The Spanish for a whole sentence, or null when no template matches it. */
-export function phrase(text: string, tr: Tr): string | null {
+/**
+ * The Spanish for a whole sentence, or null when no template matches it.
+ * Vague templates ("{a} to {b}") fit half of what gets written, so they are asked for apart, last.
+ */
+export function phrase(text: string, tr: Tr, vague = false): string | null {
   const whole = word(text);
   if (whole !== undefined) return whole;
   for (const c of compiled!) {
-    if (!text.includes(c.probe)) continue;
+    if (c.vague !== vague || !text.includes(c.probe)) continue;
     const m = c.re.exec(text);
     if (m && fits(c, m, tr)) return fill(c, m, tr);
   }

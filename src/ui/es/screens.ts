@@ -13,7 +13,6 @@ Press conference|Rueda de prensa
 Book the show|Armar el show
 {a:t} is tonight: review the card and run it|{a} es esta noche: revisa la cartelera y dale inicio
 Book the card first|Primero arma la cartelera
-{a:t}, {b:t}, {c:t} for titles, {d:t} min|{a}, {b}, {c} por títulos, {d} min
 {a:t}, default for this show|{a}, por defecto en este show
 , default for this show|, por defecto en este show
 {a:t} layout|Diseño de {a}

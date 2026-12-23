@@ -148,10 +148,8 @@ The owner added {a} to the budget.|El dueño sumó {a} al presupuesto.
 Missed: {a:t}|Fallado: {a}
 Objective missed|Objetivo fallado
 The owner is not happy.|El dueño no está contento.
-{a:t} popularity in {b:t}|{a} de popularidad en {b}
 {a:t} other regions at {b:t}+|{a} regiones más con {b} o más
 {a:t} other region at {b:t}+|{a} región más con {b} o más
-{a} in the bank|{a} en el banco
 Owner confidence {a:t}+|Confianza del dueño de {a} o más
 Match of the Year|Lucha del Año
 {a} ({b}), rated {c}|{a} ({b}), calificación {c}

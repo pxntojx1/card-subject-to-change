@@ -13,6 +13,9 @@ describe('spanish dictionary', () => {
     expect(translate(' Roster ')).toBe(' Plantilla ');
     expect(translate('24 wrestlers, ratings for United States')).toBe('24 luchadores, calificaciones para Estados Unidos');
     expect(translate('Jake Kane')).toBe('Jake Kane');
+    expect(translate('Talk to Wade "Electric" Steele')).toBe('Hablar con Wade "Electric" Steele');
+    expect(translate('5 matches, 3 segments, 1 for titles, 63 min')).toBe('5 luchas, 3 segmentos, 1 por títulos, 63 min');
+    expect(translate('Running for 1.4 years.')).toBe('Lleva 1.4 años.');
   });
 });
 describe('spanish patterns', () => {

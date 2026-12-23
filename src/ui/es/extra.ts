@@ -116,4 +116,10 @@ This browser has no room for that save. Delete one you no longer play, or allow 
 Report a problem|Informar de un problema
 Copy the details, say what you were doing, and send them with your save. They hold the game version, the page, the date in your save and any errors, and nothing about you.|Copia los detalles, cuenta qué estabas haciendo y mándalos con tu partida. Incluyen la versión del juego, la página, la fecha de tu partida y los errores, y nada sobre ti.
 Version|Versión
+Talk to {a}|Hablar con {a}
+{a} years old, {b:t}, from {c:t}.|{a} años, {b}, de {c}.
+Between days|Entre un día y otro
+The day's posts|Las publicaciones del día
+Just the date|Solo la fecha
+What you see each time you press Advance.|Lo que ves cada vez que pulsas Avanzar.
 `;

@@ -1266,8 +1266,9 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** A rule may give up (null) so the text is tried in smaller pieces. */
 const PATTERNS: Array<[RegExp, (...m: string[]) => string | null]> = [
   [/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat), (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2}), (\d{4})(.*)$/, (_, d, m, n, y, rest) => {
-    const more = rest.startsWith(', ') ? loose(rest.slice(2)) : '';
-    return more === null && /\. ./.test(rest) ? null : `${cap(DAYS[d])}, ${n} ${MONTHS[m]} ${y}${more ? `, ${more}` : rest}`;
+    const sep = /^(?:, | · )/.exec(rest)?.[0] ?? '';
+    const more = sep ? loose(rest.slice(sep.length)) : '';
+    return more === null && /\. ./.test(rest) ? null : `${cap(DAYS[d])}, ${n} ${MONTHS[m]} ${y}${more ? sep + more : rest}`;
   }],
   [/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2}), (\d{4})$/, (_, m, n, y) => `${n} ${MONTHS[m]} ${y}`],
   [/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})$/, (_, m, n) => `${n} ${MONTHS[m]}`],
@@ -1310,12 +1311,12 @@ const PATTERNS: Array<[RegExp, (...m: string[]) => string | null]> = [
   [/^(\d+) brands$/, (_, n) => `${n} marcas`],
   [/^(\d+) wrestlers$/, (_, n) => `${n} luchadores`],
   [/^Running for (\d+) years?\. It's starting to feel stale\.$/, (_, n) => `Lleva ${n} año${n === '1' ? '' : 's'}. Empieza a estar gastado.`],
-  [/^Running for ([^.]+)\.$/, (_, t) => `Lleva ${t.replace('years', 'años').replace('weeks', 'semanas')}.`],
+  [/^Running for (.+)\.$/, (_, t) => `Lleva ${t.replace('years', 'años').replace('weeks', 'semanas')}.`],
   [/^(.+) is on (.+), not (.+)\. Crossing brands is fine now and then\.$/, (_, a, b, c) => `${a} es de ${b}, no de ${c}. Cruzar marcas de vez en cuando está bien.`],
   [/^The (.+) belongs to (.+)\.$/, (_, t, b) => `El ${t} pertenece a ${b}.`],
   [/^(.+) is unhappy and the room feels it$/, (_, n) => `${n} está descontento y el vestuario lo nota`],
   [/^The room follows them \(standing (\d+)\)\. Their mood spreads\.$/, (_, n) => `El vestuario le sigue (peso ${n}). Su ánimo se contagia.`],
-  [/^(.+) \(fit (\d+)\)$/, (_, g, n) => `${tr(g) ?? g} (encaje ${n})`],
+  [/^(.+) \(fit (\d+)\)$/, (_, g, n) => `${tr(g) ?? g} (le va ${n})`],
   [/^(Works well|Perfect fit|Fine|Not working|A bad fit) \((\d+)\)$/, (_, l, n) => `${tr(l) ?? l} (${n})`],
   [/^closed (.+)$/, (_, d) => `cerró ${tr(d) ?? d}`],
   [/^Closed on (.+)\.$/, (_, d) => `Cerró el ${tr(d) ?? d}.`],
@@ -1353,8 +1354,11 @@ const low = (s: string) => { const t = tr(s) ?? s; return t.charAt(0).toLowerCas
 PATTERNS.push(
   [/^((?:, )?[+-]\d+ .+)$/, (all) => all.split(/(?=[+-]\d+ )/).map((p) => p.replace(/^([+-]\d+ )(.*?)([, ]*)$/, (_, n, why, end) => `${n}${tr(why) ?? why}${end}`)).join('')],
   [/^(\d+) match(?:es)?, (\d+) segments?(?:, (\d+) for titles)?, (\d+) min$/, (_, m, s, t, n) => `${m} lucha${m === '1' ? '' : 's'}, ${s} segmento${s === '1' ? '' : 's'}${t ? `, ${t} por títulos` : ''}, ${n} min`],
-  [/^Talk to (.+)$/, (_, n) => `Hablar con ${n}`],
+  [/^([A-Z][a-z]{2} \d{1,2}, \d{4}) to ([A-Z][a-z]{2} \d{1,2}, \d{4}|today|now)$/, (_, a, b) => `${tr(a)} a ${tr(b) ?? b}`],
+  [/^(\d+) popularity in (.+)$/, (_, n, r) => `${n} de popularidad en ${tr(r) ?? r}`],
+  [/^(-?\$\S+) in the bank$/, (_, m) => `${m} en el banco`],
   [/^(\S+) (per show|a week), (non-exclusive|exclusive)$/, (_, m, u, x) => `${m} ${u === 'a week' ? 'a la semana' : 'por show'}, ${x === 'exclusive' ? 'exclusivo' : 'no exclusivo'}`],
+  [/^now (delighted|happy|content|okay|fine|neutral|unhappy|frustrated|furious)$/, (_, m) => { const t = tr(m); return t && `ahora: ${t}`; }],
   [/^just now$/, () => 'hace un momento'],
   [/^yesterday$/, () => 'ayer'],
   [/^a while ago$/, () => 'hace un tiempo'],
@@ -1410,14 +1414,16 @@ function tr(text: string): string | null {
     const up = DICT.get(cap(text)) ?? word(cap(text)) ?? lowered(text);
     if (up !== undefined) return up.charAt(0).toLowerCase() + up.slice(1);
   }
-  const whole = phrase(text, (s) => tr(s) ?? bySentence(s));
+  const inner = (s: string) => tr(s) ?? bySentence(s);
+  const whole = phrase(text, inner);
   if (whole !== null) return whole;
   for (const [re, fn] of PATTERNS) {
     const m = text.match(re);
     const out = m && fn(...m);
-    if (out) return out;
+    if (out && out !== text) return out;
   }
-  return null;
+  // "2. Grow to 6" is an item of a list: bySentence takes the number off first.
+  return /^\d+\. /.test(text) ? null : phrase(text, inner, true);
 }
 
 /** Translate one string; returns the input when there is no translation. */

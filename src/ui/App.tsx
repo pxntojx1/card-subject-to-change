@@ -48,7 +48,7 @@ import { PendingMatchDialog } from './PendingMatchDialog';
 import { GameOver } from './GameOver';
 import { PressDialog } from './PressDialog';
 import { Onboarding } from './Onboarding';
-import { DayPassing, dayPosts } from './DayTicker';
+import { DayPassing, dayPosts, dayPace } from './DayTicker';
 import { Linked, NavContext } from './links';
 
 export type Page =
@@ -204,7 +204,7 @@ export function App() {
         if (ours && waiting) setPendingMsg(waiting.id);
         const then: Page | undefined = ours ? { name: 'live', id: ours } : waiting ? { name: 'inbox', id: waiting.id } : undefined;
         // The day passes first; where we land comes after.
-        if (world.day > playedDay) setDayFx({ day: world.day, posts: dayPosts(world, playedDay), then });
+        if (world.day > playedDay && dayPace() !== 'none') setDayFx({ day: world.day, posts: dayPosts(world, playedDay), then });
         else if (then) setPage(then);
       }
       setBusy(false);
@@ -455,7 +455,7 @@ export function App() {
         </section>
       )}
       {pressConf && <PressDialog key={pressConf.id} world={world} conf={pressConf} onClose={() => setPressId(null)} onDone={refresh} />}
-      {dayFx && <DayPassing key={dayFx.day} world={world} day={dayFx.day} posts={dayFx.posts} onDone={() => { const t = dayFx.then; setDayFx(null); if (t) setPage(t); }} />}
+      {dayFx && <DayPassing key={dayFx.day} world={world} day={dayFx.day} posts={dayFx.posts} brief={dayPace() === 'date'} onDone={() => { const t = dayFx.then; setDayFx(null); if (t) setPage(t); }} />}
       {world.onboarded === false && <Onboarding world={world} onDone={refresh} />}
       {world.gameOver && <GameOver world={world} onMenu={() => void toMenu()} onStay={() => setPage({ name: 'company' })} />}
       {!dayFx && !busy && page.name !== 'live' && world.onboarded !== false && !world.gameOver && !pressConf && pendingToDecide(world)[0] && (
