@@ -7,6 +7,7 @@ import type { Promotion,
 } from './types';
 import { sideName } from './teams';
 import { TALK_STYLES, styleOf } from './talkstyles';
+import { castOf, topSide } from './beats';
 import { Rng, hashString } from './rng';
 import { addAlert } from './inbox';
 import { popularityIn, starsLabel } from './ratings/wrestler';
@@ -306,6 +307,38 @@ const T = {
     'Did NOT see that coming. {a}, what a moment.',
     'The building lost it when {a} did that.',
     '{a} just made me need the next show right now.',
+  ],
+  endBetray: [
+    '{w} TURNED ON {l}. I am not okay.',
+    'Years with {l}, and {w} threw it away in ten seconds.',
+    'I knew it. I KNEW {w} was going to do that to {l}.',
+    'I will never forgive {w} for this. Never.',
+  ],
+  endSave: [
+    '{s} RUNNING DOWN THE RAMP. I screamed.',
+    'The noise when {s} came out to save {l}. Goosebumps.',
+    '{s} just made an enemy tonight, and I am here for it.',
+  ],
+  endSneak: [
+    'From BEHIND, {w}? Coward. I need to see {l} get even.',
+    '{w} is the worst person in wrestling and I cannot look away.',
+    'Somebody check on {l}. That was disgusting.',
+  ],
+  endBrawl: [
+    'Security had NO chance with {a} and {b}.',
+    '{a} and {b} are going to kill each other. Book the match already.',
+    'They needed the whole locker room to stop {a} and {b}. That is a feud.',
+  ],
+  endStand: [
+    '{w} standing over {l}. What a picture.',
+    '{l} is not going to let that go. {w} better sleep with one eye open.',
+  ],
+  endStare: [
+    'Nobody touched anybody and it was the best thing on {show}. {a} and {b}, wow.',
+    '{a} and {b}, nose to nose. Not one word needed.',
+  ],
+  endWalk: [
+    '{a} just LEFT. {b} is standing there like an idiot.',
   ],
   angleMeh: [
     'That {a} angle was fine, I guess.',
@@ -994,7 +1027,15 @@ function segmentPosts(world: World, rng: Rng, ev: ScheduledEvent, seg: Segment, 
   } else {
     const t = seg as TalkSegment;
     if (!t.participants.length) return;
-    const v = { a: names(world, t.participants) };
+    const c = castOf(t);
+    const top = topSide(t) === 1 ? c.b : c.a;
+    // When it had two sides and the crowd bought it, they talk about how it ended.
+    const end = c.b.length && t.beats && r >= 52 ? { betray: T.endBetray, save: c.savers.length ? T.endSave : undefined, sneak: T.endSneak, brawl: T.endBrawl, stand_tall: T.endStand, staredown: T.endStare, walk_off: T.endWalk }[t.beats.end as string] : undefined;
+    if (end && (r >= 58 || rng.chance(0.5))) {
+      say(end, t.beats!.end === 'sneak' || t.beats!.end === 'betray' ? 'hype' : 'positive', { a: names(world, c.a), b: names(world, c.b), w: names(world, top), l: names(world, top === c.a ? c.b : c.a), s: names(world, c.savers) });
+      if (r < 65) return;
+    }
+    const v = { a: names(world, c.savers.length ? c.savers : t.participants) };
     // Angles are things that happen, not speeches: fans talk about them differently.
     const angle = t.kind === 'angle';
     if (r >= 65) say(angle ? T.angleGreat : T.promoGreat, 'positive', v);
@@ -1005,7 +1046,8 @@ function segmentPosts(world: World, rng: Rng, ev: ScheduledEvent, seg: Segment, 
 
 function segLabel(world: World, seg: Segment): string {
   if (seg.kind === 'match') return seg.sides.map((sd) => names(world, sd)).join(' vs ');
-  const who = names(world, seg.participants);
+  const { a, b } = castOf(seg);
+  const who = b.length ? `${names(world, a)} and ${names(world, b)}` : names(world, a);
   const style = styleOf(seg);
   return style === 'promo' ? `the ${who} promo` : style === 'angle' ? `the ${who} segment` : `the ${who} ${TALK_STYLES[style].label.toLowerCase()}`;
 }

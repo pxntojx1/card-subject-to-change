@@ -2,9 +2,15 @@ import { eventsOf } from './eventindex';
 import type { Feud, MatchSegment, MatchType, PendingMatch, ScheduledEvent, Segment, TalkSegment, World, Wrestler } from './types';
 import { addInbox } from './inbox';
 import { Rng, hashString } from './rng';
-import { TALK_STYLES, isSurprise, styleOf, talkSides } from './talkstyles';
+import { isSurprise } from './talkstyles';
+import { bookedBetween, castOf, ensureBeats, isPhysical, rivalsOf, setsUpMatch, topSide, winningSide } from './beats';
+import { hypeMatch } from './promote';
+import { popularityIn } from './ratings/wrestler';
+import { shiftRelation } from './relationships';
+import { removeFromTeam, tagTeamOf } from './teams';
 import { findFeud, freshFeudHeat } from './booking';
-import { clamp, mean, newId, round1 } from './util';
+import { rosterForEvent } from './brands';
+import { clamp, newId, round1 } from './util';
 import { formatDate } from './calendar';
 
 /**
@@ -19,106 +25,8 @@ const names = (world: World, ids: string[]) => {
 };
 const mom = (w: Wrestler, d: number) => { w.momentum = round1(clamp(w.momentum + d, -100, 100)); };
 const tier = (r: number) => (r >= 70 ? 'great' : r >= 48 ? 'good' : 'bad');
-const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
 
 type Tier = 'great' | 'good' | 'bad';
-const LINES: Record<string, Record<Tier, string[]>> = {
-  promo: {
-    great: ['{a} had the crowd hanging on every word.', 'You could hear a pin drop, then the place exploded for {a}.'],
-    good: ['{a} said what needed saying and got a solid reaction.', '{a} made their point. The crowd was with them.'],
-    bad: ['{a} lost the crowd halfway through.', 'Fans went for drinks while {a} talked.'],
-  },
-  interview: {
-    great: ['A quick backstage word from {a}, and it is already a clip everyone is sharing.'],
-    good: ['{a} gave a short, sharp interview backstage.'],
-    bad: ['{a} stumbled through a backstage interview.'],
-  },
-  angle: {
-    great: ['A tense scene with {a}. It felt real.', '{a} sold every second of it.'],
-    good: ['{a} played their part and moved the story along.'],
-    bad: ['The scene with {a} looked rehearsed. Nobody bought it.'],
-  },
-  celebration: {
-    great: ['Confetti, music, and {a} soaking it all in.', '{a} held the gold high and the arena roared.'],
-    good: ['{a} showed off the title to a warm reaction.'],
-    bad: ['{a} celebrated. The crowd mostly watched.'],
-  },
-  debut: {
-    great: ['The lights went out, the music hit, and the building lost it: {a}!', 'Nobody saw {a} coming. The roof nearly came off.'],
-    good: ['{a} made their entrance to a big reaction.'],
-    bad: ['{a} came out to polite applause. Many did not know who it was.'],
-  },
-  faceoff: {
-    great: ['{a} and {b} went nose to nose. Security had to step in.', 'Every line landed. {a} and {b} have the crowd split down the middle.'],
-    good: ['{a} and {b} traded words in the ring.'],
-    bad: ['{a} and {b} stood in the ring and talked past each other.'],
-  },
-  challenge: {
-    great: ['{a} called out {b}, and {b} did not back down.', '{a} laid down the challenge. {b} answered right away.'],
-    good: ['{a} challenged {b} to a match.'],
-    bad: ['{a} challenged {b}. It did not feel like a big deal.'],
-  },
-  attack: {
-    great: ['{a} came out of nowhere and laid out {b}.', '{b} never saw it coming. {a} left them in a heap.'],
-    good: ['{a} jumped {b} from behind.'],
-    bad: ['{a} attacked {b}. It looked slow and staged.'],
-  },
-  signing: {
-    great: ['The table did not survive. {a} and {b} signed, then all hell broke loose.', 'Pens down, fists up: {a} and {b} had to be pulled apart.'],
-    good: ['{a} and {b} signed the contract and stared each other down.'],
-    bad: ['{a} and {b} signed some papers. That was it.'],
-  },
-};
-
-Object.assign(LINES, {
-  video: {
-    great: ['A slick video package on {a}. The crowd was buzzing when it ended.'],
-    good: ['A short video put {a} over as someone to watch.'],
-    bad: ['A video on {a} aired. Nobody looked up from their phones.'],
-  },
-  open_challenge: {
-    great: ['{a} told anyone in the back to come and try. The place came unglued.'],
-    good: ['{a} laid down an open challenge.'],
-    bad: ['{a} issued an open challenge. The crowd shrugged.'],
-  },
-  brawl: {
-    great: ['{a} and {b} tore into each other. It took the whole locker room to pull them apart.', 'Fists flying, security everywhere: {a} and {b} could not be kept apart.'],
-    good: ['{a} and {b} brawled until security separated them.'],
-    bad: ['{a} and {b} scuffled. It looked staged.'],
-  },
-  save: {
-    great: ['{b} had the numbers, until {a} hit the ring. The crowd went wild.'],
-    good: ['{a} ran out and drove {b} off.'],
-    bad: ['{a} came out to help. Nobody quite knew why.'],
-  },
-  betrayal: {
-    great: ['{a} turned on {b}. The arena fell silent, then exploded.', 'Nobody saw it coming: {a} stabbed {b} in the back.'],
-    good: ['{a} turned on {b} without warning.'],
-    bad: ['{a} attacked {b}. The crowd did not seem to care.'],
-  },
-} satisfies Record<string, Record<Tier, string[]>>);
-
-const UPPER = [
-  '{w} came out on top. {l} was left looking up.',
-  '{w} got the last word. {l} will want revenge.',
-  'Round one goes to {w}.',
-];
-
-/** Lines that tell what happened in a talking segment or angle. */
-export function talkStory(world: World, seg: TalkSegment, rating: number, upperHand?: 0 | 1): string[] {
-  const rng = new Rng(hashString(seg.id + ':story'));
-  const style = styleOf(seg);
-  const [a, b] = talkSides(seg);
-  const twoSided = Boolean(TALK_STYLES[style].twoSided) && a.length > 0 && b.length > 0;
-  const v = { a: names(world, twoSided ? a : seg.participants), b: names(world, b) };
-  const lines = [fill(rng.pick(LINES[style]?.[tier(rating)] ?? LINES.promo[tier(rating)]), v)];
-  if (twoSided && upperHand !== undefined && style !== 'attack' && style !== 'save' && style !== 'betrayal') {
-    const [w, l] = upperHand === 0 ? [a, b] : [b, a];
-    lines.push(fill(rng.pick(UPPER), { w: names(world, w), l: names(world, l) }));
-  }
-  return lines;
-}
-
 const MATCH_LINES: Record<Tier, string[]> = {
   great: ['Near fall after near fall. The crowd was on its feet.', 'An instant classic in the making.', 'They tore the house down.'],
   good: ['A solid back-and-forth contest.', 'Good action from bell to bell.'],
@@ -172,10 +80,10 @@ const sameSides = (p: PendingMatch, sides: string[][]) => {
   return p.sides.every((s) => s.every((id) => flat.includes(id))) && sides.length >= 2;
 };
 
-function addPendingMatch(world: World, promotionId: string, a: string[], b: string[], feudId: string | undefined, big: boolean) {
+function addPendingMatch(world: World, promotionId: string, a: string[], b: string[], feudId: string | undefined, big: boolean, answer = false) {
   world.pendingMatches ??= [];
   if (world.pendingMatches.some((p) => sameSides(p, [a, b]))) return;
-  world.pendingMatches.push({ id: newId(world, 'pm'), promotionId, sides: [[...a], [...b]], feudId, big, day: world.day });
+  world.pendingMatches.push({ id: newId(world, 'pm'), promotionId, sides: [[...a], [...b]], feudId, big, day: world.day, ...(answer ? { answer: true } : {}) });
 }
 
 /** The matches waiting for the player's decision right now (not put off). */
@@ -198,6 +106,11 @@ export function bookPending(world: World, id: string, where: 'show' | 'special')
   const made = bookFeudMatch(world, p.promotionId, p.sides[0], p.sides[1], { after: target.day - 1, preferSpecial: where === 'special' });
   world.pendingMatches = world.pendingMatches!.filter((x) => x.id !== id);
   return made?.event ?? target;
+}
+
+/** Nobody promised anything yet: an open challenge can go unanswered. */
+export function declinePending(world: World, id: string) {
+  world.pendingMatches = (world.pendingMatches ?? []).filter((p) => p.id !== id || !p.answer);
 }
 
 /** Put it off: the fans give you a few weeks, and you get a reminder. */
@@ -256,8 +169,24 @@ export function bookBlowoff(world: World, feud: Feud) {
 
 export interface TalkOutcome {
   notes: string[];
-  story: string[];
   upperHand?: 0 | 1;
+  /** Extra heat from the ending, on top of what the rating earns. */
+  heat?: number;
+}
+
+/** Can the promise of a match between these two groups go on a card? */
+const bookable = (a: string[], b: string[]) => a.length > 0 && b.length > 0 && a.length <= 3 && b.length <= 3;
+
+/** Somebody from the roster who answers an open challenge: near their level, and a good story. */
+function answerer(world: World, ev: ScheduledEvent, seg: TalkSegment, rng: Rng): Wrestler | undefined {
+  const lead = world.wrestlers[seg.participants[0]];
+  if (!lead || seg.participants.length !== 1) return undefined;
+  const pop = popularityIn(lead, ev.region);
+  const pool = rosterForEvent(world, ev)
+    .filter((w) => w.id !== lead.id && w.gender === lead.gender && !w.managerOnly && !findFeud(world, [lead.id], [w.id]) && !tagTeamOf(world, lead.id)?.memberIds.includes(w.id))
+    .map((w) => ({ w, s: -Math.abs(popularityIn(w, ev.region) - pop + 6) + (w.alignment !== lead.alignment ? 12 : 0) + w.attrs.charisma / 10 + rng.normal(0, 8) }))
+    .sort((x, y) => y.s - x.s);
+  return pool[0]?.w;
 }
 
 /**
@@ -265,74 +194,129 @@ export interface TalkOutcome {
  * rating and the usual popularity shift.
  */
 export function applyTalkOutcome(world: World, ev: ScheduledEvent, seg: TalkSegment, rating: number, rng: Rng): TalkOutcome {
-  const style = styleOf(seg);
-  const info = TALK_STYLES[style];
+  const beats = ensureBeats(world, seg, ev.promotionId, ev.day);
   const notes: string[] = [];
   const ws = (ids: string[]) => ids.map((id) => world.wrestlers[id]).filter(Boolean);
-  const [a, b] = talkSides(seg);
-  const twoSided = Boolean(info.twoSided) && a.length > 0 && b.length > 0;
+  const { a, b, savers } = castOf(seg);
+  const twoSided = a.length > 0 && b.length > 0;
   const swing = (rating - 50) / 10;
+  const up = Math.max(0, swing);
+  const top = topSide(seg);
+  const [over, under] = top === 1 ? [b, a] : [a, b];
+  const friendly = beats.about === 'respect' && !isPhysical(beats);
+  // Partners who argue aren't a feud yet: it takes a punch or a challenge.
+  const partners = twoSided && !isPhysical(beats) && !setsUpMatch(beats)
+    && Object.values(world.teams ?? {}).some((t) => t.disbandedDay === undefined && a.some((id) => t.memberIds.includes(id)) && b.some((id) => t.memberIds.includes(id)));
+  const mine = ev.promotionId === world.playerPromotionId;
 
-  // Two-sided segments start a rivalry if there isn't one.
-  if (twoSided && !seg.feudId) {
-    const existing = findFeud(world, a, b);
-    if (existing) seg.feudId = existing.id;
-    else {
-      const f = { id: newId(world, 'f'), promotionId: ev.promotionId, sideA: [...a], sideB: [...b], heat: freshFeudHeat(world, a, b), startDay: world.day };
-      world.feuds[f.id] = f;
-      seg.feudId = f.id;
-      notes.push(`A new rivalry: ${names(world, a)} vs ${names(world, b)}.`);
-    }
+  // They were on the same side until tonight.
+  const allied = beats.end === 'betray' && twoSided
+    ? Object.values(world.teams ?? {}).filter((t) => t.disbandedDay === undefined && over.some((id) => t.memberIds.includes(id)) && under.some((id) => t.memberIds.includes(id)))
+    : [];
+
+  // A feud for these two sides, unless they parted as friends.
+  const feudFor = (x: string[], y: string[]): Feud => {
+    const existing = findFeud(world, x, y);
+    if (existing) return existing;
+    const f: Feud = { id: newId(world, 'f'), promotionId: ev.promotionId, sideA: [...x], sideB: [...y], heat: freshFeudHeat(world, x, y), startDay: world.day };
+    world.feuds[f.id] = f;
+    notes.push(`A new rivalry: ${names(world, x)} vs ${names(world, y)}.`);
+    return f;
+  };
+  if (twoSided && !friendly && !partners && (!seg.feudId || world.feuds[seg.feudId]?.endedDay !== undefined)) seg.feudId = feudFor(a, b).id;
+
+  // ---------------- who gains from it
+  const surprise = ws(a).filter((w) => isSurprise(w, ev.day)).length > 0;
+  if (beats.open === 'return') for (const w of ws(a)) mom(w, isSurprise(w, ev.day) ? 8 + up : swing / 2);
+  const holds = (w: Wrestler) => Object.values(world.titles).some((t) => t.holderIds.includes(w.id));
+  if (beats.about === 'title') for (const w of ws(seg.participants).filter(holds)) mom(w, 2 + swing / 2);
+  switch (beats.end) {
+    case 'stand_tall':
+      for (const w of ws(over)) mom(w, 4 + up);
+      for (const w of ws(under)) mom(w, -2);
+      break;
+    case 'sneak':
+      for (const w of ws(over)) mom(w, 3 + up);
+      for (const w of ws(under)) mom(w, 1); // sympathy
+      break;
+    case 'betray':
+      for (const w of ws(over)) mom(w, 3 + up);
+      for (const w of ws(under)) mom(w, 3);
+      break;
+    case 'save':
+      for (const w of ws(savers)) mom(w, 6 + up);
+      for (const w of ws(over)) mom(w, -2);
+      for (const w of ws(under)) mom(w, 1);
+      break;
+    case 'staredown': case 'brawl': case 'signing':
+      for (const w of ws(seg.participants)) mom(w, 1 + up / 2);
+      break;
+    case 'last_word':
+      if (twoSided) {
+        for (const w of ws(over)) mom(w, 2 + swing / 2);
+        for (const w of ws(under)) mom(w, -1);
+      } else if (beats.open !== 'return' || !surprise) for (const w of ws(a)) mom(w, swing / 2);
+      break;
+    default:
+      if (beats.open !== 'return' || !surprise) for (const w of ws(seg.participants)) mom(w, swing / 2);
+      if (beats.end === 'challenge' && !twoSided) for (const w of ws(a).filter(holds)) mom(w, 2);
   }
 
-  let upperHand: 0 | 1 | undefined;
-  if (twoSided && style === 'brawl') {
-    // Nobody wins a pull-apart brawl: both look tough, the fans want more.
-    for (const w of ws(seg.participants)) mom(w, 1 + Math.max(0, swing) / 2);
-  } else if (twoSided && style === 'betrayal') {
-    upperHand = 0;
-    for (const w of ws(a)) mom(w, 3 + Math.max(0, swing));
-    for (const w of ws(b)) mom(w, 3); // sympathy
-  } else if (twoSided) {
-    if (style === 'attack' || style === 'save') upperHand = 0;
-    else {
-      const skill = (ids: string[]) => mean(ws(ids).map((w) => info.skill(w.attrs)));
-      // A signing usually breaks down into a brawl: then fists decide it.
-      const brawl = style === 'signing' && rng.chance(0.6);
-      const score = (ids: string[]) => (brawl ? mean(ws(ids).map((w) => w.attrs.brawling)) : skill(ids)) + rng.normal(0, 8);
-      upperHand = score(a) >= score(b) ? 0 : 1;
-      if (brawl) notes.push('It broke down into a brawl.');
-    }
-    const [win, lose] = upperHand === 0 ? [a, b] : [b, a];
-    for (const w of ws(win)) mom(w, (style === 'save' ? 6 : 4) + Math.max(0, swing));
-    for (const w of ws(lose)) mom(w, -2);
-  } else if (style === 'celebration') {
-    const champs = ws(seg.participants).filter((w) => Object.values(world.titles).some((t) => t.holderIds.includes(w.id)));
-    for (const w of champs) mom(w, 4 + swing);
-  } else if (style === 'open_challenge') {
-    const champ = ws(seg.participants).some((w) => Object.values(world.titles).some((t) => t.holderIds.includes(w.id)));
-    for (const w of ws(seg.participants)) mom(w, (champ ? 3 : 1) + swing / 2);
-  } else if (style === 'debut') {
-    for (const w of ws(seg.participants)) mom(w, isSurprise(w, ev.day) ? 8 + Math.max(0, swing) : swing / 2);
-  } else {
-    for (const w of ws(seg.participants)) mom(w, swing / 2);
+  // ---------------- friends, enemies, partners
+  if (twoSided && beats.end === 'betray') {
+    for (const t of allied) for (const id of over) removeFromTeam(world, t, id, `${names(world, over)} turned on ${names(world, under)}.`);
+    for (const x of over) for (const y of under) shiftRelation(world, x, y, -60);
+    for (const t of allied) if (t.disbandedDay !== undefined) notes.push(`${t.name} are finished.`);
+  } else if (twoSided && friendly && rating >= 50) {
+    for (const x of a) for (const y of b) shiftRelation(world, x, y, 8);
+    const f = findFeud(world, a, b);
+    if (f) { f.heat = clamp(f.heat - 6); notes.push('The handshake took some of the heat out of the feud.'); }
   }
 
-  // A sneak attack can put the victim on the shelf.
-  if (style === 'attack' && twoSided) {
-    const fury = Math.max(...ws(a).map((w) => w.attrs.brawling));
-    if (rng.chance(0.1 + Math.max(0, fury - 60) / 300)) {
-      const victim = rng.pick(ws(b));
+  // Whoever makes the save has made an enemy too.
+  if (beats.end === 'save' && savers.length && over.length) {
+    const f = feudFor(savers, over);
+    if (f.id !== seg.feudId) f.heat = clamp(f.heat + Math.max(0, 4 + swing * 2));
+    f.peakHeat = Math.max(f.peakHeat ?? 0, f.heat);
+  }
+
+  // ---------------- somebody can get hurt
+  if (twoSided && isPhysical(beats)) {
+    const attackers = beats.end === 'brawl' ? ws(seg.participants) : ws(over);
+    const victims = beats.end === 'brawl' ? ws(seg.participants) : ws(under);
+    const fury = Math.max(...attackers.map((w) => w.attrs.brawling));
+    const base = { stand_tall: 0.04, sneak: 0.1, brawl: 0.06, betray: 0.05, save: 0.03 }[beats.end as string] ?? 0;
+    if (victims.length && rng.chance(base + (beats.open === 'ambush' ? 0.03 : 0) + Math.max(0, fury - 60) / 300)) {
+      const victim = rng.pick(victims);
       const days = rng.int(7, 28);
       if ((victim.injuredUntil ?? -1) < world.day + days) { victim.injuredUntil = world.day + days; victim.outReason = 'injury'; }
       notes.push(`${victim.name} is injured from the attack and out about ${Math.round(days / 7)} week${days >= 11 ? 's' : ''}.`);
     }
   }
 
-  if ((style === 'challenge' || style === 'signing') && twoSided && ev.promotionId === world.playerPromotionId) {
-    addPendingMatch(world, ev.promotionId, a, b, seg.feudId, style === 'signing');
-    notes.push(`${names(world, a)} vs ${names(world, b)} is set. You choose where it happens.`);
+  // ---------------- what it sets up
+  if (setsUpMatch(beats) && mine) {
+    const already = twoSided && bookedBetween(world, ev.promotionId, a, b, ev.day + 1);
+    if (twoSided && !already && bookable(a, b)) {
+      addPendingMatch(world, ev.promotionId, a, b, seg.feudId, beats.end === 'signing');
+      notes.push(`${names(world, a)} vs ${names(world, b)} is set. You choose where it happens.`);
+    } else if (!twoSided && beats.end === 'challenge' && rating >= 45) {
+      const x = answerer(world, ev, seg, rng);
+      if (x) {
+        addPendingMatch(world, ev.promotionId, a, [x.id], undefined, false, true);
+        notes.push(`${x.name} wants to answer the open challenge from ${names(world, a)}.`);
+      }
+    }
+  }
+  // Selling a booked match works like an announcement, as good as the segment was.
+  if (beats.about === 'hype' && rating >= 45) {
+    const rivals = rivalsOf(world, seg);
+    const next = bookedBetween(world, ev.promotionId, a, rivals, ev.day + 1, seg.id);
+    if (next) {
+      hypeMatch(world, ev, next.ev, next.seg, rating);
+      notes.push(`It sold tickets for ${next.ev.name}.`);
+    }
   }
 
-  return { notes, upperHand, story: talkStory(world, seg, rating, upperHand) };
+  return { notes, upperHand: winningSide(seg) };
 }

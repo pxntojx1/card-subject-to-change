@@ -1,7 +1,7 @@
 import { Linked, PLink, WLink, SideLink, SidesLink, TLink, WLinks } from '../links';
 import type React from 'react';
 import type { GameCtx } from '../App';
-import { PRODUCTION, TALK_STYLES, formatDate, formatMoney, sideName, styleOf, talkSides, type Segment } from '../../engine';
+import { PRODUCTION, TALK_STYLES, formatDate, castOf, formatMoney, sideName, styleOf, type Segment } from '../../engine';
 import { CountScore, Panel, Score, Stars } from '../components';
 
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
@@ -9,7 +9,8 @@ const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
 /** The rating breakdown as labelled factors; tone marks the ones that hurt or helped most. */
 function factors(b: Record<string, number>, match: boolean): [string, string, string][] {
   if (!match) return [['Talk', String(b.talk), ''], ['Crowd', String(b.crowd), ''],
-    ...(b.style ? [['Type', signed(b.style), b.style < 0 ? 'neg' : 'pos'] as [string, string, string]] : []),
+    ...(b.style ? [['Fit', signed(b.style), b.style < 0 ? 'neg' : 'pos'] as [string, string, string]] : []),
+    ...(b.Story ? [['Story', signed(b.Story), b.Story < 0 ? 'neg' : 'pos'] as [string, string, string]] : []),
     ...(b.length ? [['Length', String(b.length), b.length < 0 ? 'neg' : ''] as [string, string, string]] : [])];
   const out: [string, string, string][] = [
     ['Performance', String(b.performance), ''], ['Crowd', String(b.crowd), ''], ['Heat', String(Math.round(b.heat ?? 0)), ''],
@@ -19,6 +20,7 @@ function factors(b: Record<string, number>, match: boolean): [string, string, st
   ];
   if (b.aim !== undefined) out.push(['Aim', signed(b.aim), b.aim < 0 ? 'neg' : 'pos']);
   if (b.classic) out.push(['Instant classic', `+${b.classic}`, 'gold']);
+  if (b.Build) out.push(['Build', signed(b.Build), 'pos']);
   if (b.blowoff !== undefined) out.push(['Blowoff', signed(b.blowoff), b.blowoff < 0 ? 'neg' : 'gold']);
   if (b.raw > b.cap - 8) out.push(['Time limit', String(Math.round(b.cap)), 'neg']);
   return out;
@@ -27,18 +29,18 @@ function factors(b: Record<string, number>, match: boolean): [string, string, st
 export function segmentLabel(world: GameCtx['world'], s: Segment): string {
   const name = (id: string) => world.wrestlers[id]?.name ?? '?';
   if (s.kind === 'match') return s.sides.map((side) => sideName(world, side)).join(' vs. ');
-  const [a, b] = talkSides(s);
+  const { a, b } = castOf(s);
   const info = TALK_STYLES[styleOf(s)];
-  const who = info.twoSided && b.length ? `${a.map(name).join(', ')} vs. ${b.map(name).join(', ')}` : s.participants.map(name).join(', ');
+  const who = b.length ? `${a.map(name).join(', ')} vs. ${b.map(name).join(', ')}` : s.participants.map(name).join(', ');
   return `${info.label}: ${who}`;
 }
 
 /** The segment's label with every name a link. */
 export function SegmentLabel({ s }: { s: Segment }) {
   if (s.kind === 'match') return <SidesLink sides={s.sides} />;
-  const [a, b] = talkSides(s);
+  const { a, b } = castOf(s);
   const info = TALK_STYLES[styleOf(s)];
-  return <>{info.label}: {info.twoSided && b.length ? <><WLinks ids={a} sep=", " /> vs. <WLinks ids={b} sep=", " /></> : <WLinks ids={s.participants} sep=", " />}</>;
+  return <>{info.label}: {b.length ? <><WLinks ids={a} sep=", " /> vs. <WLinks ids={b} sep=", " /></> : <WLinks ids={s.participants} sep=", " />}</>;
 }
 
 export function EventPage({ world, id }: GameCtx & { id: string }) {
@@ -69,7 +71,7 @@ export function EventPage({ world, id }: GameCtx & { id: string }) {
                   <tr key={s.id} className="reveal-row" style={{ '--i': i } as React.CSSProperties}>
                     <td>{i + 1}</td>
                     <td><SegmentLabel s={s} />{s.kind === 'match' && s.titleId && <div className="small gold"><TLink id={s.titleId} /></div>}</td>
-                    <td className="small">{s.kind === 'match' ? (s.winner !== null ? <><SideLink ids={s.sides[s.winner]} /> ({s.finish.replace('_', ' ')})</> : 'No winner') : <Linked text={sr.story?.join(' ') ?? ''} />}</td>
+                    <td className="small">{s.kind === 'match' ? (s.winner !== null ? <><SideLink ids={s.sides[s.winner]} /> ({s.finish.replace('_', ' ')})</> : 'No winner') : (sr.beats?.map((x) => x.text) ?? sr.story ?? []).map((t) => <p key={t} className="seg-line"><Linked text={t} /></p>)}</td>
                     <td>{s.minutes}</td>
                     <td className="nowrap"><Score value={sr.rating} /> {s.kind === 'match' && <Stars rating={sr.rating} />}</td>
                     <td className="small muted">

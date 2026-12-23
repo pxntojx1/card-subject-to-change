@@ -1,6 +1,7 @@
-import type { MatchFormat, MatchSegment, MatchType, ScheduledEvent, Segment, TalkSegment, TalkStyle, Wrestler, World } from './types';
+import type { MatchFormat, MatchSegment, MatchType, ScheduledEvent, Segment, SegmentBeats, TalkSegment, TalkStyle, Wrestler, World } from './types';
 import { rosterForEvent } from './brands';
 import { FORMATS, formatOf, matchKey, ruleOf } from './matchrules';
+import { DEFAULT_BEATS, beatWarnings, beatsForStyle, needsRival, withBeats } from './beats';
 import { newMatch, newTalk, reformatMatch } from './card';
 import { autoBook } from './booking';
 import { drawRating } from './ratings/wrestler';
@@ -21,6 +22,7 @@ export interface TemplateSlot {
   entrants?: number;
   /** Talk segments: the kind of segment. */
   style?: TalkStyle;
+  beats?: SegmentBeats;
   minutes: number;
   /** A title is on the line; titleId pins a specific belt. */
   title?: boolean;
@@ -66,7 +68,7 @@ export function templateFromCard(card: Segment[], name: string): Omit<CardTempla
         ...(FORMATS[formatOf(s)].variable ? { entrants: s.sides.length } : {}),
         ...(s.titleId ? { title: true, titleId: s.titleId } : {}),
       }
-      : { kind: s.kind, style: s.style ?? s.kind, minutes: s.minutes }),
+      : { kind: s.kind, style: s.style ?? s.kind, minutes: s.minutes, ...(s.beats ? { beats: { ...s.beats } } : {}) }),
   };
 }
 
@@ -102,7 +104,7 @@ function slotTitle(world: World, slot: TemplateSlot, promotionId: string): strin
 /** The template as an empty card: the right segments in the right order, nobody in them yet. */
 export function applyTemplate(world: World, ev: ScheduledEvent, t: CardTemplate): Segment[] {
   return t.slots.map((slot): Segment => {
-    if (slot.kind !== 'match') return { ...newTalk(world, slot.kind, slot.style ?? slot.kind), minutes: slot.minutes };
+    if (slot.kind !== 'match') return { ...newTalk(world, slot.kind, slot.style ?? slot.kind), minutes: slot.minutes, ...(slot.beats ? { beats: { ...slot.beats } } : {}) };
     let seg: MatchSegment = newMatch(world, slot.matchType ?? 'singles');
     const format = slot.format ?? formatOf(seg);
     seg = reformatMatch({ ...seg, ...matchKey(ruleOf(seg), format) }, format);
@@ -155,15 +157,23 @@ export function fillCard(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
       if (k >= 0) {
         const x = freshTalks.splice(k, 1)[0];
         x.participants.forEach((id) => used.add(id));
-        out[i] = { ...slot, participants: x.participants, ...(x.targets ? { targets: x.targets } : {}), ...(x.feudId ? { feudId: x.feudId } : {}) };
+        const next: TalkSegment = { ...slot, participants: x.participants, targets: x.targets ?? [], ...(x.feudId ? { feudId: x.feudId } : {}) };
+        // A slot with its own idea keeps it when these people can play it. A plain "promo" or
+        // "angle" slot only says that somebody talks here: the assistant decides how.
+        const own = slot.beats && !(['promo', 'angle'] as const).some((k2) => sameBeats(beatsForStyle(k2), slot.beats!)) ? slot.beats : undefined;
+        const playable = own && own.end !== 'save' && !(needsRival(own) && !next.targets!.length) && !beatWarnings(world, next, ev.promotionId, ev.day).length;
+        const shape = playable ? own : x.beats ?? slot.beats ?? DEFAULT_BEATS;
+        out[i] = withBeats(world, next, shape, true);
       } else {
         const w = rosterForEvent(world, ev).filter((x) => !used.has(x.id)).sort((a, b) => b.attrs.mic - a.attrs.mic)[0];
-        if (w) { used.add(w.id); out[i] = { ...slot, participants: [w.id] }; }
+        if (w) { used.add(w.id); out[i] = withBeats(world, { ...slot, participants: [w.id], targets: [] }, slot.beats && !needsRival(slot.beats) ? slot.beats : DEFAULT_BEATS, true); }
       }
     }
   }
   return out;
 }
+
+const sameBeats = (a: SegmentBeats, b: SegmentBeats) => a.open === b.open && a.about === b.about && a.end === b.end;
 
 /** No booked match fits the slot: put the best free workers in it. */
 function greedyFill(world: World, ev: ScheduledEvent, slot: MatchSegment, used: Set<string>): MatchSegment {

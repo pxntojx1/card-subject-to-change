@@ -5,17 +5,21 @@ import { aggravationChance, injurySeverity, isInjured } from './hurt';
 import { MATCH_AIMS } from './ratings/aim';
 import { FORMATS, RULES, STAKES, formatOf, matchKey, ruleOf } from './matchrules';
 import type { Feud, MatchFormat, MatchSegment, MatchType, Post, PostIdea, RegionId, ScheduledEvent, Segment, TalkSegment, TalkStyle, World } from './types';
-import { SURPRISE_DAYS, TALK_STYLES, scriptable, styleOf, talkContext } from './talkstyles';
+import { TALK_STYLES, styleOf } from './talkstyles';
+import { ENDINGS, OPENINGS, beatWarnings, beatsForStyle, castOf, ensureBeats, idealMinutes, isPhysical, needsRival, rateBeats } from './beats';
+import { withMouthpiece } from './managers';
+import { gimmickBonus } from './gimmicks';
+import { tasteBonus } from './product';
 import { Rng, hashString } from './rng';
 import { atmosphereFor, matchStyleOf, rateMatch } from './ratings/match';
-import { SHOW_TIME_SHARE, entranceMinutes, rateShow, rateTalkSegment, slotMinutes } from './ratings/show';
+import { SHOW_TIME_SHARE, entranceMinutes, rateShow, slotMinutes } from './ratings/show';
 import { findFeud, freshFeudHeat } from './booking';
 import { STALE_REPEAT, rematchCheck } from './matchups';
 import { canHoldTitle, titleGender } from './titles';
 import { runInHelpers, sideTeamwork } from './teams';
 import { advertIssues } from './promote';
 import { turnProblem } from './turns';
-import { mean, newId, round1 } from './util';
+import { clamp, mean, newId, round1 } from './util';
 import { inRingRating, popularityIn } from './ratings/wrestler';
 import { bookedElsewhere, worksFor } from './deals';
 import { creativeIssues } from './clauses';
@@ -82,7 +86,7 @@ export function newMatch(world: World, type: MatchType = 'singles'): MatchSegmen
 }
 
 export function newTalk(world: World, kind: 'promo' | 'angle', style: TalkStyle = kind): TalkSegment {
-  return { kind: TALK_STYLES[style].kind, style, id: newId(world, 's'), participants: [], minutes: 5, ...(TALK_STYLES[style].twoSided ? { targets: [] } : {}) };
+  return { kind: TALK_STYLES[style].kind, style, id: newId(world, 's'), participants: [], targets: [], minutes: 5, beats: beatsForStyle(style) };
 }
 
 /** Change a match's type, keeping whoever fits into the new layout. */
@@ -142,11 +146,13 @@ export function estimateSegment(world: World, ev: ScheduledEvent, seg: Segment, 
     return { rating: round1(mean(r)), low: r[Math.floor(RUNS * 0.1)], high: r[Math.floor(RUNS * 0.9)], notes };
   }
   if (seg.participants.length === 0) return null;
-  const feud = seg.feudId ? world.feuds[seg.feudId] : undefined;
-  const runs = Array.from({ length: RUNS }, () =>
-    rateTalkSegment({ kind: seg.kind, style: styleOf(seg), participants: seg.participants.map((id) => world.wrestlers[id]), minutes: seg.minutes, feudHeat: feud?.heat, region, context: talkContext(world, seg, ev.day), scripted: seg.scripted && scriptable(seg) }, rng));
-  const r = runs.map((x) => x.rating).sort((a, b) => a - b);
-  return { rating: round1(mean(r)), low: r[Math.floor(RUNS * 0.1)], high: r[Math.floor(RUNS * 0.9)], notes: [...new Set(runs.flatMap((x) => x.notes))] };
+  // A segment has one roll of luck: rate it with none, then allow for the usual swing.
+  const talk = seg.beats ? seg : { ...seg };
+  const flat = { normal: (m: number) => m } as unknown as Rng;
+  const r = rateBeats(world, talk, ev, flat, (w) => withMouthpiece(world, w, ev.promotionId).w);
+  const ps = seg.participants.map((id) => world.wrestlers[id]).filter(Boolean);
+  const rating = round1(clamp(r.rating + gimmickBonus(world, ps, true) + tasteBonus(world, ev, seg).bonus));
+  return { rating, low: clamp(rating - 4), high: clamp(rating + 4), notes: r.notes };
 }
 
 export function estimateCard(world: World, ev: ScheduledEvent, card: Segment[]) {
@@ -219,7 +225,7 @@ export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): C
       const sev = injurySeverity(w, ev.day);
       if (sev && seg.kind !== 'match') {
         // Talking is fine; a physical angle is a risk.
-        if (styleOf(seg) === 'attack' || styleOf(seg) === 'angle') add('warning', `${w.name} is injured: keep them out of the physical part.`);
+        if (seg.beats ? isPhysical(seg.beats) : styleOf(seg) === 'attack') add('warning', `${w.name} is injured: keep them out of the physical part.`);
       } else if (sev === 'severe') add('error', `${w.name} has a severe injury and can't wrestle (back in ${w.injuredUntil! - ev.day} days). They can still cut a promo.`);
       else if (sev && seg.kind === 'match') {
         const prot = seg.protect?.includes(id) ?? false;
@@ -262,12 +268,16 @@ export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): C
         }
       }
     } else {
-      const info = TALK_STYLES[styleOf(seg)];
-      const ctx = talkContext(world, seg, ev.day);
-      if (ids.length && !ctx.sidesReady) add('error', `A ${info.label.toLowerCase()} needs someone on both sides: ${info.twoSided!.actors.toLowerCase()} and ${info.twoSided!.targets.toLowerCase()}.`);
-      if (ids.length && ctx.style === 'celebration' && !ctx.champions) add('warning', 'Nobody in this celebration holds a title.');
-      if (ids.length && ctx.style === 'debut' && !ctx.surprises) add('warning', `Everyone here was on TV in the last ${SURPRISE_DAYS} days: it won't feel like a debut or return.`);
-      if (seg.minutes > info.ideal[1] + 2) add('warning', `${info.label} segments work best at ${info.ideal[0]}-${info.ideal[1]} minutes; this one will drag.`);
+      const beats = seg.beats ?? ensureBeats(world, { ...seg }, ev.promotionId, ev.day);
+      const { a, b, savers } = castOf(seg);
+      if (ids.length) {
+        if (!a.length) add('error', 'The segment needs someone to lead it.');
+        else if (needsRival(beats) && !b.length) add('error', `"${ENDINGS[beats.end].two ? ENDINGS[beats.end].label : OPENINGS[beats.open].label}" needs someone on the other side.`);
+        else if (beats.end === 'save' && !savers.length) add('error', 'Pick who makes the save.');
+        else for (const why of beatWarnings(world, { ...seg, beats }, ev.promotionId, ev.day)) add('warning', why);
+      }
+      const [lo, hi] = idealMinutes(beats);
+      if (seg.minutes > hi + 2) add('warning', `A segment like this works best at ${lo}-${hi} minutes; this one will drag.`);
     }
   }
 
@@ -354,7 +364,7 @@ export function segmentFromIdea(world: World, idea: PostIdea): Segment {
     if (feud) m.feudId = feud.id;
     return m;
   }
-  const t = newTalk(world, idea.kind === 'push' ? 'promo' : 'angle');
+  const t = newTalk(world, 'promo');
   t.participants = [ids[0]];
   const w = world.wrestlers[ids[0]];
   if (idea.kind === 'turn' && w) t.turn = { wrestlerId: w.id, to: w.alignment === 'heel' ? 'face' : 'heel' };

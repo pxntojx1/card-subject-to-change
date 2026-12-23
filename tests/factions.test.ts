@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advanceDays, answerInbox, personalityOf, cardIssues, createGame, createTeam, factionPower, runInEffect, runInOptions, teamsIn, worksFor,
+  answerInbox, personalityOf, cardIssues, createGame, createTeam, factionPower, runInEffect, runInOptions, teamsIn, weeklyTeams, worksFor,
   type MatchSegment, type World,
 } from '../src/engine';
 
@@ -41,7 +41,9 @@ describe('factions', () => {
     rival.popularity[home] = 95;
     w.wrestlers[t.leaderId!].popularity[home] = 20;
     rival.personality = { ...personalityOf(rival), ambition: 90 };
-    for (let i = 0; i < 60 && !w.inbox.some((m) => m.topic?.includes(':lead:')); i++) advanceDays(w, 7, { autoBookPlayer: true });
+    // A small chance every time it runs. Only the teams' upkeep runs, on days in a row, so
+    // no contract ends and nobody gets hurt first.
+    for (let i = 0; i < 200 && !w.inbox.some((m) => m.topic?.includes(':lead:')); i++) { w.day += 1; weeklyTeams(w); }
     const msg = w.inbox.find((m) => m.topic?.includes(':lead:'));
     expect(msg).toBeTruthy();
     if (!msg) return;

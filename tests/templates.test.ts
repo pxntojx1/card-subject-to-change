@@ -26,9 +26,10 @@ describe('card templates', () => {
     const { w, ev } = setup();
     for (const t of BUILT_IN_TEMPLATES) {
       ev.card = applyTemplate(w, ev, t);
-      const shape = ev.card.map((s) => (s.kind === 'match' ? formatOf(s) : s.kind));
+      // A talk slot stays a talk slot; what the segment is about is up to the assistant.
+      const shape = ev.card.map((s) => (s.kind === 'match' ? formatOf(s) : 'talk'));
       const filled = fillCard(w, ev, new Rng(9));
-      expect(filled.map((s) => (s.kind === 'match' ? formatOf(s) : s.kind))).toEqual(shape);
+      expect(filled.map((s) => (s.kind === 'match' ? formatOf(s) : 'talk'))).toEqual(shape);
       const ids = filled.flatMap((s) => (s.kind === 'match' ? s.sides.flat() : s.participants));
       expect(new Set(ids).size).toBe(ids.length);
       for (const s of filled) if (s.kind === 'match' && !isEmptySegment(s)) expect(s.sides.map((x) => x.length)).toEqual(slotsOf(s).length === s.sides.length ? slotsOf(s) : s.sides.map(() => 1));

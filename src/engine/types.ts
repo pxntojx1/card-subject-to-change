@@ -872,6 +872,8 @@ export interface PendingMatch {
   feudId?: string;
   /** A contract signing: meant for a special. */
   big: boolean;
+  /** Someone wants to answer an open challenge: nothing is promised until you say yes. */
+  answer?: boolean;
   day: number;
   /** Put off: it must be on a card by this day or the fans lose faith. */
   deadline?: number;
@@ -906,7 +908,8 @@ export interface MatchAdvert {
   sides: string[][];
   label: string;
   paid?: { day: number; cost: number };
-  announced?: { day: number; eventId: string; eventName: string; tv: boolean };
+  /** `sold`: how well a segment sold it, 1 = a plain announcement. */
+  announced?: { day: number; eventId: string; eventName: string; tv: boolean; sold?: number };
 }
 
 export interface SegmentResult {
@@ -915,7 +918,7 @@ export interface SegmentResult {
   breakdown: Record<string, number>;
   popularityChanges: Record<string, number>;
   notes: string[];
-  /** What happened, told in a few lines for the live show and the report. */
+  /** Matches: how it went, in a line or two. Talking segments tell it beat by beat instead. */
   story?: string[];
   /** How the crowd took each beat of a talking segment, with a line on what happened. */
   beats?: { beat: 'open' | 'about' | 'end'; id: string; score: number; text: string }[];

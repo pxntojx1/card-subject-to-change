@@ -17,7 +17,7 @@ import type {
 import type { Rng } from './rng';
 import { TOP, TOP_KNEE, atmosphereFor, defaultChemistry, matchStyleOf, rateMatch, softCap } from './ratings/match';
 import { chemistryBoost } from './incidents';
-import { entranceMinutes, rateShow, rateTalkSegment } from './ratings/show';
+import { entranceMinutes, rateShow } from './ratings/show';
 import { styleShiftEffect } from './stylechange';
 import { drawRating, popularityIn, starsLabel } from './ratings/wrestler';
 import { autoBook, findFeud, stakesShowRan } from './booking';
@@ -38,7 +38,8 @@ import { formatDate } from './calendar';
 import { MATCH_AIMS } from './ratings/aim';
 import { afterMatch, afterTalk } from './people';
 import { applyTalkOutcome, keepPendingPromise, matchStory } from './segments';
-import { matchHeatDelta, scriptable, styleOf, talkContext, talkHeatDelta } from './talkstyles';
+import { matchHeatDelta } from './talkstyles';
+import { buildUp, ensureBeats, rateBeats, rememberAngle, segmentHeat, tellBeats } from './beats';
 
 /** How strongly each region "sees" an event (live crowd, TV, PPV). 0-1. */
 export function exposure(world: World, ev: ScheduledEvent): Record<RegionId, number> {
@@ -152,6 +153,14 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
   // Someone running in for a side also heats the booked feud.
   if (solo.notes.length && seg.feudId && world.feuds[seg.feudId]) world.feuds[seg.feudId].heat = clamp(world.feuds[seg.feudId].heat + 3);
   if (ring.heat && seg.feudId && world.feuds[seg.feudId]) world.feuds[seg.feudId].heat = clamp(world.feuds[seg.feudId].heat + ring.heat);
+  // The match that ends a feud pays off the weeks of segments that led to it.
+  if (seg.blowoff && seg.feudId && world.feuds[seg.feudId]) {
+    const f = world.feuds[seg.feudId];
+    const win = seg.winner === null ? undefined : seg.sides[seg.winner];
+    const built = buildUp(f, win && (win.some((id) => f.sideA.includes(id)) ? 0 : win.some((id) => f.sideB.includes(id)) ? 1 : undefined));
+    if (built.bonus) { r.rating = round1(r.rating + built.bonus); (r.breakdown as Record<string, number>)['Build'] = built.bonus; }
+    if (built.why) notes.push(built.why);
+  }
   // Every bonus is in: nothing goes past a perfect score.
   r.rating = Math.min(100, r.rating);
   const exp = exposure(world, ev);
@@ -290,12 +299,10 @@ function heatNote(d: number, now: number): string {
 
 function simulateTalk(world: World, ev: ScheduledEvent, seg: TalkSegment, rng: Rng): SegmentResult {
   const ps = seg.participants.map((id) => world.wrestlers[id]);
+  ensureBeats(world, seg, ev.promotionId, ev.day);
   // A wrestler who can't talk lets their manager do it.
   const voiced = ps.map((w) => withMouthpiece(world, w, ev.promotionId));
-  const r = rateTalkSegment(
-    { kind: seg.kind, style: styleOf(seg), participants: voiced.map((v) => v.w), minutes: seg.minutes, feudHeat: getHeat(world, seg.feudId), region: ev.region, context: talkContext(world, seg, ev.day), scripted: seg.scripted && scriptable(seg) },
-    rng,
-  );
+  const r = rateBeats(world, seg, ev, rng, (w) => voiced.find((v) => v.w.id === w.id)?.w ?? w);
   const gb = gimmickBonus(world, ps, true);
   if (gb) { r.rating = round1(clamp(r.rating + gb)); (r.breakdown as Record<string, number>)['Gimmicks'] = gb; }
   const taste = tasteBonus(world, ev, seg);
@@ -311,19 +318,21 @@ function simulateTalk(world: World, ev: ScheduledEvent, seg: TalkSegment, rng: R
     changes[w.id] = round1(popularityIn(w, ev.region) - before);
     afterTalk(world, w, r.rating);
   }
-  // Who came out on top, momentum, injuries, matches it booked, the story.
+  // Tell it before it changes anything, then settle who came out on top, injuries and matches it set up.
+  const beats = tellBeats(world, seg, r.beats, ev.promotionId, ev.day);
   const out = applyTalkOutcome(world, ev, seg, r.rating, rng);
   // Talking builds rivalries: a good promo heats a feud up fast, a face-off or an attack even faster.
   if (seg.feudId && world.feuds[seg.feudId]) {
     const f = world.feuds[seg.feudId];
     const before = f.heat;
-    f.heat = clamp(f.heat + talkHeatDelta(styleOf(seg), r.rating));
+    f.heat = clamp(f.heat + segmentHeat(world, seg, r.rating, ev.day));
     out.notes.push(heatNote(f.heat - before, f.heat));
     f.peakHeat = Math.max(f.peakHeat ?? 0, f.heat);
+    rememberAngle(world, seg, r.rating, ev.name);
   }
   const mouth = voiced.filter((v) => v.by).map((v) => `${v.by!.name} did the talking for ${v.w.name}.`);
   for (const v of voiced) if (v.by) v.by.lastAppearanceDay = world.day;
-  return { segmentId: seg.id, rating: r.rating, breakdown: r.breakdown, popularityChanges: changes, notes: [...mouth, ...r.notes, ...out.notes], story: out.story, upperHand: out.upperHand };
+  return { segmentId: seg.id, rating: r.rating, breakdown: r.breakdown, popularityChanges: changes, notes: [...mouth, ...r.notes, ...out.notes], beats, upperHand: out.upperHand };
 }
 
 /** Recent show quality of a recurring show (for TV share). */

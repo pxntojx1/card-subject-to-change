@@ -1,16 +1,21 @@
 import { SegmentLabel } from './EventPage';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { GameCtx } from '../App';
-import { STAKES, TALK_STYLES, matchLabel, formatDate, sideName, participantsOf, starsLabel, postsForSegment, postsAfterShow, styleOf, talkSides, type Segment } from '../../engine';
+import { STAKES, TALK_STYLES, matchLabel, formatDate, sideName, participantsOf, starsLabel, postsForSegment, postsAfterShow, styleOf, castOf, type Segment, type SegmentResult, type TalkSegment, type World } from '../../engine';
 import { Avatar } from '../art';
 import { CountScore, Score } from '../components';
 import { celebrate, useVersusEntrance } from '../motion';
 import { PostCard } from '../PostCard';
+import { BeatArt } from '../BeatPanel';
+import { Linked } from '../links';
 
 const FINISH_TEXT: Record<string, string> = {
   clean: 'clean', cheating: 'by cheating', interference: 'after interference', dq: 'by disqualification',
   countout: 'by count-out', squash: 'in a squash', no_contest: 'no contest', draw: 'draw',
 };
+
+/** Time each panel of a segment gets before the next one comes in: long enough to read its line. */
+const BEAT_MS = 1700;
 
 const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -22,6 +27,8 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
   const ev = world.events[id];
   const [idx, setIdx] = useState(0);
   const [revealed, setRevealed] = useState(false);
+  // Talking segments play panel by panel.
+  const [shown, setShown] = useState(1);
   const [after, setAfter] = useState(false);
   const stageRef = useRef<HTMLElement>(null);
   useVersusEntrance(stageRef, `${idx}:${after}`);
@@ -33,8 +40,13 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
   // Each segment "plays" briefly before its result comes in.
   useEffect(() => {
     setRevealed(false);
-    const t = setTimeout(() => setRevealed(true), reducedMotion() ? 300 : 1500);
-    return () => clearTimeout(t);
+    setShown(1);
+    const n = res?.segments[idx]?.beats?.length ?? 0;
+    if (reducedMotion()) { const t = setTimeout(() => setRevealed(true), 300); return () => clearTimeout(t); }
+    const ts = Array.from({ length: Math.max(0, n - 1) }, (_, i) => setTimeout(() => setShown(i + 2), (i + 1) * BEAT_MS));
+    ts.push(setTimeout(() => setRevealed(true), n ? n * BEAT_MS : 1500));
+    return () => ts.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idx]);
 
   // Space moves the show along: reveal the result, then on to the next segment, then the after-show.
@@ -63,16 +75,19 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
   const sr = res.segments[idx];
   const last = idx === card.length - 1;
   const label = (i: number) => (i === card.length - 1 ? 'Main event' : i === 0 ? 'Opener' : `Segment ${i + 1}`);
-  const twoSided = seg.kind !== 'match' && Boolean(TALK_STYLES[styleOf(seg)].twoSided) && talkSides(seg)[1].length > 0;
-  const groups = seg.kind === 'match' ? seg.sides : twoSided ? talkSides(seg) : [seg.participants];
+  const cast = seg.kind === 'match' ? undefined : castOf(seg);
+  const twoSided = Boolean(cast?.b.length);
+  const groups = seg.kind === 'match' ? seg.sides : twoSided ? [cast!.a, cast!.b] : [seg.participants];
+  const strip = seg.kind !== 'match' && seg.beats && sr.beats?.length ? sr.beats : undefined;
   const posts = revealed ? postsForSegment(world, seg.id) : [];
   // Matches have a winner. Segments don't: in a sneak attack the victims are marked instead.
   const winner = seg.kind === 'match' ? (seg.winner !== null ? seg.winner : -1) : -1;
   const attacked = seg.kind !== 'match' && twoSided && styleOf(seg) === 'attack' ? 1 : -1;
-  const special = sr.notes.filter((n) => n.startsWith('NEW CHAMPION') || n.includes('injured') || n.includes('instant classic')
-    || n.startsWith('Match made') || n.startsWith('A new rivalry') || n.startsWith('It broke down')
-    || n.startsWith('FEUD OVER') || n.startsWith('The blowoff') || n.startsWith('The feud'));
-  const good = (n: string) => n.startsWith('NEW') || n.startsWith('Match made') || n.startsWith('A new rivalry') || n.startsWith('FEUD OVER') || n.startsWith('The blowoff delivered');
+  // The notes worth stopping for; the full report has the rest.
+  const GOOD = ['NEW', 'FEUD OVER', 'The blowoff delivered', 'A new rivalry', 'Weeks of build', 'After weeks', 'It sold tickets'];
+  const BAD = ['The feud ended', 'The blowoff', 'Feud heat -'];
+  const good = (n: string) => GOOD.some((g) => n.startsWith(g)) || n.startsWith('Feud heat +') || n.endsWith('You choose where it happens.') || n.includes('wants to answer') || n.includes('instant classic');
+  const special = sr.notes.filter((n) => good(n) || BAD.some((x) => n.startsWith(x)) || n.includes('injured'));
 
   return (
     <div className="live">
@@ -100,7 +115,15 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
             {seg.kind === 'match' && seg.titleId && <span className="gold">{world.titles[seg.titleId]?.name}</span>}
           </div>
 
-          <div className="live-sides">
+          {strip && <LiveStrip world={world} seg={seg as TalkSegment} beats={strip} shown={revealed ? strip.length : shown} />}
+          {strip && revealed && (
+            <ul className="live-pops">
+              {(seg as TalkSegment).participants.map((wid) => world.wrestlers[wid]).filter(Boolean).map((w) => (
+                <li key={w.id}><Avatar w={w} size={28} /><span className="ss-name">{w.name}</span><PopChange d={sr.popularityChanges[w.id]} /></li>
+              ))}
+            </ul>
+          )}
+          {!strip && <div className="live-sides">
             {groups.map((g, gi) => (
               <div key={gi} className="live-side-wrap">
                 {gi > 0 && <span className="ss-vs" aria-hidden="true">{seg.kind === 'match' || twoSided ? 'VS' : '&'}</span>}
@@ -109,22 +132,18 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
                     <div key={w.id} className="ss-fighter">
                       <span className="live-av"><Avatar w={w} size={g.length > 2 ? 64 : 96} shape="portrait" />{revealed && attacked === gi && <span className="live-hit" aria-label="Attacked" />}</span>
                       <span className="ss-banner">{w.name}</span>
-                      {revealed && sr.popularityChanges[w.id] !== undefined && (
-                        <span className={`small ${sr.popularityChanges[w.id] > 0 ? 'pos' : sr.popularityChanges[w.id] < 0 ? 'neg' : 'muted'}`}>
-                          {Math.abs(sr.popularityChanges[w.id]) < 0.05 ? 'No change in popularity' : `${sr.popularityChanges[w.id] > 0 ? '+' : ''}${sr.popularityChanges[w.id].toFixed(1)} popularity`}
-                        </span>
-                      )}
+                      {revealed && <PopChange d={sr.popularityChanges[w.id]} />}
                     </div>
                   ))}
                 </div>
               </div>
             ))}
-          </div>
+          </div>}
 
           {!revealed ? (
             <div className="live-wait" role="status">
-              <span className="live-bar" aria-hidden="true"><span /></span>
-              <span className="muted">{seg.kind === 'match' ? 'The match is under way…' : 'The segment is on…'}</span>
+              {!strip && <><span className="live-bar" aria-hidden="true"><span /></span>
+              <span className="muted">{seg.kind === 'match' ? 'The match is under way…' : 'The segment is on…'}</span></>}
               <button className="linkish" onClick={() => setRevealed(true)}>Show the result</button>
             </div>
           ) : (
@@ -137,10 +156,10 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
                 </p>
               )}
               {sr.story && sr.story.length > 0 && (
-                <div className="live-story">{sr.story.map((line, i) => <p key={i} style={{ '--i': i } as CSSProperties}>{line}</p>)}</div>
+                <div className="live-story">{sr.story.map((line, i) => <p key={i} style={{ '--i': i } as CSSProperties}><Linked text={line} /></p>)}</div>
               )}
               <div className="live-rating">{seg.kind === 'match' && <span className="live-stars">{starsLabel(sr.rating)}</span>}<CountScore value={sr.rating} /></div>
-              {special.map((n) => <p key={n} className={good(n) ? 'gold live-note' : 'neg live-note'}>{n}</p>)}
+              {special.map((n) => <p key={n} className={`live-note ${n.startsWith('Feud heat') ? (n.startsWith('Feud heat +') ? 'pos' : 'neg') : good(n) ? 'gold' : 'neg'}`}><Linked text={n} /></p>)}
             </div>
           )}
 
@@ -177,6 +196,40 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
   );
 }
 
+function PopChange({ d }: { d: number | undefined }) {
+  if (d === undefined) return null;
+  return (
+    <span className={`small ${d > 0 ? 'pos' : d < 0 ? 'neg' : 'muted'}`}>
+      {Math.abs(d) < 0.05 ? 'No change in popularity' : `${d > 0 ? '+' : ''}${d.toFixed(1)} popularity`}
+    </span>
+  );
+}
+
+/** How the building sounded, from a beat's score. */
+const crowdSound = (score: number) => (score >= 82 ? 'Deafening' : score >= 68 ? 'Loud' : score >= 50 ? 'Into it' : score >= 35 ? 'Quiet' : 'Dead silence');
+
+/** The segment as a comic strip that fills in panel by panel, with the noise the crowd made. */
+function LiveStrip({ world, seg, beats, shown }: { world: World; seg: TalkSegment; beats: NonNullable<SegmentResult['beats']>; shown: number }) {
+  return (
+    <div className={`board-strip live-strip n-${beats.length}`}>
+      {beats.map((b, i) => (
+        <div key={b.beat} className={`beat-panel col-${i + 1} ${i < shown ? 'in' : 'wait'}`} aria-hidden={i >= shown}>
+          {i < shown && <>
+            <BeatArt world={world} seg={seg} beat={b.beat} />
+            <span className="beat-text">
+              <span className="beat-line"><Linked text={b.text} /></span>
+              <span className="beat-crowd">
+                <span className="beat-noise" aria-hidden="true">{[20, 35, 50, 68, 82].map((t) => <i key={t} className={b.score >= t ? 'on' : ''} />)}</span>
+                <span>{crowdSound(b.score)}</span>
+              </span>
+            </span>
+          </>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function kindText(seg: Segment) {
   return seg.kind === 'match' ? matchLabel(seg) + (seg.stakes ? `, ${STAKES[seg.stakes].label.toLowerCase()}` : '') + (seg.dark ? ', dark match' : '') : TALK_STYLES[styleOf(seg)].label;
 }
@@ -184,8 +237,8 @@ function kindText(seg: Segment) {
 function headline(world: GameCtx['world'], seg: Segment) {
   return seg.kind === 'match'
     ? seg.sides.map((s) => sideName(world, s)).join(' vs ')
-    : TALK_STYLES[styleOf(seg)].twoSided && talkSides(seg)[1].length
-      ? talkSides(seg).map((ids) => ids.map((x) => world.wrestlers[x]?.name).join(', ')).join(' vs ')
+    : castOf(seg).b.length
+      ? [castOf(seg).a, castOf(seg).b].map((ids) => ids.map((x) => world.wrestlers[x]?.name).join(', ')).join(' vs ')
       : participantsOf(seg).map((x) => world.wrestlers[x]?.name).join(', ');
 }
 

@@ -34,12 +34,13 @@ export function housekeeping(world: World) {
     const keep = e.promotionId === me ? DETAIL_DAYS.mine : DETAIL_DAYS.others;
     if (age < keep) continue;
     const s0 = r.segments[0];
-    if (s0 && (s0.notes.length || Object.keys(s0.breakdown).length || s0.story)) {
+    if (s0 && (s0.notes.length || Object.keys(s0.breakdown).length || s0.story || s0.beats)) {
       for (const s of r.segments) {
         s.breakdown = {};
         s.popularityChanges = {};
         s.notes = [];
         delete s.story;
+        delete s.beats;
       }
       delete r.buzz;
       if (e.promotionId !== me) delete r.costs;

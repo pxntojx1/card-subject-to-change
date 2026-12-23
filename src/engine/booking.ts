@@ -1,7 +1,7 @@
 import { canHoldTitle, promotionTitles } from './titles';
 import { rosterForEvent } from './brands';
 import { runInOptions, teamsIn } from './teams';
-import type { Feud, Finish, MatchSegment, MatchStake, MatchStyle, MatchType, ScheduledEvent, Segment, TalkSegment, Team, Title, World, Wrestler } from './types';
+import type { Feud, Finish, MatchSegment, MatchStake, MatchStyle, MatchType, ScheduledEvent, Segment, SegmentBeats, TalkSegment, Team, Title, World, Wrestler } from './types';
 import type { Rng } from './rng';
 import { drawRating, promoRating } from './ratings/wrestler';
 import { newId } from './util';
@@ -10,6 +10,7 @@ import { matchupKey } from './matchups';
 import { bestAim } from './ratings/aim';
 import { matchStyleOf, matchTypeFit } from './ratings/match';
 import { RULES, formatOf, matchKey, stakeProblem } from './matchrules';
+import { idealMinutes, pickBeats, withBeats } from './beats';
 import { pushed } from './renewal';
 import { bookedElsewhere, worksFor } from './deals';
 import { tasteAt, tasteOf } from './product';
@@ -93,6 +94,14 @@ export function titleChangeOdds(t: Title, ev: ScheduledEvent): number {
 
 const maxPop = (w: Wrestler) => Math.max(...Object.values(w.popularity));
 
+/** A talking segment the way a booker would write it: beats that fit these people tonight. */
+function bookTalk(world: World, ev: ScheduledEvent, rng: Rng, cast: Pick<TalkSegment, 'participants' | 'targets' | 'feudId'>, fixed: Partial<SegmentBeats> = {}): TalkSegment {
+  const seg: TalkSegment = { kind: 'promo', id: newId(world, 's'), targets: [], minutes: 5, ...cast };
+  const beats = pickBeats(world, seg, ev.promotionId, ev.day, rng, fixed);
+  const [lo, hi] = idealMinutes(beats);
+  return withBeats(world, { ...seg, minutes: rng.int(lo, Math.min(hi, lo + 3)) }, beats);
+}
+
 export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] {
   const region = ev.region;
   const kept = (ev.card ?? []).filter((s) => (s.kind === 'match' ? s.sides.flat() : s.participants).length > 0);
@@ -163,22 +172,8 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
     } else if (feudPromos.length < promoTarget + 1) {
       // On TV the rivals talk (and fight other people); the match is saved for the special.
       const talker = [...a, ...b].sort((x, y) => promoRating(y.attrs) - promoRating(x.attrs))[0];
-      const other = [...a, ...b].find((w) => w !== talker && rng.chance(0.5));
-      const kind = rng.chance(0.3) ? 'angle' : 'promo';
-      // Rivals from opposite sides in one promo: that's a face-off.
-      const opposite = other && f.sideA.includes(talker.id) !== f.sideA.includes(other.id);
-      const heel = [...a, ...b].find((w) => w.alignment === 'heel');
-      const face = heel && (f.sideA.includes(heel.id) ? b : a).find((w) => w.alignment !== 'heel');
-      const fresh = (w: Wrestler) => titles.some((x) => x.holderIds.includes(w.id) && (x.history[x.history.length - 1]?.wonDay ?? -999) >= world.day - 14);
-      if (fresh(talker) && !other) {
-        feudPromos.push({ kind: 'promo', style: 'celebration', id: newId(world, 's'), participants: [talker.id], minutes: 4, feudId: f.id });
-      } else if (heel && face && f.heat >= 45 && rng.chance(0.25)) {
-        // A hot feud boils over: the heel jumps the face.
-        feudPromos.push({ kind: 'angle', style: 'attack', id: newId(world, 's'), participants: [heel.id, face.id], targets: [face.id], minutes: 3, feudId: f.id });
-      } else feudPromos.push({
-        kind, id: newId(world, 's'), ...(opposite && kind === 'promo' ? { style: 'faceoff' as const, targets: [other.id] } : {}),
-        participants: other ? [talker.id, other.id] : [talker.id], minutes: other ? 6 : 5, feudId: f.id,
-      });
+      const other = rng.chance(0.55) ? (a.includes(talker) ? b : a)[0] : undefined;
+      feudPromos.push(bookTalk(world, ev, rng, { participants: other ? [talker.id, other.id] : [talker.id], targets: other ? [other.id] : [], feudId: f.id }));
     }
   }
   // Rivals don't face each other on TV.
@@ -298,10 +293,8 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
     // Fresh champions show off the gold; people back from a long absence get a return; the rest talk.
     const champ = titles.some((x) => x.holderIds.includes(t.id) && (x.history[x.history.length - 1]?.wonDay ?? -999) >= world.day - 14);
     const back = t.lastAppearanceDay !== undefined && ev.day - t.lastAppearanceDay >= 60 && maxPop(t) >= 30;
-    if (champ) promos.push({ kind: 'promo', style: 'celebration', id: newId(world, 's'), participants: [t.id], minutes: 4 });
-    else if (back) promos.push({ kind: 'angle', style: 'debut', id: newId(world, 's'), participants: [t.id], minutes: 3 });
-    else if (t.cardPosition !== 'main' && t.cardPosition !== 'upper' && rng.chance(0.4)) promos.push({ kind: 'promo', style: 'interview', id: newId(world, 's'), participants: [t.id], minutes: 3 });
-    else promos.push({ kind: 'promo', id: newId(world, 's'), participants: [t.id], minutes: 5 });
+    promos.push(bookTalk(world, ev, rng, { participants: [t.id] }, champ ? { open: 'alone', about: 'title', end: 'last_word' }
+      : back ? { open: 'return', end: 'last_word' } : { end: 'last_word' }));
   }
   // Kept segments keep their minutes; only the assistant's own segments are timed.
   const freshMain = keptMatches.length ? undefined : main;

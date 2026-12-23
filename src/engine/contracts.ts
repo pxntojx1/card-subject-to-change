@@ -529,6 +529,7 @@ export function dropFromCards(world: World, wid: string, promotionId: string) {
       touched = true;
       seg.participants = seg.participants.filter((id) => id !== wid);
       if (seg.targets) seg.targets = seg.targets.filter((id) => id !== wid);
+      if (seg.savers) seg.savers = seg.savers.filter((id) => id !== wid);
       return seg.participants.length > 0;
     });
     if (!touched) continue;

@@ -2,6 +2,8 @@
 // translator walks the page and swaps known strings in place. It changes text the
 // player reads, never names: links to wrestlers, teams, titles and promotions are skipped.
 
+import { phrase, word } from './phrases';
+
 export type Lang = 'en' | 'es';
 const KEY = 'cstc-lang';
 
@@ -987,7 +989,7 @@ Dark mystic|Místico oscuro
 Pure athlete|Atleta puro
 Rebel|Rebelde
 Masked mystery|Misterio enmascarado
-Backstage|Backstage
+Backstage|Tras bambalinas
 Locker room leader|Líder del vestuario
 Locker room leaders|Líderes del vestuario
 Friends:|Amigos:
@@ -1205,7 +1207,7 @@ Edited, so it never flops badly and never steals the show. Safe for poor talkers
 Open challenge|Reto abierto
 Someone dares anyone in the back to step up.|Alguien reta a cualquiera del vestuario a dar la cara.
 Builds the one talking. Much better with a title on the line.|Impulsa a quien habla. Mucho mejor si hay un título en juego.
-Pull-apart brawl|Pelea separada
+Pull-apart brawl|Pelea campal
 They go at it until security and half the locker room pull them apart.|Se pelean hasta que seguridad y medio vestuario los separan.
 Huge feud heat and nobody comes out on top: the fans want to see them settle it.|Muchísimo calor y nadie sale ganando: los fans quieren verlos resolverlo.
 The save|El rescate
@@ -1236,8 +1238,8 @@ They signed the contract.|Firmaron el contrato.
 The challenge was accepted.|El reto fue aceptado.
 The fans expect to see it. Where does it happen?|Los fans esperan verla. ¿Dónde se hace?
 If you postpone it, you have 3 weeks to put it on a card yourself. Miss that and your promotion loses the fans' trust.|Si la pospones, tienes 3 semanas para ponerla en una cartelera. Si no, tu empresa pierde la confianza de los fans.
-Sets up the match: you choose where it happens.|Pacta la lucha: tú eliges dónde se hace.
-Sets up a big match: you choose where it happens.|Pacta una gran lucha: tú eliges dónde se hace.
+Sets up the match: you choose where it happens.|Prepara la lucha: tú eliges dónde se hace.
+Sets up a big match: you choose where it happens.|Prepara una gran lucha: tú eliges dónde se hace.
 Run-ins|Run-ins
 helps|ayuda a
 Add someone who runs in…|Añadir alguien que interviene…
@@ -1345,9 +1347,11 @@ function tr(text: string): string | null {
   const hit = DICT.get(text);
   if (hit !== undefined) return hit;
   if (/^[a-z]/.test(text)) {
-    const up = DICT.get(cap(text));
+    const up = DICT.get(cap(text)) ?? word(cap(text));
     if (up !== undefined) return up.charAt(0).toLowerCase() + up.slice(1);
   }
+  const whole = phrase(text, tr);
+  if (whole !== null) return whole;
   for (const [re, fn] of PATTERNS) {
     const m = text.match(re);
     if (m) return fn(...m);

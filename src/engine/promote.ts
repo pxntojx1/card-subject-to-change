@@ -9,6 +9,7 @@
 // on the next show or the next special, and the player is asked whether to book it.
 
 import { eventsOf } from './eventindex';
+import { setsUpMatch } from './beats';
 import { findFeud } from './booking';
 import { formatDate } from './calendar';
 import { participantsOf } from './card';
@@ -128,6 +129,16 @@ export function deliverAnnouncements(world: World, show: ScheduledEvent) {
   }
 }
 
+/** A segment that sells a match on a later card: an announcement, better or worse than a plain one. */
+export function hypeMatch(world: World, show: ScheduledEvent, ev: ScheduledEvent, seg: MatchSegment, rating: number) {
+  if (ev.result || !filled(seg)) return;
+  const sold = Math.round(clamp(rating / 60, 0.7, 1.6) * 100) / 100;
+  const a = upsertAdvert(ev, seg, world);
+  if (a.announced && (a.announced.sold ?? 1) >= sold) return;
+  // Keep the earliest day: the word has been out since then.
+  a.announced = { day: Math.min(a.announced?.day ?? world.day, world.day), eventId: show.id, eventName: show.name, tv: televised(world, show), sold };
+}
+
 /** How far ahead fans heard about it: a few days does little, two weeks or more is the full effect. */
 const lead = (ev: ScheduledEvent, day: number) => clamp((ev.day - day) / 14, 0.25, 1);
 
@@ -135,7 +146,7 @@ const lead = (ev: ScheduledEvent, day: number) => clamp((ev.day - day) / 14, 0.2
 export function advertStrength(world: World, ev: ScheduledEvent, seg: MatchSegment, a: MatchAdvert): number {
   const appeal = matchAppeal(world, ev, seg).value / 100;
   const paid = a.paid ? lead(ev, a.paid.day) : 0;
-  const shown = a.announced ? 0.7 * lead(ev, a.announced.day) * (a.announced.tv ? 1 : 0.35) : 0;
+  const shown = a.announced ? 0.7 * lead(ev, a.announced.day) * (a.announced.tv ? 1 : 0.35) * (a.announced.sold ?? 1) : 0;
   return appeal * Math.min(1.2, paid + shown);
 }
 
@@ -230,7 +241,7 @@ export function suggestFollowUp(world: World, ev: ScheduledEvent, results: Segme
   for (const { seg } of options) {
     if (seg.kind === 'match') continue;
     // Challenges and signings already asked where their match goes.
-    if (seg.style === 'challenge' || seg.style === 'signing') continue;
+    if (seg.beats ? setsUpMatch(seg.beats) || seg.beats.about === 'respect' : seg.style === 'challenge' || seg.style === 'signing') continue;
     const sides = sidesFromTalk(world, seg.participants, seg.feudId);
     if (!sides) continue;
     const hurt = sides.flat().some((id) => (world.wrestlers[id]?.injuredUntil ?? -1) > (shows[0]?.day ?? world.day));

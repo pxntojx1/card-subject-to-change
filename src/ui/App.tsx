@@ -376,11 +376,12 @@ export function App() {
       </div>
 
       {page.name !== 'compare' && <CompareTray world={world} onOpen={() => setPage({ name: 'compare' })} />}
-      <AlertStack world={world} alerts={alerts}
+      {/* Nobody asks for your time while the show is on the air. */}
+      {page.name !== 'live' && <AlertStack world={world} alerts={alerts}
         onTalk={(a) => { dismissAlert(world, a.id); setTalking({ id: a.wrestlerIds[0], about: { kind: a.kind, source: a.source, text: a.text } }); refresh(); }}
         onDismiss={(a) => { dismissAlert(world, a.id); refresh(); }}
-        onDismissAll={() => { for (const a of unseenAlerts(world)) dismissAlert(world, a.id); refresh(); }} />
-      {quick.length > 0 && !pressConf && (
+        onDismissAll={() => { for (const a of unseenAlerts(world)) dismissAlert(world, a.id); refresh(); }} />}
+      {quick.length > 0 && !pressConf && page.name !== 'live' && (
         <section className="quick-stack" aria-label="Quick questions">
           {quick.slice(0, 1).map((c) => {
             const q = pressQuestions(world, c)[0];

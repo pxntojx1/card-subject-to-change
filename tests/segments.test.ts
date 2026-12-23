@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   bookPending, pendingToDecide,
-  Rng, TALK_STYLES, advanceDays, cardIssues, createGame, findFeud, newMatch, newTalk, nextPlayerShow, rateTalkSegment, restyleTalk,
-  talkContext, type MatchSegment, type TalkSegment, type World,
+  Rng, TALK_STYLES, advanceDays, cardIssues, createGame, findFeud, newMatch, newTalk, nextPlayerShow, rateBeats, type MatchSegment, type TalkSegment, type World,
 } from '../src/engine';
 
 const mine = (w: World) => Object.values(w.wrestlers)
@@ -23,13 +22,14 @@ function setup(seed: number, style: TalkSegment['style']) {
 }
 
 describe('segment types', () => {
-  it('a challenge starts a rivalry, decides who looked better and leaves the match for the player to book', () => {
+  it('a challenge starts a rivalry and leaves the match for the player to book', () => {
     const { w, ev, a, b, talk } = setup(4, 'challenge');
     expect(findFeud(w, [a.id], [b.id])).toBeUndefined();
     advanceDays(w, ev.day - w.day + 1, { autoBookPlayer: true });
     const r = w.events[ev.id].result!.segments.find((s) => s.segmentId === talk.id)!;
-    expect(r.story?.length).toBeGreaterThan(0);
-    expect([0, 1]).toContain(r.upperHand);
+    expect(r.beats!.map((b) => b.beat)).toEqual(['open', 'about', 'end']);
+    for (const b of r.beats!) expect(b.text.length).toBeGreaterThan(10);
+    expect(r.upperHand).toBeUndefined();
     expect(findFeud(w, [a.id], [b.id])).toBeTruthy();
     const pending = pendingToDecide(w);
     expect(pending).toHaveLength(1);
@@ -69,25 +69,22 @@ describe('segment types', () => {
     const w = createGame({ seed: 5 });
     const champ = w.wrestlers[Object.values(w.titles).find((t) => t.promotionId === w.playerPromotionId && t.holderIds.length === 1)!.holderIds[0]];
     const plain = mine(w)[0];
+    const at = { day: w.day, promotionId: w.playerPromotionId, region: w.promotions[w.playerPromotionId].homeRegion };
     const rate = (style: TalkSegment['style'], ids: string[]) => {
-      const seg = restyleTalk({ ...newTalk(w, 'promo'), participants: ids, minutes: 4 }, style!);
-      const ctx = talkContext(w, seg, w.day);
+      const seg = { ...newTalk(w, 'promo', style!), participants: ids, minutes: 4 };
       let sum = 0;
-      for (let i = 0; i < 40; i++) sum += rateTalkSegment({ kind: seg.kind, style, participants: ids.map((id) => w.wrestlers[id]), minutes: 4, context: ctx }, new Rng(i)).rating;
+      for (let i = 0; i < 40; i++) sum += rateBeats(w, { ...seg }, at, new Rng(i)).rating;
       return sum / 40;
     };
     expect(rate('celebration', [champ.id]) - rate('promo', [champ.id])).toBeGreaterThan(0);
-    expect(rate('celebration', [plain.id]) - rate('promo', [plain.id])).toBeLessThan(-4);
+    expect(rate('celebration', [plain.id]) - rate('promo', [plain.id])).toBeLessThan(-3);
     plain.lastAppearanceDay = w.day - 1;
     const seen = rate('debut', [plain.id]);
     plain.lastAppearanceDay = undefined;
     expect(rate('debut', [plain.id])).toBeGreaterThan(seen + 8);
   });
 
-  it('every type has a label and a sensible length', () => {
-    for (const info of Object.values(TALK_STYLES)) {
-      expect(info.label.length).toBeGreaterThan(0);
-      expect(info.ideal[0]).toBeLessThanOrEqual(info.ideal[1]);
-    }
+  it('every type has a label', () => {
+    for (const info of Object.values(TALK_STYLES)) expect(info.label.length).toBeGreaterThan(0);
   });
 });
