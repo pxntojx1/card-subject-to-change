@@ -14,13 +14,23 @@ export function defaultDatabase(): Record<string, unknown> & { networks: unknown
 
 export interface PromotionSummary {
   id: string; name: string; abbr: string; size: PromotionSize; homeRegion: RegionId;
-  homePop: number; money: number; matchStyle: MatchStyle;
+  homePop: number; money: number; matchStyle: MatchStyle; roster: number; womenOnly?: boolean;
+  /** Minutes of regular show a week, and how many shows. */
+  weekly: { shows: number; minutes: number };
+}
+
+/** How much show a week a company puts on, specials aside. */
+export function weeklyShows(shows: { frequency: string; minutes: number }[]): PromotionSummary['weekly'] {
+  const own = shows.filter((s) => s.frequency === 'weekly');
+  return { shows: own.length, minutes: own.reduce((t, s) => t + s.minutes, 0) };
 }
 
 /** The promotions of the default world, for the new-game screen. */
 export function defaultPromotions(): PromotionSummary[] {
-  return (promotions as unknown as (Omit<PromotionSummary, 'homePop'> & { popularity: Partial<Record<RegionId, number>> })[]).map((p) => ({
+  return (promotions as unknown as (Omit<PromotionSummary, 'homePop' | 'roster' | 'weekly'> & { popularity: Partial<Record<RegionId, number>>; shows: { kind: string; frequency: string; minutes: number }[] })[]).map((p) => ({
     id: p.id, name: p.name, abbr: p.abbr, size: p.size, homeRegion: p.homeRegion,
-    homePop: p.popularity[p.homeRegion] ?? 0, money: p.money, matchStyle: p.matchStyle ?? 'workrate',
+    homePop: p.popularity[p.homeRegion] ?? 0, money: p.money, matchStyle: p.matchStyle ?? 'workrate', ...(p.womenOnly ? { womenOnly: true } : {}),
+    roster: (wrestlers as unknown as { promotion?: string }[]).filter((w) => w.promotion === p.id).length,
+    weekly: weeklyShows(p.shows),
   }));
 }

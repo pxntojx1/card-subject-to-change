@@ -1,7 +1,7 @@
 import { SegmentLabel } from './EventPage';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { GameCtx } from '../App';
-import { STAKES, TALK_STYLES, matchLabel, formatDate, sideName, participantsOf, starsLabel, postsForSegment, postsAfterShow, styleOf, castOf, type Segment } from '../../engine';
+import { STAKES, TALK_STYLES, matchLabel, formatDate, formatViewers, sideName, participantsOf, starsLabel, postsForSegment, postsAfterShow, styleOf, castOf, type Segment } from '../../engine';
 import { Avatar } from '../art';
 import { CountScore, Score } from '../components';
 import { celebrate, useVersusEntrance } from '../motion';
@@ -47,6 +47,12 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
     ts.push(setTimeout(() => setRevealed(true), n ? n * BEAT_MS : 1500));
     return () => ts.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idx]);
+
+  // On a phone the last segment's result was further down the page: the next one starts back at its top.
+  useEffect(() => {
+    const el = stageRef.current;
+    if (idx > 0 && el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
   }, [idx]);
 
   // Space moves the show along: reveal the result, then on to the next segment, then the after-show.
@@ -272,7 +278,7 @@ function AfterShow({ world, go, id, label }: Pick<GameCtx, 'world' | 'go'> & { i
               <li key={s.id}><span className="small muted">{label(i)}</span><span className="live-past-name"><SegmentLabel s={s} /></span>{s.kind === 'match' ? <span className="stars small">{starsLabel(res.segments[i].rating)}</span> : <Score value={res.segments[i].rating} />}</li>
             ))}
           </ul>
-          <p className="small muted">{res.attendance.toLocaleString('en-US')} in attendance{res.viewers ? `, ${Math.round(res.viewers / 1000)}K watching on TV` : ''}.</p>
+          <p className="small muted">{res.attendance.toLocaleString('en-US')} in attendance{res.viewers ? `, ${formatViewers(res.viewers)} watching on TV` : ''}.</p>
           <div className="live-actions">
             <button className="pill primary" onClick={() => go({ name: 'event', id })}>See the full report</button>
             <button className="pill ghost" onClick={() => go({ name: 'social' })}>Open the feed</button>

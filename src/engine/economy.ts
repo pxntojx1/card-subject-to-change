@@ -79,6 +79,9 @@ export function askingSalary(w: Wrestler, size: PromotionSize, region: RegionId 
   return Math.round((base * SIZE_PAY[size] * REGION_WAGE[region]) / 50) * 50 || 50;
 }
 
+/** TV audiences: 420K, 5.70M. */
+export const formatViewers = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : `${Math.round(n)}`);
+
 export function formatMoney(n: number): string {
   const sign = n < 0 ? '-' : '';
   const a = Math.abs(n);

@@ -115,15 +115,15 @@ export function tasteBonus(world: World, ev: ScheduledEvent, seg: Segment, taste
   return { bonus: round1(b), why };
 }
 
-/** Share of a show's segment time this crowd wants spent talking. */
-export const wantedTalkShare = (t: CrowdTaste) => 0.06 + (t.story / 100) * 0.34;
+/** Share of a show's segment time this crowd wants spent talking. A special is where the talking pays off, so less of it. */
+export const wantedTalkShare = (t: CrowdTaste, special = false) => (0.05 + (t.story / 100) * 0.24) * (special ? 0.4 : 1);
 
 /** Does the show's mix of wrestling and talking suit the crowd? */
-export function mixVerdict(taste: CrowdTaste, card: { kind: string; minutes: number }[]): { bonus: number; note?: string; share: number; wanted: number } {
+export function mixVerdict(taste: CrowdTaste, card: { kind: string; minutes: number }[], special = false): { bonus: number; note?: string; share: number; wanted: number } {
   const total = card.reduce((s, x) => s + x.minutes, 0);
   const talk = card.filter((x) => x.kind !== 'match').reduce((s, x) => s + x.minutes, 0);
   const share = total ? talk / total : 0;
-  const wanted = wantedTalkShare(taste);
+  const wanted = wantedTalkShare(taste, special);
   const gap = share - wanted;
   if (Math.abs(gap) <= 0.07) return { bonus: 1, note: 'The mix of wrestling and talking was just what this crowd likes.', share, wanted };
   const penalty = round1(Math.min(5, (Math.abs(gap) - 0.07) * 30));
@@ -139,10 +139,13 @@ export function recentProduct(world: World, pid: string, days = 56): CrowdTaste 
   const segs = evs.flatMap((e) => e.card!.filter((s) => !(s.kind === 'match' && s.dark)));
   const matches = segs.filter((s): s is MatchSegment => s.kind === 'match');
   const mins = segs.reduce((t, s) => t + s.minutes, 0) || 1;
-  const talkShare = segs.filter((s) => s.kind !== 'match').reduce((t, s) => t + s.minutes, 0) / mins;
+  // Specials are nearly all wrestling whoever runs them, so the talking is judged on the regular shows.
+  const weekly = evs.filter((e) => e.kind !== 'special').flatMap((e) => e.card!);
+  const tvMins = weekly.reduce((t, s) => t + s.minutes, 0);
+  const talkShare = (tvMins ? weekly : segs).filter((s) => s.kind !== 'match').reduce((t, s) => t + s.minutes, 0) / (tvMins || mins);
   const people = segs.flatMap((s) => (s.kind === 'match' ? s.sides.flat() : s.participants)).map((id) => world.wrestlers[id]).filter(Boolean);
   return {
-    story: clamp(((talkShare - 0.06) / 0.34) * 100),
+    story: clamp(((talkShare - 0.05) / 0.24) * 100),
     violence: clamp((matches.filter(isViolent).length / Math.max(1, matches.length)) * 250),
     comedy: clamp((people.filter(isEntertainer).length / Math.max(1, people.length)) * 300),
     women: world.promotions[pid].womenOnly ? 85 : clamp((matches.filter((m) => isWomens(world, m)).length / Math.max(1, matches.length)) * 150),

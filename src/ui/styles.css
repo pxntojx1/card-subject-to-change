@@ -269,6 +269,7 @@ button.tag { padding: 4px 12px; }
 .facts dt { font-size: 12px; color: var(--muted); }
 .facts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .champ-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; background: var(--panel2); border-radius: 14px; padding: 8px 12px 8px 8px; }
+.champ-list .show-row-text strong { white-space: normal; }
 .champ-faces { display: flex; }
 .champ-faces .avatar + .avatar { margin-left: -12px; box-shadow: 0 0 0 2px var(--panel2); }
 .avatar { border-radius: 50%; flex: none; }
@@ -329,6 +330,9 @@ button.tag { padding: 4px 12px; }
 .event-score { font-size: 28px; display: flex; gap: 8px; align-items: center; }
 .event-score .score { font-size: 24px; padding: 4px 12px; }
 .card-table td { font-size: 13px; }
+.empty-card { padding: 24px; }
+.empty-card h3 { margin: 0 0 6px; }
+.empty-card p { margin: 0 0 16px; max-width: 62ch; }
 
 .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: grid; place-items: center; z-index: 10; }
 .modal { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: 10px; padding: 20px; width: min(680px, 94vw); max-height: 90vh; overflow: auto; }
@@ -341,8 +345,11 @@ button.tag { padding: 4px 12px; }
 .promo-card:hover { background: var(--panel); }
 .promo-card.selected { background: color-mix(in srgb, var(--coral) 9%, var(--panel)); box-shadow: var(--shadow), inset 0 0 0 2px var(--coral); }
 .promo-card.selected .promo-abbr { color: var(--accent-ink); }
-.newgame-start { align-items: center; gap: 16px; flex-wrap: nowrap; }
-.newgame-start .style-blurb { margin: 0; max-width: 60ch; }
+/* The start button stays in reach however long the list of promotions is. */
+.newgame-start { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 24px; padding: 12px 12px 12px 20px; background: var(--panel); border-radius: 18px; box-shadow: var(--shadow), 0 8px 28px rgba(4, 16, 19, 0.18); }
+.newgame-pick { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.newgame-start .pill { flex: none; }
+.promo-abbr .tag { margin-left: 10px; vertical-align: middle; font-family: 'Figtree', system-ui, sans-serif; letter-spacing: 0; font-size: 12px; padding: 3px 10px; }
 .promo-abbr { font-family: var(--display); font-weight: 600; font-size: 20px; color: var(--coral); letter-spacing: -0.02em; }
 .promo-name { font-weight: 600; }
 .errors { color: var(--neg); } .warnings { color: var(--gold); }
@@ -1091,6 +1098,7 @@ h4.sub { margin: 16px 0 8px; color: var(--muted); font-weight: 600; }
 .onboarding-body { animation: rise 240ms var(--ease-out); }
 .onboarding-body p { line-height: 1.5; }
 .onboarding .choice-list { margin-top: 12px; }
+@media (max-width: 860px) { .nego.seg-dialog, .pending-dialog { height: fit-content; width: calc(100vw - 24px); border-radius: 20px; } .onboarding .nego-actions .pill { height: 42px; padding: 0 14px; font-size: 14px; white-space: nowrap; } }
 @media (prefers-reduced-motion: reduce) { .press-turn, .press-current, .onboarding-body { animation-name: fade; } }
 @media (max-width: 760px) { .quick-stack { left: 16px; bottom: 76px; } }
 
@@ -1918,6 +1926,8 @@ b, strong { font-weight: 600; }
   .history-btns .icon-btn { width: 38px; height: 38px; }
   .promo-title { font-size: 22px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .today-line { font-size: 12px; gap: 6px; }
+  /* The button beside it already says there is a show tonight. */
+  .today-line .tonight { display: none; }
   .today-line .date-tick { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .advance { margin: 0; }
   .advance .pill { height: 40px; padding: 0 14px; font-size: 14px; }
@@ -1930,6 +1940,37 @@ b, strong { font-weight: 600; }
   .alert-card { padding: 10px 12px; font-size: 13.5px; }
   .alert-card p { margin: 6px 0 8px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .alert-card .pill { height: 34px; font-size: 13px; padding: 0 12px; }
+
+  /* Live show: the running order on one line, and the button that moves the show along always in reach. */
+  .live-head { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; margin-bottom: 12px; }
+  .live-head .live-dot, .live-head .live-dot + .small { display: none; }
+  .live-head h2 { margin: 0; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .live-head > div { min-width: 0; }
+  .live-head .live-progress { grid-column: 1 / -1; grid-row: 2; gap: 5px; flex-wrap: nowrap; }
+  .live-head .live-progress li { flex: 1 1 0; width: auto; }
+  .live-head .pill { font-size: 13px; padding: 0 12px; height: 38px; }
+  .live-stage { padding: 16px 14px; scroll-margin-top: 12px; }
+  .live-actions { position: sticky; bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 3; width: 100%; display: flex; gap: 8px; min-height: 0; }
+  .live-actions .pill.ghost { background: var(--panel); }
+  .live-actions .pill { flex: 1; min-width: 0; height: 48px; line-height: 1.2; font-size: 14px; padding: 0 10px; box-shadow: 0 6px 18px rgba(4, 16, 19, 0.22); }
+
+  .newgame-start { gap: 12px; padding: 10px 10px 10px 16px; }
+  .newgame-start .style-blurb { display: none; }
+  .empty-card { padding: 18px; }
+
+  /* A show's report: one block per segment instead of six squashed columns. */
+  .report-card, .report-card tbody { display: block; }
+  .report-card thead { display: none; }
+  .report-card tr { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: 'n seg rate' 'n seg min' 'n res res' 'n why why'; column-gap: 8px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .report-card tr:last-child { border-bottom: 0; }
+  .report-card td { padding: 0; border: 0; }
+  .report-card .c-n { grid-area: n; color: var(--muted); }
+  .report-card .c-seg { grid-area: seg; font-size: 14.5px; font-weight: 600; }
+  .report-card .c-rate { grid-area: rate; text-align: right; }
+  .report-card .c-min { grid-area: min; text-align: right; color: var(--muted); }
+  .report-card .c-min::after { content: ' min'; }
+  .report-card .c-res { grid-area: res; margin-top: 6px; }
+  .report-card .c-why { grid-area: why; margin-top: 8px; }
 
   /* Tables scroll sideways instead of squashing. */
   .table-wrap, .panel:has(> table), .roster-page:has(table) { overflow-x: auto; }

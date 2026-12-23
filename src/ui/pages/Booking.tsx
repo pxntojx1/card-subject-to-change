@@ -25,7 +25,7 @@ import { SegmentBoard } from '../SegmentBoard';
 import { HowField } from '../Moves';
 import { bookPending, upcomingEvents, worksFor, beatFor, storyName, runInOptions, runInFeuds, feudsInMatch, RUN_IN_HEAT } from '../../engine';
 
-const FINISHES: [Finish, string][] = [
+export const FINISHES: [Finish, string][] = [
   ['clean', 'Clean pin or submission'], ['cheating', 'Cheating'], ['interference', 'Interference'],
   ['dq', 'Disqualification'], ['countout', 'Count-out'], ['squash', 'Squash'], ['no_contest', 'No contest'], ['draw', 'Draw'],
 ];
@@ -57,6 +57,7 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
   if (ev.result) return <p className="muted">This show already happened. <button onClick={() => go({ name: 'event', id })}>See the report</button></p>;
 
   const update = (fn: (c: Segment[]) => Segment[]) => { ev.card = fn(structuredClone(card)); refresh(); };
+  const assist = () => { const rng = new Rng(world.rngState); ev.card = fillCard(world, ev, rng); world.rngState = rng.state; refresh(); };
   const move = (from: number, to: number) => update((c) => { const [x] = c.splice(from, 1); c.splice(to, 0, x); return c; });
   const roster = Object.values(world.wrestlers).filter((w) => worksFor(w, me.id));
   const titles = promotionTitles(world, me.id);
@@ -97,10 +98,10 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
           <MixHint world={world} ev={ev} card={card} />
         </div>
         <div className="row">
-          <button onClick={() => { const rng = new Rng(world.rngState); ev.card = fillCard(world, ev, rng); world.rngState = rng.state; refresh(); }}>{card.some(isEmptySegment) ? 'Assistant: fill the slots' : card.length ? 'Assistant: fill the rest' : 'Assistant: book it for me'}</button>
+          {card.length > 0 && <button onClick={assist}>{card.some(isEmptySegment) ? 'Assistant: fill the slots' : 'Assistant: fill the rest'}</button>}
           <button className={templates ? 'on' : 'ghost'} aria-expanded={templates} onClick={() => setTemplates(!templates)}>Templates</button>
-          <button className="ghost" onClick={() => update(() => [])}>Clear card</button>
-          {isToday && <button className="primary" disabled={errors.length > 0} title={errors.length ? 'Fix the errors first' : ''} onClick={() => onRun(ev.id)}>Run the show</button>}
+          {card.length > 0 && <button className="ghost" onClick={() => update(() => [])}>Clear card</button>}
+          {isToday && card.length > 0 && <button className="primary" disabled={errors.length > 0} title={errors.length ? 'Fix the errors first' : ''} onClick={() => onRun(ev.id)}>Run the show</button>}
         </div>
       </div>
 
@@ -108,7 +109,16 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
 
       <div className="booking-grid">
         <section>
-          {card.length === 0 && <div className="panel muted">The card is empty. Add a match or a segment, or let the assistant book it and adjust.</div>}
+          {card.length === 0 && (
+            <div className="panel empty-card">
+              <h3>Nothing booked yet</h3>
+              <p className="muted">{`About ${Math.max(3, Math.round(ev.durationMinutes / 12))} segments fill ${ev.durationMinutes} minutes. Let the assistant book them and change what you like, or build the card yourself below.`}</p>
+              <div className="row">
+                <button className="pill primary" onClick={assist}>Let the assistant book it</button>
+                {!templates && <button className="pill" onClick={() => setTemplates(true)}>Use a template</button>}
+              </div>
+            </div>
+          )}
           <ol className="seg-list">
             {card.map((seg, i) => (
               <SegmentPanel key={seg.id} world={world} ev={ev} seg={seg} index={i} count={card.length}
@@ -121,7 +131,7 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
             ))}
           </ol>
           <div className="add-row">
-            <button className="pill primary" onClick={() => setDraft({ seg: newMatch(world), index: null })}><Icon name="plus" size={16} /> Add match</button>
+            <button className={`pill ${card.length ? 'primary' : ''}`} onClick={() => setDraft({ seg: newMatch(world), index: null })}><Icon name="plus" size={16} /> Add match</button>
             <button className="pill" onClick={() => setDraft({ seg: newTalk(world, 'promo'), index: null })}><Icon name="plus" size={16} /> Add segment</button>
             {(() => {
               const ready = readyMatches(world, world.playerPromotionId);
@@ -137,7 +147,7 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
               );
             })()}
           </div>
-          {issues.filter((x) => !x.segmentId).map((x) => <div key={x.text} className={`small ${x.level === 'error' ? 'neg' : 'warn'}`}>{issueMark(x.level)} <Linked text={x.text} /></div>)}
+          {card.length > 0 && issues.filter((x) => !x.segmentId).map((x) => <div key={x.text} className={`small ${x.level === 'error' ? 'neg' : 'warn'}`}>{issueMark(x.level)} <Linked text={x.text} /></div>)}
         </section>
 
         <aside>
@@ -272,7 +282,7 @@ function SegmentDetails({ world, ev, seg, onOpen }: { world: World; ev: Schedule
               {side.length === 0 && <span className="muted small">Empty</span>}
               {seg.randomWinner
                 ? <span className="tag odds">{Math.round(randomWinnerOdds(world, seg, ev.region)[si] * 100)}% to win</span>
-                : seg.winner === si && <span className="tag">Wins</span>}
+                : seg.winner === si && <span className="tag">Winner</span>}
             </div>
           ))}
         </div>
@@ -496,7 +506,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
                 <span className={`ss-win ${seg.winner === si && !seg.randomWinner ? 'on' : ''} ${seg.randomWinner ? 'odds' : ''}`} role="radio" aria-checked={seg.winner === si && !seg.randomWinner} tabIndex={0}
                   onClick={(e) => { e.stopPropagation(); set({ winner: si, randomWinner: undefined }); }}
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); set({ winner: si, randomWinner: undefined }); } }}>
-                  {seg.randomWinner ? `${Math.round((odds[si] ?? 0) * 100)}% to win` : seg.winner === si ? 'Wins' : 'Set as winner'}
+                  {seg.randomWinner ? `${Math.round((odds[si] ?? 0) * 100)}% to win` : seg.winner === si ? 'Winner' : 'Set as winner'}
                 </span>
               )}
             </button>

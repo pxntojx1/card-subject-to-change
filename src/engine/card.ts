@@ -198,7 +198,7 @@ export function estimateCard(world: World, ev: ScheduledEvent, card: Segment[]) 
   if (show) {
     // The mix this crowd wants and how big the show looks count too.
     const p = world.promotions[ev.promotionId];
-    const mix = aired.length >= 3 ? mixVerdict(tasteAt(world, ev), aired).bonus : 0;
+    const mix = aired.length >= 3 ? mixVerdict(tasteAt(world, ev), aired, ev.kind === 'special').bonus : 0;
     const gap = productionGap(p, productionOf(p, p.shows.find((t) => t.id === ev.templateId) ?? {}));
     show.rating = round1(clamp(show.rating + mix + gap * 2));
   }

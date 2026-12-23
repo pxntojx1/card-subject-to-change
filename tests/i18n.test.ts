@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { ENDINGS, OPENINGS, SUBJECTS } from '../src/engine';
 import { allPhrases } from '../src/ui/phrases';
 import { describe, expect, it } from 'vitest';
-import { DICT, translate } from '../src/ui/i18n';
+import { DICT, keepNames, translate } from '../src/ui/i18n';
 
 describe('spanish dictionary', () => {
   it('translates once and stays put', () => {
@@ -49,5 +49,19 @@ describe('sentences the game writes', () => {
     const src = readFileSync('src/engine/beats.ts', 'utf8');
     for (const m of src.matchAll(/why(?:: | = )'((?:[^'\\]|\\.)*)'/g)) need(m[1].replace(/\\'/g, "'"));
     expect(missing).toEqual([]);
+  });
+});
+
+describe('names in a world', () => {
+  it('are never translated, alone or inside a sentence', () => {
+    keepNames(['New Nippon Wrestling', 'Hit and Run', 'Main event']);
+    expect(translate('New Nippon Wrestling')).toBe('New Nippon Wrestling');
+    expect(translate('Hit and Run')).toBe('Hit and Run');
+    // A label of the game stays a label, whatever somebody called their show.
+    expect(translate('Main event')).toBe('Lucha estelar');
+    keepNames([]);
+  });
+  it('minutes keep their unit', () => {
+    expect(translate(' min')).toBe(' min');
   });
 });

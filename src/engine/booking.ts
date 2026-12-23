@@ -14,7 +14,7 @@ import { RULES, formatOf, matchKey, stakeProblem } from './matchrules';
 import { idealMinutes, pickBeats, withBeats } from './beats';
 import { pushed } from './renewal';
 import { bookedElsewhere, worksFor } from './deals';
-import { tasteAt, tasteOf } from './product';
+import { tasteAt, tasteOf, wantedTalkShare } from './product';
 
 /** Wrestlers a promotion can use on a given day. */
 export function availableRoster(world: World, promotionId: string, day = world.day): Wrestler[] {
@@ -297,6 +297,21 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
     promos.push(bookTalk(world, ev, rng, { participants: [t.id] }, champ ? { open: 'alone', about: 'title', end: 'last_word' }
       : back ? { open: 'return', end: 'last_word' } : { end: 'last_word' }));
   }
+  // Give this crowd the share of talking it likes: longer or shorter segments first, then one more or one less.
+  if (ev.kind !== 'house_show' && !keptMatches.length) {
+    const pool = fullBudget - ordered.reduce((s, m) => s + entranceMinutes(m), 0);
+    const goal = wantedTalkShare(tasteAt(world, ev), special) * pool;
+    const slack = 0.05 * pool;
+    const talk = () => promos.reduce((s, p) => s + p.minutes, 0);
+    const mine = () => promos.filter((p) => !keptTalks.includes(p));
+    for (const p of mine()) if (talk() < goal - slack) p.minutes = Math.max(p.minutes, idealMinutes(p.beats!)[1]);
+    for (const w of talkers) {
+      if (talk() >= goal - slack || promos.length >= ordered.length) break;
+      if (!promos.some((p) => p.participants.includes(w.id))) promos.push(bookTalk(world, ev, rng, { participants: [w.id] }, { end: 'last_word' }));
+    }
+    for (const p of mine().reverse()) if (talk() > goal + slack) p.minutes = Math.min(p.minutes, idealMinutes(p.beats!)[0] + 1);
+    for (const p of mine().reverse()) if (talk() > goal + slack + 3 && promos.length > 1 && !p.feudId) promos.splice(promos.indexOf(p), 1);
+  }
   // Kept segments keep their minutes; only the assistant's own segments are timed.
   const freshMain = keptMatches.length ? undefined : main;
   const fixed = (freshMain ? mainMinutes : 0) + promos.filter((p) => !keptTalks.includes(p)).reduce((s, p) => s + p.minutes, 0)
@@ -309,6 +324,10 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
     if (special && (m.feudId || m.titleId)) m.minutes = Math.max(m.minutes, Math.min(mainMinutes - 3, 20));
   });
   if (freshMain) freshMain.minutes = mainMinutes;
+  // Time still left over goes to the matches, from the top of the card down, a few minutes each at most.
+  const room = [...(freshMain ? [freshMain] : []), ...[...others].reverse()].filter((m) => m.finish !== 'squash');
+  let left = budget - fixed - others.reduce((s, m) => s + m.minutes, 0);
+  for (let round = 0; round < 3; round++) for (const m of room) if (left >= 2) { m.minutes++; left--; }
 
   // Agents call the approach: usually what suits the workers and the crowd, sometimes just a regular match.
   const style = matchStyleOf(world, ev.promotionId);

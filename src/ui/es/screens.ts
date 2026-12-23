@@ -92,8 +92,9 @@ You're the new head booker of a {a:t} promotion. You decide who wrestles, who wi
 The owner sets three objectives every three months. Meet them and the company grows into bigger buildings; miss too many and you'll be looking for work. Check the|El dueño fija tres objetivos cada tres meses. Cúmplelos y la empresa pasará a recintos más grandes; falla demasiados y te tocará buscar trabajo. Revisa la página
 page any time.|cuando quieras.
 Running shows|Hacer shows
-to move the calendar one day at a time. When one of your shows comes up, you book the card: matches, promos, who goes over.|para avanzar el calendario día a día. Cuando toca uno de tus shows, armas la cartelera: luchas, promos, quién gana.
-If you're short on time, the assistant can book a card for you. You'll still watch it play out and read the reviews.|Si vas con prisa, tu asistente puede armar una cartelera. Igual la verás en vivo y leerás las reseñas.
+, at the top right, moves the calendar one day. When one of your shows comes up it takes you to the card: you book the matches, the promos and who goes over.|, arriba a la derecha, mueve el calendario un día. Cuando toca uno de tus shows te lleva a la cartelera: tú decides las luchas, las promos y quién gana.
+The best shows come from feuds. Segments and angles on TV build their heat, and the match at your monthly special pays it off.|Los mejores shows salen de los feudos. Los segmentos y ángulos en TV les suben el calor, y la lucha en tu especial del mes lo cobra.
+The assistant can book a whole card for you. Change what you like, then run the show and watch it play out.|Tu asistente puede armar una cartelera completa. Cambia lo que quieras, celebra el show y míralo en vivo.
 Your people|Tu gente
 Wrestlers have moods, ambitions and lives outside the ring. Talk to them, keep your promises, and watch the dirt sheets: they'll tell you when something happens.|Los luchadores tienen ánimo, ambiciones y vida fuera del ring. Habla con ellos, cumple tus promesas y sigue los chismes: te avisarán cuando pase algo.
 The|La
@@ -138,7 +139,7 @@ No answers on record.|No hay respuestas guardadas.
 Your assistant|Tu asistente
 Sandbox|Libre
 Hard|Difícil
-Very hard|Muy difícil
+Easy|Fácil
 {a:t}, women's, {b:t}|{a}, femenina, {b}
 Popularity {a:t}, {b:t}|Popularidad {a}, {b}
 {a:t} crowd|Público de {a}
@@ -171,7 +172,6 @@ Dismiss all {a:t}|Descartar los {a}
 {a:t}: {b:t} of 100, recent shows {c:t}|{a}: {b} de 100, shows recientes {c}
 {a:t}: {b:t} of 100|{a}: {b} de 100
 Your recent shows: {a:t}|Tus shows recientes: {a}
-They want about {a:t} of a show spent on talking and angles. Matches, promos and hardcore stipulations that suit this taste rate higher; ones that don't, rate lower.|Quieren más o menos el {a} del show en promos y ángulos. Las luchas, promos y estipulaciones hardcore que encajan con este gusto puntúan más; las que no, menos.
 Talking {a:t}, crowd wants ~{b:t}|Promos {a}, el público quiere ~{b}
 From {a:t}|De {a}
 to the rating|a la calificación
@@ -466,7 +466,7 @@ Managers|Mánagers
 Agent|Agente
 Time limit|Tiempo límite
 vs.|vs
-{a:t} ({b:t}K viewers)|{a} ({b}K espectadores)
+{a:t} ({b:t} viewers)|{a} ({b} espectadores)
 +{a:t}% crowd, +{b:t}% viewers|+{a}% público, +{b}% espectadores
 +{a:t}% crowd|+{a}% público
 No effect|Sin efecto
@@ -510,7 +510,7 @@ Next: {a:t}|Sigue: {a}
 No change in popularity|La popularidad no cambia
 +{a:t} popularity|+{a} de popularidad
 {a:t} popularity|{a} de popularidad
-{a:t} in attendance, {b:t}K watching on TV.|{a} en el recinto, {b}K por la tele.
+{a:t} in attendance, {b:t} watching on TV.|{a} en el recinto, {b} por la tele.
 {a:t} in attendance.|{a} en el recinto.
 Easygoing|De trato fácil
 Driven|Con ambición

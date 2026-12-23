@@ -26,7 +26,7 @@ export function CrowdTastePanel({ world, pid }: { world: World; pid: string }) {
           </li>
         ))}
       </ul>
-      <p className="small muted">They want about {pct(wantedTalkShare(t))} of a show spent on talking and angles. Matches, promos and hardcore stipulations that suit this taste rate higher; ones that don't, rate lower.</p>
+      <p className="small muted">{`They want about ${pct(wantedTalkShare(t))} of a TV show spent on talking and angles, and ${pct(wantedTalkShare(t, true))} of a special.`} Matches, promos and hardcore stipulations that suit this taste rate higher; ones that don't, rate lower.</p>
       {mine && seen && <p className="small muted">The marks show your last eight weeks. Crowds slowly come to want what you keep giving them.</p>}
       {home && Object.keys(home).length > 0 && <p className="small muted">Crowds in {regionName(p.homeRegion)} shape this taste; on tour, each region's fans bring their own.</p>}
     </Panel>
@@ -37,7 +37,7 @@ export function CrowdTastePanel({ world, pid }: { world: World; pid: string }) {
 export function MixHint({ world, ev, card }: { world: World; ev: ScheduledEvent; card: Segment[] }) {
   const aired = card.filter((s) => !(s.kind === 'match' && s.dark));
   if (aired.length < 3) return null;
-  const v = mixVerdict(tasteAt(world, ev), aired);
+  const v = mixVerdict(tasteAt(world, ev), aired, ev.kind === 'special');
   return (
     <div className={`small ${v.bonus < 0 ? 'warn' : 'muted'}`} title="Share of segment time spent talking, against what this crowd wants">
       Talking {pct(v.share)}, crowd wants ~{pct(v.wanted)}

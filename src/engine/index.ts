@@ -19,7 +19,7 @@ export { readXlsx, writeXlsx } from './db/xlsx';
 export { databaseToSheets, sheetsToDatabase } from './db/sheets';
 export { tewCompanies, tewToDatabase, type TewCompany, type TewTables } from './db/tew';
 export { withOwnPromotion, ownPromotionProblem, GLORY_MONEY, type OwnPromotion } from './db/own';
-export { defaultDatabase, defaultPromotions, type PromotionSummary } from './db/defaults';
+export { defaultDatabase, defaultPromotions, weeklyShows, type PromotionSummary } from './db/defaults';
 export { Rng, hashString } from './rng';
 export { mean, clamp } from './util';
 export * from './card';

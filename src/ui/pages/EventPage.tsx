@@ -1,7 +1,7 @@
 import { Linked, PLink, WLink, SideLink, SidesLink, TLink, WLinks } from '../links';
 import type React from 'react';
 import type { GameCtx } from '../App';
-import { PRODUCTION, TALK_STYLES, formatDate, castOf, formatMoney, sideName, styleOf, type Segment } from '../../engine';
+import { PRODUCTION, TALK_STYLES, formatDate, castOf, formatMoney, formatViewers, sideName, styleOf, type Segment } from '../../engine';
 import { CountScore, Panel, Score, Stars } from '../components';
 
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
@@ -66,7 +66,7 @@ export function EventPage({ world, id }: GameCtx & { id: string }) {
       </div>
       <div className="grid">
         <Panel title="Card" wide>
-          <table className="card-table">
+          <table className="card-table report-card">
             <thead><tr><th>#</th><th>Segment</th><th>Result</th><th>Min</th><th>Rating</th><th>Why</th></tr></thead>
             <tbody>
               {ev.card.map((s, i) => {
@@ -74,12 +74,12 @@ export function EventPage({ world, id }: GameCtx & { id: string }) {
                 const b = sr.breakdown;
                 return (
                   <tr key={s.id} className="reveal-row" style={{ '--i': i } as React.CSSProperties}>
-                    <td>{i + 1}</td>
-                    <td><SegmentLabel s={s} />{s.kind === 'match' && s.titleId && <div className="small gold"><TLink id={s.titleId} /></div>}</td>
-                    <td className="small">{s.kind === 'match' ? (s.winner !== null ? <><SideLink ids={s.sides[s.winner]} /> ({s.finish.replace('_', ' ')})</> : 'No winner') : null}{(sr.match?.map((x) => x.text) ?? sr.beats?.map((x) => x.text) ?? sr.story ?? []).map((t) => <p key={t} className="seg-line"><Linked text={t} /></p>)}</td>
-                    <td>{s.minutes}</td>
-                    <td className="nowrap"><Score value={sr.rating} /> {s.kind === 'match' && <Stars rating={sr.rating} />}</td>
-                    <td className="small muted">
+                    <td className="c-n">{i + 1}</td>
+                    <td className="c-seg"><SegmentLabel s={s} />{s.kind === 'match' && s.titleId && <div className="small gold"><TLink id={s.titleId} /></div>}</td>
+                    <td className="small c-res">{s.kind === 'match' ? (s.winner !== null ? <><SideLink ids={s.sides[s.winner]} /> ({s.finish.replace('_', ' ')})</> : 'No winner') : null}{(sr.match?.map((x) => x.text) ?? sr.beats?.map((x) => x.text) ?? sr.story ?? []).map((t) => <p key={t} className="seg-line"><Linked text={t} /></p>)}</td>
+                    <td className="c-min">{s.minutes}</td>
+                    <td className="nowrap c-rate"><Score value={sr.rating} /> {s.kind === 'match' && <Stars rating={sr.rating} />}</td>
+                    <td className="small muted c-why">
                       <span className="factors">
                         {factors(b, s.kind === 'match').map(([k, v, tone]) => <span key={k} className={`factor ${tone}`}>{k} <b>{v}</b></span>)}
                       </span>
@@ -95,7 +95,7 @@ export function EventPage({ world, id }: GameCtx & { id: string }) {
           <dl className="kv">
             <dt>Attendance</dt><dd>{r.attendance.toLocaleString('en-US')}</dd>
             <dt>Gate</dt><dd>{formatMoney(r.gate)}</dd>
-            {r.tvRating !== undefined && <><dt>TV rating</dt><dd>{r.tvRating.toFixed(2)} ({Math.round(r.viewers! / 1000)}K viewers)</dd><dt>TV fee</dt><dd>{formatMoney(r.tvRevenue)}</dd></>}
+            {r.tvRating !== undefined && <><dt>TV rating</dt><dd>{r.tvRating.toFixed(2)} ({formatViewers(r.viewers!)} viewers)</dd><dt>TV fee</dt><dd>{formatMoney(r.tvRevenue)}</dd></>}
             {r.ppvBuys !== undefined && <><dt>PPV buys</dt><dd>{r.ppvBuys.toLocaleString('en-US')} ({formatMoney(r.ppvRevenue)})</dd></>}
             {r.buzz && <><dt>Advertising</dt><dd>{r.buzz.attendance > 0 ? `+${Math.round(r.buzz.attendance * 100)}% crowd${r.tvRating !== undefined ? `, +${Math.round(r.buzz.viewers * 100)}% viewers` : ''}` : 'No effect'}{r.buzz.broken.length ? <span className="neg">. Broken promise: {r.buzz.broken.join(', ')}</span> : null}</dd></>}
             {r.merch !== undefined && <><dt>Merch</dt><dd>{formatMoney(r.merch)}</dd></>}

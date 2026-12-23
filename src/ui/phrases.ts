@@ -76,7 +76,7 @@ export const contract = (s: string) => s.replace(/\b([Dd])e el (?=[a-z])/g, '$1e
 type Tr = (s: string) => string | null;
 
 /** "Colt Holt & Hunter Banks", "A y B": the verb that follows has to be plural in Spanish, not in English. */
-const SEVERAL = /^(?!["¡¿]).* (?:&|y|e) (?=[\p{Lu}"])/u;
+const SEVERAL = /^(?!["¡¿]).* (?:&|y|e) (?=[\p{Lu}"])|^(?:Los|Las) \p{Lu}[^,]*$|^The (?:\p{Lu}\S* )+\p{L}*[^su]s$/u;
 const IRREGULAR: Record<string, string> = {
   hizo: 'hicieron', dijo: 'dijeron', fue: 'fueron', quiso: 'quisieron', tuvo: 'tuvieron', puso: 'pusieron', vino: 'vinieron', dio: 'dieron', pudo: 'pudieron', supo: 'supieron', trajo: 'trajeron', estuvo: 'estuvieron',
   es: 'son', está: 'están', ha: 'han', va: 'van', tiene: 'tienen', quiere: 'quieren', gana: 'ganan', puede: 'pueden', sigue: 'siguen', pierde: 'pierden', derrota: 'derrotan', vence: 'vencen', hace: 'hacen', lucha: 'luchan', necesita: 'necesitan', sale: 'salen', firma: 'firman', vuelve: 'vuelven', cobra: 'cobran',

@@ -3,6 +3,8 @@ import { CompareTray } from './CompareTray';
 import logoDark from './assets/logo-dark.png';
 import logoLight from './assets/logo-light.png';
 import { useTheme } from './theme';
+import { getLang, keepNames } from './i18n';
+import { worldNames } from './worldNames';
 import { useMasonry, usePageEnter } from './motion';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type Segment, duePress, quickPress, pressQuestions, delegatePress, unseenAlerts, dismissAlert,
@@ -211,9 +213,12 @@ export function App() {
     window.scrollTo(0, 0);
     mainRef.current?.scrollTo?.(0, 0);
     for (let el = mainRef.current?.parentElement; el; el = el.parentElement) if (el.scrollTop) el.scrollTop = 0;
-  }, [nav.i, page.name, 'id' in page ? page.id : '']);
+  }, [nav.i, page.name, 'id' in page ? page.id : '', Boolean(world)]);
   useMasonry(mainRef, `${loading}:${Boolean(world)}`);
   const theme = useTheme();
+
+  // Names can change any day (new talent, a renamed show); in Spanish the translator has to know them before the page is drawn.
+  if (world && getLang() === 'es') keepNames(worldNames(world));
 
   if (loading) return <div className="splash">Loading…</div>;
   if (!world && !creating) {
@@ -243,6 +248,8 @@ export function App() {
   const quick = quickPress(world);
   const pressConf = pressId ? world.press?.queue.find((c) => c.id === pressId) : undefined;
   const todayOurs = eventsOn(world, world.day).find((e) => e.promotionId === me.id && !e.result);
+  // Its booking page has the button that runs the show, so the top one would lead nowhere.
+  const onTonight = Boolean(todayOurs) && page.name === 'booking' && page.id === todayOurs!.id;
   const showReady = Boolean(todayOurs?.card?.length) && !cardIssues(world, todayOurs!, todayOurs!.card!).some((i) => i.level === 'error');
   /** Play today with our show on it, then watch it live. */
   const runShow = (id: string) => {
@@ -307,12 +314,13 @@ export function App() {
           <div className="greeting">
             <h1 className="promo-title">{pageTitle(page.name)}</h1>
             <div className="today-line">
-              <span key={world.day} className="muted date-tick">{me.name}, {formatDate(world.startDate, world.day)}</span>
+              {/* The show on screen was last night's: the calendar has already moved on. */}
+              <span key={world.day} className="muted date-tick">{me.name}{page.name !== 'live' && `, ${formatDate(world.startDate, world.day)}`}</span>
               {due && <button className="tag hot" onClick={() => setPressId(due.id)}><Icon name="mic" size={14} /> Press conference</button>}
-              {todayOurs && <button className="tag hot" onClick={() => setPage({ name: 'booking', id: todayOurs.id })}>{todayOurs.name} is tonight</button>}
+              {todayOurs && !onTonight && <button className="tag hot tonight" onClick={() => setPage({ name: 'booking', id: todayOurs.id })}>{todayOurs.name} is tonight</button>}
             </div>
           </div>
-          {page.name !== 'live' && <div className="advance">
+          {page.name !== 'live' && !onTonight && <div className="advance">
             {todayOurs ? (
               // Show day: the calendar only moves once the show runs, and it only runs from its booking page,
               // so pressing Advance (or Space) can never start a show by accident.

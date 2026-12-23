@@ -27,7 +27,7 @@ import { afterFinish, howEffect } from './moves';
 import { tellMatch } from './matchstory';
 import { afterTeamMatch, runInEffect, runInHelpers, sideName, sideTeamwork } from './teams';
 import { contractForTemplate, estimateViewers, tvRating } from './tv';
-import { MERCH_PER_HEAD, PPV_PRICE, PPV_PROMOTION_SHARE, VENUES, formatMoney, ppvBuysFor, productionGap, productionOf, showCosts } from './economy';
+import { MERCH_PER_HEAD, PPV_PRICE, PPV_PROMOTION_SHARE, VENUES, formatMoney, formatViewers, ppvBuysFor, productionGap, productionOf, showCosts } from './economy';
 import { REGION_IDS } from './regions';
 import { clamp, mean, newId, round1 } from './util';
 import { addInbox } from './inbox';
@@ -408,7 +408,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   const show = rateShow(aired.map(({ s, i }) => ({ kind: s.kind, minutes: s.minutes, entrance: entranceMinutes(s), rating: segResults[i].rating })), ev.durationMinutes);
   // Did the show give this crowd the mix of wrestling and talking it wants?
   if (aired.length >= 3) {
-    const mix = mixVerdict(tasteAt(world, ev), aired.map(({ s }) => s));
+    const mix = mixVerdict(tasteAt(world, ev), aired.map(({ s }) => s), ev.kind === 'special');
     show.rating = Math.round(clamp(show.rating + mix.bonus) * 10) / 10;
     if (mix.note) show.notes.push(mix.note);
   }
@@ -508,7 +508,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
       title: `${ev.name} rated ${show.rating} (${starsLabel(show.rating)})`,
       body: [
         `${formatDate(world.startDate, ev.day)} · Attendance ${attendance.toLocaleString('en-US')} · Gate ${formatMoney(gate)}`,
-        tvR !== undefined ? `TV rating ${tvR.toFixed(2)} · ${Math.round(viewers! / 1000)}K viewers · Fee ${formatMoney(tvRevenue)}` : '',
+        tvR !== undefined ? `TV rating ${tvR.toFixed(2)} · ${formatViewers(viewers!)} viewers · Fee ${formatMoney(tvRevenue)}` : '',
         ppvBuys ? `PPV buys ${ppvBuys.toLocaleString('en-US')} · ${formatMoney(ppvRevenue)}` : '',
         `Best segment: ${label} (${best.rating})`,
         buzz.attendance > 0 ? `Advertised matches brought in about ${Math.round(buzz.attendance * 100)}% more fans${tvR !== undefined ? ` and ${Math.round(buzz.viewers * 100)}% more viewers` : ''}.` : '',

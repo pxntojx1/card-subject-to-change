@@ -397,7 +397,8 @@ Mentorship|Mentoría
 Merch|Mercancía
 Merch sold out|Mercancía agotada
 Mic|Micrófono
-Min|Mín
+Min|Min
+min|min
 Minutes|Minutos
 Momentum|Impulso
 Money in|Ingresos
@@ -1329,7 +1330,6 @@ const PATTERNS: Array<[RegExp, (...m: string[]) => string | null]> = [
   [/^Fans are losing interest: nothing has happened for (\d+) days\.$/, (_, n) => `El público está perdiendo el interés: no ha pasado nada en ${n} días.`],
   [/^Phase (\d+) of (\d+): (.+)$/, (_, a, b, c) => `Fase ${a} de ${b}: ${tr(c) ?? c}`],
   [/^Talking (\d+)%, crowd wants ~(\d+)%$/, (_, a, b) => `Promos ${a}%, el público quiere ~${b}%`],
-  [/^They want about (\d+)% of a show spent on talking and angles\. Matches, promos and hardcore stipulations that suit this taste rate higher; ones that don't, rate lower\.$/, (_, n) => `Quieren que más o menos el ${n}% del show sean promos y ángulos. Las luchas, promos y estipulaciones hardcore que encajan con este gusto puntúan más; las que no, menos.`],
   [/^Crowds in (.+) shape this taste; on tour, each region's fans bring their own\.$/, (_, r) => `El público de ${tr(r) ?? r} marca este gusto; de gira, cada región trae el suyo.`],
   [/^Number (\d+) of (\d+) factions here\.(.*)$/, (_, a, b, c) => `Número ${a} de ${b} facciones aquí.${c}`],
   [/^A phase left waiting more than (\d+) days cools the fans off\. Twists change things for real: turns, new feuds, rematches\.$/, (_, n) => `Una fase que espera más de ${n} días enfría al público. Los giros cambian las cosas de verdad: cambios de bando, feudos nuevos, revanchas.`],
@@ -1389,9 +1389,23 @@ function lowered(text: string): string | undefined {
   return lowDict.get(text);
 }
 
+/**
+ * Names in this world that would read as English to the translator: "New Nippon Wrestling" is not "Nuevo: Nippon Wrestling".
+ * A name that is also a label of the game ("Main event") is left out: the label is what it usually means.
+ */
+let names = new Set<string>();
+export function keepNames(list: Iterable<string>) {
+  const next = new Set<string>();
+  for (const n of list) if (n && !DICT.has(n)) next.add(n);
+  if (next.size === names.size && [...next].every((n) => names.has(n))) return;
+  names = next;
+  memo.clear();
+}
+
 function tr(text: string): string | null {
   const hit = DICT.get(text);
   if (hit !== undefined) return hit;
+  if (names.has(text)) return text;
   if (/^[a-z]/.test(text)) {
     const up = DICT.get(cap(text)) ?? word(cap(text)) ?? lowered(text);
     if (up !== undefined) return up.charAt(0).toLowerCase() + up.slice(1);

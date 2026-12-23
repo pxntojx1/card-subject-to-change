@@ -149,7 +149,7 @@ FEUD OVER: {a:t} won the feud.|FEUDO TERMINADO: {a} ganó el feudo.
 The crowd came for this one.|El público vino por esta.
 {a} rated {b:t} ({c:t})|{a}, calificación {b} ({c})
 {a:t} · Attendance {b} · Gate {c}|{a} · Asistencia {b} · Taquilla {c}
-TV rating {a} · {b}K viewers · Fee {c}|Rating de TV {a} · {b}K espectadores · Pago {c}
+TV rating {a} · {b} viewers · Fee {c}|Rating de TV {a} · {b} espectadores · Pago {c}
 PPV buys {a} · {b}|Compras de PPV {a} · {b}
 Best segment: {a:t} ({b:t})|Mejor segmento: {a} ({b})
 Advertised matches brought in about {a}% more fans and {b}% more viewers.|Las luchas anunciadas atrajeron cerca de {a}% más público y {b}% más espectadores.

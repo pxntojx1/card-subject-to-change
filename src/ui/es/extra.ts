@@ -34,7 +34,6 @@ the {a} betrayal|la traición de {a}
 {a} is on {b} a week until {c:t}.|{a} cobra {b} a la semana hasta el {c}.
 {a} is on {b} per show until {c:t}.|{a} cobra {b} por show hasta el {c}.
 A classic|Un clásico
-The card is empty. Add a match or a segment, or let the assistant book it and adjust.|La cartelera está vacía. Añade una lucha o un segmento, o deja que tu asistente la arme y ajústala.
 Technique|Técnica
 Brawling|Golpeo
 Aerial|Vuelo
@@ -83,4 +82,18 @@ Star squash|Paliza de una estrella
 Top star (85 pop) squashes a jobber in 3 min|Una gran estrella (85 de pop.) aplasta a un jobber en 3 min
 Good match, DQ finish|Buena lucha, final por descalificación
 Solid upper-midcard (72), 15 min, but a DQ finish|Media cartelera alta y sólida (72), 15 min, pero con final por descalificación
+New match|Nueva lucha
+New segment|Nuevo segmento
+Good first pick|Buena para empezar
+One {a}-minute show a week|Un show de {a} minutos por semana
+{a} shows a week, {b} minutes in all|{a} shows por semana, {b} minutos en total
+No weekly show|Sin show semanal
+Nothing booked yet|Todavía no hay nada armado
+About {a} segments fill {b} minutes. Let the assistant book them and change what you like, or build the card yourself below.|Con unos {a} segmentos llenas {b} minutos. Deja que tu asistente arme la cartelera y cambia lo que quieras, o ármala tú aquí abajo.
+Let the assistant book it|Que la arme mi asistente
+Use a template|Usar una plantilla
+retired at {a} from {b} on {c:t}. Legacy: {d}.|se retiró a los {a} años de {b} el {c}. Legado: {d}.
+retired at {a} on {c:t}. Legacy: {d}.|se retiró a los {a} años el {c}. Legado: {d}.
+They want about {a} of a TV show spent on talking and angles, and {b} of a special.|Quieren más o menos el {a} de un show de TV en promos y ángulos, y el {b} de un especial.
+Matches, promos and hardcore stipulations that suit this taste rate higher; ones that don't, rate lower.|Las luchas, promos y estipulaciones hardcore que encajan con este gusto puntúan más; las que no, menos.
 `;
