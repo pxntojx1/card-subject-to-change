@@ -6,6 +6,7 @@ import { Bar, Score, Stars, StarRating, Trend } from '../components';
 import { PostCard } from '../PostCard';
 import { toggleCompare, useCompare } from '../compare';
 import { NegotiationDialog } from '../Negotiation';
+import { MovesPanel } from '../Moves';
 import {
   godSet, godSetPopularity,
   type Attributes, type MatchSegment, type Wrestler, type World,
@@ -315,6 +316,7 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
             )}
           </section>
 
+          <MovesPanel key={w.id} world={world} w={w} refresh={refresh} />
           {!w.retired && <GimmickPanel world={world} w={w} refresh={refresh} />}
           <BackstagePanel world={world} w={w} go={go} />
           <ManagerPanel world={world} w={w} refresh={refresh} go={go} />

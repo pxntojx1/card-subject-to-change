@@ -1,4 +1,4 @@
-import { applySharedMatchHeat, individualRunIns } from './feudheat';
+import { applySharedMatchHeat, individualRunIns, runInWrestlers } from './feudheat';
 import { MATCH_RISK, drawWinner } from './card';
 import { noteChampion } from './history';
 import { rosterForEvent } from './brands';
@@ -23,7 +23,9 @@ import { drawRating, popularityIn, starsLabel } from './ratings/wrestler';
 import { autoBook, findFeud, stakesShowRan } from './booking';
 import { fillCard, isEmptySegment } from './templates';
 import { endReign, startReign, unifyAfterMatch } from './titles';
-import { afterTeamMatch, runInEffect, sideName, sideTeamwork } from './teams';
+import { afterFinish, howEffect } from './moves';
+import { tellMatch } from './matchstory';
+import { afterTeamMatch, runInEffect, runInHelpers, sideName, sideTeamwork } from './teams';
 import { contractForTemplate, estimateViewers, tvRating } from './tv';
 import { MERCH_PER_HEAD, PPV_PRICE, PPV_PROMOTION_SHARE, VENUES, formatMoney, ppvBuysFor, productionGap, productionOf, showCosts } from './economy';
 import { REGION_IDS } from './regions';
@@ -153,6 +155,10 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
   // Someone running in for a side also heats the booked feud.
   if (solo.notes.length && seg.feudId && world.feuds[seg.feudId]) world.feuds[seg.feudId].heat = clamp(world.feuds[seg.feudId].heat + 3);
   if (ring.heat && seg.feudId && world.feuds[seg.feudId]) world.feuds[seg.feudId].heat = clamp(world.feuds[seg.feudId].heat + ring.heat);
+  // How the fall happens: the finisher, a kick-out, a roll-up, or the loser's own move.
+  const how = howEffect(world, ev, seg, isMain);
+  if (how.bonus) { r.rating = round1(Math.max(0, r.rating + how.bonus)); (r.breakdown as Record<string, number>)['Ending'] = how.bonus; }
+  if (how.heat && seg.feudId && world.feuds[seg.feudId]) world.feuds[seg.feudId].heat = clamp(world.feuds[seg.feudId].heat + how.heat);
   // The match that ends a feud pays off the weeks of segments that led to it.
   if (seg.blowoff && seg.feudId && world.feuds[seg.feudId]) {
     const f = world.feuds[seg.feudId];
@@ -180,11 +186,11 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
     const before = popularityIn(w, ev.region);
     let delta = quality(w);
     if (winners.includes(w)) {
-      delta += decisive ? 0.8 + 0.6 * upset : 0.3;
-      w.momentum = clamp(w.momentum + (decisive ? 6 : 2), -100, 100);
+      delta += (decisive ? 0.8 + 0.6 * upset : 0.3) * how.winShare;
+      w.momentum = clamp(w.momentum + (decisive ? 6 : 2) * how.winShare, -100, 100);
     } else if (losers.includes(w)) {
-      delta -= seg.finish === 'squash' ? 1.0 : decisive ? 0.5 + 0.4 * upset : 0.1;
-      w.momentum = clamp(w.momentum - (decisive ? 5 : 1), -100, 100);
+      delta -= (seg.finish === 'squash' ? 1.0 : decisive ? 0.5 + 0.4 * upset : 0.1) * how.lossShare;
+      w.momentum = clamp(w.momentum - (decisive ? 5 : 1) * how.lossShare, -100, 100);
     }
     if (delta > 0) delta *= gimmickPull(world, w);
     // Simply being on the show gets you known, a little.
@@ -261,6 +267,7 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
     // Great title matches raise prestige, bad ones lower it.
     title.prestige = round1(clamp(title.prestige + (r.rating - 55) / 40));
   }
+  afterFinish(world, seg, how);
   clearContenders(world, seg);
   settleStakes(world, ev, seg, decisive, notes);
   const bracket = afterTournamentMatch(world, seg, ev, r.rating);
@@ -268,6 +275,9 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
   afterTeamMatch(world, seg, r.rating, decisive);
   const unified = unifyAfterMatch(world, seg, ev.id);
   if (unified) notes.push(unified);
+
+  const mine = ev.promotionId === world.playerPromotionId;
+  const helpers = [...(seg.runIn && runIn.notes.length ? runInHelpers(world, seg, seg.runIn, ev.day).map((w) => w.id) : []), ...(solo.notes.length ? runInWrestlers(world, seg, ev.day).map((x) => x.w.id) : [])];
 
   // Career record and development.
   sides.forEach((side, i) => {
@@ -284,7 +294,7 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
     }
   });
 
-  return { segmentId: seg.id, rating: r.rating, breakdown: r.breakdown, popularityChanges: changes, notes, story: matchStory(world, seg, r.rating) };
+  return { segmentId: seg.id, rating: r.rating, breakdown: r.breakdown, popularityChanges: changes, notes, ...(mine ? { match: tellMatch(world, seg, { rating: r.rating, heat: heatBefore, helpers, show: ev }) } : { story: matchStory(world, seg, r.rating) }) };
 }
 
 /** The feud is over: the winners ride it, the losers pay for it. */

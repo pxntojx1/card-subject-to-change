@@ -20,6 +20,7 @@ function factors(b: Record<string, number>, match: boolean): [string, string, st
   ];
   if (b.aim !== undefined) out.push(['Aim', signed(b.aim), b.aim < 0 ? 'neg' : 'pos']);
   if (b.classic) out.push(['Instant classic', `+${b.classic}`, 'gold']);
+  for (const k of ['Ending', 'Run-in', 'Managers', 'Agent', 'Referee', 'Gimmicks', 'Crowd taste', 'Backstage']) if (Math.abs(b[k] ?? 0) >= 0.5) out.push([k, signed(b[k]), b[k] < 0 ? 'neg' : 'pos']);
   if (b.Build) out.push(['Build', signed(b.Build), 'pos']);
   if (b.blowoff !== undefined) out.push(['Blowoff', signed(b.blowoff), b.blowoff < 0 ? 'neg' : 'gold']);
   if (b.raw > b.cap - 8) out.push(['Time limit', String(Math.round(b.cap)), 'neg']);
@@ -47,6 +48,10 @@ export function EventPage({ world, id }: GameCtx & { id: string }) {
   const ev = world.events[id];
   if (!ev?.result || !ev.card) return <p className="muted">This show has not happened yet.</p>;
   const r = ev.result;
+  // Someone in two segments gets both changes; the ones who didn't move stay out of the list.
+  const moved: Record<string, number> = {};
+  for (const x of r.segments) for (const [id, d] of Object.entries(x.popularityChanges)) moved[id] = (moved[id] ?? 0) + d;
+  const movers = Object.entries(moved).filter(([, d]) => Math.abs(d) >= 0.05).sort((a, b) => b[1] - a[1]);
   const profit = r.gate + r.tvRevenue + r.ppvRevenue + (r.merch ?? 0) - r.expenses;
   const name = (wid: string) => world.wrestlers[wid]?.name ?? '?';
 
@@ -71,7 +76,7 @@ export function EventPage({ world, id }: GameCtx & { id: string }) {
                   <tr key={s.id} className="reveal-row" style={{ '--i': i } as React.CSSProperties}>
                     <td>{i + 1}</td>
                     <td><SegmentLabel s={s} />{s.kind === 'match' && s.titleId && <div className="small gold"><TLink id={s.titleId} /></div>}</td>
-                    <td className="small">{s.kind === 'match' ? (s.winner !== null ? <><SideLink ids={s.sides[s.winner]} /> ({s.finish.replace('_', ' ')})</> : 'No winner') : (sr.beats?.map((x) => x.text) ?? sr.story ?? []).map((t) => <p key={t} className="seg-line"><Linked text={t} /></p>)}</td>
+                    <td className="small">{s.kind === 'match' ? (s.winner !== null ? <><SideLink ids={s.sides[s.winner]} /> ({s.finish.replace('_', ' ')})</> : 'No winner') : null}{(sr.match?.map((x) => x.text) ?? sr.beats?.map((x) => x.text) ?? sr.story ?? []).map((t) => <p key={t} className="seg-line"><Linked text={t} /></p>)}</td>
                     <td>{s.minutes}</td>
                     <td className="nowrap"><Score value={sr.rating} /> {s.kind === 'match' && <Stars rating={sr.rating} />}</td>
                     <td className="small muted">
@@ -105,11 +110,11 @@ export function EventPage({ world, id }: GameCtx & { id: string }) {
           </dl>
         </Panel>
         <Panel title="Popularity movers">
+          {!movers.length && <p className="muted small">Nobody's popularity moved.</p>}
           <table>
             <tbody>
-              {Object.entries(Object.assign({}, ...r.segments.map((s) => s.popularityChanges)) as Record<string, number>)
-                .sort((a, b) => b[1] - a[1]).map(([wid, d]) => (
-                  <tr key={wid}><td><WLink id={wid}>{name(wid)}</WLink></td><td className={d >= 0 ? 'pos' : 'neg'}>{d > 0 ? '+' : ''}{d.toFixed(1)}</td></tr>
+              {movers.map(([wid, d]) => (
+                  <tr key={wid}><td><WLink id={wid}>{name(wid)}</WLink></td><td className={d > 0 ? 'pos' : 'neg'}>{d > 0 ? '+' : ''}{d.toFixed(1)}</td></tr>
                 ))}
             </tbody>
           </table>

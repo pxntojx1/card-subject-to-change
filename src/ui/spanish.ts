@@ -197,3 +197,87 @@ Nobody moves on in the tournament after a draw. You would have to book this matc
 Nobody moves on in the tournament after a no contest. You would have to book this match again.|Nadie avanza en el torneo sin un resultado. Tendrías que programar esta lucha otra vez.
 The match was a draw, so {a} keeps the {t}.|La lucha terminó en empate, así que {a} conserva el {t}.
 `;
+
+export const MOVES = `
+Moves|Movimientos
+Finisher|Remate
+Finisher move|Movimiento del remate
+Signature|Movimiento característico
+Signature move|Tipo de movimiento característico
+Belief in the finisher|Fe en el remate
+Name of the finisher|Nombre del remate
+Name of the signature|Nombre del movimiento característico
+The signature is the move that gets the near falls.|El movimiento característico es el que provoca los conteos de dos.
+A different move starts over: belief goes from {a} to {b}.|Un movimiento distinto empieza de nuevo: la fe pasa de {a} a {b}.
+A new name keeps what the crowd believes. A different move doesn't.|Un nombre nuevo conserva lo que el público cree. Un movimiento distinto no.
+The move needs a name.|El movimiento necesita un nombre.
+Pick a move.|Elige un movimiento.
+Nobody gets up from it|Nadie se levanta de él
+It ends matches|Termina luchas
+The crowd believes in it|El público cree en él
+People expect a kick-out|La gente espera que se levanten
+Just another move|Un movimiento más
+The more matches it ends, the more the crowd believes in it. Kick-outs use that up.|Cuantas más luchas termina, más cree el público en él. Cada vez que alguien se levanta, esa fe se gasta.
+Ended 1 match. Nobody has kicked out of it.|Terminó 1 lucha. Nadie se ha levantado de él.
+Ended 1 match. Kicked out of once.|Terminó 1 lucha. Se levantaron de él una vez.
+Ended 1 match. Kicked out of {k} times.|Terminó 1 lucha. Se levantaron de él {k} veces.
+Ended {n} matches. Nobody has kicked out of it.|Terminó {n} luchas. Nadie se ha levantado de él.
+Ended {n} matches. Kicked out of once.|Terminó {n} luchas. Se levantaron de él una vez.
+Ended {n} matches. Kicked out of {k} times.|Terminó {n} luchas. Se levantaron de él {k} veces.
+With the finisher|Con el remate
+Kick-out first|Se levanta primero
+Out of nowhere|De la nada
+With their own move|Con su propio remate
+with the finisher|con el remate
+kick-out first|se levanta primero
+out of nowhere|de la nada
+with their own move|con su propio remate
+The move hits, the match is over. The crowd believes in it a little more.|Entra el remate y se acaba la lucha. El público cree un poco más en él.
+The loser survives the finisher and it takes more to win. The more people believe in the move, the louder it gets, and the more belief it costs.|Quien pierde sobrevive al remate y hace falta más para ganar. Cuanto más cree la gente en él, más ruido hace, y más fe cuesta.
+A quick roll-up. The loser hardly loses anything, the winner gains less, and the feud wants another match.|Un paquete rápido. Quien pierde casi no pierde nada, quien gana recibe menos, y el feudo pide otra lucha.
+They win with the loser's finisher. An insult that heats a feud up. Without a feud it means little.|Gana con el remate de su rival. Un insulto que calienta un feudo. Sin feudo significa poco.
+The winner is drawn during the show, so what it adds depends on who wins.|El ganador se sortea durante el show, así que el efecto depende de quién gane.
+{a} beats {b} with {fin}|{a} vence a {b} con {fin}
+{a} wins with {fin}, the finisher of {b}|{a} gana con {fin}, el remate de {b}
+{a} rolls up {b}|{a} enrolla a {b}
+Belief in the finisher stays at {n}|La fe en el remate se queda en {n}
+Belief in the finisher {a} to {b}|Fe en el remate: de {a} a {b}
+The winner gains less|Quien gana recibe menos
+The loss hurts less|La derrota duele menos
+The loss hurts more|La derrota duele más
+Ending|Final
+Slams and drivers|Azotones
+Strikes|Golpes
+From the top|Desde las cuerdas
+Submissions|Rendiciones
+{m:t} (fit {n})|{m:t} (le va {n})
+Sit-out powerbomb|Powerbomb sentado
+Piledriver|Martinete
+Fireman's carry driver|Driver desde los hombros
+Tornado DDT|DDT giratorio
+Swinging neckbreaker|Rompecuellos giratorio
+German suplex|Suplex alemán
+Dragon suplex|Suplex dragón
+Spear|Lanza
+Running knee|Rodillazo corriendo
+Roundhouse kick|Patada circular
+Spinning back fist|Puño giratorio
+Rolling elbow|Codazo giratorio
+Big boot|Patada de frente
+Running stomp|Pisotón corriendo
+Headbutt|Cabezazo
+450 splash|Splash 450
+Diving senton|Senton desde lo alto
+Diving elbow drop|Codazo desde lo alto
+Springboard cutter|Cutter desde las cuerdas
+Top-rope huracanrana|Huracarrana desde lo alto
+Armbar|Llave al brazo
+Triangle choke|Triángulo
+Figure-four leglock|Figura cuatro
+Ankle lock|Llave al tobillo
+Leg-trap Boston crab|Cangrejo con candado
+Rear choke|Estrangulamiento por la espalda
+Camel clutch|De a caballo
+Cobra twist|Torsión cobra
+Bear hug|Abrazo de oso
+`;

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { type SegmentBeats, type World, topSide, type TalkSegment, castOf } from '../engine';
+import { type MatchBeat, type SegmentBeats, type World, topSide, type TalkSegment, castOf } from '../engine';
 import { Avatar, Icon } from './art';
 
 export type BeatKey = 'open' | 'about' | 'end';
@@ -40,13 +40,52 @@ function scene(beat: BeatKey, b: SegmentBeats, seg: TalkSegment): { figs: Fig[];
   }
 }
 
+/** The same for a match: who is on top, who is down, and what the moment was. */
+function matchScene(b: MatchBeat, belt: boolean): { figs: Fig[]; burst?: boolean; prop?: ReactNode } {
+  const { who, on } = b;
+  const word = (t: string) => <span className="beat-shout">{t}</span>;
+  if (b.beat === 'start') {
+    switch (b.id) {
+      case 'brawl': return { figs: [{ ids: who, at: 'left lunge' }, { ids: on, at: 'right lunge' }], burst: true };
+      case 'power': return { figs: [{ ids: who, at: 'left close big' }, { ids: on, at: 'right close big' }] };
+      case 'chaos': return { figs: [{ ids: on, at: 'right lunge' }, { ids: who, at: 'left lunge' }], burst: true };
+      default: return { figs: [{ ids: who, at: 'left' }, { ids: on, at: 'right' }], prop: belt ? <span className="beat-belt"><Icon name="belt" size={34} /></span> : undefined };
+    }
+  }
+  if (b.beat === 'turn') {
+    switch (b.id) {
+      case 'kickout': case 'escape': return { figs: [{ ids: who, at: 'left dim' }, { ids: on, at: 'right big' }], prop: word('2.9') };
+      case 'nearfall': return { figs: [{ ids: on, at: 'right down' }, { ids: who, at: 'left big' }], prop: word('2') };
+      case 'runin': return { figs: [{ ids: on, at: 'left falling' }, { ids: who, at: 'right big' }], burst: true };
+      case 'dive': return { figs: [{ ids: on, at: 'right low dim' }, { ids: who, at: 'left flying big' }] };
+      case 'weapon': return { figs: [{ ids: on, at: 'right falling' }, { ids: who, at: 'left lunge' }], burst: true };
+      case 'comeback': return { figs: [{ ids: on, at: 'right backing' }, { ids: who, at: 'left lunge big' }], burst: true };
+      default: return { figs: [{ ids: on, at: 'right down' }, { ids: who, at: 'left big' }] };
+    }
+  }
+  switch (b.id) {
+    case 'draw': case 'none': return { figs: [{ ids: who, at: 'left down' }, { ids: on, at: 'right down' }] };
+    case 'dq': case 'countout': return { figs: [{ ids: who, at: 'left dim' }, { ids: on, at: 'right leaving' }] };
+    case 'climb': return { figs: [{ ids: on, at: 'right low dim' }, { ids: who, at: 'mid flying big' }] };
+    case 'escape': return { figs: [{ ids: on, at: 'left dim' }, { ids: who, at: 'right leaving' }] };
+    case 'rollup': return { figs: [{ ids: on, at: 'right down' }, { ids: who, at: 'left lunge' }], prop: word('3!') };
+    default: return { figs: [{ ids: on, at: 'right down' }, { ids: who, at: 'left big' }], prop: word('3') };
+  }
+}
+
+export function MatchArt({ world, b, belt }: { world: World; b: MatchBeat; belt: boolean }) {
+  return <Stage world={world} s={matchScene(b, belt)} place={`beat-${b.beat} is-${b.id}`} />;
+}
+
 /** The drawing for one beat: portraits staged like a comic panel. */
 export function BeatArt({ world, seg, beat }: { world: World; seg: TalkSegment; beat: BeatKey }) {
   const b = seg.beats!;
-  const s = scene(beat, b, seg);
-  const place = beat === 'open' ? `at-${b.open}` : `is-${b[beat]}`;
+  return <Stage world={world} s={scene(beat, b, seg)} place={`beat-${beat} ${beat === 'open' ? `at-${b.open}` : `is-${b[beat]}`}`} />;
+}
+
+function Stage({ world, s, place }: { world: World; s: ReturnType<typeof scene>; place: string }) {
   return (
-    <span className={`beat-art beat-${beat} ${place}`} aria-hidden="true">
+    <span className={`beat-art ${place}`} aria-hidden="true">
       {s.burst && <svg className="beat-burst" viewBox="0 0 100 100"><path d="M50 2l8 22 20-14-6 24 26 0-20 16 20 18-25-2 6 25-20-15-9 22-9-22-20 15 6-25-25 2 20-18-20-16 26 0-6-24 20 14z" /></svg>}
       {s.figs.map((f, i) => {
         const ws = f.ids.map((id) => world.wrestlers[id]).filter(Boolean);

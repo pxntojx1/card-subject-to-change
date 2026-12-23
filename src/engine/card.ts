@@ -8,6 +8,7 @@ import type { Feud, MatchFormat, MatchSegment, MatchType, Post, PostIdea, Region
 import { TALK_STYLES, styleOf } from './talkstyles';
 import { ENDINGS, OPENINGS, beatWarnings, beatsForStyle, buildUp, castOf, ensureBeats, idealMinutes, isPhysical, needsRival, rateBeats } from './beats';
 import { managerPull, withMouthpiece } from './managers';
+import { howEffect } from './moves';
 import { assignCrew, crewEffect } from './staff';
 import { productionGap, productionOf } from './economy';
 import { relationInMatch } from './relationships';
@@ -151,7 +152,7 @@ export function estimateSegment(world: World, ev: ScheduledEvent, seg: Segment, 
         repeat: rematchCheck(world, seg, feud?.heat).stale ? STALE_REPEAT : 0, aim: seg.aim,
         ...(seg.blowoff && feud ? { blowoff: { special: ev.kind === 'special' } } : {}),
       }, rng));
-    const more = matchExtras(world, ev, seg, healthy, feud);
+    const more = matchExtras(world, ev, seg, healthy, isMain, feud);
     const r = runs.map((x) => round1(clamp(x.rating + more))).sort((a, b) => a - b);
     const notes = [...new Set(runs.flatMap((x) => x.notes).filter((n) => !n.startsWith('An instant') && !n.includes('chemistry')))];
     return { rating: round1(mean(r)), low: r[Math.floor(RUNS * 0.1)], high: r[Math.floor(RUNS * 0.9)], notes };
@@ -174,7 +175,7 @@ function withCrew(world: World, ev: ScheduledEvent, card: Segment[]): Segment[] 
 }
 
 /** What a match gets on top of the wrestling: ringside, the crew, gimmicks, taste, run-ins and a feud's build. */
-function matchExtras(world: World, ev: ScheduledEvent, seg: MatchSegment, sides: Wrestler[][], feud?: Feud): number {
+function matchExtras(world: World, ev: ScheduledEvent, seg: MatchSegment, sides: Wrestler[][], isMain: boolean, feud?: Feud): number {
   // No luck in an estimate: nothing with a chance of happening happens.
   const never = { chance: () => false } as unknown as Rng;
   const all = sides.flat();
@@ -183,7 +184,7 @@ function matchExtras(world: World, ev: ScheduledEvent, seg: MatchSegment, sides:
   const built = seg.blowoff && feud ? buildUp(feud, win && (win.some((id) => feud.sideA.includes(id)) ? 0 : win.some((id) => feud.sideB.includes(id)) ? 1 : undefined)).bonus : 0;
   // The crowd came for an advertised match.
   const ads = showBuzz(world, { ...ev, card: [seg] }).bonus[seg.id] ?? 0;
-  return ads + managerPull(world, ev, seg) + crew.agent + crew.referee + relationInMatch(world, sides, never).rating
+  return ads + howEffect(world, ev, { ...seg, feudId: feud?.id }, isMain).bonus + managerPull(world, ev, seg) + crew.agent + crew.referee + relationInMatch(world, sides, never).rating
     + gimmickBonus(world, all, false) + tasteBonus(world, ev, seg).bonus + factionRunInRating(world, ev, seg) + runInRating(world, ev, seg) + built;
 }
 

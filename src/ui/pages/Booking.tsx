@@ -17,11 +17,12 @@ import { outLabel,
   turnOutlook, outlookLabel, type TurnPlan, type Alignment,
   adCost, adProblem, advertOf, advertiseMatch, announces, appealLabel, matchAppeal, toggleAnnounce, upcomingMatches, televised, formatMoney,
   rivalsOn, allOutCost, goAllOut, warRecord,
-  TALK_STYLES, matchHeatDelta, rematchCheck, blowoffOutlook, randomWinnerOdds, recentBlowoff, estimateSegment, styleOf, castOf, ensureBeats, feudOfTalk, needsRival, withBeats, SUBJECTS, ENDINGS, OPENINGS,
+  HOW_IT_ENDS, endsInAFall, TALK_STYLES, matchHeatDelta, rematchCheck, blowoffOutlook, randomWinnerOdds, recentBlowoff, estimateSegment, styleOf, castOf, ensureBeats, feudOfTalk, needsRival, withBeats, SUBJECTS, ENDINGS, OPENINGS,
 } from '../../engine';
 import { Bar, Panel, Score } from '../components';
 import { CardTemplates } from '../CardTemplates';
 import { SegmentBoard } from '../SegmentBoard';
+import { HowField } from '../Moves';
 import { bookPending, upcomingEvents, worksFor, beatFor, storyName, runInOptions, runInFeuds, feudsInMatch, RUN_IN_HEAT } from '../../engine';
 
 const FINISHES: [Finish, string][] = [
@@ -283,7 +284,7 @@ function SegmentDetails({ world, ev, seg, onOpen }: { world: World; ev: Schedule
         </div>
       )}
       <dl className="facts compact">
-        {seg.kind === 'match' && <div><dt>Finish</dt><dd>{FINISHES.find(([k]) => k === seg.finish)?.[1]}</dd></div>}
+        {seg.kind === 'match' && <div><dt>Finish</dt><dd>{FINISHES.find(([k]) => k === seg.finish)?.[1]}{seg.how && endsInAFall(seg) ? <>, <span>{HOW_IT_ENDS[seg.how].label.toLowerCase()}</span></> : null}</dd></div>}
         {seg.kind === 'match' && <div><dt>Title</dt><dd>{seg.titleId ? <TLink id={seg.titleId} /> : 'Non-title'}</dd></div>}
         {seg.kind !== 'match' && seg.beats && <>
           <div><dt>Starts</dt><dd>{OPENINGS[seg.beats.open].label}</dd></div>
@@ -352,7 +353,8 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
   const perSide = slots[side] ?? 1;
   const cap = (i: number) => (seg.kind === 'match' ? slotsOf(seg)[i] ?? 1 : 6);
   const odds = seg.kind === 'match' && seg.randomWinner ? randomWinnerOdds(world, seg, ev.region) : [];
-  const estimate = useMemo(() => estimateSegment(world, ev, seg, draft.index === card.length - 1 || (draft.index === null && seg.kind === 'match')), [world, ev, seg, draft.index, card.length]);
+  const closes = draft.index === card.length - 1 || (draft.index === null && seg.kind === 'match');
+  const estimate = useMemo(() => estimateSegment(world, ev, seg, closes), [world, ev, seg, closes]);
 
   const add = (wid: string) => setSeg((s) => {
     if (s.kind !== 'match') {
@@ -584,7 +586,31 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
                 </span>
               </label>
           </div>
-          {seg.kind === 'match' && <StakesField world={world} seg={seg} titles={titles} onChange={(patch) => set(patch)} />}
+          {seg.kind === 'match' && (
+            <div className="ss-options ss-more">
+            <label>Finish
+              <select value={seg.finish} onChange={(e) => { const finish = e.target.value as Finish; const none = finish === 'no_contest' || finish === 'draw'; set({ finish, winner: none ? null : seg.winner ?? 0, ...(none ? { randomWinner: undefined } : {}) }); }}>
+                {FINISHES.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </label>
+            <button className={`pill ${seg.randomWinner ? 'primary' : 'ghost'} ss-random`} aria-pressed={!!seg.randomWinner} disabled={seg.finish === 'no_contest' || seg.finish === 'draw'}
+              title="The winner is drawn when the show runs. Popularity, ability and momentum tilt the odds."
+              onClick={() => set({ randomWinner: seg.randomWinner ? undefined : true, winner: seg.winner ?? 0 })}>
+              {seg.randomWinner && <Icon name="check" size={16} />}Random winner
+            </button>
+            <label>Title
+              <select value={seg.titleId ?? ''} onChange={(e) => set({ titleId: e.target.value || undefined })}>
+                <option value="">Non-title</option>{titles.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </select>
+            </label>
+            <button className={`pill ${seg.dark ? 'primary' : 'ghost'}`} aria-pressed={!!seg.dark}
+              title="Before the cameras roll: only the live crowd sees it. Good for trying out new talent; it doesn't count for the show rating or time."
+              onClick={() => set({ dark: seg.dark ? undefined : true })}>
+              {seg.dark && <Icon name="check" size={16} />}Dark match
+            </button>
+            </div>
+          )}
+          {seg.kind === 'match' && <HowField world={world} ev={ev} seg={seg} isMain={closes} onChange={(how) => set({ how })} />}
           {seg.kind === 'match' && (
             <div className="ss-aims" role="radiogroup" aria-label="Match aim">
               <span className="ss-field-label">Aim</span>
@@ -603,6 +629,23 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
               <p className="small muted ss-aim-blurb">{MATCH_AIMS[seg.aim ?? 'balanced'].blurb}{MATCH_AIMS[seg.aim ?? 'balanced'].risk > 1 ? ' Higher injury risk.' : ''}</p>
             </div>
           )}
+          {seg.kind === 'match' && !empty && (
+            <div className="ss-options ss-more">
+            <MatchFeud world={world} seg={seg} onMakeFeud={onMakeFeud} onBlowoff={(on) => set({ blowoff: on || undefined })} />
+            <RunInsField world={world} seg={seg} onChange={(runIns) => set({ runIns: runIns.length ? runIns : undefined })} />
+            <SharedFeuds world={world} seg={seg} />
+            {(runInOptions(world, seg).length > 0 || seg.runIn) && (
+              <label title="Faction members not in the match run in to help. Story-hungry crowds love it; purists hate it. If their side loses anyway, it backfires.">Run-in
+                <select value={seg.runIn ?? ''} onChange={(e) => set({ runIn: e.target.value || undefined })}>
+                  <option value="">Nobody</option>
+                  {runInOptions(world, seg).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </select>
+              </label>
+            )}
+              {turnPicker}
+            </div>
+          )}
+          {seg.kind === 'match' && <StakesField world={world} seg={seg} titles={titles} onChange={(patch) => set(patch)} />}
           {seg.kind !== 'match' && (
             <div className="ss-options board-extra">
             <label className="grow">Storyline
@@ -654,44 +697,6 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
           ))}
         </div>
       )}
-        <div className="ss-options" hidden={picking || seg.kind !== 'match'}>
-        {seg.kind === 'match' ? (
-          <>
-            <label>Finish
-              <select value={seg.finish} onChange={(e) => { const finish = e.target.value as Finish; const none = finish === 'no_contest' || finish === 'draw'; set({ finish, winner: none ? null : seg.winner ?? 0, ...(none ? { randomWinner: undefined } : {}) }); }}>
-                {FINISHES.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
-            </label>
-            <button className={`pill ${seg.randomWinner ? 'primary' : 'ghost'} ss-random`} aria-pressed={!!seg.randomWinner} disabled={seg.finish === 'no_contest' || seg.finish === 'draw'}
-              title="The winner is drawn when the show runs. Popularity, ability and momentum tilt the odds."
-              onClick={() => set({ randomWinner: seg.randomWinner ? undefined : true, winner: seg.winner ?? 0 })}>
-              {seg.randomWinner && <Icon name="check" size={16} />}Random winner
-            </button>
-            <button className={`pill ${seg.dark ? 'primary' : 'ghost'}`} aria-pressed={!!seg.dark}
-              title="Before the cameras roll: only the live crowd sees it. Good for trying out new talent; it doesn't count for the show rating or time."
-              onClick={() => set({ dark: seg.dark ? undefined : true })}>
-              {seg.dark && <Icon name="check" size={16} />}Dark match
-            </button>
-            {(runInOptions(world, seg).length > 0 || seg.runIn) && (
-              <label title="Faction members not in the match run in to help. Story-hungry crowds love it; purists hate it. If their side loses anyway, it backfires.">Run-in
-                <select value={seg.runIn ?? ''} onChange={(e) => set({ runIn: e.target.value || undefined })}>
-                  <option value="">Nobody</option>
-                  {runInOptions(world, seg).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                </select>
-              </label>
-            )}
-            <label>Title
-              <select value={seg.titleId ?? ''} onChange={(e) => set({ titleId: e.target.value || undefined })}>
-                <option value="">Non-title</option>{titles.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-              </select>
-            </label>
-            <MatchFeud world={world} seg={seg} onMakeFeud={onMakeFeud} onBlowoff={(on) => set({ blowoff: on || undefined })} />
-            <RunInsField world={world} seg={seg} onChange={(runIns) => set({ runIns: runIns.length ? runIns : undefined })} />
-            <SharedFeuds world={world} seg={seg} />
-          </>
-        ) : null}
-        {!empty && seg.kind === 'match' && turnPicker}
-        </div>
         <div className="ss-actions">
         <div className="ss-notes">
           {!empty && issues.map((x) => <span key={x.text} className={`small ${x.level === 'error' ? 'neg' : 'warn'}`}>{issueMark(x.level)} <Linked text={x.text} /></span>)}
@@ -757,7 +762,9 @@ function RunInsField({ world, seg, onChange }: { world: World; seg: MatchSegment
 
 /** Other feuds whose rivals end up in this match. */
 function SharedFeuds({ world, seg }: { world: World; seg: MatchSegment }) {
-  const shared = feudsInMatch(world, seg);
+  // The match's own feud is already shown above.
+  const own = seg.feudId ?? (seg.sides.length > 1 ? findFeud(world, seg.sides[0], seg.sides.slice(1).flat())?.id : undefined);
+  const shared = feudsInMatch(world, { ...seg, feudId: own });
   if (!shared.length) return null;
   return (
     <ul className="shared-feuds small">

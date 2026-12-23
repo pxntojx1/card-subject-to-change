@@ -128,6 +128,21 @@ export interface WrestlerContract {
 /** Who a promotion signs: exclusive deals only, non-exclusive only, or both. */
 export type ContractPolicy = 'exclusive' | 'mixed' | 'open';
 
+export interface WrestlingMove { name: string; move: string }
+
+export interface MoveSet {
+  finisher: WrestlingMove;
+  signature: WrestlingMove;
+  /** 0-100: how sure the crowd is that the finisher ends the match. */
+  belief: number;
+  /** Matches it has ended, and times somebody kicked out of it. */
+  wins: number;
+  kickouts: number;
+}
+
+/** How a fall happens: with the finisher, after a kick-out, by surprise, or with the loser's own move. */
+export type HowItEnds = 'finisher' | 'kickout' | 'rollup' | 'stolen';
+
 export interface Wrestler {
   id: string;
   name: string;
@@ -153,6 +168,8 @@ export interface Wrestler {
   popularity: Record<RegionId, number>;
   /** -100..100, short-term heat from recent results. */
   momentum: number;
+  /** Finisher and signature move; the default ones are worked out until something changes them. */
+  moves?: MoveSet;
   /** 0-100, physical condition (fatigue/injury wear). */
   condition: number;
   morale: number;
@@ -771,6 +788,8 @@ export interface MatchSegment {
   /** Index into sides; null = no winner (draw / no contest). */
   winner: number | null;
   finish: Finish;
+  /** How the fall happens; with the finisher when unset. */
+  how?: HowItEnds;
   /** The approach the workers take; balanced when unset. */
   aim?: MatchAim;
   /** Wrestlers working hurt who are kept out of harm's way: short, safe spots, the others carry it. */
@@ -912,6 +931,9 @@ export interface MatchAdvert {
   announced?: { day: number; eventId: string; eventName: string; tv: boolean; sold?: number };
 }
 
+/** One moment of a match, for the recap and the live show. */
+export interface MatchBeat { beat: 'start' | 'turn' | 'finish'; id: string; score: number; text: string; who: string[]; on: string[] }
+
 export interface SegmentResult {
   segmentId: string;
   rating: number; // 0-100
@@ -922,6 +944,8 @@ export interface SegmentResult {
   story?: string[];
   /** How the crowd took each beat of a talking segment, with a line on what happened. */
   beats?: { beat: 'open' | 'about' | 'end'; id: string; score: number; text: string }[];
+  /** Matches on the player's shows, told in three moments. */
+  match?: MatchBeat[];
   /** Two-sided segments: 0 = the first side came out on top, 1 = the other. */
   upperHand?: 0 | 1;
 }

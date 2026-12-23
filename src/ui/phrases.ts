@@ -1,4 +1,5 @@
 import { allBeatLines } from '../engine/beatlines';
+import { allMatchLines } from '../engine/matchlines';
 import * as spanish from './spanish';
 
 const PACKS = Object.values(spanish);
@@ -42,7 +43,7 @@ const parse = (raw: string): Phrase[] => raw.split('\n').flatMap((line) => {
   const i = line.indexOf('|');
   return i > 0 ? [[line.slice(0, i), line.slice(i + 1)] as Phrase] : [];
 });
-export const allPhrases = (): Phrase[] => [...PACKS.flatMap(parse), ...allBeatLines()];
+export const allPhrases = (): Phrase[] => [...PACKS.flatMap(parse), ...allBeatLines(), ...allMatchLines()];
 
 function load() {
   if (compiled) return;

@@ -1,6 +1,7 @@
 // Social media: fans, wrestlers, insiders and promotions posting about what happens.
 // Posts use their own seeded RNG so they never change simulation outcomes.
 
+import { MOVES, fallOf, howItEnds, movesOf } from './moves';
 import { eventsBetween } from './eventindex';
 import type { Promotion,
   MatchSegment, Post, PostAuthor, PostIdea, PostMood, ScheduledEvent, Segment, SegmentResult, TalkSegment, World, Wrestler,
@@ -307,6 +308,32 @@ const T = {
     'Did NOT see that coming. {a}, what a moment.',
     'The building lost it when {a} did that.',
     '{a} just made me need the next show right now.',
+  ],
+  fallKickout: [
+    '{on} KICKED OUT OF {fin}. I was on the floor.',
+    'Nobody kicks out of {fin}. NOBODY. And {on} just did.',
+    'I thought it was over. Then {on} got the shoulder up. My heart.',
+    'That kick-out by {on}. Protect {fin} forever so it can feel like that again.',
+  ],
+  fallKickoutMeh: [
+    'Everybody survives {fin} now. It used to mean something.',
+    'Somebody else got through {fin}. Of course.',
+    '{fin} is a transition move at this point.',
+  ],
+  fallEscape: [
+    '{on} GOT OUT OF {fin}. I have no voice left.',
+    'Every inch {on} crawled to those ropes took a year off my life.',
+    'Nobody gets out of {fin}. And {on} just did.',
+  ],
+  fallStolen: [
+    '{by} beat {on} with {fin}. THE DISRESPECT.',
+    'Imagine losing to your own finisher. {on} is never living this down.',
+    '{by} doing {fin} right in the face of {on}. Oh, this feud is not over.',
+  ],
+  fallRollup: [
+    '{on} got caught! {by} ran like they stole something, because they did.',
+    'A roll-up?! Run it back. {on} was winning that match.',
+    '{by} beats {on} out of nowhere. I blinked and missed it.',
   ],
   endBetray: [
     '{w} TURNED ON {l}. I am not okay.',
@@ -1008,6 +1035,16 @@ function segmentPosts(world: World, rng: Rng, ev: ScheduledEvent, seg: Segment, 
     if (winners.length && losers.length) {
       const wp = Math.max(...winners.map((w) => popularityIn(w, ev.region)));
       const lp = Math.max(...losers.map((w) => popularityIn(w, ev.region)));
+      // The way it ended is the clip everybody shares.
+      const how = howItEnds(m);
+      const fall = how && how !== 'finisher' ? fallOf(world, m) : undefined;
+      if (fall) {
+        const mv = movesOf(world, how === 'stolen' ? fall.on : fall.by);
+        const x = { ...v, by: fall.by.name, on: fall.on.name, fin: mv.finisher.name };
+        if (how === 'kickout') { if (mv.belief < 38) say(T.fallKickoutMeh, 'negative', x); else if (r >= 52) say(MOVES[mv.finisher.move]?.kind === 'hold' ? T.fallEscape : T.fallKickout, 'hype', x); }
+        else if (how === 'stolen' && r >= 45) say(T.fallStolen, 'hype', x);
+        else if (how === 'rollup') say(T.fallRollup, 'neutral', x);
+      }
       if (m.finish === 'squash') say(T.squash, 'neutral', v);
       else if (lp - wp >= 12) say(T.upset, 'hype', v);
       if ((m.finish === 'cheating' || m.finish === 'interference') && winners.some((w) => w.alignment === 'heel')) say(T.heelCheat, 'negative', v);

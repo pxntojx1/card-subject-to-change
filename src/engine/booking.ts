@@ -2,7 +2,8 @@ import { canHoldTitle, promotionTitles } from './titles';
 import { rosterForEvent } from './brands';
 import { runInOptions, teamsIn } from './teams';
 import type { Feud, Finish, MatchSegment, MatchStake, MatchStyle, MatchType, ScheduledEvent, Segment, SegmentBeats, TalkSegment, Team, Title, World, Wrestler } from './types';
-import type { Rng } from './rng';
+import { Rng, hashString } from './rng';
+import { pickHow } from './moves';
 import { drawRating, promoRating } from './ratings/wrestler';
 import { newId } from './util';
 import { SHOW_TIME_SHARE, entranceMinutes, slotMinutes } from './ratings/show';
@@ -322,6 +323,14 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
   if (special) {
     for (const m of ordered) aiStipulation(world, m, style, rng);
     aiStakes(world, ev, ordered.filter((m): m is MatchSegment => m.kind === 'match'), rng);
+  }
+
+  // How the fall happens. Its own dice, so it doesn't change who gets booked.
+  const dice = new Rng(hashString(`${world.seed}:how:${ev.id}`));
+  for (const m of ordered) {
+    if (!fresh.has(m)) continue;
+    const how = pickHow(world, ev, m, m === main, () => dice.next());
+    if (how) m.how = how;
   }
 
   // Heel factions in feuds don't fight fair: their friends run in to steal the win.
