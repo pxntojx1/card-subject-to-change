@@ -1,3 +1,4 @@
+import { episodesOf, removeEvent } from './eventindex';
 import type { EventKind, ScheduledEvent, ShowTemplate, VenueSize, World } from './types';
 import { productionOf, type ProductionLevel } from './economy';
 import { contractForTemplate } from './tv';
@@ -27,7 +28,7 @@ export interface ShowDraft {
 
 const mine = (world: World) => world.promotions[world.playerPromotionId];
 const future = (world: World, t: ShowTemplate) =>
-  Object.values(world.events).filter((e) => e.templateId === t.id && !e.result && e.day > world.day);
+  episodesOf(world, t.id).filter((e) => !e.result && e.day > world.day);
 
 /** Why a draft can't be saved, or ''. */
 export function showProblem(world: World, d: ShowDraft, editing?: ShowTemplate): string {
@@ -110,7 +111,7 @@ export function updateShow(world: World, templateId: string, d: ShowDraft): stri
   if (d.frequency === 'yearly') t.month = d.month; else delete t.month;
   if (Boolean(d.flagship) !== Boolean(t.flagship)) setFlagship(world, t, Boolean(d.flagship));
   if (dateChanged) {
-    for (const e of future(world, t)) if (!e.card?.length) delete world.events[e.id];
+    for (const e of future(world, t)) if (!e.card?.length) removeEvent(world, e);
     ensureSchedule(world);
   }
   return '';
@@ -124,14 +125,14 @@ export function cancelShow(world: World, templateId: string): string {
   if (contractForTemplate(world, t.id)) return 'This show has a TV deal. End the deal on the Television page first.';
   if (p.shows.length <= 1) return 'You need at least one show.';
   p.shows = p.shows.filter((s) => s !== t);
-  for (const e of future(world, t)) delete world.events[e.id];
+  for (const e of future(world, t)) removeEvent(world, e);
   return '';
 }
 
 /** The next day a show is on, past the calendar's horizon too. */
 export function nextDate(world: World, templateId: string): number | undefined {
-  const ev: ScheduledEvent | undefined = Object.values(world.events)
-    .filter((e) => e.templateId === templateId && !e.result && e.day >= world.day).sort((a, b) => a.day - b.day)[0];
+  const ev: ScheduledEvent | undefined = [...episodesOf(world, templateId)]
+    .filter((e) => !e.result && e.day >= world.day).sort((a, b) => a.day - b.day)[0];
   if (ev) return ev.day;
   const t = world.promotions[world.playerPromotionId].shows.find((s) => s.id === templateId);
   return t ? occurrences(world.startDate, t, world.day, world.day + 400)[0] : undefined;

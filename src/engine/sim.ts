@@ -1,4 +1,4 @@
-import { applySharedMatchHeat, individualRunIns } from './feudheat';
+import { applySharedMatchHeat, individualRunIns, runInWrestlers } from './feudheat';
 import { MATCH_RISK, drawWinner } from './card';
 import { noteChampion } from './history';
 import { rosterForEvent } from './brands';
@@ -17,15 +17,17 @@ import type {
 import type { Rng } from './rng';
 import { TOP, TOP_KNEE, atmosphereFor, defaultChemistry, matchStyleOf, rateMatch, softCap } from './ratings/match';
 import { chemistryBoost } from './incidents';
-import { entranceMinutes, rateShow, rateTalkSegment } from './ratings/show';
+import { entranceMinutes, rateShow } from './ratings/show';
 import { styleShiftEffect } from './stylechange';
 import { drawRating, popularityIn, starsLabel } from './ratings/wrestler';
 import { autoBook, findFeud, stakesShowRan } from './booking';
 import { fillCard, isEmptySegment } from './templates';
 import { endReign, startReign, unifyAfterMatch } from './titles';
-import { afterTeamMatch, runInEffect, sideName, sideTeamwork } from './teams';
+import { afterFinish, howEffect } from './moves';
+import { tellMatch } from './matchstory';
+import { afterTeamMatch, runInEffect, runInHelpers, sideName, sideTeamwork } from './teams';
 import { contractForTemplate, estimateViewers, tvRating } from './tv';
-import { MERCH_PER_HEAD, PPV_PRICE, PPV_PROMOTION_SHARE, VENUES, formatMoney, ppvBuysFor, productionGap, productionOf, showCosts } from './economy';
+import { MERCH_PER_HEAD, PPV_PRICE, PPV_PROMOTION_SHARE, VENUES, formatMoney, formatViewers, ppvBuysFor, productionGap, productionOf, showCosts } from './economy';
 import { REGION_IDS } from './regions';
 import { clamp, mean, newId, round1 } from './util';
 import { addInbox } from './inbox';
@@ -38,7 +40,8 @@ import { formatDate } from './calendar';
 import { MATCH_AIMS } from './ratings/aim';
 import { afterMatch, afterTalk } from './people';
 import { applyTalkOutcome, keepPendingPromise, matchStory } from './segments';
-import { matchHeatDelta, scriptable, styleOf, talkContext, talkHeatDelta } from './talkstyles';
+import { matchHeatDelta } from './talkstyles';
+import { buildUp, ensureBeats, rateBeats, rememberAngle, segmentHeat, tellBeats } from './beats';
 
 /** How strongly each region "sees" an event (live crowd, TV, PPV). 0-1. */
 export function exposure(world: World, ev: ScheduledEvent): Record<RegionId, number> {
@@ -152,6 +155,20 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
   // Someone running in for a side also heats the booked feud.
   if (solo.notes.length && seg.feudId && world.feuds[seg.feudId]) world.feuds[seg.feudId].heat = clamp(world.feuds[seg.feudId].heat + 3);
   if (ring.heat && seg.feudId && world.feuds[seg.feudId]) world.feuds[seg.feudId].heat = clamp(world.feuds[seg.feudId].heat + ring.heat);
+  // How the fall happens: the finisher, a kick-out, a roll-up, or the loser's own move.
+  const how = howEffect(world, ev, seg, isMain);
+  if (how.bonus) { r.rating = round1(Math.max(0, r.rating + how.bonus)); (r.breakdown as Record<string, number>)['Ending'] = how.bonus; }
+  if (how.heat && seg.feudId && world.feuds[seg.feudId]) world.feuds[seg.feudId].heat = clamp(world.feuds[seg.feudId].heat + how.heat);
+  // The match that ends a feud pays off the weeks of segments that led to it.
+  if (seg.blowoff && seg.feudId && world.feuds[seg.feudId]) {
+    const f = world.feuds[seg.feudId];
+    const win = seg.winner === null ? undefined : seg.sides[seg.winner];
+    const built = buildUp(f, win && (win.some((id) => f.sideA.includes(id)) ? 0 : win.some((id) => f.sideB.includes(id)) ? 1 : undefined));
+    if (built.bonus) { r.rating = round1(r.rating + built.bonus); (r.breakdown as Record<string, number>)['Build'] = built.bonus; }
+    if (built.why) notes.push(built.why);
+  }
+  // Every bonus is in: nothing goes past a perfect score.
+  r.rating = Math.min(100, r.rating);
   const exp = exposure(world, ev);
   // Only the people in the building see a dark match.
   const weight = eventWeight(ev) * (isMain ? 1.3 : 1) * (seg.dark ? 0.25 : 1);
@@ -169,11 +186,11 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
     const before = popularityIn(w, ev.region);
     let delta = quality(w);
     if (winners.includes(w)) {
-      delta += decisive ? 0.8 + 0.6 * upset : 0.3;
-      w.momentum = clamp(w.momentum + (decisive ? 6 : 2), -100, 100);
+      delta += (decisive ? 0.8 + 0.6 * upset : 0.3) * how.winShare;
+      w.momentum = clamp(w.momentum + (decisive ? 6 : 2) * how.winShare, -100, 100);
     } else if (losers.includes(w)) {
-      delta -= seg.finish === 'squash' ? 1.0 : decisive ? 0.5 + 0.4 * upset : 0.1;
-      w.momentum = clamp(w.momentum - (decisive ? 5 : 1), -100, 100);
+      delta -= (seg.finish === 'squash' ? 1.0 : decisive ? 0.5 + 0.4 * upset : 0.1) * how.lossShare;
+      w.momentum = clamp(w.momentum - (decisive ? 5 : 1) * how.lossShare, -100, 100);
     }
     if (delta > 0) delta *= gimmickPull(world, w);
     // Simply being on the show gets you known, a little.
@@ -221,6 +238,19 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
 
   // Title changes.
   let titleChanged = false;
+  const defended = (t: NonNullable<typeof title>, reign: NonNullable<typeof title>['history'][number]) => {
+    reign.defenses++;
+    if (t.holderIds.length) (reign.defenseLog ??= []).push({
+      day: world.day, eventId: ev.id, eventName: ev.name, rating: Math.round(r.rating),
+      opponents: seg.sides.flat().filter((id) => !t.holderIds.includes(id)),
+    });
+  };
+  if (title && seg.winner === null && seg.finish === 'draw') {
+    // A draw means the champion keeps it.
+    const reign = title.history[title.history.length - 1];
+    if (title.holderIds.length && reign) { defended(title, reign); notes.push(`The match was a draw, so ${sideName(world, title.holderIds)} keeps the ${title.name}.`); }
+    title.prestige = round1(clamp(title.prestige + (r.rating - 55) / 40));
+  }
   if (title && seg.winner !== null) {
     const newHolders = seg.sides[seg.winner];
     const reign = title.history[title.history.length - 1];
@@ -232,15 +262,12 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
       titleChanged = true;
       notes.push(`NEW CHAMPION: ${newHolders.map((id) => world.wrestlers[id].name).join(' & ')} wins the ${title.name}!`);
     } else if (reign) {
-      reign.defenses++;
-      if (title.holderIds.length) (reign.defenseLog ??= []).push({
-        day: world.day, eventId: ev.id, eventName: ev.name, rating: Math.round(r.rating),
-        opponents: seg.sides.flat().filter((id) => !title.holderIds.includes(id)),
-      });
+      defended(title, reign);
     }
     // Great title matches raise prestige, bad ones lower it.
     title.prestige = round1(clamp(title.prestige + (r.rating - 55) / 40));
   }
+  afterFinish(world, seg, how);
   clearContenders(world, seg);
   settleStakes(world, ev, seg, decisive, notes);
   const bracket = afterTournamentMatch(world, seg, ev, r.rating);
@@ -248,6 +275,9 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
   afterTeamMatch(world, seg, r.rating, decisive);
   const unified = unifyAfterMatch(world, seg, ev.id);
   if (unified) notes.push(unified);
+
+  const mine = ev.promotionId === world.playerPromotionId;
+  const helpers = [...(seg.runIn && runIn.notes.length ? runInHelpers(world, seg, seg.runIn, ev.day).map((w) => w.id) : []), ...(solo.notes.length ? runInWrestlers(world, seg, ev.day).map((x) => x.w.id) : [])];
 
   // Career record and development.
   sides.forEach((side, i) => {
@@ -264,7 +294,7 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
     }
   });
 
-  return { segmentId: seg.id, rating: r.rating, breakdown: r.breakdown, popularityChanges: changes, notes, story: matchStory(world, seg, r.rating) };
+  return { segmentId: seg.id, rating: r.rating, breakdown: r.breakdown, popularityChanges: changes, notes, ...(mine ? { match: tellMatch(world, seg, { rating: r.rating, heat: heatBefore, helpers, show: ev }) } : { story: matchStory(world, seg, r.rating) }) };
 }
 
 /** The feud is over: the winners ride it, the losers pay for it. */
@@ -288,12 +318,10 @@ function heatNote(d: number, now: number): string {
 
 function simulateTalk(world: World, ev: ScheduledEvent, seg: TalkSegment, rng: Rng): SegmentResult {
   const ps = seg.participants.map((id) => world.wrestlers[id]);
+  ensureBeats(world, seg, ev.promotionId, ev.day);
   // A wrestler who can't talk lets their manager do it.
   const voiced = ps.map((w) => withMouthpiece(world, w, ev.promotionId));
-  const r = rateTalkSegment(
-    { kind: seg.kind, style: styleOf(seg), participants: voiced.map((v) => v.w), minutes: seg.minutes, feudHeat: getHeat(world, seg.feudId), region: ev.region, context: talkContext(world, seg, ev.day), scripted: seg.scripted && scriptable(seg) },
-    rng,
-  );
+  const r = rateBeats(world, seg, ev, rng, (w) => voiced.find((v) => v.w.id === w.id)?.w ?? w);
   const gb = gimmickBonus(world, ps, true);
   if (gb) { r.rating = round1(clamp(r.rating + gb)); (r.breakdown as Record<string, number>)['Gimmicks'] = gb; }
   const taste = tasteBonus(world, ev, seg);
@@ -309,19 +337,21 @@ function simulateTalk(world: World, ev: ScheduledEvent, seg: TalkSegment, rng: R
     changes[w.id] = round1(popularityIn(w, ev.region) - before);
     afterTalk(world, w, r.rating);
   }
-  // Who came out on top, momentum, injuries, matches it booked, the story.
+  // Tell it before it changes anything, then settle who came out on top, injuries and matches it set up.
+  const beats = tellBeats(world, seg, r.beats, ev.promotionId, ev.day);
   const out = applyTalkOutcome(world, ev, seg, r.rating, rng);
   // Talking builds rivalries: a good promo heats a feud up fast, a face-off or an attack even faster.
   if (seg.feudId && world.feuds[seg.feudId]) {
     const f = world.feuds[seg.feudId];
     const before = f.heat;
-    f.heat = clamp(f.heat + talkHeatDelta(styleOf(seg), r.rating));
+    f.heat = clamp(f.heat + segmentHeat(world, seg, r.rating, ev.day));
     out.notes.push(heatNote(f.heat - before, f.heat));
     f.peakHeat = Math.max(f.peakHeat ?? 0, f.heat);
+    rememberAngle(world, seg, r.rating, ev.name);
   }
   const mouth = voiced.filter((v) => v.by).map((v) => `${v.by!.name} did the talking for ${v.w.name}.`);
   for (const v of voiced) if (v.by) v.by.lastAppearanceDay = world.day;
-  return { segmentId: seg.id, rating: r.rating, breakdown: r.breakdown, popularityChanges: changes, notes: [...mouth, ...r.notes, ...out.notes], story: out.story, upperHand: out.upperHand };
+  return { segmentId: seg.id, rating: r.rating, breakdown: r.breakdown, popularityChanges: changes, notes: [...mouth, ...r.notes, ...out.notes], beats, upperHand: out.upperHand };
 }
 
 /** Recent show quality of a recurring show (for TV share). */
@@ -366,7 +396,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   segResults.forEach((r) => {
     const b = buzz.bonus[r.segmentId];
     if (!b) return;
-    r.rating = Math.round(softCap(r.rating + b, TOP, TOP_KNEE) * 10) / 10;
+    r.rating = Math.min(100, Math.round(softCap(r.rating + b, TOP, TOP_KNEE) * 10) / 10);
     r.breakdown['Advertised'] = b;
     r.notes.push('The crowd came for this one.');
   });
@@ -378,7 +408,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   const show = rateShow(aired.map(({ s, i }) => ({ kind: s.kind, minutes: s.minutes, entrance: entranceMinutes(s), rating: segResults[i].rating })), ev.durationMinutes);
   // Did the show give this crowd the mix of wrestling and talking it wants?
   if (aired.length >= 3) {
-    const mix = mixVerdict(tasteAt(world, ev), aired.map(({ s }) => s));
+    const mix = mixVerdict(tasteAt(world, ev), aired.map(({ s }) => s), ev.kind === 'special');
     show.rating = Math.round(clamp(show.rating + mix.bonus) * 10) / 10;
     if (mix.note) show.notes.push(mix.note);
   }
@@ -388,7 +418,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   // Production: a show that looks bigger than fans expect plays better, and a cheap one feels small.
   const level = productionOf(p, p.shows.find((t) => t.id === ev.templateId) ?? {});
   const gap = productionGap(p, level);
-  if (card.length) show.rating = Math.round(Math.max(0, softCap(show.rating + gap * 2, TOP, TOP_KNEE)) * 10) / 10;
+  if (card.length) show.rating = Math.min(100, Math.round(Math.max(0, softCap(show.rating + gap * 2, TOP, TOP_KNEE)) * 10) / 10);
 
   // --- Attendance & gate ---
   const participants = [...new Set(card.flatMap((s) => (s.kind === 'match' ? s.sides.flat() : s.participants)))].map((id) => world.wrestlers[id]);
@@ -398,7 +428,9 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   const boost = ev.flagship ? 1.3 : ev.kind === 'special' ? 1.15 : 1;
   const shift = styleShiftEffect(p, world.day);
   const fill = clamp((0.25 + 0.75 * Math.pow(hype / 70, 1.3)) * boost * (1 + gap * 0.04) * (1 + buzz.attendance + blowoffDraw) * shift.attendance * (0.9 + rng.next() * 0.2), 0.08, 1);
-  const attendance = Math.round(venue.capacity * fill);
+  // Nobody to put in the ring: the doors stay shut and the tickets are refunded.
+  const cancelled = card.length === 0;
+  const attendance = cancelled ? 0 : Math.round(venue.capacity * fill);
   const price = p.ticketPrice * (ev.kind === 'special' ? 1.5 : 1);
   const gate = Math.round(attendance * price);
   // Merch at the building: more when the stars on the card are hot.
@@ -415,7 +447,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
     comp = competition(world, ev);
     viewers = Math.round(estimateViewers(p, net, recentQuality(world, ev.templateId)) * (1 + buzz.viewers) * comp * habit(world, ev) * (ev.allOut ? 1.05 : 1) * (1 + gap * 0.04) * (0.93 + rng.next() * 0.14));
     tvR = tvRating(viewers, net);
-    tvRevenue = contract.feePerEpisode;
+    tvRevenue = cancelled ? 0 : contract.feePerEpisode;
     contract.history.push({ day: world.day, rating: tvR, viewers });
     if (contract.history.length > 60) contract.history.shift();
   }
@@ -423,7 +455,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   // --- PPV / streaming special ---
   let ppvBuys: number | undefined;
   let ppvRevenue = 0;
-  if (ev.kind === 'special' && p.size !== 'local' && !contract) {
+  if (ev.kind === 'special' && p.size !== 'local' && !contract && !cancelled) {
     const buys = ppvBuysFor(p.popularity);
     ppvBuys = Math.round(buys * (ev.flagship ? 1.8 : 1) * (0.6 + mean(topDraw) / 100) * (1 + buzz.ppv + blowoffDraw * 1.5));
     ppvRevenue = Math.round(ppvBuys * PPV_PRICE * PPV_PROMOTION_SHARE);
@@ -476,7 +508,7 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
       title: `${ev.name} rated ${show.rating} (${starsLabel(show.rating)})`,
       body: [
         `${formatDate(world.startDate, ev.day)} · Attendance ${attendance.toLocaleString('en-US')} · Gate ${formatMoney(gate)}`,
-        tvR !== undefined ? `TV rating ${tvR.toFixed(2)} · ${Math.round(viewers! / 1000)}K viewers · Fee ${formatMoney(tvRevenue)}` : '',
+        tvR !== undefined ? `TV rating ${tvR.toFixed(2)} · ${formatViewers(viewers!)} viewers · Fee ${formatMoney(tvRevenue)}` : '',
         ppvBuys ? `PPV buys ${ppvBuys.toLocaleString('en-US')} · ${formatMoney(ppvRevenue)}` : '',
         `Best segment: ${label} (${best.rating})`,
         buzz.attendance > 0 ? `Advertised matches brought in about ${Math.round(buzz.attendance * 100)}% more fans${tvR !== undefined ? ` and ${Math.round(buzz.viewers * 100)}% more viewers` : ''}.` : '',

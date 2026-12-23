@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { GameCtx } from '../App';
 import {
-  type ShowTemplate, acceptTvOffer, declineTvOffer, estimateViewers, tvRating, formatDate, formatMoney, regionName, weekdayName,
+  type ShowTemplate, acceptTvOffer, declineTvOffer, estimateViewers, tvRating, formatDate, formatMoney, formatViewers, regionName, weekdayName,
   contractForTemplate, canShop, CLAUSE_TEXT, networkInterest, tvShowKind,
   type World, type RatingsWarNight, wonNight, warRecord, warRivals, weekGrid, moveProblem, moveShowNight,
 } from '../../engine';
@@ -105,8 +105,6 @@ function Sparkline({ values, target }: { values: number[]; target: number }) {
   );
 }
 
-const fmtV = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : `${Math.round(n / 1000)}K`);
-
 function RatingsWar({ world, onChange }: { world: World; onChange: () => void }) {
   const me = world.promotions[world.playerPromotionId];
   const rivals = warRivals(world);
@@ -203,7 +201,7 @@ function WarChart({ world, nights, us, them }: { world: World; nights: RatingsWa
         <table>
           <thead><tr><th>Date</th><th>{us} rating</th><th>{us} viewers</th><th>{them} rating</th><th>{them} viewers</th><th>Winner</th></tr></thead>
           <tbody>{[...nights].reverse().map((n) => (
-            <tr key={n.eventId + n.rivalEventId}><td>{formatDate(world.startDate, n.day, false)}</td><td>{n.mineRating.toFixed(2)}</td><td>{fmtV(n.mine)}</td><td>{n.theirsRating.toFixed(2)}</td><td>{fmtV(n.theirs)}</td><td>{wonNight(n) ? us : them}</td></tr>
+            <tr key={n.eventId + n.rivalEventId}><td>{formatDate(world.startDate, n.day, false)}</td><td>{n.mineRating.toFixed(2)}</td><td>{formatViewers(n.mine)}</td><td>{n.theirsRating.toFixed(2)}</td><td>{formatViewers(n.theirs)}</td><td>{wonNight(n) ? us : them}</td></tr>
           ))}</tbody>
         </table>
       ) : (
@@ -238,10 +236,10 @@ function WarChart({ world, nights, us, them }: { world: World; nights: RatingsWa
           {h && (
             <div className="war-tip" style={{ left: `${(x(hover!) / W) * 100}%`, transform: `translateX(${hover! === 0 && nights.length > 1 ? 0 : hover! === nights.length - 1 && nights.length > 1 ? -100 : -50}%)`, ...(Math.min(y(h.mineRating), y(h.theirsRating)) < H / 2 ? { bottom: `${(B / H) * 100 + 4}%` } : { top: 0 }) }}>
               <div className="small muted">{formatDate(world.startDate, h.day, false)}</div>
-              <div><i style={{ background: US }} />{us} {h.mineRating.toFixed(2)} <span className="muted small">{fmtV(h.mine)} viewers</span></div>
-              <div><i style={{ background: THEM }} />{them} {h.theirsRating.toFixed(2)} <span className="muted small">{fmtV(h.theirs)} viewers</span></div>
+              <div><i style={{ background: US }} />{us} {h.mineRating.toFixed(2)} <span className="muted small">{formatViewers(h.mine)} viewers</span></div>
+              <div><i style={{ background: THEM }} />{them} {h.theirsRating.toFixed(2)} <span className="muted small">{formatViewers(h.theirs)} viewers</span></div>
               <div className="small">{wonNight(h) ? `${us} won the night` : `${them} won the night`}{Math.abs(h.mineRating - h.theirsRating) < 0.01 ? ' by a hair' : ''}</div>
-              <div className="small muted">{h.lostMine > 0 ? `The clash cost you about ${fmtV(h.lostMine)} viewers` : ''}</div>
+              <div className="small muted">{h.lostMine > 0 ? `The clash cost you about ${formatViewers(h.lostMine)} viewers` : ''}</div>
             </div>
           )}
         </div>

@@ -1,3 +1,5 @@
+import { eventsOf } from './eventindex';
+import { letGoChance, noteMove, prospects } from './renewal';
 import { endReign } from './titles';
 import { signingPull } from './relationships';
 import type { ContractClauses, Promotion, Wrestler, WrestlerContract, World } from './types';
@@ -399,9 +401,22 @@ function expire(world: World, w: Wrestler, rng: Rng) {
     return;
   }
   if (!mine) {
-    // AI promotions renew everyone who wants to stay.
+    // AI promotions: anyone unhappy walks.
     const pers = personalityOf(w);
     if (w.morale < 30 && pers.loyalty < 55) { leaveDeal(world, w, c.promotionId); return; }
+    // A bigger stage may tempt a name away; anyone fading or going nowhere may not be renewed.
+    const pop = Math.max(...Object.values(w.popularity));
+    if (pop >= 25 && rng.chance(0.08 + pop / 700)) {
+      const rival = pickSuitor(world, w, rng);
+      if (rival && (rival.popularity[rival.homeRegion] > p.popularity[p.homeRegion] + 3 || rng.chance(0.35))) {
+        const amount = roundMoney(askingSalary(w, rival.size, rival.homeRegion) * rng.range(0.95, 1.2));
+        leaveDeal(world, w, c.promotionId);
+        sign(world, w, rival.id, { type: 'written', amount, weeks: rng.pick([52, 104]), exclusive: true });
+        noteMove(world, w, p, rival);
+        return;
+      }
+    }
+    if (rng.chance(letGoChance(world, w, p))) { leaveDeal(world, w, c.promotionId); noteMove(world, w, p); return; }
     const ask = askingSalary(w, p.size, p.homeRegion) * (c.type === 'per_appearance' ? 0.6 : 1);
     c.amount = roundMoney(ask);
     c.startDay = world.day;
@@ -456,12 +471,15 @@ function aiSignings(world: World, rng: Rng) {
   for (const p of activePromotions(world)) {
     if (p.id === world.playerPromotionId) continue;
     const size = Object.values(world.wrestlers).filter((w) => worksFor(w, p.id)).length;
-    if (size >= (p.rosterTarget ?? size) || !rng.chance(0.5)) continue;
+    const short = (p.rosterTarget ?? size) - size;
+    if (short <= 0 || !rng.chance(short >= 4 ? 0.85 : 0.5)) continue;
     const blocked = (w: Wrestler) => (w.barred && w.barred.promotionId === p.id && w.barred.until > world.day) || (w.noCompete && w.noCompete.promotionId !== p.id && w.noCompete.until > world.day);
     const pool = [...free, ...(policyAllows(p, false) ? open.filter((w) => !worksFor(w, p.id) && (w.sideDeals?.length ?? 0) < 2) : [])];
-    const pick = pool
-      .filter((w) => (!w.contract || openToSideDeals(w)) && !worksFor(w, p.id) && canWorkFor(p, w) && !blocked(w) && interestIn(world, w, p.id) >= 30 && askingSalary(w, p.size, p.homeRegion) * 40 < p.money)
-      .sort((a, b) => b.popularity[p.homeRegion] - a.popularity[p.homeRegion])[0];
+    const options = pool
+      .filter((w) => (!w.contract || openToSideDeals(w)) && !worksFor(w, p.id) && canWorkFor(p, w) && !blocked(w) && interestIn(world, w, p.id) >= 30 && askingSalary(w, p.size, p.homeRegion) * 40 < p.money);
+    // Half the time they want a name, half the time the best kid the scouts have found.
+    const pick = (rng.chance(0.5) ? prospects(world, p, options.filter((w) => !w.contract), rng)[0] : undefined)
+      ?? options.sort((a, b) => b.popularity[p.homeRegion] - a.popularity[p.homeRegion])[0];
     if (!pick) continue;
     const talkedToUs = pick.talks && world.day - pick.talks.lastDay < 30;
     const side = Boolean(pick.contract);
@@ -486,8 +504,8 @@ export function freeAgents(world: World) {
  */
 export function dropFromCards(world: World, wid: string, promotionId: string) {
   const name = world.wrestlers[wid]?.name ?? 'They';
-  for (const ev of Object.values(world.events)) {
-    if (ev.promotionId !== promotionId || ev.result || !ev.card?.length || ev.day < world.day) continue;
+  for (const ev of eventsOf(world, promotionId)) {
+    if (ev.result || !ev.card?.length || ev.day < world.day) continue;
     let touched = false;
     const kept = ev.card.filter((seg) => {
       if (seg.turn && (seg.turn.wrestlerId === wid || seg.turn.betrayId === wid)) { delete seg.turn; touched = true; }
@@ -511,6 +529,7 @@ export function dropFromCards(world: World, wid: string, promotionId: string) {
       touched = true;
       seg.participants = seg.participants.filter((id) => id !== wid);
       if (seg.targets) seg.targets = seg.targets.filter((id) => id !== wid);
+      if (seg.savers) seg.savers = seg.savers.filter((id) => id !== wid);
       return seg.participants.length > 0;
     });
     if (!touched) continue;

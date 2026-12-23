@@ -15,6 +15,7 @@ import { Rng, hashString } from './rng';
 import { removeFromTeam, stableOf, tagTeamOf, teamsIn } from './teams';
 import { activePromotions, worksFor } from './deals';
 import { rosterForEvent } from './brands';
+import { castOf, ensureBeats, topSide, withBeats } from './beats';
 import { isInjured } from './hurt';
 import type {
   Alignment, Feud, MatchSegment, ScheduledEvent, Segment, SegmentResult, TalkSegment, TalkStyle, World, Wrestler,
@@ -206,10 +207,13 @@ function delivers(world: World, s: Storyline, need: Need, seg: Segment): boolean
     case 'talk':
       return seg.kind !== 'match' && has(seg.participants, m(need.who));
     case 'attack': {
-      if (seg.kind === 'match' || (seg.style ?? seg.kind) !== 'attack') return false;
-      const targets = seg.targets ?? [];
-      const attackers = seg.participants.filter((id) => !targets.includes(id));
-      return has(attackers, m(need.by)) && has(targets, m(need.on));
+      if (seg.kind === 'match') return false;
+      const { a, b } = castOf(seg);
+      // Any ending where one side lays out the other counts: an attack, a cheap shot, a betrayal.
+      const top = seg.beats ? (['stand_tall', 'sneak', 'betray', 'save'].includes(seg.beats.end) ? topSide(seg) : undefined) : (seg.style ?? seg.kind) === 'attack' ? 0 : undefined;
+      if (top === undefined && seg.beats?.open !== 'ambush') return false;
+      const [by, on] = top === 1 ? [b, a] : [a, b];
+      return has(by, m(need.by)) && has(on, m(need.on));
     }
     case 'win': {
       if (seg.kind !== 'match' || !decisive(seg)) return false;
@@ -558,7 +562,11 @@ export function beatSegment(world: World, s: Storyline, ev: ScheduledEvent, used
   const fodder = (gender: string, n: number, avoid: Set<string>) => pool
     .filter((w) => w.gender === gender && !avoid.has(w.id) && !used.has(w.id) && !cast.has(w.id))
     .sort((a, b) => popularityIn(a, ev.region) - popularityIn(b, ev.region)).slice(0, n).map((w) => w.id);
-  const talk = (style: TalkStyle, ps: string[], targets?: string[], minutes = 5): TalkSegment => ({ kind: style === 'attack' ? 'angle' : 'promo', style, id: newId(world, 's'), participants: ps, ...(targets ? { targets } : {}), minutes, ...(s.feudId ? { feudId: s.feudId } : {}) });
+  const talk = (style: TalkStyle, ps: string[], targets: string[] = [], minutes = 5): TalkSegment => {
+    const seg: TalkSegment = { kind: 'promo', style, id: newId(world, 's'), participants: ps, targets, minutes, ...(s.feudId ? { feudId: s.feudId } : {}) };
+    // What it's about comes from where these people stand; the phase decides how it ends.
+    return withBeats(world, seg, ensureBeats(world, seg, s.promotionId, world.day));
+  };
   const match = (sides: string[][], winner: number | null, minutes: number, extra: Partial<MatchSegment> = {}): MatchSegment => ({
     kind: 'match', id: newId(world, 'm'), sides, matchType: sides[0].length >= 3 ? 'six_man' : sides[0].length === 2 ? 'tag' : 'singles', minutes, winner, finish: 'clean', ...extra,
   });
@@ -575,7 +583,9 @@ export function beatSegment(world: World, s: Storyline, ev: ScheduledEvent, used
       const a = one(need.a), b = one(need.b);
       if (!a) return missing(need.a); if (!b) return missing(need.b);
       const friends = id === 'cracks' || id === 'lessons';
-      return talk(friends ? 'promo' : id === 'challenge' ? 'challenge' : 'faceoff', [a, b], friends ? undefined : [b], 6);
+      const seg = talk(id === 'challenge' ? 'challenge' : 'faceoff', [a, b], [b], 6);
+      // Partners with something eating at them talk, and one of them walks off.
+      return friends ? withBeats(world, seg, { open: 'backstage', about: id === 'cracks' ? 'personal' : 'respect', end: id === 'cracks' ? 'walk_off' : 'last_word' }) : seg;
     }
     case 'talk': {
       const a = one(need.who);
@@ -584,7 +594,8 @@ export function beatSegment(world: World, s: Storyline, ev: ScheduledEvent, used
     case 'attack': {
       const by = pick(need.by, s.factions ? 3 : 1), on = pick(need.on, s.factions ? 3 : 1);
       if (!by.length) return missing(need.by); if (!on.length) return missing(need.on);
-      return talk('attack', [...by, ...on], on, 3);
+      const allied = by.some((x) => on.some((y) => tagTeamOf(world, x)?.memberIds.includes(y) || stableOf(world, x)?.memberIds.includes(y) || relation(world, x, y) >= 35));
+      return talk(allied ? 'betrayal' : 'attack', [...by, ...on], on, 3);
     }
     case 'win': {
       const a = one(need.who);

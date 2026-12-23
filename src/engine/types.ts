@@ -128,6 +128,21 @@ export interface WrestlerContract {
 /** Who a promotion signs: exclusive deals only, non-exclusive only, or both. */
 export type ContractPolicy = 'exclusive' | 'mixed' | 'open';
 
+export interface WrestlingMove { name: string; move: string }
+
+export interface MoveSet {
+  finisher: WrestlingMove;
+  signature: WrestlingMove;
+  /** 0-100: how sure the crowd is that the finisher ends the match. */
+  belief: number;
+  /** Matches it has ended, and times somebody kicked out of it. */
+  wins: number;
+  kickouts: number;
+}
+
+/** How a fall happens: with the finisher, after a kick-out, by surprise, or with the loser's own move. */
+export type HowItEnds = 'finisher' | 'kickout' | 'rollup' | 'stolen';
+
 export interface Wrestler {
   id: string;
   name: string;
@@ -153,6 +168,8 @@ export interface Wrestler {
   popularity: Record<RegionId, number>;
   /** -100..100, short-term heat from recent results. */
   momentum: number;
+  /** Finisher and signature move; the default ones are worked out until something changes them. */
+  moves?: MoveSet;
   /** 0-100, physical condition (fatigue/injury wear). */
   condition: number;
   morale: number;
@@ -178,6 +195,8 @@ export interface Wrestler {
   lastAppearanceDay?: number;
   contract?: WrestlerContract;
   retired?: boolean;
+  /** Day they last lost their only deal; a long wait and they leave the business. */
+  idleSince?: number;
   /** Personality beyond the hidden attributes (filled in for old saves). */
   personality?: Personality;
   /** Career record, updated after every segment. */
@@ -469,6 +488,8 @@ export interface Promotion {
   lastDevReportDay?: number;
   /** Roster size the AI tries to keep by signing free agents. */
   rosterTarget?: number;
+  /** Other companies: young wrestlers being pushed, and until when. */
+  pushes?: { id: string; until: number }[];
   /** Home popularity on Jan 1, for the promotion of the year. */
   yearStartPop?: number;
   /** Day the promotion last grew a size. */
@@ -690,6 +711,8 @@ export interface Feud {
   lastMatchDay?: number;
   /** Highest heat the feud reached. */
   peakHeat?: number;
+  /** How its latest segments went, oldest first. */
+  angles?: FeudAngle[];
   /** Ended by a blowoff match: who won it, and where. */
   blowoff?: { winner: string[]; eventId: string; rating: number };
 }
@@ -765,6 +788,8 @@ export interface MatchSegment {
   /** Index into sides; null = no winner (draw / no contest). */
   winner: number | null;
   finish: Finish;
+  /** How the fall happens; with the finisher when unset. */
+  how?: HowItEnds;
   /** The approach the workers take; balanced when unset. */
   aim?: MatchAim;
   /** Wrestlers working hurt who are kept out of harm's way: short, safe spots, the others carry it. */
@@ -813,11 +838,39 @@ export interface Tournament {
 export type TalkStyle = 'promo' | 'interview' | 'faceoff' | 'challenge' | 'celebration' | 'angle' | 'attack' | 'signing' | 'debut'
   | 'video' | 'brawl' | 'save' | 'betrayal' | 'open_challenge';
 
+/** How a segment starts, what it's about and how it ends (see beats.ts). */
+export type OpenBeat = 'alone' | 'interrupted' | 'face' | 'ambush' | 'backstage' | 'video' | 'return';
+export type AboutBeat = 'self' | 'title' | 'match' | 'personal' | 'mock' | 'respect' | 'hype';
+export type EndBeat = 'last_word' | 'walk_off' | 'staredown' | 'challenge' | 'signing' | 'stand_tall' | 'save' | 'sneak' | 'brawl' | 'betray';
+export interface SegmentBeats {
+  open: OpenBeat;
+  about: AboutBeat;
+  end: EndBeat;
+  /** Who comes out on top: 0 = the lead side, 1 = the other. */
+  top?: 0 | 1;
+}
+
+/** One segment in a feud's memory. */
+export interface FeudAngle {
+  day: number;
+  open: OpenBeat;
+  about: AboutBeat;
+  end: EndBeat;
+  /** The feud's side that came out on top: 0 = side A, 1 = side B. */
+  top?: 0 | 1;
+  rating: number;
+  eventName: string;
+}
+
 export interface TalkSegment {
   kind: 'promo' | 'angle';
   id: string;
-  /** What kind of segment it is; older saves only have kind. */
+  /** What kind of segment it amounts to; older saves only have kind. */
   style?: TalkStyle;
+  /** The three beats it's built from. Older saves get theirs from the style. */
+  beats?: SegmentBeats;
+  /** "The save": who runs in to help (a subset of participants, on neither side). */
+  savers?: string[];
   /** Everyone in it. */
   participants: string[];
   /** For two-sided styles: the people on the receiving end (a subset of participants). */
@@ -838,6 +891,8 @@ export interface PendingMatch {
   feudId?: string;
   /** A contract signing: meant for a special. */
   big: boolean;
+  /** Someone wants to answer an open challenge: nothing is promised until you say yes. */
+  answer?: boolean;
   day: number;
   /** Put off: it must be on a card by this day or the fans lose faith. */
   deadline?: number;
@@ -872,8 +927,12 @@ export interface MatchAdvert {
   sides: string[][];
   label: string;
   paid?: { day: number; cost: number };
-  announced?: { day: number; eventId: string; eventName: string; tv: boolean };
+  /** `sold`: how well a segment sold it, 1 = a plain announcement. */
+  announced?: { day: number; eventId: string; eventName: string; tv: boolean; sold?: number };
 }
+
+/** One moment of a match, for the recap and the live show. */
+export interface MatchBeat { beat: 'start' | 'turn' | 'finish'; id: string; score: number; text: string; who: string[]; on: string[] }
 
 export interface SegmentResult {
   segmentId: string;
@@ -881,8 +940,12 @@ export interface SegmentResult {
   breakdown: Record<string, number>;
   popularityChanges: Record<string, number>;
   notes: string[];
-  /** What happened, told in a few lines for the live show and the report. */
+  /** Matches: how it went, in a line or two. Talking segments tell it beat by beat instead. */
   story?: string[];
+  /** How the crowd took each beat of a talking segment, with a line on what happened. */
+  beats?: { beat: 'open' | 'about' | 'end'; id: string; score: number; text: string }[];
+  /** Matches on the player's shows, told in three moments. */
+  match?: MatchBeat[];
   /** Two-sided segments: 0 = the first side came out on top, 1 = the other. */
   upperHand?: 0 | 1;
 }

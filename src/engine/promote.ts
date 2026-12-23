@@ -8,6 +8,8 @@
 // Talk segments also open doors: a promo or angle that lands can lead straight to a match
 // on the next show or the next special, and the player is asked whether to book it.
 
+import { eventsOf } from './eventindex';
+import { setsUpMatch } from './beats';
 import { findFeud } from './booking';
 import { formatDate } from './calendar';
 import { participantsOf } from './card';
@@ -101,8 +103,8 @@ export function advertiseMatch(world: World, ev: ScheduledEvent, seg: MatchSegme
 
 /** Matches on the player's later cards that this show could announce. */
 export function upcomingMatches(world: World, show: ScheduledEvent, withinDays = 42): { ev: ScheduledEvent; seg: MatchSegment }[] {
-  return Object.values(world.events)
-    .filter((e) => e.promotionId === show.promotionId && !e.result && e.day > show.day && e.day <= show.day + withinDays)
+  return [...eventsOf(world, show.promotionId)]
+    .filter((e) => !e.result && e.day > show.day && e.day <= show.day + withinDays)
     .sort((a, b) => a.day - b.day)
     .flatMap((e) => (e.card ?? []).filter((s): s is MatchSegment => s.kind === 'match' && filled(s)).map((seg) => ({ ev: e, seg })));
 }
@@ -127,6 +129,16 @@ export function deliverAnnouncements(world: World, show: ScheduledEvent) {
   }
 }
 
+/** A segment that sells a match on a later card: an announcement, better or worse than a plain one. */
+export function hypeMatch(world: World, show: ScheduledEvent, ev: ScheduledEvent, seg: MatchSegment, rating: number) {
+  if (ev.result || !filled(seg)) return;
+  const sold = Math.round(clamp(rating / 60, 0.7, 1.6) * 100) / 100;
+  const a = upsertAdvert(ev, seg, world);
+  if (a.announced && (a.announced.sold ?? 1) >= sold) return;
+  // Keep the earliest day: the word has been out since then.
+  a.announced = { day: Math.min(a.announced?.day ?? world.day, world.day), eventId: show.id, eventName: show.name, tv: televised(world, show), sold };
+}
+
 /** How far ahead fans heard about it: a few days does little, two weeks or more is the full effect. */
 const lead = (ev: ScheduledEvent, day: number) => clamp((ev.day - day) / 14, 0.25, 1);
 
@@ -134,7 +146,7 @@ const lead = (ev: ScheduledEvent, day: number) => clamp((ev.day - day) / 14, 0.2
 export function advertStrength(world: World, ev: ScheduledEvent, seg: MatchSegment, a: MatchAdvert): number {
   const appeal = matchAppeal(world, ev, seg).value / 100;
   const paid = a.paid ? lead(ev, a.paid.day) : 0;
-  const shown = a.announced ? 0.7 * lead(ev, a.announced.day) * (a.announced.tv ? 1 : 0.35) : 0;
+  const shown = a.announced ? 0.7 * lead(ev, a.announced.day) * (a.announced.tv ? 1 : 0.35) * (a.announced.sold ?? 1) : 0;
   return appeal * Math.min(1.2, paid + shown);
 }
 
@@ -200,8 +212,8 @@ function talkSides(world: World, participants: string[], feudId?: string): strin
 
 /** Shows a follow-up match could go on: the next show, and the next special if it's different. */
 export function followUpShows(world: World, after: ScheduledEvent): ScheduledEvent[] {
-  const later = Object.values(world.events)
-    .filter((e) => e.promotionId === after.promotionId && !e.result && e.day > after.day)
+  const later = [...eventsOf(world, after.promotionId)]
+    .filter((e) => !e.result && e.day > after.day)
     .sort((a, b) => a.day - b.day);
   const next = later[0];
   const special = later.find((e) => e.kind === 'special' && e.day <= after.day + 42);
@@ -229,7 +241,7 @@ export function suggestFollowUp(world: World, ev: ScheduledEvent, results: Segme
   for (const { seg } of options) {
     if (seg.kind === 'match') continue;
     // Challenges and signings already asked where their match goes.
-    if (seg.style === 'challenge' || seg.style === 'signing') continue;
+    if (seg.beats ? setsUpMatch(seg.beats) || seg.beats.about === 'respect' : seg.style === 'challenge' || seg.style === 'signing') continue;
     const sides = sidesFromTalk(world, seg.participants, seg.feudId);
     if (!sides) continue;
     const hurt = sides.flat().some((id) => (world.wrestlers[id]?.injuredUntil ?? -1) > (shows[0]?.day ?? world.day));

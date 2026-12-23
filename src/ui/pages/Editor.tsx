@@ -1,3 +1,4 @@
+import { MoveSelect } from '../Moves';
 import { useMemo, useState, type ReactNode } from 'react';
 import type { GameCtx } from '../App';
 import {
@@ -6,7 +7,7 @@ import {
   type Style, type Team, type Title, type World, type Wrestler, type WrestlerContract,
   activePromotions, addToTeam, ageOf, contractsOf, defaultTaste, disbandTeam, editorClosePromotion, editorExtend, editorFoundPromotion,
   editorRelease, editorRetire, editorSetAge, editorSetChampion, editorSign, editorUnretire, formatMoney, regionName, removeFromTeam,
-  renameTitle, retireTitle, setLeader, worksFor,
+  renameTitle, retireTitle, setLeader, worksFor, movesOf,
 } from '../../engine';
 import { Panel } from '../components';
 import { Avatar } from '../art';
@@ -141,6 +142,11 @@ function WrestlerForm({ world, w, refresh, go }: Pick<GameCtx, 'world' | 'refres
           <Field label="Gimmick"><select value={w.gimmick?.kind ?? ''} onChange={(e) => set(() => { const k = e.target.value as GimmickKind; if (k) w.gimmick = { kind: k, since: world.day }; else delete w.gimmick; })}>
             <option value="">None</option>{(Object.keys(GIMMICKS) as GimmickKind[]).map((k) => <option key={k} value={k}>{GIMMICKS[k].label}</option>)}
           </select></Field>
+          <Field label="Finisher"><input value={movesOf(world, w).finisher.name} onChange={(e) => set(() => { w.moves = { ...movesOf(world, w), finisher: { ...movesOf(world, w).finisher, name: e.target.value } }; })} /></Field>
+          <Field label="Finisher move"><MoveSelect w={w} value={movesOf(world, w).finisher.move} onChange={(move) => set(() => { w.moves = { ...movesOf(world, w), finisher: { ...movesOf(world, w).finisher, move } }; })} /></Field>
+          <Field label="Signature"><input value={movesOf(world, w).signature.name} onChange={(e) => set(() => { w.moves = { ...movesOf(world, w), signature: { ...movesOf(world, w).signature, name: e.target.value } }; })} /></Field>
+          <Field label="Signature move"><MoveSelect w={w} value={movesOf(world, w).signature.move} onChange={(move) => set(() => { w.moves = { ...movesOf(world, w), signature: { ...movesOf(world, w).signature, move } }; })} /></Field>
+          <Num label="Belief in the finisher" value={Math.round(movesOf(world, w).belief)} onChange={(v) => set(() => { w.moves = { ...movesOf(world, w), belief: Math.max(5, Math.min(100, v)) }; })} />
           <Num label="Age" value={ageOf(w, world.day)} onChange={(v) => set(() => editorSetAge(world, w, v))} min={16} />
           <label className="god-field god-check"><input type="checkbox" checked={Boolean(w.masked)} onChange={(e) => set(() => { w.masked = e.target.checked; })} /> <span className="small">Wears a mask</span></label>
         </div>

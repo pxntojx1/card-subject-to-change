@@ -1,6 +1,7 @@
 import { createContext, useContext, type MouseEvent, type ReactNode } from 'react';
 import { type World, teamForSide } from '../engine';
 import type { Page } from './App';
+import { getLang, translate } from './i18n';
 
 /** Lets any component link to a wrestler, promotion, show, title or team without threading `go` through props. */
 export const NavContext = createContext<{ world: World; go: (p: Page) => void } | null>(null);
@@ -138,6 +139,9 @@ export function linkText(world: World, text: string, go: (p: Page) => void, extr
 export function Linked({ text }: { text: string }) {
   const nav = useNav();
   if (!nav || !text) return <>{text}</>;
+  // Splitting a sentence into links breaks it up for the page translator, so it's translated whole first.
+  const own = getLang() === 'es' ? translate(text) : text;
+  if (own !== text) return <span data-no-i18n>{linkText(nav.world, own, nav.go)}</span>;
   return <>{linkText(nav.world, text, nav.go)}</>;
 }
 

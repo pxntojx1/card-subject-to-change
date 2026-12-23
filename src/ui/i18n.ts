@@ -2,6 +2,8 @@
 // translator walks the page and swaps known strings in place. It changes text the
 // player reads, never names: links to wrestlers, teams, titles and promotions are skipped.
 
+import { nameLike, phrase, sentences, word } from './phrases';
+
 export type Lang = 'en' | 'es';
 const KEY = 'cstc-lang';
 
@@ -29,7 +31,7 @@ Add|Añadir
 Add a team to the highlighted side|Añadir un equipo al lado marcado
 Add a tournament match|Añadir una lucha de torneo
 Add entrant|Añadir participante
-Add feud|Añadir rivalidad
+Add feud|Añadir feudo
 Add member|Añadir miembro
 Add match|Añadir lucha
 Add segment|Añadir segmento
@@ -47,7 +49,7 @@ All|Todo
 All attributes|Todos los atributos
 All teams|Todos los equipos
 All titles|Todos los títulos
-Already in a feud|Ya está en una rivalidad
+Already in a feud|Ya está en un feudo
 Ambition|Ambición
 Ambulance match|Lucha de ambulancia
 Angle|Ángulo
@@ -64,7 +66,7 @@ Arrows show the change over the last month|Las flechas muestran el cambio del ú
 Ask for, per week|Pide, por semana
 Ask them to be patient|Pedir paciencia
 Assistant|Asistente
-Assistant: book it for me|Asistente: armala por mí
+Assistant: book it for me|Asistente: ármala por mí
 Attacked|Atacado
 Attendance|Asistencia
 Attributes|Atributos
@@ -93,11 +95,11 @@ Big shows only|Solo grandes shows
 Big stage|Gran escenario
 Blindfold|Ojos vendados
 Blockbuster|Taquillazo
-Blowoff|Desenlace
+Blowoff|Lucha final
 Body|Cuerpo
 Book a match for the title|Programar una lucha por el título
 Book a tag match|Programar una lucha en parejas
-Book blowoff|Programar desenlace
+Book blowoff|Programar lucha final
 Book the unification match|Programar la lucha de unificación
 Book this show|Armar este show
 Break them up|Separarlos
@@ -143,7 +145,7 @@ Click or press Space to skip|Haz clic o pulsa Espacio para saltar
 Close|Cerrar
 Comedy|Comedia
 Coming up|Próximamente
-Company|Compañía
+Company|Empresa
 Complained publicly|Se quejó en público
 Concussion|Conmoción cerebral
 Condition|Condición
@@ -218,10 +220,10 @@ Failed drug test|Dio positivo en un control
 Falls count anywhere|Caídas en cualquier lugar
 Farewell tours|Giras de despedida
 Fatal four-way|Fatal a cuatro
-Feud|Rivalidad
-Feud heat|Calor de la rivalidad
-Feud size|Tamaño de la rivalidad
-Feuds|Rivalidades
+Feud|Feudo
+Feud heat|Calor del feudo
+Feud size|Tamaño del feudo
+Feuds|Feudos
 Fiery|Explosivo
 Fill with the biggest names|Llenar con los nombres más grandes
 Filter|Filtrar
@@ -235,7 +237,7 @@ Fine them|Multarlo
 Fine them both|Multar a los dos
 Fine them privately|Multarlo en privado
 Finish|Final
-Finished feuds|Rivalidades terminadas
+Finished feuds|Feudos terminados
 First blood|Primera sangre
 Five-way|A cinco
 Flag match|Lucha de la bandera
@@ -264,7 +266,7 @@ Go|Ir
 Go on holiday|Irse de vacaciones
 God mode|Modo dios
 Graduates|Graduados
-Growing the company|Haciendo crecer la compañía
+Growing the company|Haciendo crecer la empresa
 Hair vs hair|Cabellera contra cabellera
 Hall / Gym|Salón / Gimnasio
 Hall of Fame|Salón de la Fama
@@ -293,13 +295,13 @@ House style|Estilo de la casa
 How it ended|Cómo terminó
 How it's calculated|Cómo se calcula
 How often|Frecuencia
-How this company's crowds judge a match|Cómo juzga una lucha el público de esta compañía
+How this company's crowds judge a match|Cómo juzga una lucha el público de esta empresa
 How your crowds judge a match|Cómo juzga una lucha tu público
 Hurt a colleague|Lesionó a un compañero
 If we aired on this network today|Si saliéramos hoy en esta cadena
 Ignore it|Ignorarlo
 In a faction|En una facción
-In a feud|En rivalidad
+In a feud|En un feudo
 In a match|En una lucha
 In a tag team|En un equipo
 In-ring|En el ring
@@ -372,11 +374,11 @@ Main menu|Menú principal
 Mainstream media offer|Oferta de medios masivos
 Major arena|Gran arena
 Make an offer|Hacer una oferta
-Make it a feud|Convertirlo en rivalidad
+Make it a feud|Convertirlo en feudo
 Make leader|Hacer líder
 Make offer|Hacer oferta
 Man|Hombre
-Manage feuds|Gestionar rivalidades
+Manage feuds|Gestionar feudos
 Mark all read|Marcar todo como leído
 Mask vs hair|Máscara contra cabellera
 Mask vs mask|Máscara contra máscara
@@ -395,7 +397,8 @@ Mentorship|Mentoría
 Merch|Mercancía
 Merch sold out|Mercancía agotada
 Mic|Micrófono
-Min|Mín
+Min|Min
+min|min
 Minutes|Minutos
 Momentum|Impulso
 Money in|Ingresos
@@ -421,7 +424,7 @@ Net|Neto
 Network|Cadena
 Networks|Cadenas
 New|Nuevo
-New feud|Nueva rivalidad
+New feud|Nuevo feudo
 New look pitch|Propuesta de nuevo look
 New save|Nueva partida
 New show|Nuevo show
@@ -441,7 +444,7 @@ No one matches these filters.|Nadie coincide con estos filtros.
 No one on your roster matches these filters.|Nadie de tu plantilla coincide con estos filtros.
 No promises made yet.|Aún no hay promesas.
 No recruits waiting.|No hay reclutas esperando.
-No running feuds.|No hay rivalidades activas.
+No running feuds.|No hay feudos activos.
 No saves in this browser yet.|Aún no hay partidas en este navegador.
 No shows yet.|Aún no hay shows.
 No tag teams.|No hay equipos.
@@ -541,7 +544,7 @@ Promo|Promo
 Promos|Promos
 Promotion|Empresa
 Promotions|Empresas
-Put them in a feud|Meterlo en una rivalidad
+Put them in a feud|Meterlo en un feudo
 Quick question|Pregunta rápida
 Quick questions|Preguntas rápidas
 Quiet on the timeline for this one.|Nada en redes sobre esto.
@@ -655,7 +658,7 @@ Star presence|Presencia de estrella
 Stars|Estrellas
 Start|Empezar
 Start a new storyline|Empezar una nueva historia
-Start feud|Empezar rivalidad
+Start feud|Empezar feudo
 Start new game|Empezar partida nueva
 Start storyline|Empezar historia
 Start the tournament|Empezar el torneo
@@ -987,7 +990,7 @@ Dark mystic|Místico oscuro
 Pure athlete|Atleta puro
 Rebel|Rebelde
 Masked mystery|Misterio enmascarado
-Backstage|Backstage
+Backstage|Tras bambalinas
 Locker room leader|Líder del vestuario
 Locker room leaders|Líderes del vestuario
 Friends:|Amigos:
@@ -1049,8 +1052,8 @@ About what's bothering them|Sobre lo que le molesta
 Anything else|Otra cosa
 You asked them about this recently.|Ya se lo pediste hace poco.
 Say something|Decir algo
-Active feuds|Feuds activos
-Manage storylines|Gestionar storylines
+Active feuds|Feudos activos
+Manage storylines|Gestionar historias
 "It was a fluke"|"Fue suerte"
 A challenger wins their way to a title match. Lose it, and they may be owed another.|Un retador gana hasta conseguir una lucha titular. Si la pierde, quizá merezca otra.
 A new reign starts today, outside any show. The title's history keeps the old reigns.|El nuevo reinado empieza hoy, fuera de cualquier show. La historia del título conserva los reinados anteriores.
@@ -1105,8 +1108,8 @@ New deal|Nuevo contrato
 Next:|Siguiente:
 No ideas right now. Tag teams, champions, factions and hot young talent all suggest stories.|Ninguna idea por ahora. Las parejas, los campeones, las facciones y los jóvenes en racha sugieren historias.
 No shows in the next five weeks.|No hay shows en las próximas cinco semanas.
-No storylines running. Pick an idea below or write your own. Each one asks for one thing per show; book it and the story moves on.|No hay storylines en marcha. Elige una idea o escribe la tuya. Cada una pide una cosa por show; bookéala y la historia avanza.
-No storylines running.|No hay storylines en marcha.
+No storylines running. Pick an idea below or write your own. Each one asks for one thing per show; book it and the story moves on.|No hay historias en marcha. Elige una idea o escribe la tuya. Cada una pide una cosa por show; prográmala y la historia avanza.
+No storylines running.|No hay historias en marcha.
 Nobody|Nadie
 Nothing yet.|Nada todavía.
 Open profile|Abrir perfil
@@ -1141,11 +1144,11 @@ Share of segment time spent talking, against what this crowd wants|Parte del tie
 Show some fight|Demostrar garra
 Signing here skips talks and ends every other deal.|Fichar aquí se salta la negociación y termina cualquier otro contrato.
 Skills|Habilidades
-Someone keeps jumping a star. The reveal sets up a hot feud.|Alguien no deja de atacar a una estrella. La revelación prepara un feud caliente.
+Someone keeps jumping a star. The reveal sets up a hot feud.|Alguien no deja de atacar a una estrella. La revelación prepara un feudo caliente.
 Someone nobody rates shocks a top name. Was it a fluke?|Alguien a quien nadie valora sorprende a una gran figura. ¿Fue suerte?
 Story and talking|Historia y promos
 Story first|La historia primero
-Storyline|Storyline
+Storyline|Historia
 Teaming up|Haciendo equipo
 The betrayal|La traición
 The challenge|El desafío
@@ -1205,7 +1208,7 @@ Edited, so it never flops badly and never steals the show. Safe for poor talkers
 Open challenge|Reto abierto
 Someone dares anyone in the back to step up.|Alguien reta a cualquiera del vestuario a dar la cara.
 Builds the one talking. Much better with a title on the line.|Impulsa a quien habla. Mucho mejor si hay un título en juego.
-Pull-apart brawl|Pelea separada
+Pull-apart brawl|Pelea campal
 They go at it until security and half the locker room pull them apart.|Se pelean hasta que seguridad y medio vestuario los separan.
 Huge feud heat and nobody comes out on top: the fans want to see them settle it.|Muchísimo calor y nadie sale ganando: los fans quieren verlos resolverlo.
 The save|El rescate
@@ -1227,8 +1230,8 @@ Script it word for word.|Guion palabra por palabra.
 Helps poor talkers sound better; great talkers lose their spark.|Ayuda a los que hablan mal a sonar mejor; los grandes oradores pierden chispa.
 Same match too soon: it won't add any heat, and a bad one cools the feud.|Misma lucha demasiado pronto: no sumará calor y, si sale mala, enfriará el feudo.
 Match made|Lucha pactada
-Book on the next show|Bookear en el próximo show
-Book on a special|Bookear en un especial
+Book on the next show|Programar en el próximo show
+Book on a special|Programar en un especial
 No show scheduled|No hay show programado
 No special scheduled|No hay especial programado
 Postpone|Posponer
@@ -1236,8 +1239,8 @@ They signed the contract.|Firmaron el contrato.
 The challenge was accepted.|El reto fue aceptado.
 The fans expect to see it. Where does it happen?|Los fans esperan verla. ¿Dónde se hace?
 If you postpone it, you have 3 weeks to put it on a card yourself. Miss that and your promotion loses the fans' trust.|Si la pospones, tienes 3 semanas para ponerla en una cartelera. Si no, tu empresa pierde la confianza de los fans.
-Sets up the match: you choose where it happens.|Pacta la lucha: tú eliges dónde se hace.
-Sets up a big match: you choose where it happens.|Pacta una gran lucha: tú eliges dónde se hace.
+Sets up the match: you choose where it happens.|Prepara la lucha: tú eliges dónde se hace.
+Sets up a big match: you choose where it happens.|Prepara una gran lucha: tú eliges dónde se hace.
 Run-ins|Run-ins
 helps|ayuda a
 Add someone who runs in…|Añadir alguien que interviene…
@@ -1245,7 +1248,7 @@ No feud with the other side yet: this starts one.|Aún no hay feudo con el otro 
 are feuding and have to team up: their feud heats up either way.|están en feudo y tienen que hacer equipo: su feudo se calienta pase lo que pase.
 are feuding and cross paths here: their feud heats up too.|están en feudo y se cruzan aquí: su feudo también se calienta.
 Feud heat +7 if their side wins, +5 if not|Calor del feudo +7 si gana su lado, +5 si no
-Spanish covers menus, buttons and labels. Stories, news and messages written by the game are still in English.|El español cubre menús, botones y etiquetas. Las historias, noticias y mensajes que escribe el juego siguen en inglés.`;
+Spanish covers the whole game: menus, stories, news and posts. Names of people, shows and titles stay as they are.|El español cubre todo el juego: menús, historias, noticias y publicaciones. Los nombres de personas, shows y títulos se quedan como están.`;
 
 export const DICT = new Map<string, string>();
 for (const line of RAW.split('\n')) {
@@ -1260,15 +1263,20 @@ const VENUES: Record<string, string> = { Bar: 'Bar', Hall: 'Salón', Arena: 'Are
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // Pattern rules for text with numbers or dates in it.
-const PATTERNS: Array<[RegExp, (...m: string[]) => string]> = [
-  [/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat), (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2}), (\d{4})(.*)$/, (_, d, m, n, y, rest) => `${cap(DAYS[d])}, ${n} ${MONTHS[m]} ${y}${rest.startsWith(', ') ? ', ' + (tr(rest.slice(2)) ?? rest.slice(2)) : rest}`],
+/** A rule may give up (null) so the text is tried in smaller pieces. */
+const PATTERNS: Array<[RegExp, (...m: string[]) => string | null]> = [
+  [/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat), (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2}), (\d{4})(.*)$/, (_, d, m, n, y, rest) => {
+    const sep = /^(?:, | · )/.exec(rest)?.[0] ?? '';
+    const more = sep ? loose(rest.slice(sep.length)) : '';
+    return more === null && /\. ./.test(rest) ? null : `${cap(DAYS[d])}, ${n} ${MONTHS[m]} ${y}${more ? sep + more : rest}`;
+  }],
   [/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2}), (\d{4})$/, (_, m, n, y) => `${n} ${MONTHS[m]} ${y}`],
   [/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})$/, (_, m, n) => `${n} ${MONTHS[m]}`],
   [/^(January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})$/, (_, m, y) => `${cap(LONG_MONTHS[m])} ${y}`],
   [/^Tomorrow, (.+)$/, (_, r) => `Mañana, ${tr(r) ?? r}`],
   [/^Today, (.+)$/, (_, r) => `Hoy, ${tr(r) ?? r}`],
   [/^In (\d+) days?, (.+)$/, (_, n, r) => `En ${n} días, ${tr(r) ?? r}`],
-  [/^(\d+) wrestlers, ratings for (.+)$/, (_, n, r) => `${n} luchadores, calificaciones para ${r}`],
+  [/^(\d+) wrestlers, ratings for (.+)$/, (_, n, r) => `${n} luchadores, calificaciones para ${tr(r) ?? r}`],
   [/^(\d+) wrestlers$/, (_, n) => `${n} luchadores`],
   [/^(\d+) minutes?$/, (_, n) => `${n} minutos`],
   [/^(\d+) min$/, (_, n) => `${n} min`],
@@ -1279,15 +1287,15 @@ const PATTERNS: Array<[RegExp, (...m: string[]) => string]> = [
   [/^heat (\d+)$/, (_, n) => `calor ${n}`],
   [/^since (.+)$/, (_, r) => `desde ${tr(r) ?? r}`],
   [/^, since (.+)$/, (_, r) => `, desde ${tr(r) ?? r}`],
-  [/^(Bar|Hall|Arena|Big arena|Stadium) in (.+), (\d+) minutes$/, (_, v, c, n) => `${VENUES[v]} en ${c}, ${n} minutos`],
+  [/^(Bar|Hall|Arena|Big arena|Stadium) in (.+), (\d+) minutes$/, (_, v, c, n) => `${VENUES[v]} en ${tr(c) ?? c}, ${n} minutos`],
   [/^(.+?), ([a-z][a-z ,-]*), (\d+) min(?: \+ (\d+) entrances?)?$/, (_, a, kind, n, e) => `${tr(a) ?? a.replace(/^Segment (\d+)$/, 'Segmento $1')}, ${kind.split(', ').map((k) => tr(k) ?? k).join(', ')}, ${n} min${e ? ` + ${e} entradas` : ''}`],
   [/^(\d+) minutes\. TV on (.+)$/, (_, n, c) => `${n} minutos. TV en ${c}`],
   [/^(.+), (\d+) minutes\. TV on (.+)$/, (_, d, n, c) => `${tr(d) ?? d}, ${n} minutos. TV en ${c}`],
   [/^(.+), (\d+) minutes$/, (_, d, n) => `${tr(d) ?? d}, ${n} minutos`],
-  [/^The biggest night of your year\. It runs once a year, draws far more fans and PPV buys, and is where belts change hands and feuds end\.(?: It takes the spot from (.+)\.)?$/, (_, h) => `La noche más grande de tu año. Se celebra una vez al año, atrae a mucho más público y compras de PPV, y es donde cambian los títulos y terminan las rivalidades.${h ? ` Le quita el puesto a ${h}.` : ''}`],
+  [/^The biggest night of your year\. It runs once a year, draws far more fans and PPV buys, and is where belts change hands and feuds end\.(?: It takes the spot from (.+)\.)?$/, (_, h) => `La noche más grande de tu año. Se celebra una vez al año, atrae a mucho más público y compras de PPV, y es donde cambian los títulos y terminan las feudos.${h ? ` Le quita el puesto a ${h}.` : ''}`],
   [/^Comparing (\d+)\. The best value in each row is highlighted\.$/, (_, n) => `Comparando ${n}. El mejor valor de cada fila está resaltado.`],
   [/^(\d+) to compare$/, (_, n) => `${n} para comparar`],
-  [/^Popularity in (.+)$/, (_, r) => `Popularidad en ${r}`],
+  [/^Popularity in (.+)$/, (_, r) => `Popularidad en ${tr(r) ?? r}`],
   [/^Lay out automatically on every new (.+) card$/, (_, r) => `Colocar automáticamente en cada nueva cartelera de ${r}`],
   [/^Replace the (\d+) segments on the card\?$/, (_, n) => `¿Reemplazar los ${n} segmentos de la cartelera?`],
   [/^(Minor|Moderate|Severe) injury until (.+?)(, can work hurt)?$/, (_, sv, d, can) => `Lesión ${({ Minor: 'leve', Moderate: 'moderada', Severe: 'grave' } as Record<string, string>)[sv]} hasta ${tr(d) ?? d}${can ? ', puede luchar lesionado' : ''}`],
@@ -1302,13 +1310,13 @@ const PATTERNS: Array<[RegExp, (...m: string[]) => string]> = [
   [/^Full draft: (\d+) wrestlers picked\.$/, (_, n) => `Draft completo: ${n} luchadores elegidos.`],
   [/^(\d+) brands$/, (_, n) => `${n} marcas`],
   [/^(\d+) wrestlers$/, (_, n) => `${n} luchadores`],
+  [/^Running for (\d+) years?\. It's starting to feel stale\.$/, (_, n) => `Lleva ${n} año${n === '1' ? '' : 's'}. Empieza a estar gastado.`],
   [/^Running for (.+)\.$/, (_, t) => `Lleva ${t.replace('years', 'años').replace('weeks', 'semanas')}.`],
-  [/^Running for (\d+) years\. It's starting to feel stale\.$/, (_, n) => `Lleva ${n} años. Empieza a estar gastado.`],
   [/^(.+) is on (.+), not (.+)\. Crossing brands is fine now and then\.$/, (_, a, b, c) => `${a} es de ${b}, no de ${c}. Cruzar marcas de vez en cuando está bien.`],
   [/^The (.+) belongs to (.+)\.$/, (_, t, b) => `El ${t} pertenece a ${b}.`],
   [/^(.+) is unhappy and the room feels it$/, (_, n) => `${n} está descontento y el vestuario lo nota`],
   [/^The room follows them \(standing (\d+)\)\. Their mood spreads\.$/, (_, n) => `El vestuario le sigue (peso ${n}). Su ánimo se contagia.`],
-  [/^(.+) \(fit (\d+)\)$/, (_, g, n) => `${tr(g) ?? g} (encaje ${n})`],
+  [/^(.+) \(fit (\d+)\)$/, (_, g, n) => `${tr(g) ?? g} (le va ${n})`],
   [/^(Works well|Perfect fit|Fine|Not working|A bad fit) \((\d+)\)$/, (_, l, n) => `${tr(l) ?? l} (${n})`],
   [/^closed (.+)$/, (_, d) => `cerró ${tr(d) ?? d}`],
   [/^Closed on (.+)\.$/, (_, d) => `Cerró el ${tr(d) ?? d}.`],
@@ -1321,12 +1329,11 @@ const PATTERNS: Array<[RegExp, (...m: string[]) => string]> = [
   [/^interest (\d+)$/, (_, n) => `interés ${n}`],
   [/^Fans will wait (\d+) more days? before losing interest\.$/, (_, n) => `El público esperará ${n} día${n === '1' ? '' : 's'} más antes de perder el interés.`],
   [/^Fans are losing interest: nothing has happened for (\d+) days\.$/, (_, n) => `El público está perdiendo el interés: no ha pasado nada en ${n} días.`],
-  [/^Phase (\d+) of (\d+): (.+)$/, (_, a, b, c) => `Fase ${a} de ${b}: ${c}`],
+  [/^Phase (\d+) of (\d+): (.+)$/, (_, a, b, c) => `Fase ${a} de ${b}: ${tr(c) ?? c}`],
   [/^Talking (\d+)%, crowd wants ~(\d+)%$/, (_, a, b) => `Promos ${a}%, el público quiere ~${b}%`],
-  [/^They want about (\d+)% of a show spent on talking and angles\. Matches, promos and hardcore stipulations that suit this taste rate higher; ones that don't, rate lower\.$/, (_, n) => `Quieren que más o menos el ${n}% del show sean promos y ángulos. Las luchas, promos y estipulaciones hardcore que encajan con este gusto puntúan más; las que no, menos.`],
-  [/^Crowds in (.+) shape this taste; on tour, each region's fans bring their own\.$/, (_, r) => `El público de ${r} marca este gusto; de gira, cada región trae el suyo.`],
+  [/^Crowds in (.+) shape this taste; on tour, each region's fans bring their own\.$/, (_, r) => `El público de ${tr(r) ?? r} marca este gusto; de gira, cada región trae el suyo.`],
   [/^Number (\d+) of (\d+) factions here\.(.*)$/, (_, a, b, c) => `Número ${a} de ${b} facciones aquí.${c}`],
-  [/^A phase left waiting more than (\d+) days cools the fans off\. Twists change things for real: turns, new feuds, rematches\.$/, (_, n) => `Una fase que espera más de ${n} días enfría al público. Los giros cambian las cosas de verdad: cambios de bando, feuds nuevos, revanchas.`],
+  [/^A phase left waiting more than (\d+) days cools the fans off\. Twists change things for real: turns, new feuds, rematches\.$/, (_, n) => `Una fase que espera más de ${n} días enfría al público. Los giros cambian las cosas de verdad: cambios de bando, feudos nuevos, revanchas.`],
   [/^Sign \((.+) (a week|a show)\)$/, (_, m, u) => `Fichar (${m} ${u === 'a week' ? 'a la semana' : 'por show'})`],
   [/^Filters \((\d+)\)$/, (_, n) => `Filtros (${n})`],
   [/^Your last (\d+) shows$/, (_, n) => `Tus últimos ${n} shows`],
@@ -1341,18 +1348,82 @@ const PATTERNS: Array<[RegExp, (...m: string[]) => string]> = [
   [/^Non-compete: can only sign with (\S+) until (.+)\.$/, (_, a, d) => `No competencia: solo puede firmar con ${a} hasta ${tr(d) ?? d}.`],
 ];
 
+const NTH: Record<string, string> = { First: 'Primer', Second: 'Segundo', Third: 'Tercer', Fourth: 'Cuarto', Last: 'Último' };
+const low = (s: string) => { const t = tr(s) ?? s; return t.charAt(0).toLowerCase() + t.slice(1); };
+
+PATTERNS.push(
+  [/^((?:, )?[+-]\d+ .+)$/, (all) => all.split(/(?=[+-]\d+ )/).map((p) => p.replace(/^([+-]\d+ )(.*?)([, ]*)$/, (_, n, why, end) => `${n}${tr(why) ?? why}${end}`)).join('')],
+  [/^(\d+) match(?:es)?, (\d+) segments?(?:, (\d+) for titles)?, (\d+) min$/, (_, m, s, t, n) => `${m} lucha${m === '1' ? '' : 's'}, ${s} segmento${s === '1' ? '' : 's'}${t ? `, ${t} por títulos` : ''}, ${n} min`],
+  [/^([A-Z][a-z]{2} \d{1,2}, \d{4}) to ([A-Z][a-z]{2} \d{1,2}, \d{4}|today|now)$/, (_, a, b) => `${tr(a)} a ${tr(b) ?? b}`],
+  [/^(\d+) popularity in (.+)$/, (_, n, r) => `${n} de popularidad en ${tr(r) ?? r}`],
+  [/^(-?\$\S+) in the bank$/, (_, m) => `${m} en el banco`],
+  [/^(\S+) (per show|a week), (non-exclusive|exclusive)$/, (_, m, u, x) => `${m} ${u === 'a week' ? 'a la semana' : 'por show'}, ${x === 'exclusive' ? 'exclusivo' : 'no exclusivo'}`],
+  [/^now (delighted|happy|content|okay|fine|neutral|unhappy|frustrated|furious)$/, (_, m) => { const t = tr(m); return t && `ahora: ${t}`; }],
+  [/^just now$/, () => 'hace un momento'],
+  [/^yesterday$/, () => 'ayer'],
+  [/^a while ago$/, () => 'hace un tiempo'],
+  [/^(\d+) (min|h) ago$/, (_, n, u) => `hace ${n} ${u}`],
+  [/^(.+) per episode$/, (_, m) => `${m} por episodio`],
+  [/^ends (.+) \((\d+) weeks?\)$/, (_, d, n) => `termina el ${tr(d) ?? d} (${n} semana${n === '1' ? '' : 's'})`],
+  [/^saved (.+)$/, (_, when) => `guardada ${tr(when) ?? when}`],
+  [/^Imported (.+)\.$/, (_, f) => `Se importó ${f}.`],
+  [/^(First|Second|Third|Fourth|Last) (\w+day) of each month$/, (_, n, d) => `${NTH[n]} ${low(d)} de cada mes`],
+  [/^(First|Second|Third|Fourth|Last) (\w+day) of (\w+)$/, (_, n, d, m) => `${NTH[n]} ${low(d)} de ${low(m)}`],
+  [/^([-$\d.]+[KMB]?) of ([$\d.]+[KMB]?)$/, (_, a, b) => `${a} de ${b}`],
+  [/^(.+), ([-$\d.,]+[KMB]? per (?:episode|show|quarter|year)),? (.+)$/, (_, a, m, r) => `${tr(a) ?? a}, ${tr(m) ?? m}, ${tr(r) ?? r}`],
+  [/^((?:[A-Z][A-Za-z ]+ \d+%(?:, )?)+)$/, (all) => all.replace(/([A-Z][A-Za-z ]+?) (\d+%)/g, (_, r, n) => `${tr(r) ?? r} ${n}`)],
+  [/^((?:[A-Za-z][a-z ]+ \d+(?:, |$))+)$/, (all) => all.replace(/([A-Za-z ]+?) (\d+)/g, (_, r, n) => `${/^ /.test(r) ? ' ' : ''}${tr(r.trim()) ?? r.trim()} ${n}`)],
+  [/^Legacy points: (.+)$/, (_, r) => `Puntos de legado: ${tr(r) ?? r}`],
+  [/^retired at (\d+)$/, (_, n) => `se retiró a los ${n}`],
+  [/^retired at (\d+), ([^.]+)\.$/, (_, n, d) => `se retiró a los ${n}, ${tr(d) ?? d}.`],
+  [/^(\d+-\d+(?:-\d+)?), (\w+ \d+, \d+) to (\w+ \d+, \d+)$/, (_, r, a, b) => `${r}, ${tr(a) ?? a} a ${tr(b) ?? b}`],
+  [/^(\d+-\d+(?:-\d+)?), (\w+ \d+, \d+) to (\w+ \d+, \d+)\. (.+)$/, (_, r, a, b, w) => `${r}, ${tr(a) ?? a} a ${tr(b) ?? b}. ${tr(w) ?? w}`],
+  [/^(\w+) promotion from (.+?)(, women only)?\. Crowds like (.+)\.$/, (_, s, r, w, k) => `Empresa ${low(s)} de ${tr(r) ?? r}${w ? ', solo femenina' : ''}. A su público le gusta: ${low(k)}.`],
+  [/^(.+?) {2}([A-Z][a-z]+) \((\d+)\), (.+)$/, (_, who, mood, n, why) => `${who}  ${tr(mood) ?? mood} (${n}), ${tr(why) ?? why}`],
+  [/^(\d+) total$/, (_, n) => `${n} en total`],
+  [/^(\d+) years?$/, (_, n) => `${n} año${n === '1' ? '' : 's'}`],
+  [/^(".+"|[^(]+) \((.+), (\d+)\)\.$/, (all, what, show, n) => { const t = tr(what) ?? tr(what.replace(/"/g, '')); return t === null ? all : `${t} (${show}, ${n}).`; }],
+);
+
+/** "old school / territory": a label of several capitalised words, written inside a sentence. */
+let lowDict: Map<string, string> | undefined;
+function lowered(text: string): string | undefined {
+  if (!text.includes(' ') || text !== text.toLowerCase()) return undefined;
+  lowDict ??= new Map([...DICT].filter(([en]) => / [A-Z]/.test(en)).map(([en, es]) => [en.toLowerCase(), es.toLowerCase()]));
+  return lowDict.get(text);
+}
+
+/**
+ * Names in this world that would read as English to the translator: "New Nippon Wrestling" is not "Nuevo: Nippon Wrestling".
+ * A name that is also a label of the game ("Main event") is left out: the label is what it usually means.
+ */
+let names = new Set<string>();
+export function keepNames(list: Iterable<string>) {
+  const next = new Set<string>();
+  for (const n of list) if (n && !DICT.has(n)) next.add(n);
+  if (next.size === names.size && [...next].every((n) => names.has(n))) return;
+  names = next;
+  memo.clear();
+}
+
 function tr(text: string): string | null {
   const hit = DICT.get(text);
   if (hit !== undefined) return hit;
+  if (names.has(text)) return text;
   if (/^[a-z]/.test(text)) {
-    const up = DICT.get(cap(text));
+    const up = DICT.get(cap(text)) ?? word(cap(text)) ?? lowered(text);
     if (up !== undefined) return up.charAt(0).toLowerCase() + up.slice(1);
   }
+  const inner = (s: string) => tr(s) ?? bySentence(s);
+  const whole = phrase(text, inner);
+  if (whole !== null) return whole;
   for (const [re, fn] of PATTERNS) {
     const m = text.match(re);
-    if (m) return fn(...m);
+    const out = m && fn(...m);
+    if (out && out !== text) return out;
   }
-  return null;
+  // "2. Grow to 6" is an item of a list: bySentence takes the number off first.
+  return /^\d+\. /.test(text) ? null : phrase(text, inner, true);
 }
 
 /** Translate one string; returns the input when there is no translation. */
@@ -1361,8 +1432,62 @@ export function translate(text: string): string {
   const tail = text.match(/\s*$/)![0];
   const core = text.trim();
   if (!core) return text;
-  const out = tr(core);
+  let out = memo.get(core);
+  if (out === undefined) {
+    out = tr(core) ?? bySentence(core) ?? byPart(core);
+    if (memo.size > 6000) memo.clear();
+    memo.set(core, out);
+  }
   return out === null ? text : lead + out + tail;
+}
+
+const memo = new Map<string, string | null>();
+
+/**
+ * Meta lines are labels and names put together: "Jake Kane, vacant", "tag team, 12 min · A.C.W.".
+ * Each part has to be known or be a name; one English part left in would read worse than all of it.
+ */
+function byPart(text: string): string | null {
+  const lead = text.match(/^(?:[,.:·;–(+]\s*)+/)?.[0] ?? '';
+  const rest = text.slice(lead.length);
+  const end = rest.match(/\s*[,:(]$/)?.[0] ?? '';
+  const core = rest.slice(0, rest.length - end.length);
+  if (!core) return null;
+  if (lead || end) { const whole = tr(core); if (whole !== null) return lead + whole + end; }
+  const cut = core.split(/( · |, (?!\d{4}\b)|: | \(|\)(?= |$))/);
+  if (cut.length < 3) return null;
+  let any = false;
+  for (let i = 0; i < cut.length; i += 2) {
+    const s = cut[i];
+    if (!s) continue;
+    const t = tr(s) ?? (cut[i - 1] === ', ' ? tr(`, ${s}`)?.replace(/^, /, '') ?? null : null);
+    if (t !== null) { any = true; cut[i] = t; } else if (!nameLike(s)) return null;
+  }
+  return any ? lead + cut.join('') + end : null;
+}
+
+/** Stories are several sentences put together, so what isn't known whole is tried one sentence at a time. */
+function bySentence(text: string): string | null {
+  const parts = sentences(text);
+  if (parts.length < 2) return loose(text);
+  let any = false;
+  const out = parts.map(([s, gap]) => {
+    const t = s && loose(s);
+    if (t) any = true;
+    return (t || s) + gap;
+  }).join('');
+  return any ? out : null;
+}
+
+/** One sentence out of a longer text: it may open or close a quote, or have a full stop its label doesn't. */
+function loose(s: string): string | null {
+  const whole = tr(s);
+  if (whole !== null) return whole;
+  const [, open, core, close] = s.match(/^(["“]?)([^]*?)(["”]?)$/)!;
+  const mid = open || close ? tr(core) : null;
+  if (mid !== null) return open + mid + close;
+  const bare = core.endsWith('.') ? tr(core.slice(0, -1)) : tr(`${core}.`);
+  return bare === null ? null : open + (core.endsWith('.') ? `${bare}.` : bare.replace(/\.$/, '')) + close;
 }
 
 const SKIP = 'script,style,textarea,.name-link,[data-no-i18n],.ss-name,.promo-badge';

@@ -1,3 +1,4 @@
+import { addEvent, eventsBetween, onDay } from './eventindex';
 import type { ScheduledEvent, World } from './types';
 import { activePromotions } from './deals';
 import { occurrences } from './calendar';
@@ -25,7 +26,7 @@ export function ensureSchedule(world: World, horizon = SCHEDULE_HORIZON) {
           id, promotionId: p.id, templateId: t.id, name: t.name, kind: t.kind, day,
           durationMinutes: t.durationMinutes, venueSize: t.venueSize, region: p.homeRegion, flagship: t.flagship,
         };
-        world.events[id] = ev;
+        addEvent(world, ev);
       }
     }
   }
@@ -34,11 +35,9 @@ export function ensureSchedule(world: World, horizon = SCHEDULE_HORIZON) {
 const rank = (f: string) => (f === 'yearly' ? 0 : f === 'monthly' ? 1 : 2);
 
 export function eventsOn(world: World, day: number): ScheduledEvent[] {
-  return Object.values(world.events).filter((e) => e.day === day);
+  return [...onDay(world, day)];
 }
 
 export function upcomingEvents(world: World, promotionId?: string, days = 28): ScheduledEvent[] {
-  return Object.values(world.events)
-    .filter((e) => e.day >= world.day && e.day <= world.day + days && (!promotionId || e.promotionId === promotionId))
-    .sort((a, b) => a.day - b.day);
+  return eventsBetween(world, world.day, world.day + days).filter((e) => !promotionId || e.promotionId === promotionId);
 }

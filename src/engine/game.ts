@@ -3,6 +3,7 @@ import { ensureMasks } from './stakes';
 import { ensureGimmicks, weeklyGimmicks } from './gimmicks';
 import { ensureStaff, weeklyStaff } from './staff';
 import { ensureBrands, weeklyBrands } from './brands';
+import { weeklyPushes } from './renewal';
 import { ensureTaste, weeklyTaste } from './product';
 import { weeklyHistory } from './history';
 import { weeklyStorylines } from './storylines';
@@ -202,6 +203,7 @@ function weekly(world: World) {
   recordPromotionHistory(world);
   updateCardPositions(world);
   weeklyContracts(world);
+  weeklyPushes(world);
   weeklyClauses(world);
   weeklyManagers(world);
   weeklyGimmicks(world);
@@ -231,7 +233,9 @@ function weekly(world: World) {
     w.momentum = round1(w.momentum * 0.85);
     // Out of sight, out of mind: popularity fades only for those not appearing.
     const seen = w.lastAppearanceDay !== undefined && world.day - w.lastAppearanceDay <= 14;
-    const erosion = seen ? 0.999 : w.contract ? 0.994 : 0.99;
+    // Past forty the crowd starts to look for whoever is next.
+    const age = (world.day - w.birthDay) / 365.25;
+    const erosion = (seen ? 0.999 : w.contract ? 0.994 : 0.99) * (age >= 43 ? 0.9965 : age >= 39 ? 0.9985 : 1);
     for (const r of REGION_IDS) w.popularity[r] = round1(w.popularity[r] * erosion);
   }
   weeklyRelations(world);

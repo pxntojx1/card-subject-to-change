@@ -5,6 +5,7 @@
  * It renews the people worth keeping, lets the rest go, signs free agents to keep the roster
  * at size, takes TV deals for shows that have none, and accepts sponsor offers.
  */
+import { eventsOf } from './eventindex';
 import type { Promotion, Wrestler, World } from './types';
 import { demands, negotiate, canWorkFor } from './contracts';
 import { overallRating } from './ratings/wrestler';
@@ -47,7 +48,7 @@ export function rosterGoal(world: World) {
 
 /** Money coming in per week, from the last four weeks of shows and sponsors. */
 function weeklyIncome(world: World) {
-  const shows = Object.values(world.events).filter((e) => e.promotionId === world.playerPromotionId && e.result && e.day >= world.day - 28);
+  const shows = eventsOf(world, world.playerPromotionId).filter((e) => e.result && e.day >= world.day - 28);
   const gross = shows.reduce((s, e) => s + e.result!.gate + e.result!.tvRevenue + e.result!.ppvRevenue + (e.result!.merch ?? 0), 0) / 4;
   const sponsors = ensureSponsors(world).deals.filter((d) => d.endDay >= world.day).reduce((s, d) => s + d.weekly, 0);
   return gross + sponsors;

@@ -3,13 +3,17 @@ import { CompareTray } from './CompareTray';
 import logoDark from './assets/logo-dark.png';
 import logoLight from './assets/logo-light.png';
 import { useTheme } from './theme';
+import { getLang, keepNames } from './i18n';
+import { worldNames } from './worldNames';
 import { useMasonry, usePageEnter } from './motion';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type Segment, duePress, quickPress, pressQuestions, delegatePress, unseenAlerts, dismissAlert,
   type World, type Post, needsAnswer, cardIssues, advanceDay, createGame, formatDate, formatMoney, eventsOn, startWorld, migrateWorld,
   pendingToDecide,
 } from '../engine';
-import { type SaveMeta, deleteSave, exportSave, importSave, listSaves, loadWorld, newSlot, saveWorld } from './storage';
+import { type SaveMeta, deleteSave, exportSave, exportWorld, importSave, keepStorage, listSaves, loadWorld, newSlot, restoreBackup, saveWorld } from './storage';
+import { CopyReport, ErrorBoundary } from './ErrorBoundary';
+import { noteError, setReportPage } from './report';
 import { TitleScreen } from './TitleScreen';
 import { NewGame } from './NewGame';
 import { Dashboard } from './pages/Dashboard';
@@ -44,7 +48,7 @@ import { PendingMatchDialog } from './PendingMatchDialog';
 import { GameOver } from './GameOver';
 import { PressDialog } from './PressDialog';
 import { Onboarding } from './Onboarding';
-import { DayPassing, dayPosts } from './DayTicker';
+import { DayPassing, dayPosts, dayPace } from './DayTicker';
 import { Linked, NavContext } from './links';
 
 export type Page =
@@ -106,7 +110,7 @@ export function App() {
     const stack = [...n.stack.slice(0, n.i + 1), p].slice(-60);
     return { stack, i: stack.length - 1 };
   }), []);
-  const resetNav = () => setNav({ stack: [{ name: 'dashboard' }], i: 0 });
+  const resetNav = useCallback(() => setNav({ stack: [{ name: 'dashboard' }], i: 0 }), []);
   const canBack = nav.i > 0;
   const canForward = nav.i < nav.stack.length - 1;
   const back = useCallback(() => setNav((n) => (n.i > 0 ? { ...n, i: n.i - 1 } : n)), []);
@@ -126,6 +130,9 @@ export function App() {
   const [dayFx, setDayFx] = useState<{ day: number; posts: Post[]; then?: Page } | null>(null);
   /** A message someone is waiting on that arrived while our show was on: opened on the next Advance. */
   const [pendingMsg, setPendingMsg] = useState<string | null>(null);
+  /** Whether the browser is really storing the save. */
+  const [saving, setSaving] = useState(true);
+  const [problem, setProblem] = useState<'load' | 'day' | null>(null);
 
   useEffect(() => {
     listSaves().then((s) => { setSaves(s); setLoading(false); });
@@ -133,15 +140,38 @@ export function App() {
 
   const refresh = useCallback(() => {
     setVersion((v) => v + 1);
-    if (world && slot) void saveWorld(world, slot);
+    if (world && slot) void saveWorld(world, slot).then(setSaving);
   }, [world, slot]);
 
   const load = async (s: string) => {
     setLoading(true);
-    const w = await loadWorld(s);
-    if (w) { setWorld(migrateWorld(w)); setSlot(s); resetNav(); }
+    setProblem(null);
+    try {
+      const w = await loadWorld(s);
+      if (w) { setWorld(migrateWorld(w)); setSlot(s); resetNav(); keepStorage(); }
+    } catch (e) {
+      noteError(e, 'loading a save');
+      setProblem('load');
+    }
     setLoading(false);
   };
+
+  /**
+   * A day that broke halfway leaves the world half changed: go back to the last save, taken before it.
+   * New dice, so playing the day again doesn't have to break the same way.
+   */
+  const recover = useCallback(async (e: unknown) => {
+    noteError(e, 'playing a day');
+    setBusy(false);
+    setDayFx(null);
+    setProblem('day');
+    const w = slot ? await loadWorld(slot) : undefined;
+    if (!w) return;
+    w.rngState = (w.rngState + 0x9e3779b9) >>> 0;
+    setWorld(migrateWorld(w));
+    resetNav();
+  }, [slot, resetNav]);
+
   const toMenu = async () => {
     if (world && slot) await saveWorld(world, slot);
     setWorld(null);
@@ -164,7 +194,8 @@ export function App() {
     setTimeout(() => {
       const seen = new Set(world.inbox.map((m) => m.id));
       const playedDay = world.day;
-      const res = advanceDay(world);
+      let res: ReturnType<typeof advanceDay>;
+      try { res = advanceDay(world); } catch (e) { void recover(e); return; }
       if (res.status === 'needs_booking') setPage({ name: 'booking', id: res.eventId });
       else if (res.status === 'press') setPressId(res.pressId);
       else {
@@ -173,13 +204,13 @@ export function App() {
         if (ours && waiting) setPendingMsg(waiting.id);
         const then: Page | undefined = ours ? { name: 'live', id: ours } : waiting ? { name: 'inbox', id: waiting.id } : undefined;
         // The day passes first; where we land comes after.
-        if (world.day > playedDay) setDayFx({ day: world.day, posts: dayPosts(world, playedDay), then });
+        if (world.day > playedDay && dayPace() !== 'none') setDayFx({ day: world.day, posts: dayPosts(world, playedDay), then });
         else if (then) setPage(then);
       }
       setBusy(false);
       refresh();
     }, 10);
-  }, [world, refresh, pendingMsg]);
+  }, [world, refresh, pendingMsg, recover]);
 
   /** The top button (Advance, Book the show or Run show): Space presses it. */
   const nextBtn = useRef<HTMLButtonElement>(null);
@@ -211,14 +242,19 @@ export function App() {
     window.scrollTo(0, 0);
     mainRef.current?.scrollTo?.(0, 0);
     for (let el = mainRef.current?.parentElement; el; el = el.parentElement) if (el.scrollTop) el.scrollTop = 0;
-  }, [nav.i, page.name, 'id' in page ? page.id : '']);
+  }, [nav.i, page.name, 'id' in page ? page.id : '', Boolean(world)]);
   useMasonry(mainRef, `${loading}:${Boolean(world)}`);
   const theme = useTheme();
+
+  // Names can change any day (new talent, a renamed show); in Spanish the translator has to know them before the page is drawn.
+  if (world && getLang() === 'es') keepNames(worldNames(world));
+  setReportPage(world ? page.name : creating ? 'new save' : 'title screen');
 
   if (loading) return <div className="splash">Loading…</div>;
   if (!world && !creating) {
     return (
-      <TitleScreen saves={saves} onLoad={(s) => void load(s)} onNew={() => setCreating(true)}
+      <TitleScreen saves={saves} broken={problem === 'load'} onLoad={(s) => void load(s)} onNew={() => setCreating(true)}
+        onRestore={async (s) => { const to = await restoreBackup(s); setSaves(await listSaves()); return Boolean(to); }}
         onDelete={(s) => { void deleteSave(s).then(listSaves).then(setSaves); }}
         onExport={(s) => void exportSave(s)}
         onImport={async (f) => { const err = await importSave(f); setSaves(await listSaves()); return err; }} />
@@ -228,7 +264,7 @@ export function App() {
     return (
       <NewGame
         onBack={() => setCreating(false)}
-        onStart={(w) => { const s = newSlot(); setWorld(w); setSlot(s); setCreating(false); resetNav(); void saveWorld(w, s); }}
+        onStart={(w) => { const s = newSlot(); setWorld(w); setSlot(s); setCreating(false); resetNav(); keepStorage(); void saveWorld(w, s).then(setSaving); }}
         createDefault={(seed, promotionId, matchStyle) => createGame({ seed, playerPromotionId: promotionId, matchStyle })}
         startImported={startWorld}
       />
@@ -243,11 +279,14 @@ export function App() {
   const quick = quickPress(world);
   const pressConf = pressId ? world.press?.queue.find((c) => c.id === pressId) : undefined;
   const todayOurs = eventsOn(world, world.day).find((e) => e.promotionId === me.id && !e.result);
+  // Its booking page has the button that runs the show, so the top one would lead nowhere.
+  const onTonight = Boolean(todayOurs) && page.name === 'booking' && page.id === todayOurs!.id;
   const showReady = Boolean(todayOurs?.card?.length) && !cardIssues(world, todayOurs!, todayOurs!.card!).some((i) => i.level === 'error');
   /** Play today with our show on it, then watch it live. */
   const runShow = (id: string) => {
     const seen = new Set(world.inbox.map((m) => m.id));
-    const r = advanceDay(world);
+    let r: ReturnType<typeof advanceDay>;
+    try { r = advanceDay(world); } catch (e) { void recover(e); return; }
     if (r.status === 'press') { setPressId(r.pressId); refresh(); return; }
     if (r.status === 'needs_booking') { setPage({ name: 'booking', id: r.eventId }); refresh(); return; }
     const waiting = world.inbox.find((m) => !seen.has(m.id) && needsAnswer(m));
@@ -307,12 +346,13 @@ export function App() {
           <div className="greeting">
             <h1 className="promo-title">{pageTitle(page.name)}</h1>
             <div className="today-line">
-              <span key={world.day} className="muted date-tick">{me.name}, {formatDate(world.startDate, world.day)}</span>
+              {/* The show on screen was last night's: the calendar has already moved on. */}
+              <span key={world.day} className="muted date-tick">{me.name}{page.name !== 'live' && `, ${formatDate(world.startDate, world.day)}`}</span>
               {due && <button className="tag hot" onClick={() => setPressId(due.id)}><Icon name="mic" size={14} /> Press conference</button>}
-              {todayOurs && <button className="tag hot" onClick={() => setPage({ name: 'booking', id: todayOurs.id })}>{todayOurs.name} is tonight</button>}
+              {todayOurs && !onTonight && <button className="tag hot tonight" onClick={() => setPage({ name: 'booking', id: todayOurs.id })}>{todayOurs.name} is tonight</button>}
             </div>
           </div>
-          {page.name !== 'live' && <div className="advance">
+          {page.name !== 'live' && !onTonight && <div className="advance">
             {todayOurs ? (
               // Show day: the calendar only moves once the show runs, and it only runs from its booking page,
               // so pressing Advance (or Space) can never start a show by accident.
@@ -336,7 +376,21 @@ export function App() {
               </div>
             ); })()}
         </header>
+        {!saving && (
+          <div className="notice" role="status">
+            <span>This browser isn't storing your save, so closing the page would lose it. Export it before you go.</span>
+            <button className="pill small-pill" onClick={() => void exportWorld(world)}>Export save</button>
+          </div>
+        )}
+        {problem === 'day' && (
+          <div className="notice" role="alert">
+            <span>Something broke while that day was being played, so the game went back to your last save. Try the day again.</span>
+            <CopyReport world={world} />
+            <button className="pill ghost small-pill" onClick={() => setProblem(null)}>Close</button>
+          </div>
+        )}
         <main ref={mainRef}>
+          <ErrorBoundary world={world} resetKey={`${slot}:${nav.i}:${page.name}:${'id' in page ? page.id : ''}`} escape={page.name === 'dashboard' ? { label: 'Go to the main menu', run: () => void toMenu() } : { label: 'Go to the Office', run: () => setPage({ name: 'dashboard' }) }}>
           {page.name === 'dashboard' && <Dashboard {...ctx} />}
           {page.name === 'inbox' && <InboxPage {...ctx} openId={page.id} key={page.id ?? 'inbox'} />}
           {page.name === 'calendar' && <CalendarPage {...ctx} />}
@@ -372,15 +426,17 @@ export function App() {
           {page.name === 'legends' && <LegendsPage {...ctx} />}
           {page.name === 'academy' && <AcademyPage {...ctx} />}
           {page.name === 'promotion' && <PromotionPage {...ctx} id={page.id} key={page.id} />}
+          </ErrorBoundary>
         </main>
       </div>
 
       {page.name !== 'compare' && <CompareTray world={world} onOpen={() => setPage({ name: 'compare' })} />}
-      <AlertStack world={world} alerts={alerts}
+      {/* Nobody asks for your time while the show is on the air. */}
+      {page.name !== 'live' && <AlertStack world={world} alerts={alerts}
         onTalk={(a) => { dismissAlert(world, a.id); setTalking({ id: a.wrestlerIds[0], about: { kind: a.kind, source: a.source, text: a.text } }); refresh(); }}
         onDismiss={(a) => { dismissAlert(world, a.id); refresh(); }}
-        onDismissAll={() => { for (const a of unseenAlerts(world)) dismissAlert(world, a.id); refresh(); }} />
-      {quick.length > 0 && !pressConf && (
+        onDismissAll={() => { for (const a of unseenAlerts(world)) dismissAlert(world, a.id); refresh(); }} />}
+      {quick.length > 0 && !pressConf && page.name !== 'live' && (
         <section className="quick-stack" aria-label="Quick questions">
           {quick.slice(0, 1).map((c) => {
             const q = pressQuestions(world, c)[0];
@@ -399,7 +455,7 @@ export function App() {
         </section>
       )}
       {pressConf && <PressDialog key={pressConf.id} world={world} conf={pressConf} onClose={() => setPressId(null)} onDone={refresh} />}
-      {dayFx && <DayPassing key={dayFx.day} world={world} day={dayFx.day} posts={dayFx.posts} onDone={() => { const t = dayFx.then; setDayFx(null); if (t) setPage(t); }} />}
+      {dayFx && <DayPassing key={dayFx.day} world={world} day={dayFx.day} posts={dayFx.posts} brief={dayPace() === 'date'} onDone={() => { const t = dayFx.then; setDayFx(null); if (t) setPage(t); }} />}
       {world.onboarded === false && <Onboarding world={world} onDone={refresh} />}
       {world.gameOver && <GameOver world={world} onMenu={() => void toMenu()} onStay={() => setPage({ name: 'company' })} />}
       {!dayFx && !busy && page.name !== 'live' && world.onboarded !== false && !world.gameOver && !pressConf && pendingToDecide(world)[0] && (

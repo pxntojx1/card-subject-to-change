@@ -4,26 +4,36 @@ import { DEBT_WEEKS, GLORY_MONEY, MATCH_STYLE_IDS, REGIONS, STYLE_PROFILES, form
 export interface PickablePromotion {
   id: string; name: string; abbr: string; size: PromotionSize; homeRegion: RegionId;
   homePop: number; money: number; matchStyle: MatchStyle; roster?: number; womenOnly?: boolean;
+  weekly?: { shows: number; minutes: number };
 }
 
 export const difficulty = (size: PromotionSize) =>
-  size === 'global' ? 'Sandbox' : size === 'national' ? 'Normal' : size === 'regional' ? 'Hard' : 'Very hard';
+  size === 'global' ? 'Sandbox' : size === 'national' ? 'Easy' : size === 'regional' ? 'Normal' : 'Hard';
+
+/** "One 60-minute show a week": how much there is to book. */
+function weekWork({ shows, minutes }: { shows: number; minutes: number }): string {
+  if (!shows) return 'No weekly show';
+  return shows === 1 ? `One ${minutes}-minute show a week` : `${shows} shows a week, ${minutes} minutes in all`;
+}
 
 const SIZES: PromotionSize[] = ['local', 'regional', 'national', 'global'];
 
 /** The promotion cards, with a last card for making your own. */
-export function PromotionGrid({ promotions, chosen, onChoose }: {
+export function PromotionGrid({ promotions, chosen, onChoose, starter }: {
   promotions: PickablePromotion[]; chosen: string; onChoose: (id: string) => void;
+  /** The one to point a first-time player at. */
+  starter?: string;
 }) {
   return (
     <div className="pick-grid">
       {promotions.map((p) => (
-        <button key={p.id} className={`promo-card ${chosen === p.id ? 'selected' : ''}`} onClick={() => onChoose(p.id)}>
-          <div className="promo-abbr">{p.abbr}</div>
+        <button key={p.id} className={`promo-card ${chosen === p.id ? 'selected' : ''}`} aria-pressed={chosen === p.id} onClick={() => onChoose(p.id)}>
+          <div className="promo-abbr">{p.abbr}{p.id === starter && <span className="tag">Good first pick</span>}</div>
           <div className="promo-name">{p.name}</div>
           <div className="muted small">{p.size}{p.womenOnly ? ', women\'s' : ''}, {regionName(p.homeRegion)}</div>
           <div className="small">Popularity {p.homePop}, {formatMoney(p.money)}</div>
-          {p.roster !== undefined && <div className="small muted">{p.roster} wrestlers</div>}
+          {p.roster !== undefined && <div className="small muted">{`${p.roster} wrestlers`}</div>}
+          {p.weekly && <div className="small muted">{weekWork(p.weekly)}</div>}
           <div className="small muted">{STYLE_PROFILES[p.matchStyle].label} crowd</div>
           <div className="small muted">Difficulty: {difficulty(p.size)}</div>
         </button>

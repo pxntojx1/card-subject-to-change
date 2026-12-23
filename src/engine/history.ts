@@ -1,6 +1,7 @@
 // The world moves on: small companies open and fold, owners sell up, legends retire and new
 // champions are crowned. Everything worth remembering goes into the chronicle.
 
+import { eventsOf, removeEvent } from './eventindex';
 import type { Promotion, PromotionSize, RegionId, World, Wrestler } from './types';
 import { Rng, hashString } from './rng';
 import { REGION_IDS, regionName } from './regions';
@@ -78,7 +79,7 @@ export function closePromotion(world: World, p: Promotion, why: string) {
     if (w.rivalOffer?.promotionId === p.id) delete w.rivalOffer;
   }
   for (const t of Object.values(world.titles)) if (t.promotionId === p.id && !t.retired) retireTitle(world, t);
-  for (const e of Object.values(world.events)) if (e.promotionId === p.id && !e.result) delete world.events[e.id];
+  for (const e of [...eventsOf(world, p.id)]) if (!e.result) removeEvent(world, e);
   for (const [id, c] of Object.entries(world.tvContracts)) if (c.promotionId === p.id) delete world.tvContracts[id];
   for (const f of Object.values(world.feuds)) if (f.promotionId === p.id && !f.endedDay) f.endedDay = world.day;
   for (const s of Object.values(world.staff ?? {})) if (s.promotionId === p.id) { delete s.promotionId; s.salary = 0; }
@@ -90,8 +91,10 @@ export function closePromotion(world: World, p: Promotion, why: string) {
 
 /** New owners: money comes in, and sometimes the product changes. */
 export function changeOwner(world: World, p: Promotion, rng: Rng, why: string) {
-  const cash = Math.round(Math.max(50_000, Math.abs(p.money) * 1.5) / 1000) * 1000 * (p.size === 'global' ? 20 : p.size === 'national' ? 6 : p.size === 'regional' ? 2 : 1);
-  p.money = Math.max(p.money, 0) + cash;
+  // Enough to clear the debts and run for a while, whatever the company was worth.
+  const fund = { local: 100_000, regional: 600_000, national: 6_000_000, global: 40_000_000 }[p.size];
+  const cash = Math.round((fund + Math.max(0, -p.money) * 1.2) * rng.range(0.8, 1.3) / 1000) * 1000;
+  p.money += cash;
   p.brokeWeeks = 0;
   let change = '';
   if (rng.chance(0.4)) {

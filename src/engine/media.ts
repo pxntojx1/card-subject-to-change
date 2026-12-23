@@ -6,6 +6,7 @@
 // How often the player faces the press is their choice (PressFrequency);
 // whatever they skip, the assistant handles quietly.
 
+import { eventsOf, onDay } from './eventindex';
 import type {
   MediaPromise, PressAnswerOption, PressConference, PressFrequency, PressKind, PressQuestion, PressState, PressTone,
   Promotion, ScheduledEvent, World, Wrestler,
@@ -90,8 +91,8 @@ export function dailyPress(world: World) {
   const press = ensurePress(world);
   const tomorrow = world.day + 1;
   // Pre-show: the day before one of our shows.
-  for (const e of Object.values(world.events)) {
-    if (e.promotionId !== world.playerPromotionId || e.result || e.day !== tomorrow + 1) continue;
+  for (const e of onDay(world, tomorrow + 1)) {
+    if (e.promotionId !== world.playerPromotionId || e.result) continue;
     if (attends(press.frequency, 'pre', e)) schedule(world, 'pre', tomorrow, e.id);
   }
   // Monthly: on the 1st.
@@ -164,8 +165,8 @@ const Q: Record<string, Builder> = {
     };
   },
   hype: (world, _rng, c) => {
-    const ev = c.eventId ? world.events[c.eventId] : Object.values(world.events)
-      .filter((e) => e.promotionId === world.playerPromotionId && !e.result && e.kind === 'special' && e.day >= world.day && e.day - world.day <= 28)
+    const ev = c.eventId ? world.events[c.eventId] : [...eventsOf(world, world.playerPromotionId)]
+      .filter((e) => !e.result && e.kind === 'special' && e.day >= world.day && e.day - world.day <= 28)
       .sort((a, b) => a.day - b.day)[0];
     if (!ev || ev.result || (world.mediaPromises ?? []).some((m) => m.eventId === ev.id && m.kind === 'great_show')) return null;
     const bar = showBar(me(world)) + (ev.kind === 'special' ? 4 : 0);
@@ -276,8 +277,8 @@ const Q: Record<string, Builder> = {
     };
   },
   attendance: (world, _rng, c) => {
-    const ev = c.eventId ? world.events[c.eventId] : Object.values(world.events)
-      .filter((e) => e.promotionId === world.playerPromotionId && e.result).sort((a, b) => b.day - a.day)[0];
+    const ev = c.eventId ? world.events[c.eventId] : [...eventsOf(world, world.playerPromotionId)]
+      .filter((e) => e.result).sort((a, b) => b.day - a.day)[0];
     if (!ev?.result) return null;
     const fill = ev.result.attendance / VENUES[ev.venueSize].capacity;
     return {
@@ -347,7 +348,7 @@ const Q: Record<string, Builder> = {
     const ros = roster(world);
     const women = ros.filter((w) => w.gender === 'female');
     if (women.length < 4) return null;
-    const recent = Object.values(world.events).filter((e) => e.promotionId === world.playerPromotionId && e.result && world.day - e.day <= 35);
+    const recent = eventsOf(world, world.playerPromotionId).filter((e) => e.result && world.day - e.day <= 35);
     const ids = recent.flatMap((e) => (e.card ?? []).flatMap(participantsOf));
     if (ids.length < 10) return null;
     const share = ids.filter((id) => world.wrestlers[id]?.gender === 'female').length / ids.length;
@@ -820,7 +821,7 @@ function resolve(world: World, m: MediaPromise, kept: boolean) {
 export function checkMediaPromises(world: World) {
   for (const m of world.mediaPromises ?? []) {
     if (m.status !== 'open') continue;
-    const mine = Object.values(world.events).filter((e) => e.promotionId === world.playerPromotionId && e.result && e.day >= m.madeDay && e.day <= world.day);
+    const mine = eventsOf(world, world.playerPromotionId).filter((e) => e.result && e.day >= m.madeDay && e.day <= world.day);
     if (m.kind === 'great_show' || m.kind === 'main_event') {
       const ev = world.events[m.eventId!];
       if (ev?.result) {

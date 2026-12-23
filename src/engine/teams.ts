@@ -498,6 +498,15 @@ export function runInOptions(world: World, seg: MatchSegment): Team[] {
   return out;
 }
 
+/** What a faction's run-in does to the match rating. Changes nothing. */
+export function factionRunInRating(world: World, ev: ScheduledEvent, seg: MatchSegment): number {
+  const t = seg.runIn ? world.teams?.[seg.runIn] : undefined;
+  const side = seg.sides.findIndex((s) => s.some((id) => t?.memberIds.includes(id)));
+  if (!t || side < 0 || !runInHelpers(world, seg, t.id, ev.day).length) return 0;
+  const story = tasteAt(world, ev).story;
+  return round1(seg.winner === side ? (story - 50) / 25 - 0.5 : (story - 50) / 40);
+}
+
 /**
  * A faction runs in. If their side wins, it's a cheap win: story-hungry crowds eat it up,
  * purists hate it, and the feud boils. If their side loses anyway, it backfired.
@@ -510,13 +519,12 @@ export function runInEffect(world: World, ev: ScheduledEvent, seg: MatchSegment)
   if (!t || !helpers.length || side < 0) return { bonus: 0, heat: 0, notes: [] };
   for (const w of helpers) w.lastAppearanceDay = world.day;
   const names = helpers.map((w) => w.name).join(' and ');
-  const taste = tasteAt(world, ev);
+  const bonus = factionRunInRating(world, ev, seg);
   const extra = factionRunInFeuds(world, seg, helpers, side, seg.winner === side);
   if (seg.winner === side) {
-    const bonus = round1((taste.story - 50) / 25 - 0.5);
     for (const id of seg.sides[side]) { const w = world.wrestlers[id]; if (w.alignment === 'heel') w.momentum = clamp(w.momentum + 3, -100, 100); }
     return { bonus, heat: 8, notes: [`${t.name} ran in: ${names} made sure of it.`, ...extra] };
   }
   for (const id of seg.sides.filter((_, i) => i !== side).flat()) { const w = world.wrestlers[id]; w.momentum = clamp(w.momentum + 4, -100, 100); }
-  return { bonus: round1((taste.story - 50) / 40), heat: 5, notes: [`${t.name} ran in, and it backfired.`, ...extra] };
+  return { bonus, heat: 5, notes: [`${t.name} ran in, and it backfired.`, ...extra] };
 }
