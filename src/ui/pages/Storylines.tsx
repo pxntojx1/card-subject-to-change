@@ -84,7 +84,7 @@ function StoryCard({ s, world, refresh, go }: Pick<GameCtx, 'world' | 'refresh' 
       </ol>
       <p className="story-ask"><strong>Next:</strong> {currentAsk(world, s)}</p>
       <p className={`small ${left < 0 ? 'neg' : 'muted'}`}>
-        {left >= 0 ? `Fans will wait ${left} more day${left === 1 ? '' : 's'} before losing interest.` : `Fans are losing interest: nothing has happened for ${world.day - s.phaseDay} days.`}
+        {left >= 0 ? `Fans will wait ${left} more day${left === 1 ? '' : 's'} before losing interest.` : `Fans are losing interest: nothing has happened for ${world.day - s.phaseDay - (s.idleDays ?? 0)} days.`}
       </p>
       <div className="row story-actions">
         {shows.length > 0 ? (

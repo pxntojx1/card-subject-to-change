@@ -1,9 +1,9 @@
-import { isOpen } from './eventindex';
+import { isOpen, showsRan } from './eventindex';
 import { dailyPendingMatches } from './segments';
 import { ensureMasks } from './stakes';
 import { ensureGimmicks, weeklyGimmicks } from './gimmicks';
 import { ensureStaff, weeklyStaff } from './staff';
-import { ensureBrands, weeklyBrands } from './brands';
+import { ensureBrands, onBrand, weeklyBrands } from './brands';
 import { weeklyPushes } from './renewal';
 import { ensureTaste, weeklyTaste } from './product';
 import { weeklyHistory } from './history';
@@ -260,8 +260,13 @@ function weekly(world: World) {
   weeklyAcademy(world);
   weeklyProgression(world);
   for (const [k, d] of Object.entries(world.recentMatchups ?? {})) if (world.day - d > 60) { delete world.recentMatchups![k]; delete world.matchupInfo?.[k]; }
+  const ran = new Map<string, ScheduledEvent[]>();
   for (const f of Object.values(world.feuds)) {
     if (f.endedDay) continue;
+    // Fans only lose patience with a feud when there was a show it could have been on.
+    if (!ran.has(f.promotionId)) ran.set(f.promotionId, showsRan(world, f.promotionId, 7));
+    const people = [...f.sideA, ...f.sideB].map((id) => world.wrestlers[id]).filter(Boolean);
+    if (!ran.get(f.promotionId)!.some((ev) => people.some((w) => onBrand(world, w, ev)))) continue;
     f.heat = round1(f.heat * 0.9);
     if (f.heat < 8) f.endedDay = world.day;
   }

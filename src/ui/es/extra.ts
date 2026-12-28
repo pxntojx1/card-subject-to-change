@@ -277,4 +277,5 @@ This match ends their feud, and the attack starts it again almost from zero. Let
 The attack after the match: feud heat +{a} (now {b}).|El ataque después de la lucha: calor del feudo +{a} (ahora {b}).
 attack after|ataque al final
 + {a:t} after the bell|+ {a} tras la campana
+A feud loses 10% of its heat every week you run a show. Weeks without one don't count.|Un feudo pierde el 10% de su calor cada semana que haces un show. Las semanas sin show no cuentan.
 `;

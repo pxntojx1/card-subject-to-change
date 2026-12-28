@@ -7,7 +7,7 @@
 // starts, a rematch gets ordered). Leave a phase hanging for weeks and the fans drift
 // away; if their interest runs out, the story is dropped.
 
-import { nightOf } from './eventindex';
+import { nightOf, showsRan } from './eventindex';
 import { attackCast } from './aftermath';
 import { addInbox } from './inbox';
 import { ageOf, personalityOf } from './people';
@@ -42,6 +42,8 @@ export interface Storyline {
   phases: PhaseId[];
   /** Day the current phase started. */
   phaseDay: number;
+  /** Days of that wait with no show to move the story on: they don't count against it. */
+  idleDays?: number;
   startDay: number;
   /** 0-100: how much the fans care right now. */
   heat: number;
@@ -187,7 +189,7 @@ export function currentAsk(world: World, s: Storyline): string {
 }
 
 /** Days before the fans start to lose interest (negative: they already are). */
-export const daysLeft = (world: World, s: Storyline) => PHASE_PATIENCE - (world.day - s.phaseDay);
+export const daysLeft = (world: World, s: Storyline) => PHASE_PATIENCE - (world.day - s.phaseDay - (s.idleDays ?? 0));
 
 // ------------------------------------------------------------------ checking a segment
 
@@ -280,6 +282,7 @@ export function storyBeats(world: World, ev: ScheduledEvent, card: Segment[], re
     s.log.push({ day: world.day, text: `${PHASES[id].title} (${ev.name}, ${Math.round(r.rating)}).${notes.length ? ' ' + notes.join(' ') : ''}` });
     s.phase++;
     s.phaseDay = world.day;
+    delete s.idleDays;
     if (s.phase >= s.phases.length) finish(world, s, card[i]);
   }
 }
@@ -468,7 +471,8 @@ export function weeklyStorylines(world: World) {
       dropStoryline(world, s, 'The champion lost the title, so the chase ended.');
       continue;
     }
-    if (world.day - s.phaseDay > PHASE_PATIENCE) s.heat = round1(Math.max(0, s.heat - 4));
+    if (!showsRan(world, s.promotionId, 7).length) s.idleDays = (s.idleDays ?? 0) + Math.min(7, world.day - s.phaseDay);
+    else if (daysLeft(world, s) < 0) s.heat = round1(Math.max(0, s.heat - 4));
     if (s.heat <= 10) {
       dropStoryline(world, s, 'The fans lost interest.');
       if (s.promotionId === world.playerPromotionId) {
