@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { type MatchBeat, type SegmentBeats, type World, topSide, type TalkSegment, castOf } from '../engine';
+import { type SegmentBeats, type World, topSide, type TalkSegment, castOf } from '../engine';
 import { Avatar, Icon } from './art';
 
 export type BeatKey = 'open' | 'about' | 'end';
@@ -38,43 +38,6 @@ function scene(beat: BeatKey, b: SegmentBeats, seg: TalkSegment): { figs: Fig[];
     case 'save': return { figs: [{ ids: under, at: 'mid down' }, { ids: top, at: 'left backing' }, { ids: savers, at: 'right big' }] };
     case 'betray': return { figs: [{ ids: top, at: 'left big' }, { ids: under, at: 'right falling' }], burst: true };
   }
-}
-
-/** The same for a match: who is on top, who is down, and what the moment was. */
-function matchScene(b: MatchBeat, belt: boolean): { figs: Fig[]; burst?: boolean; prop?: ReactNode } {
-  const { who, on } = b;
-  const word = (t: string) => <span className="beat-shout">{t}</span>;
-  if (b.beat === 'start') {
-    switch (b.id) {
-      case 'brawl': return { figs: [{ ids: who, at: 'left lunge' }, { ids: on, at: 'right lunge' }], burst: true };
-      case 'power': return { figs: [{ ids: who, at: 'left close big' }, { ids: on, at: 'right close big' }] };
-      case 'chaos': return { figs: [{ ids: on, at: 'right lunge' }, { ids: who, at: 'left lunge' }], burst: true };
-      default: return { figs: [{ ids: who, at: 'left' }, { ids: on, at: 'right' }], prop: belt ? <span className="beat-belt"><Icon name="belt" size={34} /></span> : undefined };
-    }
-  }
-  if (b.beat === 'turn') {
-    switch (b.id) {
-      case 'kickout': case 'escape': return { figs: [{ ids: who, at: 'left dim' }, { ids: on, at: 'right big' }], prop: word('2.9') };
-      case 'nearfall': return { figs: [{ ids: on, at: 'right down' }, { ids: who, at: 'left big' }], prop: word('2') };
-      case 'runin': return { figs: [{ ids: on, at: 'left falling' }, { ids: who, at: 'right big' }], burst: true };
-      case 'dive': return { figs: [{ ids: on, at: 'right low dim' }, { ids: who, at: 'left flying big' }] };
-      case 'weapon': return { figs: [{ ids: on, at: 'right falling' }, { ids: who, at: 'left lunge' }], burst: true };
-      case 'comeback': return { figs: [{ ids: on, at: 'right backing' }, { ids: who, at: 'left lunge big' }], burst: true };
-      default: return { figs: [{ ids: on, at: 'right down' }, { ids: who, at: 'left big' }] };
-    }
-  }
-  switch (b.id) {
-    case 'draw': case 'none': return { figs: [{ ids: who, at: 'left down' }, { ids: on, at: 'right down' }] };
-    case 'dq': case 'countout': return { figs: [{ ids: who, at: 'left dim' }, { ids: on, at: 'right leaving' }] };
-    case 'climb': return { figs: [{ ids: on, at: 'right low dim' }, { ids: who, at: 'mid flying big' }] };
-    case 'escape': return { figs: [{ ids: on, at: 'left dim' }, { ids: who, at: 'right leaving' }] };
-    case 'rollup': return { figs: [{ ids: on, at: 'right down' }, { ids: who, at: 'left lunge' }], prop: word('3!') };
-    default: return { figs: [{ ids: on, at: 'right down' }, { ids: who, at: 'left big' }], prop: word('3') };
-  }
-}
-
-export function MatchArt({ world, b, belt }: { world: World; b: MatchBeat; belt: boolean }) {
-  return <Stage world={world} s={matchScene(b, belt)} place={`beat-${b.beat} is-${b.id}`} />;
 }
 
 /** The drawing for one beat: portraits staged like a comic panel. */

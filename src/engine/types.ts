@@ -773,6 +773,20 @@ export type Finish =
   | 'interference'
   | 'squash';
 
+/** How somebody goes after somebody once the bell has rung (see aftermath.ts). */
+export type AttackKind = 'beatdown' | 'sneak' | 'weapon' | 'brawl';
+
+export interface PostMatchAttack {
+  kind: AttackKind;
+  /** The losing side, the winning side, or the people picked in `by` and `on`. */
+  from: 'loser' | 'winner' | 'pick';
+  by?: string[];
+  /** Always people in the match. */
+  on?: string[];
+  /** Whoever runs in to stop it. */
+  save?: string[];
+}
+
 export interface MatchSegment {
   kind: 'match';
   id: string;
@@ -815,6 +829,8 @@ export interface MatchSegment {
   runIn?: string;
   /** Wrestlers not in the match who run in to help a side (index into sides). */
   runIns?: { id: string; side: number }[];
+  /** An attack once the match is over. */
+  after?: PostMatchAttack;
   /** A match in a tournament bracket. */
   tournament?: { id: string; round: number; slot: number };
 }
@@ -954,7 +970,7 @@ export interface MatchAdvert {
 }
 
 /** One moment of a match, for the recap and the live show. */
-export interface MatchBeat { beat: 'start' | 'turn' | 'finish'; id: string; score: number; text: string; who: string[]; on: string[] }
+export interface MatchBeat { beat: 'start' | 'turn' | 'finish' | 'after'; id: string; score: number; text: string; who: string[]; on: string[]; /** Whoever made the save. */ save?: string[] }
 
 export interface SegmentResult {
   segmentId: string;
@@ -969,6 +985,8 @@ export interface SegmentResult {
   /** Matches on the player's shows, told in three moments. */
   match?: MatchBeat[];
   /** Two-sided segments: 0 = the first side came out on top, 1 = the other. */
+  /** Who attacked whom after the match. */
+  after?: { end: EndBeat; by: string[]; on: string[]; save: string[] };
   upperHand?: 0 | 1;
 }
 

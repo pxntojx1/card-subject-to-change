@@ -8,6 +8,7 @@
 // away; if their interest runs out, the story is dropped.
 
 import { nightOf } from './eventindex';
+import { attackCast } from './aftermath';
 import { addInbox } from './inbox';
 import { ageOf, personalityOf } from './people';
 import { popularityIn } from './ratings/wrestler';
@@ -88,7 +89,7 @@ const PHASES: Record<PhaseId, PhaseDef> = {
   // The betrayal
   united: { title: 'United', ask: (n) => `${n('hero')} and ${n('traitor')} team up in a match.`, need: { type: 'team_up', a: 'hero', b: 'traitor' } },
   cracks: { title: 'Cracks', ask: (n) => `${n('hero')} and ${n('traitor')} share a talking segment. Something is off.`, need: { type: 'together', a: 'hero', b: 'traitor' } },
-  turn: { title: 'The turn', ask: (n) => `${n('traitor')} attacks ${n('hero')} (an Attack angle).`, need: { type: 'attack', by: 'traitor', on: 'hero' }, twist: true },
+  turn: { title: 'The turn', ask: (n) => `${n('traitor')} attacks ${n('hero')} (an Attack angle, or after a match).`, need: { type: 'attack', by: 'traitor', on: 'hero' }, twist: true },
   fallout: { title: 'Fallout', ask: (n) => `${n('hero')} and ${n('traitor')} face each other in a talking segment.`, need: { type: 'together', a: 'hero', b: 'traitor' } },
   settle: { title: 'Settle it', ask: (n) => `${n('hero')} vs ${n('traitor')} in a match.`, need: { type: 'clash', a: 'hero', b: 'traitor' } },
   // The underdog
@@ -97,7 +98,7 @@ const PHASES: Record<PhaseId, PhaseDef> = {
   fluke: { title: '"It was a fluke"', ask: (n) => `${n('favorite')} and ${n('underdog')} share a talking segment.`, need: { type: 'together', a: 'favorite', b: 'underdog' } },
   rematch: { title: 'The rematch', ask: (n) => `${n('underdog')} vs ${n('favorite')} in a match.`, need: { type: 'clash', a: 'underdog', b: 'favorite' } },
   // The mystery attacker
-  ambush: { title: 'Ambush', ask: (n) => `${n('attacker')} attacks ${n('victim')} from behind (an Attack angle). Nobody sees who.`, need: { type: 'attack', by: 'attacker', on: 'victim' } },
+  ambush: { title: 'Ambush', ask: (n) => `${n('attacker')} attacks ${n('victim')} from behind (an Attack angle, or after a match). Nobody sees who.`, need: { type: 'attack', by: 'attacker', on: 'victim' } },
   who: { title: 'Who did this?', ask: (n) => `${n('victim')} gets a talking segment to demand answers.`, need: { type: 'talk', who: 'victim' } },
   reveal: { title: 'The reveal', ask: (n) => `${n('attacker')} and ${n('victim')} share a talking segment: the attacker is revealed.`, need: { type: 'together', a: 'attacker', b: 'victim' }, twist: true },
   payback: { title: 'Payback', ask: (n) => `${n('victim')} vs ${n('attacker')} in a match.`, need: { type: 'clash', a: 'victim', b: 'attacker' } },
@@ -110,10 +111,10 @@ const PHASES: Record<PhaseId, PhaseDef> = {
   // Passing the torch
   team: { title: 'Teaming up', ask: (n) => `${n('veteran')} and ${n('rookie')} team up in a match.`, need: { type: 'team_up', a: 'veteran', b: 'rookie' } },
   lessons: { title: 'Lessons', ask: (n) => `${n('veteran')} and ${n('rookie')} share a talking segment.`, need: { type: 'together', a: 'veteran', b: 'rookie' } },
-  jealous: { title: 'Jealousy', ask: (n) => `${n('veteran')} turns on ${n('rookie')} (an Attack angle).`, need: { type: 'attack', by: 'veteran', on: 'rookie' }, twist: true },
+  jealous: { title: 'Jealousy', ask: (n) => `${n('veteran')} turns on ${n('rookie')} (an Attack angle, or after a match).`, need: { type: 'attack', by: 'veteran', on: 'rookie' }, twist: true },
   torch: { title: 'Passing the torch', ask: (n) => `${n('rookie')} vs ${n('veteran')} in a match.`, need: { type: 'clash', a: 'rookie', b: 'veteran' } },
   // Faction war
-  invasion: { title: 'Invasion', ask: (n) => `${n('a')} attack ${n('b')} (an Attack angle).`, need: { type: 'attack', by: 'a', on: 'b' } },
+  invasion: { title: 'Invasion', ask: (n) => `${n('a')} attack ${n('b')} (an Attack angle, or after a match).`, need: { type: 'attack', by: 'a', on: 'b' } },
   retaliation: { title: 'Retaliation', ask: (n) => `${n('b')} hit back: they attack ${n('a')}.`, need: { type: 'attack', by: 'b', on: 'a' } },
   trade: { title: 'Trading blows', ask: (n) => `Members of ${n('a')} and ${n('b')} face off in a match.`, need: { type: 'clash', a: 'a', b: 'b' } },
   war: { title: 'All-out war', ask: (n) => `${n('a')} vs ${n('b')}: three or more on each side.`, need: { type: 'clash', a: 'a', b: 'b', minSide: 3 } },
@@ -208,7 +209,11 @@ function delivers(world: World, s: Storyline, need: Need, seg: Segment): boolean
     case 'talk':
       return seg.kind !== 'match' && has(seg.participants, m(need.who));
     case 'attack': {
-      if (seg.kind === 'match') return false;
+      // After a match counts too, unless both sides were swinging.
+      if (seg.kind === 'match') {
+        const x = seg.after && seg.after.kind !== 'brawl' ? attackCast(world, { promotionId: s.promotionId, day: world.day }, seg) : undefined;
+        return Boolean(x) && has(x!.by, m(need.by)) && has(x!.on, m(need.on));
+      }
       const { a, b } = castOf(seg);
       // Any ending where one side lays out the other counts: an attack, a cheap shot, a betrayal.
       const top = seg.beats ? (['stand_tall', 'sneak', 'betray', 'save'].includes(seg.beats.end) ? topSide(seg) : undefined) : (seg.style ?? seg.kind) === 'attack' ? 0 : undefined;

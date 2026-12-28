@@ -26,6 +26,7 @@ export { defaultDatabase, defaultPromotions, weeklyShows, type PromotionSummary 
 export { Rng, hashString } from './rng';
 export { mean, clamp } from './util';
 export * from './card';
+export * from './aftermath';
 export * from './matchrules';
 export * from './talkstyles';
 export * from './beats';

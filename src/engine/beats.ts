@@ -338,6 +338,13 @@ export function storyFit(world: World, seg: TalkSegment, day: number): StoryFit 
   return { bonus: 0, heat: 1 };
 }
 
+/** How well an ending suits these people right now, and what the feud remembers: for an attack after a match. */
+export function endingFit(world: World, seg: TalkSegment, promotionId: string, day: number): { bonus: number; heat: number; why: { text: string; good: boolean }[] } {
+  const end = endFit(seg.beats!.end, factsOf(world, seg, promotionId, day), seg.beats!);
+  const story = storyFit(world, seg, day);
+  return { bonus: end.bonus + story.bonus, heat: story.heat, why: [end, story].filter((f) => f.why).map((f) => ({ text: f.why!, good: f.bonus > 0 })) };
+}
+
 /** Write a segment into its feud's memory. */
 export function rememberAngle(world: World, seg: TalkSegment, rating: number, eventName: string) {
   const f = feudOfTalk(world, seg);

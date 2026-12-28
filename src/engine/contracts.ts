@@ -1,4 +1,5 @@
 import { eventsOf } from './eventindex';
+import { dropFromAttack } from './aftermath';
 import { letGoChance, noteMove, prospects } from './renewal';
 import { endReign } from './titles';
 import { signingPull } from './relationships';
@@ -509,7 +510,9 @@ export function dropFromCards(world: World, wid: string, promotionId: string) {
     let touched = false;
     const kept = ev.card.filter((seg) => {
       if (seg.turn && (seg.turn.wrestlerId === wid || seg.turn.betrayId === wid)) { delete seg.turn; touched = true; }
+      if (dropFromAttack(seg, wid)) touched = true;
       if (seg.kind === 'match') {
+        if (seg.runIns?.some((r) => r.id === wid)) { seg.runIns = seg.runIns.filter((r) => r.id !== wid); touched = true; }
         if (!seg.sides.some((s) => s.includes(wid))) return true;
         touched = true;
         seg.sides = seg.sides.map((s) => s.filter((id) => id !== wid));

@@ -5,6 +5,7 @@ import { runInOptions, teamsIn } from './teams';
 import type { Feud, Finish, MatchSegment, MatchStake, MatchStyle, MatchType, ScheduledEvent, Segment, SegmentBeats, TalkSegment, Team, Title, World, Wrestler } from './types';
 import { Rng, hashString } from './rng';
 import { pickHow } from './moves';
+import { pickAttack } from './aftermath';
 import { drawRating, promoRating } from './ratings/wrestler';
 import { newId } from './util';
 import { SHOW_TIME_SHARE, entranceMinutes, slotMinutes } from './ratings/show';
@@ -363,6 +364,17 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
     if (!fresh.has(m) || m.winner === null || !(m.feudId || m.titleId) || !rng.chance(0.3)) continue;
     const t = runInOptions(world, m).find((x) => x.memberIds.some((id) => m.sides[m.winner!].includes(id)));
     if (t && m.sides[m.winner].some((id) => world.wrestlers[id].alignment === 'heel')) m.runIn = t.id;
+  }
+
+  // Now and then somebody can't let it go when the bell rings: once a show at most, with dice of its own.
+  const temper = new Rng(hashString(`${world.seed}:after:${ev.id}`));
+  const wrestling = new Set([...ordered, ...tonight, ...kept].flatMap((s) => (s.kind === 'match' ? s.sides.flat() : [])));
+  const off = rosterForEvent(world, ev).map((w) => w.id).filter((id) => !wrestling.has(id));
+  if (ev.kind !== 'house_show' && !kept.some((s) => s.kind === 'match' && s.after)) for (const m of [...ordered].reverse()) {
+    if (!fresh.has(m) || !temper.chance(0.12)) continue;
+    m.after = pickAttack(world, ev, m, () => temper.next(), off);
+    if (m.after) break;
+    delete m.after;
   }
 
   // Interleave promos after the opener and before the main event.

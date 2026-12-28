@@ -4,11 +4,12 @@ import { ruleOf } from './matchrules';
 import { MOVES, fallOf, howItEnds, movesOf } from './moves';
 import { Rng, hashString } from './rng';
 import { sideName } from './teams';
-import type { MatchBeat, MatchSegment, World, Wrestler } from './types';
+import type { MatchBeat, MatchSegment, SegmentResult, World, Wrestler } from './types';
 import { clamp } from './util';
 
 /**
- * A match told in three moments: how it started, where it turned and how it ended. It reads
+ * A match told in three moments: how it started, where it turned and how it ended, and a
+ * fourth when somebody attacks after the bell. It reads
  * the booking and the rating, uses its own dice, and never shifts the simulation.
  */
 
@@ -32,6 +33,8 @@ export interface MatchFacts {
   heat?: number;
   /** Whoever ran in, and it happened. */
   helpers: string[];
+  /** Whatever happened once the bell had rung. */
+  after?: SegmentResult['after'];
   /** The show, to avoid repeating a line. */
   show?: object;
 }
@@ -106,5 +109,12 @@ export function tellMatch(world: World, seg: MatchSegment, f: MatchFacts): Match
     { beat: 'finish', id: end, score: score.finish, text: line(`finish.${end}`, score.finish), who: flatOnes ? a : end === 'dq' || end === 'countout' ? winSide! : [by.id], on: flatOnes ? b : end === 'dq' || end === 'countout' ? seg.sides.find((_, i) => i !== seg.winner)! : [on.id] },
   ];
   // A squash is over before there is a middle.
-  return end === 'squash' ? [out[0], out[2]] : out;
+  if (end === 'squash') out.splice(1, 1);
+  if (f.after && seg.after) {
+    const id = f.after.end === 'betray' || f.after.end === 'save' ? f.after.end : seg.after.kind;
+    v.p = sideName(world, f.after.by); v.q = sideName(world, f.after.on); v.s = sideName(world, f.after.save);
+    const n = clamp(f.rating + (id === 'betray' || id === 'save' ? 8 : 5));
+    out.push({ beat: 'after', id, score: n, text: line(`after.${id}${id === 'betray' && f.after.save.length ? 'save' : ''}`, n), who: f.after.by, on: f.after.on, ...(f.after.save.length ? { save: f.after.save } : {}) });
+  }
+  return out;
 }

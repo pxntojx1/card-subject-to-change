@@ -281,6 +281,17 @@ Hizo falta todo el vestuario para parar a {a} y {b}. Eso es un feudo.
 @endStand
 {w} de pie sobre {l}. Qué imagen.
 {l} no va a dejar pasar eso. Más vale que {w} duerma con un ojo abierto.
+@afterStand
+La lucha YA HABÍA TERMINADO, {w}. ¿Qué le estás haciendo a {l}?
+{w} siguió como si nada después de la campana. {l} necesita ayuda, no una repetición.
+Olvida la lucha, solo puedo pensar en {w} de pie sobre {l}.
+@afterWeapon
+Ese silletazo de {w}. {l} no se merecía eso.
+{w} sacó una SILLA después de la lucha. {l} va a querer revancha.
+Escuché esa silla contra {l} desde la fila 30.
+@afterBrawl
+La campana sonó hace rato y {a} y {b} SIGUEN peleando.
+Seguridad no tuvo NINGUNA oportunidad con {a} y {b}. Que se repita.
 @endStare
 Nadie tocó a nadie y fue lo mejor de {show}. {a} y {b}, guau.
 {a} y {b}, nariz con nariz. No hizo falta ni una palabra.

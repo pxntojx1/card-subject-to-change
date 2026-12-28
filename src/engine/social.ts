@@ -360,6 +360,20 @@ const T = {
     '{w} standing over {l}. What a picture.',
     '{l} is not going to let that go. {w} better sleep with one eye open.',
   ],
+  afterStand: [
+    'The match was OVER, {w}. What are you doing to {l}?',
+    '{w} just kept going after the bell. {l} needs help, not a replay.',
+    'Forget the match, all I can think about is {w} standing over {l}.',
+  ],
+  afterWeapon: [
+    'That chair shot from {w}. {l} did not deserve that.',
+    '{w} brought a CHAIR out after the match. {l} is going to want payback.',
+    'I heard that chair hit {l} from row 30.',
+  ],
+  afterBrawl: [
+    'The bell rang ages ago and {a} and {b} are STILL fighting.',
+    'Security had NO chance with {a} and {b}. Run it back.',
+  ],
   endStare: [
     'Nobody touched anybody and it was the best thing on {show}. {a} and {b}, wow.',
     '{a} and {b}, nose to nose. Not one word needed.',
@@ -1030,6 +1044,12 @@ function segmentPosts(world: World, rng: Rng, ev: ScheduledEvent, seg: Segment, 
     }
     // A fan's line, posted exactly as written (no added openers, caps or hashtags).
     if (r < 45 && seg.minutes > 25) post(world, rng, ev.region, fan(rng), T.longBad, 'negative', {}, { eventId: ev.id, segmentId: seg.id, promotionId: ev.promotionId }, true);
+    // Whatever happened after the bell is what everybody talks about on the way home.
+    const x = m.dark ? undefined : res.after;
+    if (x && (mine || r >= 55)) {
+      const bank = x.end === 'betray' ? T.endBetray : x.end === 'save' ? T.endSave : x.end === 'sneak' ? T.endSneak : x.end === 'brawl' ? T.afterBrawl : m.after?.kind === 'weapon' ? T.afterWeapon : T.afterStand;
+      say(bank, x.end === 'save' || x.end === 'brawl' ? 'positive' : 'hype', { a: names(world, x.by), b: names(world, x.on), w: names(world, x.by), l: names(world, x.on), s: names(world, x.save) });
+    }
     if (!mine) return;
     if (res.notes.some((n) => n.includes('too recently'))) say(T.repeat, 'negative', v);
     if (res.notes.some((n) => n.includes('Not enough time'))) say(T.tooShort, 'negative', v);

@@ -34,7 +34,7 @@ export function housekeeping(world: World) {
     const keep = e.promotionId === me ? DETAIL_DAYS.mine : DETAIL_DAYS.others;
     if (age < keep) continue;
     const s0 = r.segments[0];
-    if (s0 && (s0.notes.length || Object.keys(s0.breakdown).length || s0.story || s0.beats || s0.match)) {
+    if (s0 && (s0.notes.length || Object.keys(s0.breakdown).length || s0.story || s0.beats || s0.match || s0.after)) {
       for (const s of r.segments) {
         s.breakdown = {};
         s.popularityChanges = {};
@@ -42,6 +42,7 @@ export function housekeeping(world: World) {
         delete s.story;
         delete s.beats;
         delete s.match;
+        delete s.after;
       }
       delete r.buzz;
       if (e.promotionId !== me) delete r.costs;

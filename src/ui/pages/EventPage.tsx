@@ -22,7 +22,7 @@ function factors(b: Record<string, number>, match: boolean): [string, string, st
   ];
   if (b.aim !== undefined) out.push(['Aim', signed(b.aim), b.aim < 0 ? 'neg' : 'pos']);
   if (b.classic) out.push(['Instant classic', `+${b.classic}`, 'gold']);
-  for (const k of ['Ending', 'Run-in', 'Managers', 'Agent', 'Referee', 'Gimmicks', 'Crowd taste', 'Tired crowd', 'Backstage']) if (Math.abs(b[k] ?? 0) >= 0.5) out.push([k, signed(b[k]), b[k] < 0 ? 'neg' : 'pos']);
+  for (const k of ['Ending', 'After the bell', 'Run-in', 'Managers', 'Agent', 'Referee', 'Gimmicks', 'Crowd taste', 'Tired crowd', 'Backstage']) if (Math.abs(b[k] ?? 0) >= 0.5) out.push([k, signed(b[k]), b[k] < 0 ? 'neg' : 'pos']);
   if (b.Build) out.push(['Build', signed(b.Build), 'pos']);
   if (b.blowoff !== undefined) out.push(['Blowoff', signed(b.blowoff), b.blowoff < 0 ? 'neg' : 'gold']);
   if (b.raw > b.cap - 8) out.push(['Time limit', String(Math.round(b.cap)), 'neg']);

@@ -328,20 +328,20 @@ You can advertise it from that show's card.|Puedes anunciarla desde la cartelera
 {a} and {b} team up in a match.|{a} y {b} hacen equipo en una lucha.
 {a} and {b} share a talking segment.|{a} y {b} comparten un segmento hablado.
 Something is off.|Algo no anda bien.
-{a} attacks {b} (an Attack angle).|{a} ataca a {b} (un ángulo de Ataque).
+{a} attacks {b} (an Attack angle, or after a match).|{a} ataca a {b} (un ángulo de Ataque, o después de una lucha).
 {a} and {b} face each other in a talking segment.|{a} y {b} se encaran en un segmento hablado.
 {a} vs {b} in a match.|{a} vs {b} en una lucha.
 {a} wins a match.|{a} gana una lucha.
 {a} beats {b}.|{a} vence a {b}.
-{a} attacks {b} from behind (an Attack angle).|{a} ataca a {b} por la espalda (un ángulo de Ataque).
+{a} attacks {b} from behind (an Attack angle, or after a match).|{a} ataca a {b} por la espalda (un ángulo de Ataque, o después de una lucha).
 Nobody sees who.|Nadie ve quién fue.
 {a} gets a talking segment to demand answers.|{a} tiene un segmento hablado para exigir respuestas.
 {a} and {b} share a talking segment: the attacker is revealed.|{a} y {b} comparten un segmento hablado: se revela quién atacó.
 {a} wins another match.|{a} gana otra lucha.
 {a} defends the title against {b}.|{a} defiende el título contra {b}.
 {a} gets one more title match against {b}.|{a} tiene una lucha más por el título contra {b}.
-{a} turns on {b} (an Attack angle).|{a} traiciona a {b} (un ángulo de Ataque).
-{a} attack {b} (an Attack angle).|{a} atacan a {b} (un ángulo de Ataque).
+{a} turns on {b} (an Attack angle, or after a match).|{a} traiciona a {b} (un ángulo de Ataque, o después de una lucha).
+{a} attack {b} (an Attack angle, or after a match).|{a} atacan a {b} (un ángulo de Ataque, o después de una lucha).
 {a} hit back: they attack {b}.|{a} responden: atacan a {b}.
 Members of {a} and {b} face off in a match.|Miembros de {a} y {b} se enfrentan en una lucha.
 {a} vs {b}: three or more on each side.|{a} vs {b}: tres o más por lado.
