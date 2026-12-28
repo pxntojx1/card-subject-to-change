@@ -149,7 +149,6 @@ Cancel this show and its tapings?|¿Cancelar este show y sus grabaciones?
 The episode you recorded won't air.|El episodio que grabaste no saldrá al aire.
 The {a} episodes you recorded won't air.|Los {a} episodios que grabaste no saldrán al aire.
 1 episode|1 episodio
-{n} episodes|{n} episodios
 Pick a date.|Elige una fecha.
 That day has already gone by.|Ese día ya pasó.
 {a} already ran that day.|{a} ya se celebró ese día.
@@ -168,7 +167,7 @@ Create a new show for that.|Crea un show nuevo para eso.
 Recorded|Grabado
 Recording|Grabando
 Tapes {a:t}|Se graba el {a}
-{a}, planned|{a}, previsto
+{a}. Planned|{a}. Previsto
 Click a day to add an event. Your weekly shows and specials go on the calendar by themselves, and you can book them eight weeks ahead; the faded ones are planned further out. You run one show a night: a one-off or yearly event takes the date from a monthly special, and a monthly special from a weekly show.|Toca un día para añadir un evento. Tus shows semanales y especiales entran solos al calendario y puedes armarlos con ocho semanas de antelación; los atenuados están previstos para más adelante. Haces un show por noche: un evento único o anual le quita la fecha a un especial mensual, y un especial mensual a un show semanal.
 Special event (PPV)|Evento especial (PPV)
 Tonight you record 1 episode.|Esta noche grabas 1 episodio.

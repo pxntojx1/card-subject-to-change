@@ -1,11 +1,11 @@
-import { episodesOf, isOpen, onDay, removeEvent } from './eventindex';
+import { episodesOf, eventsOf, isOpen, onDay, removeEvent } from './eventindex';
 import type { EventKind, ScheduledEvent, ShowTemplate, TapingPlan, VenueSize, World } from './types';
 import { productionOf, type ProductionLevel } from './economy';
 import { contractForTemplate } from './tv';
 import { SCHEDULE_HORIZON, ensureSchedule, rescheduleEvent, showRank } from './schedule';
 import { moveShowNight } from './ratingswar';
 import { formatDate, occurrences, weekday, weekOfMonth } from './calendar';
-import { TAPING, maxEpisodes } from './tapings';
+import { TAPING, episodesAt, maxEpisodes } from './tapings';
 
 /** Running time limits, in minutes. */
 export const SHOW_MINUTES = { min: 30, max: 300, step: 15 };
@@ -77,26 +77,19 @@ function dayProblem(world: World, d: ShowDraft, editing?: ShowTemplate): string 
 }
 
 /**
- * The days on which the episodes a taping would record go on the air. For a taping that comes
- * back every month, its first night's.
+ * The days on which the episodes a taping would record go on the air (its first night's, for one
+ * that comes back every month). Tried out on a copy of the calendar, so it's what would happen.
  */
 export function wouldRecord(world: World, d: ShowDraft, editing?: ShowTemplate): number[] {
-  const p = mine(world);
-  const show = p.shows.find((s) => s.id === d.records?.showId);
-  if (d.kind !== 'taping' || !show) return [];
-  const [night, next] = d.frequency === 'once' ? [d.day] : occurrences(world.startDate, datesOf(d), world.day, world.day + 70);
-  if (night === undefined) return [];
-  const n = d.records?.episodes ?? TAPING.max;
-  const days = occurrences(world.startDate, show, night, night + 7 * (n + TAPING.max)).filter((day) => {
-    const ours = onDay(world, day).filter((e) => e.promotionId === p.id && e.kind !== 'taping' && e.templateId !== editing?.id);
-    const ep = ours.find((e) => e.templateId === show.id);
-    // Another show has the date, or the calendar doesn't go that far yet.
-    if (!ep) return !ours.length && day > world.day + SCHEDULE_HORIZON;
-    if (ep.result || ep.taped) return false;
-    const other = ep.tapedAt ? world.events[ep.tapedAt] : undefined;
-    return !other || other.templateId === editing?.id || other.day > night;
-  });
-  return days.filter((day) => d.records?.episodes || next === undefined || day < next).slice(0, n);
+  const me = mine(world);
+  if (d.kind !== 'taping' || !me.shows.some((s) => s.id === d.records?.showId)) return [];
+  const t: ShowTemplate = { ...datesOf(d), id: '_draft', records: d.records };
+  const p = { ...me, shows: [...me.shows.filter((s) => s.id !== editing?.id), t] };
+  const events = Object.fromEntries(eventsOf(world, p.id).filter((e) => !e.result && e.templateId !== editing?.id).map((e) => [e.id, { ...e }]));
+  const copy: World = { ...world, promotions: { [p.id]: p }, events };
+  ensureSchedule(copy);
+  const first = [...episodesOf(copy, t.id)].sort((a, b) => a.day - b.day)[0];
+  return first ? episodesAt(copy, first).map((e) => e.day) : [];
 }
 
 /** Why a draft can't be saved, or ''. */

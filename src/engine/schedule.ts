@@ -24,12 +24,16 @@ function layOut(world: World, p: Promotion, shows: ShowTemplate[], from: number,
     // A one-off goes on the calendar the moment it's created, however far away it is.
     for (const day of occurrences(world.startDate, t, from, t.frequency === 'once' ? Infinity : to)) {
       const id = `e_${t.id}_${day}`;
-      if (world.events[id]) {
-        taken.set(day, t.records?.showId);
+      const there: ScheduledEvent | undefined = world.events[id];
+      if (taken.has(day) && taken.get(day) !== t.id) {
+        // Put there before the bigger show existed. With a card or a recording on it, it stays.
+        if (there && canGo(there, world.day)) removeEvent(world, there);
         continue;
       }
-      if (taken.has(day) && taken.get(day) !== t.id) continue;
+      // A smaller show already has a card for that night, or was recorded for it: the date is gone.
+      if (!there && onDay(world, day).some((e) => e.promotionId === p.id && e.templateId !== t.records?.showId && e.records?.showId !== t.id && !canGo(e, world.day))) continue;
       taken.set(day, t.records?.showId);
+      if (there) continue;
       const ev: ScheduledEvent = {
         id, promotionId: p.id, templateId: t.id, name: t.name, kind: t.kind, day,
         durationMinutes: t.durationMinutes, venueSize: t.venueSize, region: p.homeRegion, flagship: t.flagship,
@@ -39,6 +43,9 @@ function layOut(world: World, p: Promotion, shows: ShowTemplate[], from: number,
     }
   }
 }
+
+/** Can this date be given to a bigger show? */
+const canGo = (e: ScheduledEvent, today: number) => !e.result && !e.taped && !e.card?.length && e.day > today;
 
 /** Who keeps a contested date: a one-off or the yearly event first, then monthly specials, tapings and weekly shows. */
 export const showRank = (t: Pick<ShowTemplate, 'frequency' | 'kind'>) =>
@@ -67,10 +74,17 @@ function assignEpisodes(world: World, p: Promotion, from: number, to: number) {
     const next = tapings.find((x) => x.day > t.day && x.records?.showId === plan?.showId)?.day
       ?? (template ? occurrences(world.startDate, template, t.day + 1, t.day + 7 * TAPING_WEEKS)[0] : undefined);
     const last = plan?.episodes || next === undefined ? t.day + 7 * TAPING_WEEKS + 7 * (plan?.episodes ?? 0) : next - 1;
-    const eps = waiting()
+    const pick = () => waiting()
       .filter((e) => e.templateId === plan?.showId && e.day >= t.day && e.day <= last && !given.has(e))
       .sort((a, b) => a.day - b.day)
       .slice(0, plan?.episodes ?? TAPING_WEEKS);
+    let eps = pick();
+    // Specials and earlier tapings can push the last episodes further away.
+    for (let end = far; plan?.episodes && eps.length < plan.episodes && end < last;) {
+      end += 28;
+      layOut(world, p, p.shows.filter((s) => s.kind !== 'taping'), from, end);
+      eps = pick();
+    }
     for (const e of eps) given.set(e, t);
     // Nothing left to record: an earlier taping already covers these weeks.
     if (!eps.length) removeEvent(world, t);

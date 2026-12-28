@@ -116,7 +116,7 @@ export function CalendarPage({ world, go, refresh }: GameCtx) {
                   : <div key={e.id} className={cls} title={title}>{inside}</div>;
               })}
               {planned.filter((x) => x.day === d).map((x) => (
-                <div key={x.show.id} className={`cal-ev planned kind-${x.show.kind} ${x.show.flagship ? 'flagship' : ''}`} title={`${x.show.name}, planned`}>
+                <div key={x.show.id} className={`cal-ev planned kind-${x.show.kind} ${x.show.flagship ? 'flagship' : ''}`} title={`${x.show.name}. Planned`}>
                   <span>{onlyMine ? '' : `${me.abbr} `}{x.show.name.replace(me.abbr + ' ', '')}</span>
                 </div>
               ))}

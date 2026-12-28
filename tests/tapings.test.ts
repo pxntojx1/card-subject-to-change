@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   advanceDay, advanceDays, adProblem, cancelShow, cardIssues, cardsTonight, championFor, createGame, createShow, dateOf, displaced, draftOf, episodesAt,
   episodesOf, exportDatabase, fillCard, isOpen, Rng, startFeud, maxEpisodes, migrateWorld, nightOf, plannedDates, promotionTitles, recordable, rosterOf, showCosts, spoilers, tapingCosts,
-  tapingsOf, toDoList, updateShow, upcomingEvents, weekday, type MatchSegment, type ScheduledEvent, type ShowDraft, type TalkSegment, type World,
+  tapingsOf, toDoList, updateShow, upcomingEvents, weekday, wouldRecord, type MatchSegment, type ScheduledEvent, type ShowDraft, type TalkSegment, type World,
 } from '../src/engine';
 
 const base = { durationMinutes: 120, venueSize: 'hall' as const, production: 2 as const, dayOfWeek: 0, weekOfMonth: -1, month: 0 };
@@ -351,5 +351,31 @@ describe('TV tapings', () => {
     const eps = episodesAt(w, t);
     expect(upcomingEvents(w, me(w).id, 60).filter((e) => e.tapedAt === t.id).map((e) => e.day)).toEqual(eps.map((e) => e.day));
     expect(dateOf(w.startDate, eps[1].day).getTime() - dateOf(w.startDate, eps[0].day).getTime()).toBeGreaterThanOrEqual(6 * 86_400_000);
+  });
+
+  it('says beforehand exactly which episodes it will record, whatever else is on the calendar', () => {
+    const r = new Rng(41);
+    for (let i = 0; i < 25; i++) {
+      const w = createGame({ seed: 2 });
+      for (let k = 0; k < 4; k++) createShow(w, oneOff(`Night ${k}`, r.int(1, 60), { frequency: r.pick(['once', 'monthly'] as const), dayOfWeek: r.int(0, 6), weekOfMonth: r.int(1, 4) }));
+      const monthly = r.chance(0.5);
+      const d = oneOff('Studio Night', r.int(1, 40), { kind: 'taping', frequency: monthly ? 'monthly' : 'once', dayOfWeek: r.int(0, 6), weekOfMonth: r.int(1, 4), records: { showId: weekly(w).id, ...(monthly ? {} : { episodes: r.int(2, 5) }) } });
+      const told = wouldRecord(w, d);
+      if (createShow(w, d)) continue;
+      const first = Object.values(w.events).filter((e) => e.kind === 'taping').sort((a, b) => a.day - b.day)[0];
+      expect(episodesAt(w, first).map((e) => e.day)).toEqual(told);
+    }
+  });
+
+  it('never leaves two shows on one night when a bigger one arrives later', () => {
+    const w = createGame({ seed: 2 });
+    advanceDays(w, 3, { autoBookPlayer: true });
+    const booked = Object.values(w.events).filter((e) => e.templateId === weekly(w).id && isOpen(e) && e.day > w.day).sort((a, b) => a.day - b.day)[1];
+    booked.card = fillCard(w, booked, new Rng(1));
+    const when = weekday(w.startDate, booked.day);
+    // A monthly special on the weekly show's night: that week it takes the date, unless the card is already there.
+    for (const week of [1, 2, 3, 4]) createShow(w, oneOff(`Big ${week}`, 0, { frequency: 'monthly', dayOfWeek: when, weekOfMonth: week }));
+    for (let d = w.day; d < w.day + 56; d++) expect(mineOn(w, d).filter((e) => e.kind !== 'taping').length, `day ${d}`).toBeLessThan(2);
+    expect(w.events[booked.id]?.card?.length).toBeGreaterThan(0);
   });
 });
