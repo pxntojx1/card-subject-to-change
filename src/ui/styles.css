@@ -1546,7 +1546,6 @@ select.tour-pick { width: auto; }
 .beat-panel.col-1 { grid-column: 1; border-radius: 10px 0 0 10px; clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%); }
 .beat-panel.col-2 { grid-column: 2; margin-left: calc(6px - var(--cut)); clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%); }
 .beat-panel.col-3 { grid-column: 3; margin-left: calc(6px - var(--cut)); border-radius: 0 10px 10px 0; clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%); }
-.beat-panel.col-4 { grid-column: 4; margin-left: calc(6px - var(--cut)); border-radius: 0 10px 10px 0; clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%); }
 button.beat-panel:active:not(:disabled) { transform: none; }
 .board-strip > button.beat-panel:not(.on) { filter: saturate(0.7) brightness(0.86); }
 @media (hover: hover) and (pointer: fine) {
@@ -1594,13 +1593,6 @@ button.beat-panel:focus-visible .beat-step { text-decoration: underline; text-un
 .beat-versus { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%) rotate(-6deg); padding: 2px 10px; background: #f2fbfb; color: #10292d; font-family: var(--display); font-weight: 600; font-size: 20px; border-radius: 4px; }
 .beat-bubble { font-family: var(--display); font-weight: 600; font-size: 20px; position: absolute; left: 70%; top: 14px; transform: translateX(-50%); display: grid; place-items: center; width: 88px; height: 64px; border-radius: 50%; background: #f2fbfb; color: #10292d; }
 .beat-bubble::after { content: ''; position: absolute; left: 6px; bottom: -6px; width: 20px; height: 20px; background: #f2fbfb; clip-path: polygon(0 100%, 30% 0, 100% 30%); }
-.beat-shout { position: absolute; left: 68%; top: 14px; transform: translateX(-50%) rotate(-6deg); font-family: var(--display); font-weight: 700; font-size: 34px; line-height: 1; color: #f2fbfb; text-shadow: 3px 3px 0 #0a2226; }
-.is-kickout .beat-shout, .is-escape .beat-shout { left: 32%; }
-.beat-belt { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); color: #f2fbfb; }
-.beat-fig.flying { bottom: 34px; }
-.beat-fig.flying.left { left: 40%; transform: translateX(-50%) rotate(-24deg); }
-.beat-fig.low { bottom: -34px; }
-.beat-fig.down.left { left: 30%; transform: translateX(-50%) rotate(-78deg); }
 .beat-table { position: absolute; left: 12%; right: 12%; bottom: 0; height: 34px; display: grid; place-items: center; background: #f2fbfb; color: #10292d; clip-path: polygon(6% 0, 94% 0, 100% 100%, 0 100%); }
 .beat-prop.low { position: absolute; left: calc(50% + 62px); bottom: 10px; color: #f2fbfb; transform: rotate(70deg); }
 /* Settings: a spotlight in the ring, a warm corridor backstage, a screen for videos, the dark before a surprise. */
@@ -1612,7 +1604,6 @@ button.beat-panel:focus-visible .beat-step { text-decoration: underline; text-un
 .beat-art.at-video .beat-fig { bottom: 12px; }
 .beat-art.at-video .beat-fig.big .avatar.portrait { width: 80px; height: 100px; box-shadow: none; }
 .beat-art.at-return { background: radial-gradient(60% 90% at 50% 100%, rgba(95, 224, 214, 0.75), rgba(16, 60, 66, 0.4) 60%, transparent), #061114; }
-.beat-art.beat-after { background: radial-gradient(circle, rgba(255, 255, 255, 0.07) 1.2px, transparent 1.7px) 0 0 / 9px 9px, linear-gradient(180deg, #46383f, #241c22); }
 .beat-art.is-betray { background: radial-gradient(circle, rgba(255, 255, 255, 0.07) 1.2px, transparent 1.7px) 0 0 / 9px 9px, linear-gradient(180deg, #5c2622, #2c1513); }
 
 .board-options { grid-row: 2; grid-column: 1 / -1; position: relative; margin-top: 14px; padding: 16px; border-radius: 12px; background: var(--panel2); display: flex; flex-direction: column; gap: 12px; }
@@ -1658,13 +1649,6 @@ button.beat-panel:focus-visible .beat-step { text-decoration: underline; text-un
 .live-strip { width: 100%; }
 @media (min-width: 721px) { .live-strip.n-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .live-strip.n-2 .beat-panel.col-2 { clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%); border-radius: 0 10px 10px 0; }
-@media (min-width: 721px) {
-  /* With an attack after the bell there is a fourth panel: two rows of two. */
-  .live-strip.n-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 6px; }
-  .live-strip.n-4 .beat-panel.col-2 { clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%); border-radius: 0 10px 10px 0; }
-  .live-strip.n-4 .beat-panel.col-3 { grid-row: 2; grid-column: 1; margin-left: 0; border-radius: 10px 0 0 10px; clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%); }
-  .live-strip.n-4 .beat-panel.col-4 { grid-row: 2; grid-column: 2; }
-}
 .live-strip .beat-panel { min-height: 268px; }
 .live-strip .beat-panel.wait { background: var(--bg2); }
 .live-strip .beat-panel.in > * { animation: beat-in 260ms var(--ease-out) both; }
@@ -1704,7 +1688,7 @@ button.beat-panel:focus-visible .beat-step { text-decoration: underline; text-un
   .ss-stage.cast .ss-side { flex: 1 1 150px; min-width: 0; flex-direction: column; align-items: flex-start; gap: 6px; padding: 8px 10px; }
   .ss-stage.cast .ss-side-label { max-width: none; }
   .ss-stage.cast .ss-banner { max-width: 84px; font-size: 13px; }
-  .col-1 { order: 1; } .col-2 { order: 3; } .col-3 { order: 5; } .col-4 { order: 7; }
+  .col-1 { order: 1; } .col-2 { order: 3; } .col-3 { order: 5; }
   .board-options.for-open { order: 2; } .board-options.for-about { order: 4; } .board-options.for-end { order: 6; }
 }
 .ss-script { flex-basis: 100%; display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }

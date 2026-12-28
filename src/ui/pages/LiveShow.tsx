@@ -6,7 +6,7 @@ import { Avatar } from '../art';
 import { CountScore, Score } from '../components';
 import { celebrate, useVersusEntrance } from '../motion';
 import { PostCard } from '../PostCard';
-import { BeatArt, MatchArt } from '../BeatPanel';
+import { BeatArt } from '../BeatPanel';
 import { Linked } from '../links';
 
 const FINISH_TEXT: Record<string, string> = {
@@ -27,7 +27,7 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
   const ev = world.events[id];
   const [idx, setIdx] = useState(0);
   const [revealed, setRevealed] = useState(false);
-  // Everything plays panel by panel.
+  // Talking segments play panel by panel.
   const [shown, setShown] = useState(1);
   const [after, setAfter] = useState(false);
   const stageRef = useRef<HTMLElement>(null);
@@ -41,7 +41,7 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
   useEffect(() => {
     setRevealed(false);
     setShown(1);
-    const n = (res?.segments[idx]?.beats ?? res?.segments[idx]?.match)?.length ?? 0;
+    const n = res?.segments[idx]?.beats?.length ?? 0;
     if (reducedMotion()) { const t = setTimeout(() => setRevealed(true), 300); return () => clearTimeout(t); }
     const ts = Array.from({ length: Math.max(0, n - 1) }, (_, i) => setTimeout(() => setShown(i + 2), (i + 1) * BEAT_MS));
     ts.push(setTimeout(() => setRevealed(true), n ? n * BEAT_MS : 1500));
@@ -84,9 +84,10 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
   const cast = seg.kind === 'match' ? undefined : castOf(seg);
   const twoSided = Boolean(cast?.b.length);
   const groups = seg.kind === 'match' ? seg.sides : twoSided ? [cast!.a, cast!.b] : [seg.participants];
-  const strip: Panel[] | undefined = seg.kind === 'match'
-    ? sr.match?.map((b) => ({ key: b.beat, text: b.text, score: b.score, art: <MatchArt world={world} b={b} belt={Boolean(seg.titleId)} /> }))
-    : seg.beats && sr.beats?.length ? sr.beats.map((b) => ({ key: b.beat, text: b.text, score: b.score, art: <BeatArt world={world} seg={seg} beat={b.beat} /> })) : undefined;
+  const strip: Panel[] | undefined = seg.kind !== 'match' && seg.beats && sr.beats?.length
+    ? sr.beats.map((b) => ({ key: b.beat, text: b.text, score: b.score, art: <BeatArt world={world} seg={seg} beat={b.beat} /> })) : undefined;
+  // A match is two corners and a result: how it ended, and whatever came after the bell. The report tells the rest.
+  const story = sr.match?.filter((b) => b.beat === 'finish' || b.beat === 'after').map((b) => b.text) ?? sr.story;
   const posts = revealed ? postsForSegment(world, seg.id) : [];
   const waits = Boolean(ev.taped);
   // Matches have a winner. Segments don't: in a sneak attack the victims are marked instead.
@@ -127,7 +128,7 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
           {strip && <LiveStrip beats={strip} shown={revealed ? strip.length : shown} />}
           {strip && revealed && (
             <ul className="live-pops">
-              {[...new Set([...participantsOf(seg), ...(sr.after ? [...sr.after.by, ...sr.after.save] : [])])].slice(0, 10).map((wid) => world.wrestlers[wid]).filter(Boolean).map((w) => (
+              {participantsOf(seg).slice(0, 10).map((wid) => world.wrestlers[wid]).filter(Boolean).map((w) => (
                 <li key={w.id}><Avatar w={w} size={28} /><span className="ss-name">{w.name}</span><PopChange d={sr.popularityChanges[w.id]} /></li>
               ))}
             </ul>
@@ -164,8 +165,8 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
                     : seg.finish === 'draw' ? 'Draw' : 'No winner'}
                 </p>
               )}
-              {sr.story && sr.story.length > 0 && (
-                <div className="live-story">{sr.story.map((line, i) => <p key={i} style={{ '--i': i } as CSSProperties}><Linked text={line} /></p>)}</div>
+              {story && story.length > 0 && (
+                <div className="live-story">{story.map((line, i) => <p key={i} style={{ '--i': i } as CSSProperties}><Linked text={line} /></p>)}</div>
               )}
               <div className="live-rating">{seg.kind === 'match' && <span className="live-stars">{starsLabel(sr.rating)}</span>}<CountScore value={sr.rating} /></div>
               {special.map((n) => <p key={n} className={`live-note ${n.startsWith('Feud heat') || n.startsWith('The attack after') ? (n.includes('eat +') ? 'pos' : 'neg') : good(n) ? 'gold' : 'neg'}`}><Linked text={n} /></p>)}
