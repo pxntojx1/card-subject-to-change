@@ -188,7 +188,7 @@ export function StorylinesPanel({ world, refresh, go }: Pick<GameCtx, 'world' | 
               <span>{link(f.sideA)} <span className="muted">vs</span> {link(f.sideB)}</span>
               <span className="small muted">{f.titleId && world.titles[f.titleId] ? <span className="gold"><TLink id={f.titleId} />, </span> : null}since {formatDate(world.startDate, f.startDay, false)}</span>
             </span>
-            <span className="feud-heat"><Bar value={f.heat} /><span className="small">heat {Math.round(f.heat)}</span></span>
+            <span className="feud-heat" title="A feud loses 10% of its heat every week you run a show. Weeks without one don't count."><Bar value={f.heat} /><span className="small">heat {Math.round(f.heat)}</span></span>
             <span className="feud-actions">
               {(() => {
                 const b = bookedBlowoff(world, f);

@@ -1,4 +1,4 @@
-import { eventsOf, isOpen, nightOf } from './eventindex';
+import { eventsOf, isOpen, nightOf, showsRan } from './eventindex';
 import type { Feud, MatchSegment, MatchType, PendingMatch, ScheduledEvent, Segment, TalkSegment, World, Wrestler } from './types';
 import { addInbox } from './inbox';
 import { Rng, hashString } from './rng';
@@ -145,6 +145,8 @@ export function dailyPendingMatches(world: World) {
     // Nobody blames you for an injury: the promise waits until they're back.
     const hurt = Math.max(0, ...p.sides.flat().map((id) => world.wrestlers[id].injuredUntil ?? 0));
     if (hurt >= world.day) { p.deadline = hurt + 14; return true; }
+    // With no show since the promise, there was nowhere to keep it.
+    if (!showsRan(world, p.promotionId, PENDING_GRACE).length) { p.deadline = world.day + 7; return true; }
     // Someone who left can't keep it for you.
     if (p.sides.flat().some((id) => !worksFor(world.wrestlers[id], p.promotionId))) return false;
     const promo = world.promotions[p.promotionId];

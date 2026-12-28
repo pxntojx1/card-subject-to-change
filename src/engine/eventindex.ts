@@ -94,6 +94,10 @@ export function eventsBetween(world: World, from: number, to = Infinity): Schedu
   return out;
 }
 
+/** The shows fans of a promotion got to see in the last few days, today included. */
+export const showsRan = (world: World, promotionId: string, days: number): ScheduledEvent[] =>
+  eventsBetween(world, world.day - days + 1, world.day).filter((e) => e.promotionId === promotionId && e.kind !== 'taping' && Boolean(e.result));
+
 /** The last few finished episodes of a show, newest first. */
 export function lastEpisodes(world: World, templateId: string, n: number): ScheduledEvent[] {
   // Moved shows can sit a little out of order, so sort a tail that's long enough to cover them.
