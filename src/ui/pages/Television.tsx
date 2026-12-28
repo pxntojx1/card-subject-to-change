@@ -11,7 +11,7 @@ import { TvDealDialog } from '../TvDealDialog';
 export function TelevisionPage({ world, refresh }: GameCtx) {
   const me = world.promotions[world.playerPromotionId];
   const mine = Object.values(world.tvContracts).filter((c) => c.promotionId === me.id && c.endDay >= world.day);
-  const weekly = me.shows.filter((s) => s.kind === 'weekly_tv' || s.kind === 'special');
+  const weekly = me.shows.filter((s) => s.frequency !== 'once' && (s.kind === 'weekly_tv' || s.kind === 'special'));
   const [shopping, setShopping] = useState<ShowTemplate | null>(null);
 
   return (

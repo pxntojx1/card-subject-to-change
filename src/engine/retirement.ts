@@ -65,7 +65,7 @@ export function retireWrestler(world: World, w: Wrestler, ev?: ScheduledEvent) {
   for (const t of teamsOf(world, w.id)) removeFromTeam(world, t, w.id, `${w.name} retired.`);
   for (const f of Object.values(world.feuds)) if (!f.endedDay && (f.sideA.includes(w.id) || f.sideB.includes(w.id))) f.endedDay = world.day;
   for (const e of eventsBetween(world, world.day)) {
-    if (e.result || !e.card || e === ev) continue;
+    if (e.result || e.taped || !e.card || e === ev) continue;
     e.card = e.card.filter((s) => !participantsOf(s).includes(w.id));
   }
   delete w.contract;

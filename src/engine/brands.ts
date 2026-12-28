@@ -1,6 +1,7 @@
 // Brands: one company, separate rosters. Each weekly show can belong to a brand, and so can a
 // title. Wrestlers are split between brands in a draft; specials (and unbranded shows) use everyone.
 
+import { nightOf } from './eventindex';
 import type { ScheduledEvent, World, Wrestler } from './types';
 import { Rng, hashString } from './rng';
 import { availableRoster } from './booking';
@@ -36,7 +37,7 @@ export function onBrand(world: World, w: Wrestler, ev: Pick<ScheduledEvent, 'pro
 
 /** Who the AI can book on this show: its brand plus the unassigned, or everyone if that's too few. */
 export function rosterForEvent(world: World, ev: ScheduledEvent): Wrestler[] {
-  const all = availableRoster(world, ev.promotionId, ev.day);
+  const all = availableRoster(world, ev.promotionId, nightOf(ev));
   if (!brandOfEvent(world, ev)) return all;
   const mine = all.filter((w) => onBrand(world, w, ev));
   return mine.length >= 8 ? mine : all;

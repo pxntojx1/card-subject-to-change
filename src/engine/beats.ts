@@ -9,7 +9,7 @@
 // raise the stakes and it feels like a story.
 
 import { findFeud } from './booking';
-import { eventsBetween } from './eventindex';
+import { eventsBetween, isOpen, nightOf } from './eventindex';
 import { matchupKey } from './matchups';
 import { relation } from './relationships';
 import { sideName } from './teams';
@@ -154,7 +154,7 @@ const promoSkill = (a: Attributes) => 0.45 * a.mic + 0.35 * a.charisma + 0.2 * a
 export function bookedBetween(world: World, promotionId: string, a: string[], b: string[], day: number, skipSeg?: string) {
   if (!a.length) return undefined;
   for (const ev of eventsBetween(world, day, day + 42)) {
-    if (ev.promotionId !== promotionId || ev.result) continue;
+    if (ev.promotionId !== promotionId || !isOpen(ev)) continue;
     const seg = ev.card?.find((s): s is MatchSegment => s.kind === 'match' && s.id !== skipSeg
       && s.sides.some((x) => x.some((id) => a.includes(id)))
       && (!b.length || s.sides.some((x) => x.some((id) => b.includes(id)) && !x.some((id) => a.includes(id)))));
@@ -482,9 +482,9 @@ const CROWD = 0.42;
  *   Each beat scores (1-c)·skill + c·crowd + fit; they add up 25/40/35 (an ambush or a video
  *   shifts the weight), then the feud's memory, a length penalty and a little luck.
  */
-export function rateBeats(world: World, seg: TalkSegment, ev: Pick<ScheduledEvent, 'day' | 'promotionId' | 'region'>, rng: Rng, voice: (w: Wrestler) => Wrestler = (w) => w) {
-  const b = ensureBeats(world, seg, ev.promotionId, ev.day);
-  const x = factsOf(world, seg, ev.promotionId, ev.day);
+export function rateBeats(world: World, seg: TalkSegment, ev: Pick<ScheduledEvent, 'promotionId' | 'day' | 'night' | 'region'>, rng: Rng, voice: (w: Wrestler) => Wrestler = (w) => w) {
+  const b = ensureBeats(world, seg, ev.promotionId, nightOf(ev));
+  const x = factsOf(world, seg, ev.promotionId, nightOf(ev));
   const talkers = new Map([...x.a, ...x.b, ...x.savers].map((w) => [w.id, voice(w)]));
   const v = (ws: Wrestler[]) => ws.map((w) => talkers.get(w.id)!);
   const all = [...x.a, ...x.b, ...x.savers];
@@ -524,7 +524,7 @@ export function rateBeats(world: World, seg: TalkSegment, ev: Pick<ScheduledEven
   const w = b.open === 'ambush' ? { open: 0.4, about: 0.12, end: 0.48 } : b.open === 'video' ? { open: 0.4, about: 0.5, end: 0.1 } : b.open === 'return' ? { open: 0.5, about: 0.2, end: 0.3 } : { open: 0.25, about: 0.4, end: 0.35 };
   const s = { open: score('open'), about: score('about'), end: score('end') };
   const contrast = x.a.length && x.b.length && x.a[0].alignment !== x.b[0].alignment && [x.a[0].alignment, x.b[0].alignment].every((k) => k !== 'tweener') ? 2 : 0;
-  const story = storyFit(world, seg, ev.day);
+  const story = storyFit(world, seg, nightOf(ev));
 
   const [lo, hi] = idealMinutes(b);
   let length = 0;

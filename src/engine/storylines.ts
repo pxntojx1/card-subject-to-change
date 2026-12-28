@@ -7,6 +7,7 @@
 // starts, a rematch gets ordered). Leave a phase hanging for weeks and the fans drift
 // away; if their interest runs out, the story is dropped.
 
+import { nightOf } from './eventindex';
 import { addInbox } from './inbox';
 import { ageOf, personalityOf } from './people';
 import { popularityIn } from './ratings/wrestler';
@@ -554,7 +555,7 @@ export function beatSegment(world: World, s: Storyline, ev: ScheduledEvent, used
   const id = s.phases[s.phase];
   if (!id) return 'This story is over.';
   const need = PHASES[id].need;
-  const pool = rosterForEvent(world, ev).filter((w) => !isInjured(w, ev.day));
+  const pool = rosterForEvent(world, ev).filter((w) => !isInjured(w, nightOf(ev)));
   const ok = (wid: string) => pool.some((w) => w.id === wid);
   const pick = (r: string, n = 1) => members(world, s, r).filter(ok).slice(0, n);
   const one = (r: string) => pick(r)[0];
@@ -622,6 +623,7 @@ export function beatSegment(world: World, s: Storyline, ev: ScheduledEvent, used
 /** Put the current phase on an upcoming show: before the main event. */
 export function bookBeat(world: World, s: Storyline, ev: ScheduledEvent): string | undefined {
   if (ev.result) return 'That show already happened.';
+  if (ev.taped) return 'That episode is already recorded.';
   const card = (ev.card ??= []);
   if (card.some((seg) => delivers(world, s, PHASES[s.phases[s.phase]].need, seg))) return 'That show already has it.';
   const used = new Set(card.flatMap((x) => (x.kind === 'match' ? x.sides.flat() : x.participants)));

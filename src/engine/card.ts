@@ -1,4 +1,4 @@
-import { eventsOf } from './eventindex';
+import { eventsOf, isOpen, nightOf } from './eventindex';
 import { outLabel } from './incidents';
 import { brandOf, brandOfEvent, onBrand } from './brands';
 import { aggravationChance, hurtCopy, hurtPenalty, injurySeverity, isInjured } from './hurt';
@@ -28,6 +28,7 @@ import { clamp, mean, newId, round1 } from './util';
 import { inRingRating, popularityIn } from './ratings/wrestler';
 import { bookedElsewhere, worksFor } from './deals';
 import { creativeIssues } from './clauses';
+import { championFor, matchesThatNight, tiredCrowd } from './tapings';
 
 /**
  * Card building helpers for the booking screen: new segments, validation and
@@ -139,7 +140,7 @@ export function estimateSegment(world: World, ev: ScheduledEvent, seg: Segment, 
     const healthy = seg.sides.map((s) => s.map((id) => world.wrestlers[id]));
     // Anyone working hurt performs below their best.
     const sides = healthy.map((s) => s.map((w) => {
-      const sev = injurySeverity(w, ev.day);
+      const sev = injurySeverity(w, nightOf(ev));
       return sev ? hurtCopy(w, hurtPenalty(sev, seg.minutes, seg.protect?.includes(w.id) ?? false)) : w;
     }));
     const feud = seg.feudId ? world.feuds[seg.feudId] : findFeud(world, seg.sides[0], seg.sides.slice(1).flat());
@@ -152,7 +153,7 @@ export function estimateSegment(world: World, ev: ScheduledEvent, seg: Segment, 
         repeat: rematchCheck(world, seg, feud?.heat).stale ? STALE_REPEAT : 0, aim: seg.aim,
         ...(seg.blowoff && feud ? { blowoff: { special: ev.kind === 'special' } } : {}),
       }, rng));
-    const more = matchExtras(world, ev, seg, healthy, isMain, feud);
+    const more = matchExtras(world, ev, seg, healthy, isMain, feud) - tiredCrowd(world, ev);
     const r = runs.map((x) => round1(clamp(x.rating + more))).sort((a, b) => a - b);
     const notes = [...new Set(runs.flatMap((x) => x.notes).filter((n) => !n.startsWith('An instant') && !n.includes('chemistry')))];
     return { rating: round1(mean(r)), low: r[Math.floor(RUNS * 0.1)], high: r[Math.floor(RUNS * 0.9)], notes };
@@ -163,7 +164,7 @@ export function estimateSegment(world: World, ev: ScheduledEvent, seg: Segment, 
   const flat = { normal: (m: number) => m } as unknown as Rng;
   const r = rateBeats(world, talk, ev, flat, (w) => withMouthpiece(world, w, ev.promotionId).w);
   const ps = seg.participants.map((id) => world.wrestlers[id]).filter(Boolean);
-  const rating = round1(clamp(r.rating + gimmickBonus(world, ps, true) + tasteBonus(world, ev, seg).bonus));
+  const rating = round1(clamp(r.rating + gimmickBonus(world, ps, true) + tasteBonus(world, ev, seg).bonus - tiredCrowd(world, ev)));
   return { rating, low: clamp(rating - 4), high: clamp(rating + 4), notes: r.notes };
 }
 
@@ -236,14 +237,14 @@ export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): C
         const w = world.wrestlers[r.id];
         if (!w) continue;
         if (seg.sides.flat().includes(r.id)) add('error', `${w.name} is in the match and can't also run in.`);
-        else if (isInjured(w, ev.day)) add('warning', `${w.name} is hurt and can't run in.`);
+        else if (isInjured(w, nightOf(ev))) add('warning', `${w.name} is hurt and can't run in.`);
         else if (r.side >= seg.sides.length) add('error', `${w.name} runs in for a side that isn't there.`);
       }
     }
     if (seg.kind === 'match' && seg.runIn) {
       const t = world.teams?.[seg.runIn];
       if (!t || !seg.sides.flat().some((id) => t.memberIds.includes(id))) add('error', 'The faction running in has nobody in this match.');
-      else if (!runInHelpers(world, seg, seg.runIn, ev.day).length) add('warning', `Nobody from ${t.name} is free to run in.`);
+      else if (!runInHelpers(world, seg, seg.runIn, nightOf(ev)).length) add('warning', `Nobody from ${t.name} is free to run in.`);
       else if (seg.winner === null || !seg.sides[seg.winner].some((id) => t.memberIds.includes(id))) add('warning', `${t.name} run in and still lose: it will backfire.`);
     }
     if (seg.kind === 'match' && seg.titleId) {
@@ -257,24 +258,28 @@ export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): C
       if (!w) continue;
       if (!worksFor(w, ev.promotionId)) add('error', `${w.name} is not under contract with us.`);
       else {
-        const clash = bookedElsewhere(world, id, ev.day, ev.promotionId);
+        const clash = bookedElsewhere(world, id, nightOf(ev), ev.promotionId);
         if (clash) add('error', `${w.name} is booked on ${clash.name} (${world.promotions[clash.promotionId]?.abbr ?? 'another promotion'}) that night.`);
       }
       if (!onBrand(world, w, ev)) add('warning', `${w.name} is on ${brandOf(world, w, ev.promotionId)!.name}, not ${brandOfEvent(world, ev)!.name}. Crossing brands is fine now and then.`);
       if (seg.kind === 'match' && w.managerOnly) add('error', `${w.name} works only as a manager and doesn't wrestle.`);
-      const sev = injurySeverity(w, ev.day);
+      const sev = injurySeverity(w, nightOf(ev));
       if (sev && seg.kind !== 'match') {
         // Talking is fine; a physical angle is a risk.
         if (seg.beats ? isPhysical(seg.beats) : styleOf(seg) === 'attack') add('warning', `${w.name} is injured: keep them out of the physical part.`);
-      } else if (sev === 'severe') add('error', `${w.name} has a severe injury and can't wrestle (back in ${w.injuredUntil! - ev.day} days). They can still cut a promo.`);
+      } else if (sev === 'severe') add('error', `${w.name} has a severe injury and can't wrestle (back in ${w.injuredUntil! - nightOf(ev)} days). They can still cut a promo.`);
       else if (sev && seg.kind === 'match') {
         const prot = seg.protect?.includes(id) ?? false;
         const risk = (MATCH_RISK[seg.matchType] ?? 1) * MATCH_AIMS[seg.aim ?? 'balanced'].risk;
-        const chance = Math.round(aggravationChance(w, ev.day, seg.minutes, risk, prot) * 100);
-        add('warning', `${w.name} would work hurt (${sev} injury, ${w.injuredUntil! - ev.day} days left)${prot ? ', protected' : ''}: about ${chance}% chance it gets worse, and they won't be at their best.`);
-      } else if (w.injuredUntil !== undefined && w.injuredUntil >= ev.day) add('error', `${w.name} is ${outLabel(w).toLowerCase()}.`);
+        const chance = Math.round(aggravationChance(w, nightOf(ev), seg.minutes, risk, prot) * 100);
+        add('warning', `${w.name} would work hurt (${sev} injury, ${w.injuredUntil! - nightOf(ev)} days left)${prot ? ', protected' : ''}: about ${chance}% chance it gets worse, and they won't be at their best.`);
+      } else if (w.injuredUntil !== undefined && w.injuredUntil >= nightOf(ev)) add('error', `${w.name} is ${outLabel(w).toLowerCase()}.`);
       else if (w.condition < 50) add('warning', `${w.name} is worn down (${Math.round(w.condition)}% condition): injury risk is higher.`);
       if (seg.kind === 'match' && (seen.get(id) ?? 0) > 1) add('error', `${w.name} is in more than one match.`);
+      const others = seg.kind === 'match' ? matchesThatNight(world, ev, id) : 0;
+      if (others >= 3) add('error', `${w.name} already has ${others} matches that night. Nobody can work more than three.`);
+      // Working twice at a taping is normal. A third time is asking for trouble.
+      else if (others === 2) add('warning', `${w.name} also wrestles ${others} other matches that night: each one wears them down.`);
     }
     for (const t of creativeIssues(world, ev.promotionId, seg)) add('error', t);
     if (seg.kind === 'match') {
@@ -283,7 +288,12 @@ export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): C
       if (!seg.randomWinner && seg.winner !== null && seg.winner >= seg.sides.length) add('error', 'Pick a winner.');
       if (seg.titleId) {
         const t = world.titles[seg.titleId];
-        if (t.holderIds.length && !t.holderIds.some((id) => ids.includes(id))) add('error', `The ${t.name} holder (${t.holderIds.map(name).join(' & ')}) is not in this match.`);
+        // At a taping the belt may be booked to change hands an episode earlier. Left to chance, nobody can say yet.
+        const holders = championFor(world, ev, t);
+        if (holders?.length && !holders.some((id) => ids.includes(id))) add('error', holders === t.holderIds
+          ? `The ${t.name} holder (${t.holderIds.map(name).join(' & ')}) is not in this match.`
+          : `By then the ${t.name} belongs to ${holders.map(name).join(' & ')}, who won it earlier that night and isn't in this match.`);
+        else if (!holders) add('warning', `The ${t.name} is on the line earlier that night with the winner left to chance. If the champion isn't in this match, it goes ahead without the title.`);
         if (t.retired) add('error', `The ${t.name} is retired.`);
         for (const id of ids) {
           const w = world.wrestlers[id];
@@ -310,13 +320,13 @@ export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): C
         }
       }
     } else {
-      const beats = seg.beats ?? ensureBeats(world, { ...seg }, ev.promotionId, ev.day);
+      const beats = seg.beats ?? ensureBeats(world, { ...seg }, ev.promotionId, nightOf(ev));
       const { a, b, savers } = castOf(seg);
       if (ids.length) {
         if (!a.length) add('error', 'The segment needs someone to lead it.');
         else if (needsRival(beats) && !b.length) add('error', `"${ENDINGS[beats.end].two ? ENDINGS[beats.end].label : OPENINGS[beats.open].label}" needs someone on the other side.`);
         else if (beats.end === 'save' && !savers.length) add('error', 'Pick who makes the save.');
-        else for (const why of beatWarnings(world, { ...seg, beats }, ev.promotionId, ev.day)) add('warning', why);
+        else for (const why of beatWarnings(world, { ...seg, beats }, ev.promotionId, nightOf(ev))) add('warning', why);
       }
       const [lo, hi] = idealMinutes(beats);
       if (seg.minutes > hi + 2) add('warning', `A segment like this works best at ${lo}-${hi} minutes; this one will drag.`);
@@ -356,8 +366,8 @@ export function activeFeuds(world: World, promotionId: string): Feud[] {
 /** The player's next show that hasn't happened yet. */
 export function nextPlayerShow(world: World): ScheduledEvent | undefined {
   return [...eventsOf(world, world.playerPromotionId)]
-    .filter((e) => !e.result && e.day >= world.day)
-    .sort((a, b) => a.day - b.day)[0];
+    .filter((e) => isOpen(e) && e.day >= world.day)
+    .sort((a, b) => nightOf(a) - nightOf(b) || a.day - b.day)[0];
 }
 
 /**

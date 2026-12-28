@@ -8,7 +8,7 @@
 // Talk segments also open doors: a promo or angle that lands can lead straight to a match
 // on the next show or the next special, and the player is asked whether to book it.
 
-import { eventsOf } from './eventindex';
+import { eventsOf, isOpen, nightOf } from './eventindex';
 import { setsUpMatch } from './beats';
 import { findFeud } from './booking';
 import { formatDate } from './calendar';
@@ -71,7 +71,8 @@ export const advertOf = (ev: ScheduledEvent, segId: string) => ev.adverts?.find(
 /** Why this match can't be advertised now (undefined = it can). */
 export function adProblem(world: World, ev: ScheduledEvent, seg: MatchSegment): string | undefined {
   if (ev.result) return 'The show already happened.';
-  if (ev.day <= world.day) return 'Too late: the show is today.';
+  if (ev.taped) return 'That episode is already recorded.';
+  if (nightOf(ev) <= world.day) return 'Too late: the show is today.';
   if (!filled(seg)) return 'Book both sides first.';
   const a = advertOf(ev, seg.id);
   if (a?.paid && sameSides(a.sides, seg.sides)) return 'Already advertised.';
@@ -104,7 +105,7 @@ export function advertiseMatch(world: World, ev: ScheduledEvent, seg: MatchSegme
 /** Matches on the player's later cards that this show could announce. */
 export function upcomingMatches(world: World, show: ScheduledEvent, withinDays = 42): { ev: ScheduledEvent; seg: MatchSegment }[] {
   return [...eventsOf(world, show.promotionId)]
-    .filter((e) => !e.result && e.day > show.day && e.day <= show.day + withinDays)
+    .filter((e) => isOpen(e) && e.day > show.day && e.day <= show.day + withinDays)
     .sort((a, b) => a.day - b.day)
     .flatMap((e) => (e.card ?? []).filter((s): s is MatchSegment => s.kind === 'match' && filled(s)).map((seg) => ({ ev: e, seg })));
 }
@@ -213,7 +214,7 @@ function talkSides(world: World, participants: string[], feudId?: string): strin
 /** Shows a follow-up match could go on: the next show, and the next special if it's different. */
 export function followUpShows(world: World, after: ScheduledEvent): ScheduledEvent[] {
   const later = [...eventsOf(world, after.promotionId)]
-    .filter((e) => !e.result && e.day > after.day)
+    .filter((e) => isOpen(e) && e.day > after.day)
     .sort((a, b) => a.day - b.day);
   const next = later[0];
   const special = later.find((e) => e.kind === 'special' && e.day <= after.day + 42);
@@ -229,7 +230,7 @@ export function suggestFollowUp(world: World, ev: ScheduledEvent, results: Segme
   for (const m of world.inbox) {
     if (m.answered || !m.topic?.startsWith('followup:')) continue;
     const targets = (m.actions ?? []).filter((a) => a.id.startsWith('fu_book:')).map((a) => world.events[a.id.slice(8)]);
-    if (targets.every((e) => !e || e.result)) m.answered = 'skip';
+    if (targets.every((e) => !e || !isOpen(e))) m.answered = 'skip';
   }
   // One question at a time: an unanswered one stands until the player decides.
   if (world.inbox.some((m) => m.topic?.startsWith('followup:') && !m.answered)) return;
@@ -268,7 +269,7 @@ export function answerFollowUp(world: World, topic: string, action: string): { t
   const from = world.events[fromId];
   const talk = from?.card?.find((s) => s.id === segId);
   const target = world.events[action.slice('fu_book:'.length)];
-  if (!talk || talk.kind === 'match' || !target || target.result) return { text: 'Too late: that show is gone.' };
+  if (!talk || talk.kind === 'match' || !target || !isOpen(target)) return { text: 'Too late: that show is gone.' };
   const sides = sidesFromTalk(world, talk.participants, talk.feudId);
   if (!sides) return { text: 'Things changed; there is no match to book.' };
   const seg: MatchSegment = {

@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GameCtx } from '../App';
-import { ShowsPanel } from '../ShowsPanel';
+import { ShowForm, ShowsPanel, newShow, shortDate } from '../ShowsPanel';
 import { Icon } from '../art';
 import { Stars } from '../components';
-import { dateOf, dayOf, formatDate, formatMoney, goOnHoliday, monthName, upcomingEvents } from '../../engine';
-import { contractWith } from '../../engine';
+import { contractWith, dateOf, dayOf, episodesAt, formatDate, formatMoney, goOnHoliday, isOpen, monthName, plannedDates, resultOf, upcomingEvents, type ScheduledEvent } from '../../engine';
 
 export function ShowsPage({ world, refresh }: GameCtx) {
   return <ShowsPanel world={world} refresh={refresh} />;
@@ -45,6 +44,7 @@ export function CalendarPage({ world, go, refresh }: GameCtx) {
   const [onlyMine, setOnlyMine] = useState(true);
   const [offset, setOffset] = useState(0);
   const [holiday, setHoliday] = useState(false);
+  const [adding, setAdding] = useState<number | null>(null);
   const me = world.promotions[world.playerPromotionId];
   const now = dateOf(world.startDate, world.day);
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1));
@@ -52,6 +52,17 @@ export function CalendarPage({ world, go, refresh }: GameCtx) {
   const start = firstDay - monthStart.getUTCDay(); // the Sunday on or before the 1st
   const days = Array.from({ length: 42 }, (_, i) => start + i);
   const events = Object.values(world.events).filter((e) => !onlyMine || e.promotionId === me.id);
+  const planned = plannedDates(world, days[0], days[41]);
+  const openShow = (e: ScheduledEvent) => {
+    if (resultOf(e)) go({ name: 'event', id: e.id });
+    else if (e.promotionId === me.id) go({ name: 'booking', id: e.id });
+  };
+  /** The chip's second line: what a recording means for that date. */
+  const note = (e: ScheduledEvent) => {
+    if (e.kind === 'taping') { const n = episodesAt(world, e).length; return n === 1 ? '1 episode' : `${n} episodes`; }
+    if (e.taped) return 'Recorded';
+    return e.night !== undefined && !e.result ? `Tapes ${shortDate(world, e.night)}` : '';
+  };
   // Deals that run out: our wrestlers' contracts and our TV deals.
   const endings = new Map<number, { label: string; id?: string; kind: 'contract' | 'tv' }[]>();
   const add = (d: number, x: { label: string; id?: string; kind: 'contract' | 'tv' }) => endings.set(d, [...(endings.get(d) ?? []), x]);
@@ -82,15 +93,31 @@ export function CalendarPage({ world, go, refresh }: GameCtx) {
           const evs = events.filter((e) => e.day === d);
           const date = dateOf(world.startDate, d);
           const other = date.getUTCMonth() !== monthStart.getUTCMonth();
+          const free = d >= world.day;
           return (
-            <div key={d} className={`cal-day ${d === world.day ? 'today' : ''} ${d < world.day ? 'past' : ''} ${other ? 'other-month' : ''}`}>
-              <div className="cal-date">{date.getUTCDate() === 1 ? `${monthName(date.getUTCMonth()).slice(0, 3)} 1` : date.getUTCDate()}</div>
-              {evs.map((e) => (
-                <div key={e.id} className={`cal-ev kind-${e.kind} ${e.flagship ? 'flagship' : ''} ${e.promotionId === me.id ? 'mine' : ''}`}
-                  title={`${e.name}, ${formatDate(world.startDate, e.day)}`}
-                  onClick={() => e.result ? go({ name: 'event', id: e.id }) : e.promotionId === me.id && go({ name: 'booking', id: e.id })}>
-                  {onlyMine ? '' : `${world.promotions[e.promotionId].abbr} `}{e.name.replace(world.promotions[e.promotionId].abbr + ' ', '')}
-                  {e.result && <span className="cal-rating">{Math.round(e.result.rating)}</span>}
+            // Any empty spot of a day works; the button in its corner is there for the keyboard and screen readers.
+            <div key={d} className={`cal-day ${d === world.day ? 'today' : ''} ${d < world.day ? 'past' : ''} ${other ? 'other-month' : ''} ${free ? 'can-add' : ''}`}
+              onClick={free ? (e) => { if (!(e.target as HTMLElement).closest('button')) setAdding(d); } : undefined}>
+              <div className="cal-date">
+                <span>{date.getUTCDate() === 1 ? `${monthName(date.getUTCMonth()).slice(0, 3)} 1` : date.getUTCDate()}</span>
+                {free && <button className="cal-add" aria-label={`Add an event on ${formatDate(world.startDate, d)}`} title="Add an event" onClick={() => setAdding(d)}><Icon name="plus" size={14} /></button>}
+              </div>
+              {evs.map((e) => {
+                const r = resultOf(e);
+                const extra = note(e);
+                const inside = <>
+                  <span>{onlyMine ? '' : `${world.promotions[e.promotionId].abbr} `}{e.name.replace(world.promotions[e.promotionId].abbr + ' ', '')}{extra && <span className="cal-note">{extra}</span>}</span>
+                  {r && <span className="cal-rating">{Math.round(r.rating)}</span>}
+                </>;
+                const cls = `cal-ev kind-${e.kind} ${e.flagship ? 'flagship' : ''} ${e.promotionId === me.id ? 'mine' : ''}`;
+                const title = `${e.name}, ${formatDate(world.startDate, e.day)}${extra ? `. ${extra}` : ''}`;
+                return r || e.promotionId === me.id
+                  ? <button key={e.id} className={cls} title={title} onClick={() => openShow(e)}>{inside}</button>
+                  : <div key={e.id} className={cls} title={title}>{inside}</div>;
+              })}
+              {planned.filter((x) => x.day === d).map((x) => (
+                <div key={x.show.id} className={`cal-ev planned kind-${x.show.kind} ${x.show.flagship ? 'flagship' : ''}`} title={`${x.show.name}, planned`}>
+                  <span>{onlyMine ? '' : `${me.abbr} `}{x.show.name.replace(me.abbr + ' ', '')}</span>
                 </div>
               ))}
               {(endings.get(d) ?? []).map((x, i) => (
@@ -103,14 +130,28 @@ export function CalendarPage({ world, go, refresh }: GameCtx) {
           );
         })}
       </div>
-      <p className="muted small">When two of your shows fall on the same day, the bigger one runs: a yearly event beats a monthly special, which beats a weekly show.</p>
+      <p className="muted small">Click a day to add an event. Your weekly shows and specials go on the calendar by themselves, and you can book them eight weeks ahead; the faded ones are planned further out. You run one show a night: a one-off or yearly event takes the date from a monthly special, and a monthly special from a weekly show.</p>
+      {adding !== null && <AddShowDialog world={world} day={adding} onClose={() => setAdding(null)} onDone={() => { setAdding(null); refresh(); }} />}
       {holiday && <HolidayDialog world={world} onClose={() => setHoliday(false)} onGo={(until) => { goOnHoliday(world, until); setHoliday(false); refresh(); go({ name: 'inbox' }); }} />}
     </div>
   );
 }
 
+/** A new event on the day the player clicked. */
+function AddShowDialog({ world, day, onClose, onDone }: { world: GameCtx['world']; day: number; onClose: () => void; onDone: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const before = useRef(world.promotions[world.playerPromotionId].shows.length);
+  useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); }, []);
+  return (
+    <dialog ref={ref} className="seg-dialog nego add-show" aria-labelledby="add-title" onCancel={(e) => { e.preventDefault(); onClose(); }}>
+      <h2 id="add-title">New event</h2>
+      <ShowForm world={world} preset={newShow(world, day)} onDone={() => (world.promotions[world.playerPromotionId].shows.length > before.current ? onDone() : onClose())} />
+    </dialog>
+  );
+}
+
 function HolidayDialog({ world, onClose, onGo }: { world: GameCtx['world']; onClose: () => void; onGo: (untilDay: number) => void }) {
-  const special = upcomingEvents(world, world.playerPromotionId, 120).find((e) => e.kind === 'special' && !e.result);
+  const special = upcomingEvents(world, world.playerPromotionId, 120).find((e) => e.kind === 'special' && isOpen(e));
   const options: [string, number][] = [['One week', world.day + 7], ['Two weeks', world.day + 14], ['Four weeks', world.day + 28]];
   if (special) options.push([`Until ${special.name} (you book that one)`, special.day]);
   const [pick, setPick] = useState(0);

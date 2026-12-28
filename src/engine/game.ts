@@ -1,3 +1,4 @@
+import { isOpen } from './eventindex';
 import { dailyPendingMatches } from './segments';
 import { ensureMasks } from './stakes';
 import { ensureGimmicks, weeklyGimmicks } from './gimmicks';
@@ -20,7 +21,7 @@ import { aiRatingsWar, recordRatingsWar } from './ratingswar';
 import { afterTvShow } from './tvdeals';
 import { dailyProgression, ensureBoard, weeklyProgression } from './progression';
 import { dailyPosts, postsForShow } from './social';
-import type { World } from './types';
+import type { ScheduledEvent, World } from './types';
 import { Rng } from './rng';
 import { ROSTER_SEED, generateWorld, type NewWorldOptions } from './generate/world';
 import { defaultDatabase, defaultPromotions } from './db/defaults';
@@ -44,6 +45,9 @@ import { weeklyGrowth } from './growth';
 import { DUTIES, assistantDay, emptyLog, logText, noteRosterSize, standingDuties, type AssistantLog } from './assistant';
 import { ensurePromotionHistory, recordPromotionHistory } from './promohistory';
 import { contractsOf, worksFor } from './deals';
+import { dropPastShows } from './shows';
+import { airEpisode, runTaping } from './tapingnight';
+import { episodesAt } from './tapings';
 import { weeklyClauses } from './clauses';
 import { weeklyManagers } from './managers';
 
@@ -123,18 +127,22 @@ export function advanceDay(world: World, opts: AdvanceOptions = {}): AdvanceResu
     if (!opts.autoBookPlayer) return { status: 'press', pressId: c.id };
     delegatePress(world, c.id);
   }
-  const today = eventsOn(world, world.day).filter((e) => !e.result);
+  // A taping runs before anything airs: it may be recording tonight's own episode.
+  const today = eventsOn(world, world.day).filter((e) => !e.result).sort((a, b) => Number(b.kind === 'taping') - Number(a.kind === 'taping'));
   if (!opts.autoBookPlayer) {
-    const unbooked = today.find((e) => e.promotionId === world.playerPromotionId && (!e.card?.length || e.card.some(isEmptySegment)));
+    const unbooked = cardsTonight(world).find((e) => !e.card?.length || e.card.some(isEmptySegment));
     if (unbooked) return { status: 'needs_booking', eventId: unbooked.id };
   }
 
   const rng = new Rng(world.rngState);
   const simulated: string[] = [];
   for (const ev of today) {
-    runEvent(world, ev, rng);
+    if (ev.kind === 'taping') runTaping(world, ev, rng);
+    else if (ev.taped) airEpisode(world, ev, rng);
+    else runEvent(world, ev, rng);
     postsForShow(world, ev);
-    afterShowPress(world, ev);
+    // Reporters already had their say the night it was recorded.
+    if (!ev.tapedAt) afterShowPress(world, ev);
     afterTvShow(world, ev);
     simulated.push(ev.id);
   }
@@ -143,9 +151,17 @@ export function advanceDay(world: World, opts: AdvanceOptions = {}): AdvanceResu
   if (opts.holidayLog) assistantDay(world, new Set(DUTIES.map(([d]) => d)), opts.holidayLog, false);
   else assistantDay(world, standingDuties(world), emptyLog(), true);
   world.day++;
+  dropPastShows(world);
   ensureSchedule(world);
   world.rngState = rng.state;
   return { status: 'advanced', simulated };
+}
+
+/** The player's cards that are wrestled today: tonight's show, or every episode of tonight's taping. */
+export function cardsTonight(world: World): ScheduledEvent[] {
+  return eventsOn(world, world.day)
+    .filter((e) => e.promotionId === world.playerPromotionId && !e.result)
+    .flatMap((e) => (e.kind === 'taping' ? episodesAt(world, e) : isOpen(e) && !e.tapedAt ? [e] : []));
 }
 
 /** Advance until a stop condition or N days. */

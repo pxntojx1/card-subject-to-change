@@ -122,4 +122,115 @@ Between days|Entre un día y otro
 The day's posts|Las publicaciones del día
 Just the date|Solo la fecha
 What you see each time you press Advance.|Lo que ves cada vez que pulsas Avanzar.
+TV taping|Grabación de TV
+Just this once|Solo una vez
+Show to record|Show a grabar
+Episodes|Episodios
+All until the next taping|Todos hasta la siguiente grabación
+Add event|Añadir evento
+Schedule the taping|Programar la grabación
+New event|Nuevo evento
+Add an event|Añadir un evento
+Add an event on {a:t}|Añadir un evento el {a}
+It costs about|Cuesta unos
+Records|Graba
+No date yet|Sin fecha
+It records 1 episode of {a}, to air on {b:t}.|Graba 1 episodio de {a}, que sale el {b}.
+It records {n} episodes of {a}, to air on {b:t}.|Graba {n} episodios de {a}, que salen el {b}.
+The first one records 1 episode of {a}, to air on {b:t}.|La primera graba 1 episodio de {a}, que sale el {b}.
+The first one records {n} episodes of {a}, to air on {b:t}.|La primera graba {n} episodios de {a}, que salen el {b}.
+The whole night costs about {a}. Those episodes on nights of their own cost about {b}. Wrestlers paid per appearance are paid once.|La noche completa cuesta unos {a}. Esos episodios, cada uno en su noche, cuestan unos {b}. A los luchadores que cobran por aparición se les paga una sola vez.
+In return you sell tickets for one night, the crowd gets tired in the last hours, spoilers cost some viewers, and a recorded card can't change.|A cambio vendes entradas de una sola noche, el público se cansa en las últimas horas, los spoilers te quitan algunos espectadores y una cartelera grabada ya no se puede cambiar.
+{a} gives up its date on {b:t}: you run one show a night, and the bigger one stays.|{a} cede su fecha del {b}: haces un show por noche y se queda el más grande.
+{a} gives up {b} dates in the next eight weeks: you run one show a night, and the bigger one stays.|{a} cede {b} fechas en las próximas ocho semanas: haces un show por noche y se queda el más grande.
+A new date takes the card with it.|Si cambias la fecha, la cartelera se va con el show.
+Cancel taping|Cancelar grabación
+Cancel this show and its tapings?|¿Cancelar este show y sus grabaciones?
+The episode you recorded won't air.|El episodio que grabaste no saldrá al aire.
+The {a} episodes you recorded won't air.|Los {a} episodios que grabaste no saldrán al aire.
+1 episode|1 episodio
+{n} episodes|{n} episodios
+Pick a date.|Elige una fecha.
+That day has already gone by.|Ese día ya pasó.
+{a} already ran that day.|{a} ya se celebró ese día.
+{a} already has that date.|{a} ya tiene esa fecha.
+A taping records a weekly TV show. Create one first.|Una grabación registra un show semanal de TV. Crea uno primero.
+A taping runs once or once a month.|Una grabación se hace una sola vez o una vez al mes.
+Pick how many episodes to record.|Elige cuántos episodios grabar.
+One night fits {a} to {b} episodes of {c}.|En una noche caben de {a} a {b} episodios de {c}.
+{a} records this show every week. Cancel the taping first.|{a} graba este show. Cancela primero la grabación.
+A TV show needs a regular night. Make this a special event or a house show.|Un show de TV necesita una noche fija. Haz un evento especial o un show en vivo.
+Another taping already records those episodes.|Otra grabación ya registra esos episodios.
+{a} on {b:t} is already recorded and airs that night. Pick another date.|{a} del {b} ya está grabado y sale esa noche. Elige otra fecha.
+{a} on {b:t} already has a card. Clear it first, or pick another date.|{a} del {b} ya tiene cartelera. Vacíala primero o elige otra fecha.
+You need at least one regular show.|Necesitas al menos un show fijo.
+Create a new show for that.|Crea un show nuevo para eso.
+Recorded|Grabado
+Recording|Grabando
+Tapes {a:t}|Se graba el {a}
+{a}, planned|{a}, previsto
+Click a day to add an event. Your weekly shows and specials go on the calendar by themselves, and you can book them eight weeks ahead; the faded ones are planned further out. You run one show a night: a one-off or yearly event takes the date from a monthly special, and a monthly special from a weekly show.|Toca un día para añadir un evento. Tus shows semanales y especiales entran solos al calendario y puedes armarlos con ocho semanas de antelación; los atenuados están previstos para más adelante. Haces un show por noche: un evento único o anual le quita la fecha a un especial mensual, y un especial mensual a un show semanal.
+Special event (PPV)|Evento especial (PPV)
+Tonight you record 1 episode.|Esta noche grabas 1 episodio.
+Tonight you record 1 episode. {a:t}|Esta noche grabas 1 episodio. {a}
+On {b:t} you record 1 episode.|El {b} grabas 1 episodio.
+On {b:t} you record 1 episode. {a:t}|El {b} grabas 1 episodio. {a}
+Card ready|Cartelera lista
+Tonight you record {n} episodes, one after another. {a:t}|Esta noche grabas {n} episodios seguidos. {a}
+Tonight you record {n} episodes, one after another.|Esta noche grabas {n} episodios seguidos.
+On {b:t} you record {n} episodes, one after another. {a:t}|El {b} grabas {n} episodios seguidos. {a}
+On {b:t} you record {n} episodes, one after another.|El {b} grabas {n} episodios seguidos.
+None of the cards is ready yet.|Ninguna cartelera está lista todavía.
+{a} of {b} cards ready.|{a} de {b} carteleras listas.
+Assistant: fill every card|Asistente: llenar todas las carteleras
+Run the taping|Empezar la grabación
+Every episode needs a card first|Primero cada episodio necesita su cartelera
+Needs a fix|Por corregir
+The crowd will be tired by this episode: every segment loses about {a}.|El público llegará cansado a este episodio: cada segmento pierde unos {a}.
+This episode was recorded on {a:t}, so its card can't change. It airs on {b:t}.|Este episodio se grabó el {a}, así que su cartelera ya no cambia. Sale el {b}.
+airs tonight|sale esta noche
+{a} airs tonight|{a} sale esta noche
+Already recorded: there's nothing to book|Ya está grabado: no hay nada que armar
+Recorded at {a}, airs {b:t}|Se graba en {a}, sale el {b}
+recorded {a:t}|se graba el {a}
+The fans at home see this on {a:t}. That's when they'll talk about it.|El público en casa lo verá el {a}. Entonces empezarán los comentarios.
+Episode {a} of {b} at {c}, {d:t}. Airs {e:t}.|Episodio {a} de {b} en {c}, {d}. Sale el {e}.
+Next episode|Siguiente episodio
+Report of the night|Informe de la noche
+Report of this episode|Informe de este episodio
+Recorded on {a:t}. It airs on {b:t}: until then nothing here counts for the fans at home.|Grabado el {a}. Sale el {b}: hasta entonces, nada de esto cuenta para el público en casa.
+Recorded on {a:t}.|Grabado el {a}.
+Tickets and costs|Entradas y gastos
+In the report of the night|En el informe de la noche
+Lost to spoilers|Perdido por spoilers
+Airs {a:t}|Sale el {a}
+-{a}% of the viewers|-{a}% de los espectadores
+-{a}% of the crowd|-{a}% del público
+Too many shows|Demasiados shows
+Tired crowd|Público cansado
+Episodes recorded|Episodios grabados
+Airs|Sale
+Best segment|Mejor segmento
+Aired|Emitido
+Popularity, viewers and the TV fee of each episode count on the day it airs.|La popularidad, la audiencia y el pago de la TV de cada episodio cuentan el día que sale.
+records|graba
+{a} episodes at {b} have an empty card.|{a} episodios de {b} tienen la cartelera vacía.
+By then the {a} belongs to {b}, who won it earlier that night and isn't in this match.|Para entonces el {a} es de {b}, que lo ganó antes esa misma noche y no está en esta lucha.
+The {a} is on the line earlier that night with the winner left to chance. If the champion isn't in this match, it goes ahead without the title.|El {a} se disputa antes esa misma noche con el ganador al azar. Si el campeón no está en esta lucha, se hará sin el título en juego.
+{a} already has {b} matches that night. Nobody can work more than three.|{a} ya tiene {b} luchas esa noche. Nadie aguanta más de tres.
+{a} also wrestles {b} other matches that night: each one wears them down.|{a} también tiene otras {b} luchas esa noche: cada una le desgasta.
+That episode is already recorded.|Ese episodio ya está grabado.
+{a}: {n} episodes recorded|{a}: {n} episodios grabados
+{a}: 1 episodes recorded|{a}: 1 episodio grabado
+{a}, {b:t}: the {c} had just changed hands, so {d} went ahead without it.|{a}, {b}: el {c} acababa de cambiar de manos, así que {d} se hizo sin el título en juego.
+{a}, {b:t}: {c:t} couldn't go ahead and was replaced.|{a}, {b}: {c} no se pudo hacer y se cambió por otra cosa.
+the segment with {a}|el segmento con {a}
+{a:t} · Recorded {b:t} at {c}|{a} · Grabado el {b} en {c}
+{a:t} · Recorded {b:t}|{a} · Grabado el {b}
+{a} has no TV deal, so nobody at home saw it.|{a} no tiene contrato de TV, así que nadie lo vio en casa.
+Spoilers from the taping cost about {a}% of the audience.|Los spoilers de la grabación costaron cerca del {a}% de la audiencia.
+You have run a lot of shows lately, so about {a}% of the crowd stayed home.|Has hecho muchos shows últimamente, así que cerca del {a}% del público se quedó en casa.
+SPOILER from the {a} taping: {b} won the {c}. It airs on {d:t}.|SPOILER de la grabación de {a}: {b} ganó el {c}. Sale el {d}.
+If you want to stay unspoiled, look away: {b} left the {a} taping with the {c}.|Si no quieres spoilers, no mires: {b} salió de la grabación de {a} con el {c}.
+People who were in the building say {b} is the new {c} holder. You will see it on {d:t}.|Quienes estuvieron en el recinto dicen que {b} tiene ahora el {c}. Lo verás el {d}.
 `;

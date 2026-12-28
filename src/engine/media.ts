@@ -6,7 +6,7 @@
 // How often the player faces the press is their choice (PressFrequency);
 // whatever they skip, the assistant handles quietly.
 
-import { eventsOf, onDay } from './eventindex';
+import { eventsOf, isOpen, nightOf, onDay } from './eventindex';
 import type {
   MediaPromise, PressAnswerOption, PressConference, PressFrequency, PressKind, PressQuestion, PressState, PressTone,
   Promotion, ScheduledEvent, World, Wrestler,
@@ -92,7 +92,7 @@ export function dailyPress(world: World) {
   const tomorrow = world.day + 1;
   // Pre-show: the day before one of our shows.
   for (const e of onDay(world, tomorrow + 1)) {
-    if (e.promotionId !== world.playerPromotionId || e.result) continue;
+    if (e.promotionId !== world.playerPromotionId || !isOpen(e)) continue;
     if (attends(press.frequency, 'pre', e)) schedule(world, 'pre', tomorrow, e.id);
   }
   // Monthly: on the 1st.
@@ -168,7 +168,7 @@ const Q: Record<string, Builder> = {
     const ev = c.eventId ? world.events[c.eventId] : [...eventsOf(world, world.playerPromotionId)]
       .filter((e) => !e.result && e.kind === 'special' && e.day >= world.day && e.day - world.day <= 28)
       .sort((a, b) => a.day - b.day)[0];
-    if (!ev || ev.result || (world.mediaPromises ?? []).some((m) => m.eventId === ev.id && m.kind === 'great_show')) return null;
+    if (!ev || !isOpen(ev) || (world.mediaPromises ?? []).some((m) => m.eventId === ev.id && m.kind === 'great_show')) return null;
     const bar = showBar(me(world)) + (ev.kind === 'special' ? 4 : 0);
     return {
       topic: 'hype', eventId: ev.id, wrestlerIds: [], data: String(bar),
@@ -178,9 +178,9 @@ const Q: Record<string, Builder> = {
   },
   main_event: (world, rng, c) => {
     const ev = c.eventId ? world.events[c.eventId] : undefined;
-    if (!ev || ev.result) return null;
+    if (!ev || !isOpen(ev)) return null;
     const p = me(world);
-    const top = roster(world).filter((w) => (w.injuredUntil ?? -1) <= ev.day).sort((a, b) => popularityIn(b, p.homeRegion) - popularityIn(a, p.homeRegion));
+    const top = roster(world).filter((w) => (w.injuredUntil ?? -1) <= nightOf(ev)).sort((a, b) => popularityIn(b, p.homeRegion) - popularityIn(a, p.homeRegion));
     const star = top.length ? rng.pick(top.slice(0, 2)) : undefined;
     if (!star) return null;
     return {
@@ -191,7 +191,7 @@ const Q: Record<string, Builder> = {
   },
   tickets: (world, _rng, c) => {
     const ev = c.eventId ? world.events[c.eventId] : undefined;
-    if (!ev || ev.result || ev.kind === 'weekly_tv') return null;
+    if (!ev || !isOpen(ev) || ev.kind === 'weekly_tv') return null;
     return {
       topic: 'tickets', eventId: ev.id, wrestlerIds: [],
       text: `How are ticket sales for ${ev.name}?`,
@@ -278,7 +278,7 @@ const Q: Record<string, Builder> = {
   },
   attendance: (world, _rng, c) => {
     const ev = c.eventId ? world.events[c.eventId] : [...eventsOf(world, world.playerPromotionId)]
-      .filter((e) => e.result).sort((a, b) => b.day - a.day)[0];
+      .filter((e) => e.result && !e.tapedAt).sort((a, b) => b.day - a.day)[0];
     if (!ev?.result) return null;
     const fill = ev.result.attendance / VENUES[ev.venueSize].capacity;
     return {

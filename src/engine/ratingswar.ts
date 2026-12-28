@@ -7,7 +7,8 @@
 // can go all out on a big night. Rivals react: a promotion losing the war moves away or
 // spends big; a strong one may come after the player.
 
-import { addEvent, episodesOf, eventsBetween, lastEpisodes, onDay, removeEvent } from './eventindex';
+import { episodesOf, eventsBetween, lastEpisodes, onDay, removeEvent } from './eventindex';
+import { ensureSchedule, rescheduleEvent } from './schedule';
 import { activePromotions } from './deals';
 import { addInbox } from './inbox';
 import { formatDate, weekdayName } from './calendar';
@@ -215,17 +216,13 @@ export function moveShowNight(world: World, pid: string, templateId: string, dow
   for (const e of evs) {
     let day = e.day + shift;
     if (day <= world.day) day += 7;
-    const clash = onDay(world, day).some((o) => o !== e && o.promotionId === pid);
-    removeEvent(world, e);
-    if (clash) continue;
-    const id = `e_${t.id}_${day}`;
-    const old = e.id;
-    Object.assign(e, { id, day });
-    addEvent(world, e);
-    // Keep references to the show pointing at it.
-    for (const post of [...(world.feed ?? []), ...(world.saved ?? [])]) if (post.bookedEventId === old) post.bookedEventId = id;
-    for (const o of Object.values(world.events)) for (const a of o.announces ?? []) if (a.eventId === old) a.eventId = id;
+    // A taping of this very show can share the date.
+    const clash = () => onDay(world, day).some((o) => o !== e && o.promotionId === pid && o.records?.showId !== t.id);
+    // An episode already recorded has to air somewhere: the next free night.
+    while (e.taped && clash()) day++;
+    if (clash()) removeEvent(world, e); else rescheduleEvent(world, e, day);
   }
+  if (pid === world.playerPromotionId) ensureSchedule(world);
   return '';
 }
 
@@ -236,6 +233,7 @@ export const allOutCost = (world: World, ev: ScheduledEvent) => AD_COST[world.pr
 export function goAllOut(world: World, ev: ScheduledEvent): string {
   if (ev.allOut) return 'Already going all out.';
   if (ev.result || ev.day < world.day) return 'That show is over.';
+  if (ev.taped) return 'That episode is already recorded.';
   const p = world.promotions[ev.promotionId];
   const cost = allOutCost(world, ev);
   if (p.money < cost) return "You can't afford it.";

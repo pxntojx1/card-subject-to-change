@@ -40,6 +40,7 @@ export function templateOf(world: World, templateId: string): ShowTemplate | und
 
 /** Can this network carry this show? Specials only go to streaming services. */
 export function canCarry(net: TvNetwork, show: ShowTemplate) {
+  if (show.frequency === 'once') return false;
   if (show.kind === 'special') return net.type === 'streaming';
   return show.kind === 'weekly_tv' && net.type !== 'ppv';
 }

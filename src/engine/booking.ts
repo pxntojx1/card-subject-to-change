@@ -1,3 +1,4 @@
+import { nightOf } from './eventindex';
 import { canHoldTitle, promotionTitles } from './titles';
 import { rosterForEvent } from './brands';
 import { runInOptions, teamsIn } from './teams';
@@ -14,6 +15,7 @@ import { RULES, formatOf, matchKey, stakeProblem } from './matchrules';
 import { idealMinutes, pickBeats, withBeats } from './beats';
 import { pushed } from './renewal';
 import { bookedElsewhere, worksFor } from './deals';
+import { sameNight } from './tapings';
 import { tasteAt, tasteOf, wantedTalkShare } from './product';
 
 /** Wrestlers a promotion can use on a given day. */
@@ -98,7 +100,7 @@ const maxPop = (w: Wrestler) => Math.max(...Object.values(w.popularity));
 /** A talking segment the way a booker would write it: beats that fit these people tonight. */
 function bookTalk(world: World, ev: ScheduledEvent, rng: Rng, cast: Pick<TalkSegment, 'participants' | 'targets' | 'feudId'>, fixed: Partial<SegmentBeats> = {}): TalkSegment {
   const seg: TalkSegment = { kind: 'promo', id: newId(world, 's'), targets: [], minutes: 5, ...cast };
-  const beats = pickBeats(world, seg, ev.promotionId, ev.day, rng, fixed);
+  const beats = pickBeats(world, seg, ev.promotionId, nightOf(ev), rng, fixed);
   const [lo, hi] = idealMinutes(beats);
   return withBeats(world, { ...seg, minutes: rng.int(lo, Math.min(hi, lo + 3)) }, beats);
 }
@@ -112,7 +114,11 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
   // Promised wrestlers jump the queue so they get on the show.
   const boost = (w: Wrestler) => (owed(w, 'usage') || owed(w, 'wins') ? 40 : owed(w, 'push') || owed(w, 'title_shot') ? 25 : 0);
   const promo = world.promotions[ev.promotionId];
-  const jitter = new Map(rosterForEvent(world, ev).map((w) => [w, drawRating(w, region) + rng.normal(0, 6) + boost(w) + (pushed(promo, w.id) ? 8 : 0)]));
+  // Several episodes on one night: spread the work around before anyone goes twice.
+  const tonight = ev.tapedAt ? sameNight(world, ev).flatMap((e) => (e.card ?? []).filter((s) => s.kind === 'match')) : [];
+  const busy = (w: Wrestler) => (tonight.length ? tonight.filter((s) => s.kind === 'match' && s.sides.flat().includes(w.id)).length : 0);
+  const pool = tonight.length ? rosterForEvent(world, ev).filter((w) => busy(w) < 2) : rosterForEvent(world, ev);
+  const jitter = new Map(pool.map((w) => [w, drawRating(w, region) + rng.normal(0, 6) + boost(w) + (pushed(promo, w.id) ? 8 : 0) - 30 * busy(w)]));
   const roster = [...jitter.keys()].sort((a, b) => jitter.get(b)! - jitter.get(a)!);
   const special = ev.kind === 'special';
   const fullBudget = ev.durationMinutes * SHOW_TIME_SHARE;
@@ -123,7 +129,7 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
   const promoTarget = Math.max(0, (ev.kind === 'house_show' ? 0 : Math.round((special ? 1 : Math.max(1, Math.round(ev.durationMinutes / 60))) * storyFactor)) - keptTalks.length);
 
   const used = new Set<string>(kept.flatMap((s) => (s.kind === 'match' ? s.sides.flat() : s.participants)));
-  const keptTitles = new Set(keptMatches.map((m) => m.titleId).filter(Boolean));
+  const keptTitles = new Set([...keptMatches.map((m) => m.titleId), ...tonight.map((s) => (s.kind === 'match' ? s.titleId : undefined))].filter(Boolean));
   const matches: MatchSegment[] = [];
   const titles = promotionTitles(world, ev.promotionId);
 
@@ -154,7 +160,7 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
     if (budget <= 0) continue;
     if (special) {
       [...a, ...b].forEach((w) => used.add(w.id));
-      const title = f.titleId ? world.titles[f.titleId] : undefined;
+      const title = f.titleId && !keptTitles.has(f.titleId) ? world.titles[f.titleId] : undefined;
       const champSide = title ? (title.holderIds.some((id) => f.sideA.includes(id)) ? 0 : 1) : -1;
       let winner: number;
       if (champSide >= 0) {
@@ -165,7 +171,7 @@ export function autoBook(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
         const gap = drawRating(a[0], region) - drawRating(b[0], region);
         winner = rng.chance(0.5 + Math.max(-0.25, Math.min(0.25, gap / 100))) ? 0 : 1;
       }
-      const m = makeMatch(world, [a, b], winner, pickFinish(rng, (winner === 0 ? a : b)[0]), champSide >= 0 ? f.titleId : undefined);
+      const m = makeMatch(world, [a, b], winner, pickFinish(rng, (winner === 0 ? a : b)[0]), champSide >= 0 ? title!.id : undefined);
       m.feudId = f.id;
       // A clean finish on a special ends the feud; a screwy one sets up a rematch.
       if (m.finish === 'clean') m.blowoff = true;

@@ -9,12 +9,12 @@ import {
 } from '../../engine';
 import { Score } from '../components';
 import { Avatar, Icon, ShowTile, StatBlob } from '../art';
-import { toDoList, worksFor, type ToDo } from '../../engine';
+import { isOpen, nightOf, tapingOf, toDoList, worksFor, type ToDo } from '../../engine';
 
 const VENUE: Record<string, string> = { bar: 'Bar', hall: 'Hall', arena: 'Arena', big_arena: 'Big arena', stadium: 'Stadium' };
 
 function showKind(e: ScheduledEvent) {
-  return e.flagship ? 'Flagship special' : e.kind === 'special' ? 'Special' : e.kind === 'weekly_tv' ? 'Weekly TV' : 'House show';
+  return e.flagship ? 'Flagship special' : e.kind === 'special' ? 'Special' : e.kind === 'weekly_tv' ? 'Weekly TV' : e.kind === 'taping' ? 'TV taping' : 'House show';
 }
 
 function broadcast(world: World, e: ScheduledEvent) {
@@ -104,9 +104,11 @@ function ToDoPanel({ world, go }: Pick<GameCtx, 'world' | 'go'>) {
 
 export function Dashboard({ world, go }: GameCtx) {
   const me = world.promotions[world.playerPromotionId];
-  const upcoming = upcomingEvents(world, me.id, 35).filter((e) => !e.result);
+  // Recorded episodes only have to air: there's nothing left to book on them.
+  const upcoming = upcomingEvents(world, me.id, 35).filter((e) => isOpen(e)).sort((a, b) => nightOf(a) - nightOf(b) || a.day - b.day);
   const next = upcoming[0];
   const later = upcoming.slice(1, 5);
+  const taping = next && tapingOf(world, next);
   const recent = Object.values(world.events).filter((e) => e.promotionId === me.id && e.result).sort((a, b) => b.day - a.day).slice(0, 4);
   const roster = Object.values(world.wrestlers).filter((w) => worksFor(w, me.id) && !w.retired);
   const byPop = [...roster].sort((a, b) => popularityIn(b, me.homeRegion) - popularityIn(a, me.homeRegion));
@@ -128,8 +130,9 @@ export function Dashboard({ world, go }: GameCtx) {
           <h2 className="hero-title">{next ? next.name : 'No shows on the calendar'}</h2>
           {next && (
             <p className="hero-meta">
-              <span>{daysAway(world, next.day)}, {formatDate(world.startDate, next.day)}</span><br />
-              <span>{VENUE[next.venueSize] ?? next.venueSize} in {regionName(next.region)}, {next.durationMinutes} minutes</span>
+              <span>{daysAway(world, nightOf(next))}, {formatDate(world.startDate, nightOf(next))}</span><br />
+              {taping && <><span>Recorded at {taping.name}, airs {formatDate(world.startDate, next.day, false)}</span><br /></>}
+              <span>{VENUE[(taping ?? next).venueSize] ?? next.venueSize} in {regionName(next.region)}, {next.durationMinutes} minutes</span>
             </p>
           )}
           {next && (
@@ -160,7 +163,7 @@ export function Dashboard({ world, go }: GameCtx) {
                 <ShowTile abbr={me.abbr} kind={e.kind} flagship={e.flagship} size={46} />
                 <span className="show-row-text">
                   <strong>{e.name}</strong>
-                  <span className="small muted">{formatDate(world.startDate, e.day, false)}, {broadcast(world, e)}</span>
+                  <span className="small muted">{formatDate(world.startDate, e.day, false)}, {broadcast(world, e)}{e.night !== undefined && <>, <span>recorded {formatDate(world.startDate, e.night, false)}</span></>}</span>
                 </span>
                 <span className={`state ${e.card?.length ? 'ok' : 'todo'}`}>{e.card?.length ? 'Booked' : 'Book'}</span>
               </button>

@@ -1272,6 +1272,7 @@ const PATTERNS: Array<[RegExp, (...m: string[]) => string | null]> = [
   }],
   [/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2}), (\d{4})$/, (_, m, n, y) => `${n} ${MONTHS[m]} ${y}`],
   [/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})$/, (_, m, n) => `${n} ${MONTHS[m]}`],
+  [/^[A-Z][a-z]{2} \d{1,2}(?:, [A-Z][a-z]{2} \d{1,2})+$/, (all) => (all.split(', ').every((d) => MONTHS[d.slice(0, 3)]) ? all.split(', ').map((d) => `${d.slice(4)} ${MONTHS[d.slice(0, 3)]}`).join(', ') : null)],
   [/^(January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})$/, (_, m, y) => `${cap(LONG_MONTHS[m])} ${y}`],
   [/^Tomorrow, (.+)$/, (_, r) => `Mañana, ${tr(r) ?? r}`],
   [/^Today, (.+)$/, (_, r) => `Hoy, ${tr(r) ?? r}`],

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   ABOUT_ORDER, ENDINGS, END_ORDER, OPENINGS, OPEN_ORDER, Rng, SUBJECTS, beatOptions, canScript, castOf, idealMinutes, isPhysical, needsRival,
   pickBeats, segmentHeat, sideName, storyFit, tellBeats, withBeats,
-  type ScheduledEvent, type SegmentBeats, type TalkSegment, type World,
+  type ScheduledEvent, type SegmentBeats, type TalkSegment, type World, nightOf,
 } from '../engine';
 import { BeatArt, type BeatKey } from './BeatPanel';
 import { Icon } from './art';
@@ -28,9 +28,9 @@ export function SegmentBoard({ world, ev, seg, onChange, onPickSide }: {
   const [step, setStep] = useState<BeatKey>('open');
   const beats = seg.beats!;
   const { a, b, savers } = castOf(seg);
-  const options = useMemo(() => beatOptions(world, seg, ev.promotionId, ev.day), [world, seg, ev.promotionId, ev.day]);
-  const lines = useMemo(() => new Map(tellBeats(world, seg, STEPS.map(({ key }) => ({ beat: key, id: beats[key], score: 55 })), ev.promotionId, ev.day).map((l) => [l.beat, l.text])), [world, seg, beats, ev.promotionId, ev.day]);
-  const story = storyFit(world, seg, ev.day);
+  const options = useMemo(() => beatOptions(world, seg, ev.promotionId, nightOf(ev)), [world, seg, ev.promotionId, nightOf(ev)]);
+  const lines = useMemo(() => new Map(tellBeats(world, seg, STEPS.map(({ key }) => ({ beat: key, id: beats[key], score: 55 })), ev.promotionId, nightOf(ev)).map((l) => [l.beat, l.text])), [world, seg, beats, ev.promotionId, nightOf(ev)]);
+  const story = storyFit(world, seg, nightOf(ev));
   const missing = (key: BeatKey) => a.length > 0 && (key === 'about' ? false : Boolean((INFO[key] as Record<string, { two?: boolean }>)[beats[key]].two)) && !b.length;
   const set = (patch: Partial<SegmentBeats>) => {
     const next = { ...beats, ...patch };
@@ -43,7 +43,7 @@ export function SegmentBoard({ world, ev, seg, onChange, onPickSide }: {
     if (!a.length) return (INFO[key] as Record<string, { blurb: string }>)[beats[key]].blurb;
     return lines.get(key) ?? 'No speeches. The fists do the talking.';
   };
-  const surprise = () => onChange(withBeats(world, seg, pickBeats(world, seg, ev.promotionId, ev.day, new Rng(Math.floor(Math.random() * 2 ** 31)))));
+  const surprise = () => onChange(withBeats(world, seg, pickBeats(world, seg, ev.promotionId, nightOf(ev), new Rng(Math.floor(Math.random() * 2 ** 31)))));
   const [lo, hi] = idealMinutes(beats);
 
   return (
@@ -84,7 +84,7 @@ export function SegmentBoard({ world, ev, seg, onChange, onPickSide }: {
               const info = (INFO[step] as Record<string, { label: string; blurb: string }>)[id];
               const o = (options[step] as { id: string; fit: { bonus: number; why?: string }; blocked?: string }[]).find((x) => x.id === id)!;
               // The feud's memory speaks through the ending.
-              const mem = step === 'end' && !o.blocked ? storyFit(world, { ...seg, beats: { ...beats, end: id as SegmentBeats['end'], top: ENDINGS[id as SegmentBeats['end']].winner ? beats.top ?? 0 : undefined } }, ev.day) : { bonus: 0, why: undefined };
+              const mem = step === 'end' && !o.blocked ? storyFit(world, { ...seg, beats: { ...beats, end: id as SegmentBeats['end'], top: ENDINGS[id as SegmentBeats['end']].winner ? beats.top ?? 0 : undefined } }, nightOf(ev)) : { bonus: 0, why: undefined };
               // "Nobody makes the save" is only news once the save is chosen.
               const unasked = id === 'save' && beats.end !== 'save';
               const why = a.length === 0 || o.blocked || unasked ? undefined : Math.abs(mem.bonus) > Math.abs(o.fit.bonus) ? mem : o.fit;
@@ -108,7 +108,7 @@ export function SegmentBoard({ world, ev, seg, onChange, onPickSide }: {
         {(b.length > 0 || seg.feudId) && <p className="small ss-heat-row">
           <span className="board-after-label">Feud heat</span>
           {[[70, 'if it lands'], [50, 'if it\'s fine'], [25, 'if it flops']].map(([r, t]) => {
-            const d = Math.round(segmentHeat(world, seg, r as number, ev.day));
+            const d = Math.round(segmentHeat(world, seg, r as number, nightOf(ev)));
             return <span key={t} className={d > 0 ? 'pos' : d < 0 ? 'neg' : 'muted'}><b>{d > 0 ? '+' : ''}{d}</b> <span>{t}</span></span>;
           })}
         </p>}

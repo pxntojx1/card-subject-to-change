@@ -1,3 +1,4 @@
+import { nightOf } from './eventindex';
 import type { Feud, MatchSegment, ScheduledEvent, World, Wrestler } from './types';
 import { freshFeudHeat } from './booking';
 import { isInjured } from './hurt';
@@ -47,7 +48,7 @@ const runInShare = (story: number, won: boolean) => (won ? (story - 50) / 30 - 0
 /** What the individual run-ins add to (or take from) the match rating. Changes nothing. */
 export function runInRating(world: World, ev: ScheduledEvent, seg: MatchSegment): number {
   const story = tasteAt(world, ev).story;
-  const sum = runInWrestlers(world, seg, ev.day).reduce((s, { side }) => s + runInShare(story, seg.winner === side), 0);
+  const sum = runInWrestlers(world, seg, nightOf(ev)).reduce((s, { side }) => s + runInShare(story, seg.winner === side), 0);
   return round1(Math.max(-3, Math.min(4, sum)));
 }
 
@@ -57,7 +58,7 @@ export function runInRating(world: World, ev: ScheduledEvent, seg: MatchSegment)
  * when there was none.
  */
 export function individualRunIns(world: World, ev: ScheduledEvent, seg: MatchSegment): { bonus: number; notes: string[] } {
-  const helpers = runInWrestlers(world, seg, ev.day);
+  const helpers = runInWrestlers(world, seg, nightOf(ev));
   if (!helpers.length) return { bonus: 0, notes: [] };
   const notes: string[] = [];
   for (const { w, side } of helpers) {

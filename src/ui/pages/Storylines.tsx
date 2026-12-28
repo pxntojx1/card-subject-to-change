@@ -7,7 +7,7 @@ import {
 } from '../../engine';
 import { Avatar } from '../art';
 import { Bar, Panel } from '../components';
-import { formatDate } from '../../engine';
+import { formatDate, isOpen } from '../../engine';
 
 /** Scripted storylines: what is running, what to book next, and new ones to start. */
 export function StorylinesPage({ world, refresh, go }: GameCtx) {
@@ -46,7 +46,7 @@ export function StorylinesPage({ world, refresh, go }: GameCtx) {
 }
 
 function StoryCard({ s, world, refresh, go }: Pick<GameCtx, 'world' | 'refresh' | 'go'> & { s: Storyline }) {
-  const shows = upcomingEvents(world, world.playerPromotionId, 35).filter((e) => !e.result && e.kind !== 'house_show');
+  const shows = upcomingEvents(world, world.playerPromotionId, 35).filter((e) => isOpen(e) && e.kind !== 'house_show');
   const [showId, setShowId] = useState(shows[0]?.id ?? '');
   const [msg, setMsg] = useState<string>();
   const [logOpen, setLogOpen] = useState(false);

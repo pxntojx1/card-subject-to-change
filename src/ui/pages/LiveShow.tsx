@@ -1,7 +1,7 @@
 import { SegmentLabel } from './EventPage';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { GameCtx } from '../App';
-import { STAKES, TALK_STYLES, matchLabel, formatDate, formatViewers, sideName, participantsOf, starsLabel, postsForSegment, postsAfterShow, styleOf, castOf, type Segment } from '../../engine';
+import { STAKES, TALK_STYLES, episodesAt, nightOf, tapingOf, resultOf, matchLabel, formatDate, formatViewers, sideName, participantsOf, starsLabel, postsForSegment, postsAfterShow, styleOf, castOf, type ScheduledEvent, type Segment } from '../../engine';
 import { Avatar } from '../art';
 import { CountScore, Score } from '../components';
 import { celebrate, useVersusEntrance } from '../motion';
@@ -35,7 +35,7 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
   // The winner's corner lifts when the result comes in.
   useEffect(() => { if (revealed) celebrate(stageRef.current?.querySelector('.live-side.won') ?? null); }, [revealed, idx]);
   const card = ev?.card ?? [];
-  const res = ev?.result;
+  const res = ev && resultOf(ev);
 
   // Each segment "plays" briefly before its result comes in.
   useEffect(() => {
@@ -88,6 +88,7 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
     ? sr.match?.map((b) => ({ key: b.beat, text: b.text, score: b.score, art: <MatchArt world={world} b={b} belt={Boolean(seg.titleId)} /> }))
     : seg.beats && sr.beats?.length ? sr.beats.map((b) => ({ key: b.beat, text: b.text, score: b.score, art: <BeatArt world={world} seg={seg} beat={b.beat} /> })) : undefined;
   const posts = revealed ? postsForSegment(world, seg.id) : [];
+  const waits = Boolean(ev.taped);
   // Matches have a winner. Segments don't: in a sneak attack the victims are marked instead.
   const winner = seg.kind === 'match' ? (seg.winner !== null ? seg.winner : -1) : -1;
   const attacked = seg.kind !== 'match' && twoSided && styleOf(seg) === 'attack' ? 1 : -1;
@@ -101,9 +102,9 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
     <div className="live">
       <div className="live-head">
         <div>
-          <span className="live-dot" aria-hidden="true" /> <span className="small">Live</span>
+          <span className="live-dot" aria-hidden="true" /> <span className="small">{ev.tapedAt ? 'Recording' : 'Live'}</span>
           <h2>{ev.name}</h2>
-          <div className="muted small">{formatDate(world.startDate, ev.day)}</div>
+          <div className="muted small"><WhenLine world={world} ev={ev} /></div>
         </div>
         <ol className="live-progress" aria-label="Running order">
           {card.map((s, i) => (
@@ -184,7 +185,8 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
         <aside className="live-feed">
           <h3>Reactions</h3>
           {!revealed && <p className="small muted">Reactions will roll in after the bell.</p>}
-          {revealed && posts.length === 0 && <p className="small muted">Quiet on the timeline for this one.</p>}
+          {revealed && waits && <p className="small muted">{`The fans at home see this on ${formatDate(world.startDate, ev.day, false)}. That's when they'll talk about it.`}</p>}
+          {revealed && !waits && posts.length === 0 && <p className="small muted">Quiet on the timeline for this one.</p>}
           <div className="feed">
             {posts.map((p, i) => <PostCard key={p.id} world={world} post={p} onOpenWrestler={(wid) => go({ name: 'wrestler', id: wid })} style={{ '--i': i } as CSSProperties} />)}
           </div>
@@ -252,19 +254,30 @@ function headline(world: GameCtx['world'], seg: Segment) {
       : participantsOf(seg).map((x) => world.wrestlers[x]?.name).join(', ');
 }
 
+/** The date of a show, and the episode's place in the night when it's recorded with others. */
+function WhenLine({ world, ev }: { world: GameCtx['world']; ev: ScheduledEvent }) {
+  const taping = tapingOf(world, ev);
+  if (!taping) return <>{formatDate(world.startDate, ev.day)}</>;
+  const eps = episodesAt(world, taping);
+  return <>{`Episode ${eps.findIndex((e) => e.id === ev.id) + 1} of ${eps.length} at ${taping.name}, ${formatDate(world.startDate, nightOf(ev), false)}. Airs ${formatDate(world.startDate, ev.day)}.`}</>;
+}
+
 /** The show is off the air: the verdict and what everyone is saying. */
 function AfterShow({ world, go, id, label }: Pick<GameCtx, 'world' | 'go'> & { id: string; label: (i: number) => string }) {
   const ev = world.events[id];
-  const res = ev.result!;
+  const res = resultOf(ev)!;
   const card = ev.card ?? [];
   const posts = postsAfterShow(world, id);
+  const taping = tapingOf(world, ev);
+  const eps = taping ? episodesAt(world, taping) : [];
+  const next = eps[eps.findIndex((e) => e.id === id) + 1];
   return (
     <div className="live after">
       <div className="live-head">
         <div>
-          <span className="small muted">Final</span>
+          <span className="small muted">{taping ? 'Recorded' : 'Final'}</span>
           <h2>{ev.name}</h2>
-          <div className="muted small">{formatDate(world.startDate, ev.day)}</div>
+          <div className="muted small"><WhenLine world={world} ev={ev} /></div>
         </div>
       </div>
       <div className="live-grid">
@@ -280,13 +293,20 @@ function AfterShow({ world, go, id, label }: Pick<GameCtx, 'world' | 'go'> & { i
           </ul>
           <p className="small muted">{res.attendance.toLocaleString('en-US')} in attendance{res.viewers ? `, ${formatViewers(res.viewers)} watching on TV` : ''}.</p>
           <div className="live-actions">
-            <button className="pill primary" onClick={() => go({ name: 'event', id })}>See the full report</button>
-            <button className="pill ghost" onClick={() => go({ name: 'social' })}>Open the feed</button>
+            {taping ? <>
+              {next && <button className="pill primary" onClick={() => go({ name: 'live', id: next.id })}>Next episode</button>}
+              <button className={`pill ${next ? 'ghost' : 'primary'}`} onClick={() => go({ name: 'event', id: taping.id })}>Report of the night</button>
+              <button className="pill ghost" onClick={() => go({ name: 'event', id })}>Report of this episode</button>
+            </> : <>
+              <button className="pill primary" onClick={() => go({ name: 'event', id })}>See the full report</button>
+              <button className="pill ghost" onClick={() => go({ name: 'social' })}>Open the feed</button>
+            </>}
           </div>
         </section>
         <aside className="live-feed">
           <h3>After the show</h3>
-          {posts.length === 0 && <p className="small muted">The timeline is quiet tonight.</p>}
+          {ev.taped && <p className="small muted">{`The fans at home see this on ${formatDate(world.startDate, ev.day, false)}. That's when they'll talk about it.`}</p>}
+          {!ev.taped && posts.length === 0 && <p className="small muted">The timeline is quiet tonight.</p>}
           <div className="feed">
             {posts.map((p, i) => <PostCard key={p.id} world={world} post={p} onOpenWrestler={(wid) => go({ name: 'wrestler', id: wid })} style={{ '--i': i } as CSSProperties} />)}
           </div>

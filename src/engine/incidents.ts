@@ -4,7 +4,7 @@
 // decide for themselves and their events show up as news on social.
 // Uses its own hash-seeded RNG so the match simulation is never affected.
 
-import { eventsBetween } from './eventindex';
+import { eventsBetween, nightOf } from './eventindex';
 import { relation, setRelation, shiftRelation } from './relationships';
 import type { InboxMessage, IncidentRecord, OutReason, Promotion, World, Wrestler } from './types';
 import { Rng, hashString } from './rng';
@@ -86,8 +86,8 @@ const pairKey = (a: string, b: string) => [a, b].sort().join('|');
 /** Pull a wrestler from any card in the next `days` days. Returns the shows affected. */
 function pullFromCards(world: World, w: Wrestler, days: number): string[] {
   const shows: string[] = [];
-  for (const ev of eventsBetween(world, world.day, world.day + days)) {
-    if (ev.result || !ev.card?.length) continue;
+  for (const ev of eventsBetween(world, world.day)) {
+    if (ev.result || ev.taped || !ev.card?.length || nightOf(ev) > world.day + days) continue;
     const before = ev.card.length;
     ev.card = ev.card.filter((s) => (s.kind === 'match' ? !s.sides.flat().includes(w.id) : !s.participants.includes(w.id)));
     if (ev.card.length !== before) shows.push(ev.name);

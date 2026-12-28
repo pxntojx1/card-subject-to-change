@@ -1,4 +1,5 @@
 import { applySharedMatchHeat, individualRunIns, runInWrestlers } from './feudheat';
+import { eventsBetween, nightOf } from './eventindex';
 import { MATCH_RISK, drawWinner } from './card';
 import { noteChampion } from './history';
 import { rosterForEvent } from './brands';
@@ -12,7 +13,7 @@ import { mixVerdict, tasteAt, tasteBonus } from './product';
 import { afterHurtMatch, hurtCopy, hurtPenalty, injurySeverity, isInjured } from './hurt';
 import { afterTournamentMatch } from './tournaments';
 import type {
-  EventResult, Feud, MatchSegment, RegionId, ScheduledEvent, SegmentResult, TalkSegment, World, Wrestler,
+  EventResult, Feud, MatchSegment, RegionId, ScheduledEvent, Segment, SegmentResult, TalkSegment, World, Wrestler,
 } from './types';
 import type { Rng } from './rng';
 import { TOP, TOP_KNEE, atmosphereFor, defaultChemistry, matchStyleOf, rateMatch, softCap } from './ratings/match';
@@ -27,7 +28,7 @@ import { afterFinish, howEffect } from './moves';
 import { tellMatch } from './matchstory';
 import { afterTeamMatch, runInEffect, runInHelpers, sideName, sideTeamwork } from './teams';
 import { contractForTemplate, estimateViewers, tvRating } from './tv';
-import { MERCH_PER_HEAD, PPV_PRICE, PPV_PROMOTION_SHARE, VENUES, formatMoney, formatViewers, ppvBuysFor, productionGap, productionOf, showCosts } from './economy';
+import { MERCH_PER_HEAD, PPV_PRICE, PPV_PROMOTION_SHARE, VENUES, formatMoney, formatViewers, ppvBuysFor, productionGap, productionOf, showCosts, type ProductionLevel } from './economy';
 import { REGION_IDS } from './regions';
 import { clamp, mean, newId, round1 } from './util';
 import { addInbox } from './inbox';
@@ -37,6 +38,7 @@ import { farewellBonus, retireAfterFarewell } from './retirement';
 import { clearContenders, settleStakes } from './stakes';
 import { deliverAnnouncements, punishBroken, showBuzz, suggestFollowUp } from './promote';
 import { formatDate } from './calendar';
+import { tiredCrowd } from './tapings';
 import { MATCH_AIMS } from './ratings/aim';
 import { afterMatch, afterTalk } from './people';
 import { applyTalkOutcome, keepPendingPromise, matchStory } from './segments';
@@ -277,7 +279,7 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
   if (unified) notes.push(unified);
 
   const mine = ev.promotionId === world.playerPromotionId;
-  const helpers = [...(seg.runIn && runIn.notes.length ? runInHelpers(world, seg, seg.runIn, ev.day).map((w) => w.id) : []), ...(solo.notes.length ? runInWrestlers(world, seg, ev.day).map((x) => x.w.id) : [])];
+  const helpers = [...(seg.runIn && runIn.notes.length ? runInHelpers(world, seg, seg.runIn, nightOf(ev)).map((w) => w.id) : []), ...(solo.notes.length ? runInWrestlers(world, seg, nightOf(ev)).map((x) => x.w.id) : [])];
 
   // Career record and development.
   sides.forEach((side, i) => {
@@ -318,7 +320,7 @@ function heatNote(d: number, now: number): string {
 
 function simulateTalk(world: World, ev: ScheduledEvent, seg: TalkSegment, rng: Rng): SegmentResult {
   const ps = seg.participants.map((id) => world.wrestlers[id]);
-  ensureBeats(world, seg, ev.promotionId, ev.day);
+  ensureBeats(world, seg, ev.promotionId, nightOf(ev));
   // A wrestler who can't talk lets their manager do it.
   const voiced = ps.map((w) => withMouthpiece(world, w, ev.promotionId));
   const r = rateBeats(world, seg, ev, rng, (w) => voiced.find((v) => v.w.id === w.id)?.w ?? w);
@@ -338,13 +340,13 @@ function simulateTalk(world: World, ev: ScheduledEvent, seg: TalkSegment, rng: R
     afterTalk(world, w, r.rating);
   }
   // Tell it before it changes anything, then settle who came out on top, injuries and matches it set up.
-  const beats = tellBeats(world, seg, r.beats, ev.promotionId, ev.day);
+  const beats = tellBeats(world, seg, r.beats, ev.promotionId, nightOf(ev));
   const out = applyTalkOutcome(world, ev, seg, r.rating, rng);
   // Talking builds rivalries: a good promo heats a feud up fast, a face-off or an attack even faster.
   if (seg.feudId && world.feuds[seg.feudId]) {
     const f = world.feuds[seg.feudId];
     const before = f.heat;
-    f.heat = clamp(f.heat + segmentHeat(world, seg, r.rating, ev.day));
+    f.heat = clamp(f.heat + segmentHeat(world, seg, r.rating, nightOf(ev)));
     out.notes.push(heatNote(f.heat - before, f.heat));
     f.peakHeat = Math.max(f.peakHeat ?? 0, f.heat);
     rememberAngle(world, seg, r.rating, ev.name);
@@ -354,9 +356,23 @@ function simulateTalk(world: World, ev: ScheduledEvent, seg: TalkSegment, rng: R
   return { segmentId: seg.id, rating: r.rating, breakdown: r.breakdown, popularityChanges: changes, notes: [...mouth, ...r.notes, ...out.notes], beats, upperHand: out.upperHand };
 }
 
-/** Recent show quality of a recurring show (for TV share). */
+/** A show as it happened in the building, before anyone counts the money or the viewers. */
+export interface Performance {
+  card: Segment[];
+  segments: SegmentResult[];
+  rating: number;
+  notes: string[];
+  participants: Wrestler[];
+  topDraw: number[];
+  level: ProductionLevel;
+  /** Production against what fans expect, -2 to +2. */
+  gap: number;
+  buzz: ReturnType<typeof showBuzz>;
+  blowoffDraw: number;
+}
 
-export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResult {
+/** Everything in the ring: the card is filled in if it has to be, wrestled, and rated. */
+export function perform(world: World, ev: ScheduledEvent, rng: Rng): Performance {
   const p = world.promotions[ev.promotionId];
   // Nothing booked, or template slots still empty: the assistant fills them.
   let assisted = ev.promotionId !== world.playerPromotionId;
@@ -400,6 +416,9 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
     r.breakdown['Advertised'] = b;
     r.notes.push('The crowd came for this one.');
   });
+  // The later episodes of a taping play to people who have been in their seats for hours.
+  const tired = tiredCrowd(world, ev);
+  if (tired) for (const r of segResults) { r.rating = round1(Math.max(0, r.rating - tired)); r.breakdown['Tired crowd'] = -tired; }
   storyBeats(world, ev, card, segResults);
   // Turns happen after the segment they're booked in.
   card.forEach((seg, i) => { if (seg.turn) resolveTurn(world, ev, seg, segResults[i]); });
@@ -420,75 +439,132 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   const gap = productionGap(p, level);
   if (card.length) show.rating = Math.min(100, Math.round(Math.max(0, softCap(show.rating + gap * 2, TOP, TOP_KNEE)) * 10) / 10);
 
-  // --- Attendance & gate ---
-  const participants = [...new Set(card.flatMap((s) => (s.kind === 'match' ? s.sides.flat() : s.participants)))].map((id) => world.wrestlers[id]);
-  const topDraw = participants.map((w) => drawRating(w, ev.region)).sort((a, b) => b - a).slice(0, 3);
-  const hype = 0.5 * p.popularity[ev.region] + 0.5 * mean(topDraw);
+  const participants = castOfCard(world, card);
+  const topDraw = topDrawOf(participants, ev.region);
+  return { card, segments: segResults, rating: show.rating, notes: show.notes, participants, topDraw, level, gap, buzz, blowoffDraw };
+}
+
+/** Everyone on a card, once each. */
+export const castOfCard = (world: World, card: Segment[]) =>
+  [...new Set(card.flatMap((s) => (s.kind === 'match' ? s.sides.flat() : s.participants)))].map((id) => world.wrestlers[id]);
+
+export const topDrawOf = (ws: Wrestler[], region: RegionId) => ws.map((w) => drawRating(w, region)).sort((a, b) => b - a).slice(0, 3);
+
+/** Shows with a live crowd a promotion can run in two weeks before its fans start staying home. */
+const FRESH_SHOWS = 6;
+
+/** Share of the crowd lost because the promotion has asked its fans out too often lately. */
+export function crowdedOut(world: World, promotionId: string, day: number): number {
+  const lately = eventsBetween(world, day - 13, day - 1).filter((e) => e.promotionId === promotionId && e.result && e.result.gate > 0).length;
+  return Math.min(0.45, Math.max(0, lately + 1 - FRESH_SHOWS) * 0.06);
+}
+
+interface HouseInput { topDraw: number[]; level: ProductionLevel; gap: number; pull: number; crowd?: number; ticket?: number; open: boolean }
+
+/** The live crowd: how many came, and what they spent on tickets and merch. */
+export function sellTickets(world: World, ev: ScheduledEvent, x: HouseInput, rng: Rng) {
+  const p = world.promotions[ev.promotionId];
+  const hype = 0.5 * p.popularity[ev.region] + 0.5 * mean(x.topDraw);
   const venue = VENUES[ev.venueSize];
   const boost = ev.flagship ? 1.3 : ev.kind === 'special' ? 1.15 : 1;
-  const shift = styleShiftEffect(p, world.day);
-  const fill = clamp((0.25 + 0.75 * Math.pow(hype / 70, 1.3)) * boost * (1 + gap * 0.04) * (1 + buzz.attendance + blowoffDraw) * shift.attendance * (0.9 + rng.next() * 0.2), 0.08, 1);
+  const crowded = crowdedOut(world, p.id, world.day);
+  const fill = clamp((0.25 + 0.75 * Math.pow(hype / 70, 1.3)) * boost * (1 + x.gap * 0.04) * (1 + x.pull) * styleShiftEffect(p, world.day).attendance * (x.crowd ?? 1) * (1 - crowded) * (0.9 + rng.next() * 0.2), 0.08, 1);
   // Nobody to put in the ring: the doors stay shut and the tickets are refunded.
-  const cancelled = card.length === 0;
-  const attendance = cancelled ? 0 : Math.round(venue.capacity * fill);
-  const price = p.ticketPrice * (ev.kind === 'special' ? 1.5 : 1);
-  const gate = Math.round(attendance * price);
+  const attendance = x.open ? Math.round(venue.capacity * fill) : 0;
+  const gate = Math.round(attendance * p.ticketPrice * (ev.kind === 'special' ? 1.5 : 1) * (x.ticket ?? 1));
   // Merch at the building: more when the stars on the card are hot.
-  const merch = Math.round(attendance * MERCH_PER_HEAD[p.size] * (0.6 + mean(topDraw) / 100) * (ev.kind === 'special' ? 1.3 : 1) * (1 + (level - 3) * 0.08));
+  const merch = Math.round(attendance * MERCH_PER_HEAD[p.size] * (0.6 + mean(x.topDraw) / 100) * (ev.kind === 'special' ? 1.3 : 1) * (1 + (x.level - 3) * 0.08));
+  return { attendance, gate, merch, crowded };
+}
 
-  // --- TV ---
-  let tvRevenue = 0;
-  let tvR: number | undefined;
-  let viewers: number | undefined;
-  let comp: number | undefined;
+/** The TV audience and the network's fee. `spoiled` is the share that already knows what happens. */
+export function broadcast(world: World, ev: ScheduledEvent, x: { gap: number; pull: number; spoiled?: number; open: boolean }, rng: Rng) {
   const contract = ev.kind === 'weekly_tv' || ev.kind === 'special' ? contractForTemplate(world, ev.templateId) : undefined;
-  if (contract) {
-    const net = world.networks[contract.networkId];
-    comp = competition(world, ev);
-    viewers = Math.round(estimateViewers(p, net, recentQuality(world, ev.templateId)) * (1 + buzz.viewers) * comp * habit(world, ev) * (ev.allOut ? 1.05 : 1) * (1 + gap * 0.04) * (0.93 + rng.next() * 0.14));
-    tvR = tvRating(viewers, net);
-    tvRevenue = cancelled ? 0 : contract.feePerEpisode;
-    contract.history.push({ day: world.day, rating: tvR, viewers });
-    if (contract.history.length > 60) contract.history.shift();
-  }
+  if (!contract) return { tvRevenue: 0 };
+  const p = world.promotions[ev.promotionId];
+  const net = world.networks[contract.networkId];
+  const comp = competition(world, ev);
+  const viewers = Math.round(estimateViewers(p, net, recentQuality(world, ev.templateId)) * (1 + x.pull) * comp * habit(world, ev) * (ev.allOut ? 1.05 : 1) * (1 + x.gap * 0.04) * (1 - (x.spoiled ?? 0)) * (0.93 + rng.next() * 0.14));
+  const rating = tvRating(viewers, net);
+  contract.history.push({ day: world.day, rating, viewers });
+  if (contract.history.length > 60) contract.history.shift();
+  return { contract, viewers, tvRating: rating, tvRevenue: x.open ? contract.feePerEpisode : 0, competition: comp };
+}
 
-  // --- PPV / streaming special ---
-  let ppvBuys: number | undefined;
-  let ppvRevenue = 0;
-  if (ev.kind === 'special' && p.size !== 'local' && !contract && !cancelled) {
-    const buys = ppvBuysFor(p.popularity);
-    ppvBuys = Math.round(buys * (ev.flagship ? 1.8 : 1) * (0.6 + mean(topDraw) / 100) * (1 + buzz.ppv + blowoffDraw * 1.5));
-    ppvRevenue = Math.round(ppvBuys * PPV_PRICE * PPV_PROMOTION_SHARE);
-  }
-
-  // --- Expenses ---
-  const televised = Boolean(contract) || (ev.kind === 'special' && p.size !== 'local');
-  const costs = showCosts(p, { production: level, venueSize: ev.venueSize, kind: ev.kind, durationMinutes: ev.durationMinutes }, televised);
-  for (const w of participants) {
-    const c = contractWith(w, ev.promotionId);
-    if (c?.type === 'per_appearance') costs.talent += c.amount;
-    // Special event bonus clause.
-    if (c?.clauses?.ppvBonus && ev.kind === 'special') costs.talent += c.clauses.ppvBonus;
-  }
-  const expenses = Math.round(costs.venue + costs.crew + costs.tv + costs.talent);
-
-  p.money += gate + merch + tvRevenue + ppvRevenue - expenses;
-
-  // --- Promotion popularity follows show quality ---
-  const exp = exposure(world, ev);
+/** The promotion's popularity follows the quality of its shows, wherever they're seen. */
+export function moveFans(world: World, ev: ScheduledEvent, rating: number, exp: Record<RegionId, number>) {
+  const p = world.promotions[ev.promotionId];
+  const shift = styleShiftEffect(p, world.day);
   for (const r of REGION_IDS) {
     if (!exp[r]) continue;
-    let d = ((show.rating - expectedRating(p.popularity[r])) / 50) * 0.5 * exp[r] * eventWeight(ev);
+    let d = ((rating - expectedRating(p.popularity[r])) / 50) * 0.5 * exp[r] * eventWeight(ev);
     // Word of mouth: a small company's good shows spread through its own scene.
     if (d > 0 && r === p.homeRegion) d *= 1 + 3 * Math.max(0, 1 - p.popularity[r] / 40);
     // Not rounded: small companies grow by hundredths of a point a show.
     p.popularity[r] = clamp(p.popularity[r] + d * (d > 0 ? shift.growth * (100 - p.popularity[r]) / 60 : p.popularity[r] / 60));
   }
+}
+
+/** What the wrestlers on per-appearance deals cost for one night. */
+export function appearanceFees(ws: Wrestler[], ev: ScheduledEvent): number {
+  let total = 0;
+  for (const w of ws) {
+    const c = contractWith(w, ev.promotionId);
+    if (c?.type === 'per_appearance') total += c.amount;
+    // Special event bonus clause.
+    if (c?.clauses?.ppvBonus && ev.kind === 'special') total += c.clauses.ppvBonus;
+  }
+  return total;
+}
+
+/** How fans take to another pay-per-view this soon after the last one. */
+export function ppvAppetite(world: World, ev: ScheduledEvent): number {
+  const last = Math.max(-Infinity, ...eventsBetween(world, ev.day - 13, ev.day - 1).filter((e) => e.promotionId === ev.promotionId && e.result?.ppvBuys).map((e) => e.day));
+  const days = ev.day - last;
+  return days < 7 ? 0.5 : days < 14 ? 0.8 : 1;
+}
+
+/** The best segment of a show, in words, for the inbox. */
+export function bestSegment(world: World, card: Segment[], results: SegmentResult[]): string {
+  const best = results.reduce((a, b) => (b.rating > a.rating ? b : a));
+  const seg = card.find((s) => s.id === best.segmentId)!;
+  const label = seg.kind === 'match'
+    ? seg.sides.map((s) => s.map((id) => world.wrestlers[id].name).join(' & ')).join(' vs ')
+    : seg.participants.map((id) => world.wrestlers[id].name).join(', ') + ' promo';
+  return `Best segment: ${label} (${best.rating})`;
+}
+
+export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResult {
+  const p = world.promotions[ev.promotionId];
+  const show = perform(world, ev, rng);
+  const { card, segments: segResults, participants, topDraw, level, gap, buzz, blowoffDraw } = show;
+  const open = card.length > 0;
+  const { attendance, gate, merch, crowded } = sellTickets(world, ev, { topDraw, level, gap, pull: buzz.attendance + blowoffDraw, open }, rng);
+  const tv = broadcast(world, ev, { gap, pull: buzz.viewers, open }, rng);
+
+  // --- PPV / streaming special ---
+  let ppvBuys: number | undefined;
+  let ppvRevenue = 0;
+  if (ev.kind === 'special' && p.size !== 'local' && !tv.contract && open) {
+    const buys = ppvBuysFor(p.popularity) * ppvAppetite(world, ev);
+    ppvBuys = Math.round(buys * (ev.flagship ? 1.8 : 1) * (0.6 + mean(topDraw) / 100) * (1 + buzz.ppv + blowoffDraw * 1.5));
+    ppvRevenue = Math.round(ppvBuys * PPV_PRICE * PPV_PROMOTION_SHARE);
+  }
+
+  // --- Expenses ---
+  const televised = Boolean(tv.contract) || (ev.kind === 'special' && p.size !== 'local');
+  const costs = showCosts(p, { production: level, venueSize: ev.venueSize, kind: ev.kind, durationMinutes: ev.durationMinutes }, televised);
+  costs.talent += appearanceFees(participants, ev);
+  const expenses = Math.round(costs.venue + costs.crew + costs.tv + costs.talent);
+
+  p.money += gate + merch + tv.tvRevenue + ppvRevenue - expenses;
+  moveFans(world, ev, show.rating, exposure(world, ev));
 
   const result: EventResult = {
-    rating: show.rating, segments: segResults, attendance, gate, tvRating: tvR, viewers, tvRevenue,
+    rating: show.rating, segments: segResults, attendance, gate, tvRating: tv.tvRating, viewers: tv.viewers, tvRevenue: tv.tvRevenue,
     ppvBuys, ppvRevenue, merch, expenses, costs, production: level,
-    ...(comp !== undefined && comp < 1 ? { competition: Math.round(comp * 1000) / 1000 } : {}),
+    ...(tv.competition !== undefined && tv.competition < 1 ? { competition: Math.round(tv.competition * 1000) / 1000 } : {}),
+    ...(crowded ? { crowded } : {}),
     ...(ev.adverts?.length ? { buzz: { attendance: buzz.attendance, viewers: buzz.viewers, broken: buzz.broken } } : {}),
   };
   ev.result = result;
@@ -498,20 +574,16 @@ export function runEvent(world: World, ev: ScheduledEvent, rng: Rng): EventResul
   retireAfterFarewell(world, ev);
 
   if (p.id === world.playerPromotionId && segResults.length) {
-    const best = segResults.reduce((a, b) => (b.rating > a.rating ? b : a));
-    const bestSeg = card.find((s) => s.id === best.segmentId)!;
-    const label = bestSeg.kind === 'match'
-      ? bestSeg.sides.map((s) => s.map((id) => world.wrestlers[id].name).join(' & ')).join(' vs ')
-      : bestSeg.participants.map((id) => world.wrestlers[id].name).join(', ') + ' promo';
     addInbox(world, {
       category: 'show',
       title: `${ev.name} rated ${show.rating} (${starsLabel(show.rating)})`,
       body: [
         `${formatDate(world.startDate, ev.day)} · Attendance ${attendance.toLocaleString('en-US')} · Gate ${formatMoney(gate)}`,
-        tvR !== undefined ? `TV rating ${tvR.toFixed(2)} · ${formatViewers(viewers!)} viewers · Fee ${formatMoney(tvRevenue)}` : '',
+        tv.tvRating !== undefined ? `TV rating ${tv.tvRating.toFixed(2)} · ${formatViewers(tv.viewers!)} viewers · Fee ${formatMoney(tv.tvRevenue)}` : '',
         ppvBuys ? `PPV buys ${ppvBuys.toLocaleString('en-US')} · ${formatMoney(ppvRevenue)}` : '',
-        `Best segment: ${label} (${best.rating})`,
-        buzz.attendance > 0 ? `Advertised matches brought in about ${Math.round(buzz.attendance * 100)}% more fans${tvR !== undefined ? ` and ${Math.round(buzz.viewers * 100)}% more viewers` : ''}.` : '',
+        bestSegment(world, card, segResults),
+        crowded ? `You have run a lot of shows lately, so about ${Math.round(crowded * 100)}% of the crowd stayed home.` : '',
+        buzz.attendance > 0 ? `Advertised matches brought in about ${Math.round(buzz.attendance * 100)}% more fans${tv.tvRating !== undefined ? ` and ${Math.round(buzz.viewers * 100)}% more viewers` : ''}.` : '',
         ...buzz.broken.map((l) => `Fans were promised ${l} and didn't get it. They're not happy.`),
         ...show.notes,
       ].filter(Boolean).join('\n'),

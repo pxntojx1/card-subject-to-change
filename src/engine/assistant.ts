@@ -130,7 +130,7 @@ function television(world: World, log: AssistantLog, notify: boolean) {
   }
   // Shows with no deal (or one ending soon and not renewed): shop them around.
   for (const show of p.shows) {
-    if (show.kind === 'house_show' || !canShop(world, show.id)) continue;
+    if (show.kind === 'house_show' || show.kind === 'taping' || show.frequency === 'once' || !canShop(world, show.id)) continue;
     const current = contractForTemplate(world, show.id);
     if (current && current.cancelledDay === undefined && current.endDay - world.day > 28) continue;
     const nets = Object.values(world.networks)

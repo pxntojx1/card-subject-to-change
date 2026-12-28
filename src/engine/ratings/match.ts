@@ -1,4 +1,4 @@
-import type { Alignment, Finish, MatchAim, MatchFormat, MatchStake, MatchStyle, MatchType, Style, Wrestler, RegionId } from '../types';
+import type { Alignment, EventKind, Finish, MatchAim, MatchFormat, MatchStake, MatchStyle, MatchType, Style, Wrestler, RegionId } from '../types';
 import { aimEffect } from './aim';
 import { STYLE_PROFILES, styleFit } from './styles';
 import { FORMATS, RULES, STAKES } from '../matchrules';
@@ -95,7 +95,7 @@ export function matchStyleOf(world: { promotions: Record<string, { matchStyle?: 
 }
 
 /** Atmosphere bonus by event size and card position. */
-export function atmosphereFor(kind: 'weekly_tv' | 'special' | 'house_show', flagship: boolean | undefined, isMain: boolean): number {
+export function atmosphereFor(kind: EventKind, flagship: boolean | undefined, isMain: boolean): number {
   if (flagship) return isMain ? 15 : 5;
   if (kind === 'special') return isMain ? 8 : 3;
   return 0;

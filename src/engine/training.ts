@@ -2,7 +2,7 @@
 // training adds steady work on one area, and a camp sends someone away for weeks to come back better.
 // Gains are scaled by age (the young learn fastest), professionalism and room left to their potential.
 
-import { eventsBetween } from './eventindex';
+import { eventsBetween, nightOf } from './eventindex';
 import type { Attributes, Promotion, TrainingFocus, World, Wrestler } from './types';
 import { IN_RING, ageOf, learn } from './people';
 import { overallRating } from './ratings/wrestler';
@@ -64,8 +64,8 @@ export function sendToCamp(world: World, w: Wrestler, weeks: number, focus: Trai
   w.injuredUntil = until;
   w.outReason = 'training';
   w.camp = { startDay: world.day, ovrBefore: round1(overallRating(w.attrs)), focus };
-  for (const e of eventsBetween(world, world.day, until)) {
-    if (e.result || !e.card || e.day > until) continue;
+  for (const e of eventsBetween(world, world.day)) {
+    if (e.result || e.taped || !e.card || nightOf(e) > until) continue;
     e.card = e.card.filter((s) => !participantsOf(s).includes(w.id));
   }
   // The young are glad of it; veterans would rather be on the shows.

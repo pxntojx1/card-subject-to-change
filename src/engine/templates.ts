@@ -1,3 +1,4 @@
+import { nightOf } from './eventindex';
 import type { MatchFormat, MatchSegment, MatchType, ScheduledEvent, Segment, SegmentBeats, TalkSegment, TalkStyle, Wrestler, World } from './types';
 import { rosterForEvent } from './brands';
 import { FORMATS, formatOf, matchKey, ruleOf } from './matchrules';
@@ -161,7 +162,7 @@ export function fillCard(world: World, ev: ScheduledEvent, rng: Rng): Segment[] 
         // A slot with its own idea keeps it when these people can play it. A plain "promo" or
         // "angle" slot only says that somebody talks here: the assistant decides how.
         const own = slot.beats && !(['promo', 'angle'] as const).some((k2) => sameBeats(beatsForStyle(k2), slot.beats!)) ? slot.beats : undefined;
-        const playable = own && own.end !== 'save' && !(needsRival(own) && !next.targets!.length) && !beatWarnings(world, next, ev.promotionId, ev.day).length;
+        const playable = own && own.end !== 'save' && !(needsRival(own) && !next.targets!.length) && !beatWarnings(world, next, ev.promotionId, nightOf(ev)).length;
         const shape = playable ? own : x.beats ?? slot.beats ?? DEFAULT_BEATS;
         out[i] = withBeats(world, next, shape, true);
       } else {

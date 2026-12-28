@@ -505,7 +505,7 @@ export function freeAgents(world: World) {
 export function dropFromCards(world: World, wid: string, promotionId: string) {
   const name = world.wrestlers[wid]?.name ?? 'They';
   for (const ev of eventsOf(world, promotionId)) {
-    if (ev.result || !ev.card?.length || ev.day < world.day) continue;
+    if (ev.result || ev.taped || !ev.card?.length || ev.day < world.day) continue;
     let touched = false;
     const kept = ev.card.filter((seg) => {
       if (seg.turn && (seg.turn.wrestlerId === wid || seg.turn.betrayId === wid)) { delete seg.turn; touched = true; }

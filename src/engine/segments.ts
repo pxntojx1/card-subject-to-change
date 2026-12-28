@@ -1,4 +1,4 @@
-import { eventsOf } from './eventindex';
+import { eventsOf, isOpen, nightOf } from './eventindex';
 import type { Feud, MatchSegment, MatchType, PendingMatch, ScheduledEvent, Segment, TalkSegment, World, Wrestler } from './types';
 import { addInbox } from './inbox';
 import { Rng, hashString } from './rng';
@@ -49,7 +49,7 @@ function matchTypeFor(a: number, b: number): MatchType {
 /** Put a match between two sides on an upcoming show of the promotion. */
 function bookFeudMatch(world: World, promotionId: string, a: string[], b: string[], opts: { after: number; skip?: string; preferSpecial: boolean; blowoff?: boolean }) {
   const upcoming = [...eventsOf(world, promotionId)]
-    .filter((e) => !e.result && e.id !== opts.skip && e.day > opts.after)
+    .filter((e) => isOpen(e) && e.id !== opts.skip && e.day > opts.after)
     .sort((x, y) => x.day - y.day);
   const target = (opts.preferSpecial ? upcoming.find((e) => e.kind === 'special' && e.day - opts.after <= 42) : undefined) ?? upcoming[0];
   if (!target) return undefined;
@@ -93,7 +93,7 @@ export const pendingToDecide = (world: World) => (world.pendingMatches ?? []).fi
 /** Where a pending match would land: the next show, or the next special within six weeks. */
 export function pendingTarget(world: World, p: PendingMatch, where: 'show' | 'special') {
   const upcoming = [...eventsOf(world, p.promotionId)]
-    .filter((e) => !e.result && e.day > world.day)
+    .filter((e) => isOpen(e) && e.day > world.day)
     .sort((x, y) => x.day - y.day);
   return where === 'special' ? upcoming.find((e) => e.kind === 'special') : upcoming.find((e) => e.kind !== 'house_show') ?? upcoming[0];
 }
@@ -136,7 +136,7 @@ export function keepPendingPromise(world: World, sides: string[][]) {
 /** Daily: a put-off match that passed its deadline without being booked costs the fans' trust. */
 export function dailyPendingMatches(world: World) {
   if (!world.pendingMatches?.length) return;
-  const booked = (p: PendingMatch) => eventsOf(world, p.promotionId).some((e) => !e.result
+  const booked = (p: PendingMatch) => eventsOf(world, p.promotionId).some((e) => isOpen(e)
     && (e.card ?? []).some((s) => s.kind === 'match' && sameSides(p, s.sides)));
   world.pendingMatches = world.pendingMatches.filter((p) => {
     if (!world.promotions[p.promotionId] || p.sides.flat().some((id) => !world.wrestlers[id] || world.wrestlers[id].retired)) return false;
@@ -162,7 +162,7 @@ export function dailyPendingMatches(world: World) {
 /** The blowoff already booked for a feud, if any. */
 export function bookedBlowoff(world: World, feud: Feud) {
   for (const e of eventsOf(world, feud.promotionId)) {
-    if (e.result) continue;
+    if (!isOpen(e)) continue;
     const seg = e.card?.find((s): s is MatchSegment => s.kind === 'match' && !!s.blowoff
       && (s.feudId === feud.id || (feud.sideA.some((x) => s.sides.flat().includes(x)) && feud.sideB.some((x) => s.sides.flat().includes(x)))));
     if (seg) return { event: e, seg };
@@ -202,7 +202,7 @@ function answerer(world: World, ev: ScheduledEvent, seg: TalkSegment, rng: Rng):
  * rating and the usual popularity shift.
  */
 export function applyTalkOutcome(world: World, ev: ScheduledEvent, seg: TalkSegment, rating: number, rng: Rng): TalkOutcome {
-  const beats = ensureBeats(world, seg, ev.promotionId, ev.day);
+  const beats = ensureBeats(world, seg, ev.promotionId, nightOf(ev));
   const notes: string[] = [];
   const ws = (ids: string[]) => ids.map((id) => world.wrestlers[id]).filter(Boolean);
   const { a, b, savers } = castOf(seg);
@@ -234,8 +234,8 @@ export function applyTalkOutcome(world: World, ev: ScheduledEvent, seg: TalkSegm
   if (twoSided && !friendly && !partners && (!seg.feudId || world.feuds[seg.feudId]?.endedDay !== undefined)) seg.feudId = feudFor(a, b).id;
 
   // ---------------- who gains from it
-  const surprise = ws(a).filter((w) => isSurprise(w, ev.day)).length > 0;
-  if (beats.open === 'return') for (const w of ws(a)) mom(w, isSurprise(w, ev.day) ? 8 + up : swing / 2);
+  const surprise = ws(a).filter((w) => isSurprise(w, nightOf(ev))).length > 0;
+  if (beats.open === 'return') for (const w of ws(a)) mom(w, isSurprise(w, nightOf(ev)) ? 8 + up : swing / 2);
   const holds = (w: Wrestler) => Object.values(world.titles).some((t) => t.holderIds.includes(w.id));
   if (beats.about === 'title') for (const w of ws(seg.participants).filter(holds)) mom(w, 2 + swing / 2);
   switch (beats.end) {

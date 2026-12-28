@@ -17,6 +17,12 @@ interface Index {
   lastDay: number;
 }
 
+/** A show with a card still to run: not over, not recorded already, and not a taping itself (its episodes hold the cards). */
+export const isOpen = (e: ScheduledEvent) => !e.result && !e.taped && e.kind !== 'taping';
+
+/** The night a card is wrestled: the taping's for an episode recorded ahead, its own day for the rest. */
+export const nightOf = (e: Pick<ScheduledEvent, 'day' | 'night'>) => e.night ?? e.day;
+
 const indexes = new WeakMap<object, Index>();
 
 const push = <K>(m: Map<K, ScheduledEvent[]>, k: K, e: ScheduledEvent) => {

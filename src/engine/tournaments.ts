@@ -64,7 +64,7 @@ export function createTournament(world: World, opts: {
 function bookedRefs(world: World): Set<string> {
   const out = new Set<string>();
   for (const e of eventsBetween(world, world.day)) {
-    if (e.result || !e.card) continue;
+    if (e.result || e.taped || !e.card) continue;
     for (const s of e.card) if (s.kind === 'match' && s.tournament) out.add(`${s.tournament.id}:${s.tournament.round}:${s.tournament.slot}`);
   }
   return out;
@@ -156,7 +156,7 @@ export function cancelTournament(world: World, tid: string) {
   if (!world.tournaments?.[tid]) return;
   delete world.tournaments[tid];
   for (const e of eventsBetween(world, world.day)) {
-    if (e.result || !e.card) continue;
+    if (e.result || e.taped || !e.card) continue;
     for (const s of e.card) if (s.kind === 'match' && s.tournament?.id === tid) delete s.tournament;
   }
 }

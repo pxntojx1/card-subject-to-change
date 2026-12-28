@@ -23,7 +23,8 @@ import { Bar, Panel, Score } from '../components';
 import { CardTemplates } from '../CardTemplates';
 import { SegmentBoard } from '../SegmentBoard';
 import { HowField } from '../Moves';
-import { bookPending, upcomingEvents, worksFor, beatFor, storyName, runInOptions, runInFeuds, feudsInMatch, RUN_IN_HEAT } from '../../engine';
+import { bookPending, episodesAt, isOpen, nightOf, tapingOf, tiredCrowd, upcomingEvents, worksFor, beatFor, storyName, runInOptions, runInFeuds, feudsInMatch, RUN_IN_HEAT } from '../../engine';
+import { shortDate } from '../ShowsPanel';
 
 export const FINISHES: [Finish, string][] = [
   ['clean', 'Clean pin or submission'], ['cheating', 'Cheating'], ['interference', 'Interference'],
@@ -43,7 +44,7 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
   const [templates, setTemplates] = useState(false);
   // A show with a default template opens with its shape laid out.
   useState(() => {
-    if (!ev || ev.result || ev.card?.length) return 0;
+    if (!ev || !isOpen(ev) || ev.card?.length) return 0;
     const t = findTemplate(world, me.shows.find((s) => s.id === ev.templateId)?.cardTemplateId);
     if (t) ev.card = applyTemplate(world, ev, t);
     return 0;
@@ -55,6 +56,7 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
 
   if (!ev) return <p className="muted">Show not found.</p>;
   if (ev.result) return <p className="muted">This show already happened. <button onClick={() => go({ name: 'event', id })}>See the report</button></p>;
+  if (ev.taped) return <p className="muted">{`This episode was recorded on ${formatDate(world.startDate, nightOf(ev))}, so its card can't change. It airs on ${formatDate(world.startDate, ev.day)}.`} <button onClick={() => go({ name: 'event', id })}>See the report</button></p>;
 
   const update = (fn: (c: Segment[]) => Segment[]) => { ev.card = fn(structuredClone(card)); refresh(); };
   const assist = () => { const rng = new Rng(world.rngState); ev.card = fillCard(world, ev, rng); world.rngState = rng.state; refresh(); };
@@ -64,7 +66,9 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
   const feuds = activeFeuds(world, me.id);
   const promised = roster.filter((w) => w.promise && owed(w, w.promise.kind)).sort((a, b) => a.promise!.dueDay - b.promise!.dueDay);
   const tv = contractForTemplate(world, ev.templateId);
-  const isToday = ev.day === world.day;
+  const isToday = nightOf(ev) === world.day;
+  const taping = tapingOf(world, ev);
+  const tired = tiredCrowd(world, ev);
   const errors = issues.filter((i) => i.level === 'error');
   const toggle = (segId: string) => setOpen((s) => { const n = new Set(s); if (n.has(segId)) n.delete(segId); else n.add(segId); return n; });
 
@@ -83,11 +87,12 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
 
   return (
     <div className="booking">
+      {taping && <TapingBar world={world} taping={taping} ev={ev} onOpen={(e) => go({ name: 'booking', id: e })} onRun={onRun} refresh={refresh} />}
       <div className="booking-head">
         <div>
           <h2>{ev.name}</h2>
           <div className="muted">
-            {formatDate(world.startDate, ev.day)}, {ev.durationMinutes} minutes. {ev.flagship ? 'Flagship event' : ev.kind === 'special' ? 'Monthly special (PPV)' : tv ? `TV on ${world.networks[tv.networkId].name}` : 'Live event, no TV'}
+            {taping ? `Airs ${formatDate(world.startDate, ev.day)}` : formatDate(world.startDate, ev.day)}, {ev.durationMinutes} minutes. {ev.flagship ? 'Flagship event' : ev.kind === 'special' ? 'Special event (PPV)' : tv ? `TV on ${world.networks[tv.networkId].name}` : 'Live event, no TV'}
           </div>
         </div>
         <div className="booking-estimate">
@@ -96,12 +101,13 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
             <Bar value={est.used} max={est.budget} /><span className={`small ${est.used > est.budget * 1.1 ? 'neg' : ''}`}>{est.used}/{est.budget} min</span>
           </div>
           <MixHint world={world} ev={ev} card={card} />
+          {tired > 0 && <span className="small muted">{`The crowd will be tired by this episode: every segment loses about ${tired.toFixed(1)}.`}</span>}
         </div>
         <div className="row">
           {card.length > 0 && <button onClick={assist}>{card.some(isEmptySegment) ? 'Assistant: fill the slots' : 'Assistant: fill the rest'}</button>}
           <button className={templates ? 'on' : 'ghost'} aria-expanded={templates} onClick={() => setTemplates(!templates)}>Templates</button>
           {card.length > 0 && <button className="ghost" onClick={() => update(() => [])}>Clear card</button>}
-          {isToday && card.length > 0 && <button className="primary" disabled={errors.length > 0} title={errors.length ? 'Fix the errors first' : ''} onClick={() => onRun(ev.id)}>Run the show</button>}
+          {isToday && !taping && card.length > 0 && <button className="primary" disabled={errors.length > 0} title={errors.length ? 'Fix the errors first' : ''} onClick={() => onRun(ev.id)}>Run the show</button>}
         </div>
       </div>
 
@@ -182,6 +188,48 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
           onMakeFeud={(a, b, titleId) => { const f = startFeud(world, me.id, a, b, titleId); refresh(); return f.id; }} />
       )}
     </div>
+  );
+}
+
+// ---------- A TV taping: several episodes, one night ----------
+
+type CardState = 'empty' | 'errors' | 'ready';
+export const cardState = (world: World, e: ScheduledEvent): CardState =>
+  (!e.card?.length ? 'empty' : e.card.some(isEmptySegment) || cardIssues(world, e, e.card).some((i) => i.level === 'error') ? 'errors' : 'ready');
+
+/** The episodes a taping records, one tab each. The night runs once every card is ready. */
+function TapingBar({ world, taping, ev, onOpen, onRun, refresh }: { world: World; taping: ScheduledEvent; ev: ScheduledEvent; onOpen: (id: string) => void; onRun: (id: string) => void; refresh: () => void }) {
+  const eps = episodesAt(world, taping);
+  const states = eps.map((e) => cardState(world, e));
+  const ready = states.filter((s) => s === 'ready').length;
+  const fillAll = () => {
+    const rng = new Rng(world.rngState);
+    // In the order they air, so each card knows who is already busy that night.
+    for (const e of eps) if (cardState(world, e) !== 'ready') e.card = fillCard(world, e, rng);
+    world.rngState = rng.state;
+    refresh();
+  };
+  const left = ready === eps.length ? '' : ready === 0 ? ' None of the cards is ready yet.' : ` ${ready} of ${eps.length} cards ready.`;
+  return (
+    <section className="taping-bar" aria-label={taping.name}>
+      <div className="taping-head">
+        <div>
+          <strong>{taping.name}</strong>
+          <div className="small muted">{`${taping.day === world.day ? 'Tonight you record' : `On ${formatDate(world.startDate, taping.day)} you record`} ${eps.length === 1 ? '1 episode' : `${eps.length} episodes, one after another`}.${left}`}</div>
+        </div>
+        <span className="spacer" />
+        {ready < eps.length && <button className="pill" onClick={fillAll}>Assistant: fill every card</button>}
+        {taping.day === world.day && <button className="pill primary" disabled={ready < eps.length} title={ready < eps.length ? 'Every episode needs a card first' : ''} onClick={() => onRun(eps[0].id)}>Run the taping</button>}
+      </div>
+      <div className="taping-tabs" role="tablist" aria-label="Episodes">
+        {eps.map((e, i) => (
+          <button key={e.id} role="tab" aria-selected={e.id === ev.id} className={`taping-tab ${e.id === ev.id ? 'on' : ''}`} onClick={() => onOpen(e.id)}>
+            <span className="taping-n">{i + 1}</span>
+            <span><b>{shortDate(world, e.day)}</b><span className={`small ${states[i] === 'errors' ? 'neg' : states[i] === 'ready' ? 'pos' : 'muted'}`}>{states[i] === 'ready' ? 'Card ready' : states[i] === 'errors' ? 'Needs a fix' : 'Empty'}</span></span>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -322,7 +370,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
     // Segments from older saves only say their type: work out their beats before showing them.
     if (draft.seg.kind === 'match' || draft.seg.beats) return draft.seg;
     const s = structuredClone(draft.seg);
-    ensureBeats(world, s, ev.promotionId, ev.day);
+    ensureBeats(world, s, ev.promotionId, nightOf(ev));
     return s;
   });
   const [side, setSide] = useState(0);
@@ -396,9 +444,9 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
     : withBeats(world, { ...s, participants: s.participants.filter((y) => y !== wid), targets: s.targets?.filter((y) => y !== wid), ...(s.savers ? { savers: s.savers.filter((y) => y !== wid) } : {}) }, s.beats!, true));
 
   // Out and unbookable here. A minor or moderate injury can still wrestle (working hurt), and anyone injured can talk.
-  const hurt = (w: Wrestler) => w.injuredUntil !== undefined && w.injuredUntil >= ev.day
-    && !(isInjured(w, ev.day) && (seg.kind !== 'match' || canWorkHurt(w, ev.day)));
-  const sore = (w: Wrestler) => isInjured(w, ev.day) && !hurt(w);
+  const hurt = (w: Wrestler) => w.injuredUntil !== undefined && w.injuredUntil >= nightOf(ev)
+    && !(isInjured(w, nightOf(ev)) && (seg.kind !== 'match' || canWorkHurt(w, nightOf(ev))));
+  const sore = (w: Wrestler) => isInjured(w, nightOf(ev)) && !hurt(w);
   const isProtected = (wid: string) => seg.kind === 'match' && (seg.protect ?? []).includes(wid);
   const toggleProtect = (wid: string) => setSeg((s) => {
     if (s.kind !== 'match') return s;
@@ -428,13 +476,13 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
       <button key={w.id} className={`ss-tile ${s >= 0 ? `picked ${sideClass(s)}` : ''} ${busy ? 'busy' : ''}`} disabled={out}
         onPointerEnter={(e) => { if (e.pointerType === 'mouse') setPeek(w.id); }} onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) setPeek(w.id); }}
         onClick={() => (s >= 0 ? remove(w.id) : add(w.id))} aria-pressed={s >= 0}
-        aria-label={`${w.name}${out ? `, ${outLabel(w).toLowerCase()}` : sore(w) ? `, ${injurySeverity(w, ev.day)} injury` : busy ? ', already in a match' : onCard ? ', also on the card' : ''}`}>
+        aria-label={`${w.name}${out ? `, ${outLabel(w).toLowerCase()}` : sore(w) ? `, ${injurySeverity(w, nightOf(ev))} injury` : busy ? ', already in a match' : onCard ? ', also on the card' : ''}`}>
         <Avatar w={w} size={84} shape="portrait" />
         <span className="ss-tile-name">{w.name}</span>
         {champOf(w.id) && <span className="ss-belt" title={champOf(w.id)!.name}>★</span>}
         {w.promise && owed(w, w.promise.kind) && <span className="ss-promise" title={`You promised ${promiseText(w.promise)}`}>Promised</span>}
         {out && <span className="ss-out">{outLabel(w)}</span>}
-        {!out && sore(w) && <span className="ss-out soft">Hurt ({injurySeverity(w, ev.day)})</span>}
+        {!out && sore(w) && <span className="ss-out soft">Hurt ({injurySeverity(w, nightOf(ev))})</span>}
         {busy && !out && !sore(w) && <span className="ss-out soft">In a match</span>}
         {onCard && !out && s < 0 && <span className="ss-out tiny">On card</span>}
       </button>
@@ -481,9 +529,9 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
                     <Avatar w={w} size={faceSize(members.length)} shape="portrait" belt={!!champOf(w.id)} />
                     <span className="ss-banner">{w.name}</span>
                     {!worksFor(w, me.id) && <span className="ss-gone">Not signed</span>}
-                    {seg.kind === 'match' && isInjured(w, ev.day) && (
+                    {seg.kind === 'match' && isInjured(w, nightOf(ev)) && (
                       <span className={`ss-hurt ${isProtected(w.id) ? 'on' : ''}`} role="switch" tabIndex={0} aria-checked={isProtected(w.id)}
-                        title={isProtected(w.id) ? 'Protected: short, safe spots. Less risk, the others carry the match.' : `Working hurt (${injurySeverity(w, ev.day)} injury). Protect them to cut the risk.`}
+                        title={isProtected(w.id) ? 'Protected: short, safe spots. Less risk, the others carry the match.' : `Working hurt (${injurySeverity(w, nightOf(ev))} injury). Protect them to cut the risk.`}
                         onClick={(e) => { e.stopPropagation(); toggleProtect(w.id); }}
                         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); toggleProtect(w.id); } }}>
                         {isProtected(w.id) ? 'Protected' : 'Hurt: protect?'}
@@ -533,7 +581,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
                   <span className="small muted">Pop</span><Score value={popularityIn(shown, ev.region)} />
                   <span className={`small ${shown.condition < 50 ? 'neg' : 'muted'}`}>{Math.round(shown.condition)}%</span>
                 </span>
-                {isInjured(shown, ev.day) && <span className="small neg">{INJURY_SEVERITY_LABEL[injurySeverity(shown, ev.day)!]}, {shown.injuredUntil! - ev.day} days left</span>}
+                {isInjured(shown, nightOf(ev)) && <span className="small neg">{INJURY_SEVERITY_LABEL[injurySeverity(shown, nightOf(ev))!]}, {shown.injuredUntil! - nightOf(ev)} days left</span>}
                 {champOf(shown.id) && <span className="small gold">{champOf(shown.id)!.name}</span>}
                 {shown.promise && owed(shown, shown.promise.kind) && <span className="small gold">Promised {promiseText(shown.promise)}</span>}
               </>
@@ -821,13 +869,13 @@ function MatchFeud({ world, seg, onMakeFeud, onBlowoff }: {
 
 /** How much fans want this match, and paying to sell it ahead of the show. */
 function AdvertRow({ world, ev, seg, onAdvertise }: { world: World; ev: ScheduledEvent; seg: MatchSegment; onAdvertise: () => void }) {
-  if (!seg.sides.every((s) => s.length) || ev.day < world.day) return null;
+  if (!seg.sides.every((s) => s.length) || nightOf(ev) < world.day) return null;
   const appeal = matchAppeal(world, ev, seg);
   const a = advertOf(ev, seg.id);
   const why = adProblem(world, ev, seg);
   const date = (d: number) => formatDate(world.startDate, d, false);
   const done = [a?.paid && `ads since ${date(a.paid.day)}`, a?.announced && `announced on ${a.announced.eventName}`].filter(Boolean);
-  const days = ev.day - world.day;
+  const days = nightOf(ev) - world.day;
   return (
     <div className="ad-row">
       <div>
@@ -835,7 +883,7 @@ function AdvertRow({ world, ev, seg, onAdvertise }: { world: World; ev: Schedule
         {done.length > 0 && <div className="small pos">Promoted: {done.join(', ')}.</div>}
         {!a?.paid && !why && <div className="small muted">{days >= 14 ? 'Two weeks or more ahead gets the full effect.' : `The show is ${days} day${days === 1 ? '' : 's'} away; ads work best two weeks ahead.`} Bigger draws sell more tickets and pull more viewers.</div>}
       </div>
-      {!(a?.paid) && ev.day > world.day && (
+      {!(a?.paid) && nightOf(ev) > world.day && (
         <button className="pill small-pill" disabled={Boolean(why)} title={why ?? ''} onClick={onAdvertise}>Advertise for {formatMoney(adCost(world, ev))}</button>
       )}
     </div>
@@ -850,7 +898,7 @@ function OwedMatches({ world, ev, card, onChange }: { world: World; ev: Schedule
   return (
     <Panel title="Matches you promised">
       {owed.map((p) => {
-        const other = upcomingEvents(world, ev.promotionId, 90).find((e) => e.id !== ev.id && !e.result && has(e.card, p.sides.flat()));
+        const other = upcomingEvents(world, ev.promotionId, 90).find((e) => e.id !== ev.id && isOpen(e) && has(e.card, p.sides.flat()));
         const left = p.deadline! - world.day;
         return (
           <div key={p.id} className="owed-row">

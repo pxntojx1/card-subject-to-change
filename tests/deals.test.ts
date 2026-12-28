@@ -1,3 +1,4 @@
+import { addEvent } from '../src/engine/eventindex';
 import { describe, expect, it } from 'vitest';
 import {
   Rng, advanceDays, autoBook, availableRoster, bookedElsewhere, canOffer, cardIssues, clauseFactor, contractWith, createGame, demands, hireAsManager, negotiate,
@@ -69,7 +70,7 @@ describe('exclusive and non-exclusive deals', () => {
     const mine = Object.values(w.events).filter((e) => e.promotionId === me && !e.result).sort((a, b) => a.day - b.day)[0];
     const theirs = { ...Object.values(w.events).find((e) => e.promotionId === x.contract!.promotionId)!, id: 'clash', day: mine.day, result: undefined };
     theirs.card = [{ id: 's1', kind: 'promo', participants: [x.id], minutes: 5 } as never];
-    w.events.clash = theirs;
+    addEvent(w, theirs);
     expect(bookedElsewhere(w, x.id, mine.day, me)?.name).toBe(theirs.name);
     expect(availableRoster(w, me, mine.day).map((y) => y.id)).not.toContain(x.id);
     const card = [{ id: 'm1', kind: 'match', sides: [[x.id], [rosterOf(w, me).find((y) => y.id !== x.id)!.id]], matchType: 'singles', minutes: 10, winner: 0, finish: 'clean' } as MatchSegment];

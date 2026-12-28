@@ -1,3 +1,4 @@
+import { nightOf } from './eventindex';
 import { factionRunInFeuds } from './feudheat';
 // Tag teams and factions.
 //
@@ -502,7 +503,7 @@ export function runInOptions(world: World, seg: MatchSegment): Team[] {
 export function factionRunInRating(world: World, ev: ScheduledEvent, seg: MatchSegment): number {
   const t = seg.runIn ? world.teams?.[seg.runIn] : undefined;
   const side = seg.sides.findIndex((s) => s.some((id) => t?.memberIds.includes(id)));
-  if (!t || side < 0 || !runInHelpers(world, seg, t.id, ev.day).length) return 0;
+  if (!t || side < 0 || !runInHelpers(world, seg, t.id, nightOf(ev)).length) return 0;
   const story = tasteAt(world, ev).story;
   return round1(seg.winner === side ? (story - 50) / 25 - 0.5 : (story - 50) / 40);
 }
@@ -514,7 +515,7 @@ export function factionRunInRating(world: World, ev: ScheduledEvent, seg: MatchS
 export function runInEffect(world: World, ev: ScheduledEvent, seg: MatchSegment): { bonus: number; heat: number; notes: string[] } {
   if (!seg.runIn) return { bonus: 0, heat: 0, notes: [] };
   const t = world.teams?.[seg.runIn];
-  const helpers = runInHelpers(world, seg, seg.runIn, ev.day);
+  const helpers = runInHelpers(world, seg, seg.runIn, nightOf(ev));
   const side = seg.sides.findIndex((s) => s.some((id) => t?.memberIds.includes(id)));
   if (!t || !helpers.length || side < 0) return { bonus: 0, heat: 0, notes: [] };
   for (const w of helpers) w.lastAppearanceDay = world.day;

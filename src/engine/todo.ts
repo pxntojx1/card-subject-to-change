@@ -1,4 +1,7 @@
 import { upcomingEvents } from './schedule';
+import { isOpen, nightOf } from './eventindex';
+import { nextPlayerShow } from './card';
+import { episodesAt, tapingOf } from './tapings';
 import { needsAnswer, promiseProgress, promiseText } from './people';
 import { sideName } from './teams';
 import type { ScheduledEvent, World } from './types';
@@ -20,16 +23,21 @@ const CONTRACT_WARNING = 35;
 export function toDoList(world: World): ToDo[] {
   const me = world.playerPromotionId;
   const out: ToDo[] = [];
-  const next: ScheduledEvent | undefined = upcomingEvents(world, me, 35).find((e) => !e.result);
-  if (next && !next.card?.length && next.day - world.day <= 2) {
-    out.push({ id: `show:${next.id}`, kind: 'show', text: `${next.name} has an empty card.`, day: next.day, to: { page: 'booking', id: next.id } });
+  const next: ScheduledEvent | undefined = nextPlayerShow(world);
+  if (next && nightOf(next) - world.day <= 2) {
+    const taping = tapingOf(world, next);
+    const empty = (taping ? episodesAt(world, taping) : [next]).filter((e) => !e.card?.length);
+    if (empty.length) out.push({
+      id: `show:${empty[0].id}`, kind: 'show', day: nightOf(next), to: { page: 'booking', id: empty[0].id },
+      text: taping && empty.length > 1 ? `${empty.length} episodes at ${taping.name} have an empty card.` : `${empty[0].name} has an empty card.`,
+    });
   }
   for (const p of world.pendingMatches ?? []) {
     if (p.promotionId !== me || p.deadline === undefined) continue;
     const vs = `${sideName(world, p.sides[0])} vs ${sideName(world, p.sides[1])}`;
     // Already on a card: nothing left to do but run it.
     const ids = p.sides.flat();
-    if (upcomingEvents(world, me, 60).some((e) => !e.result && e.card?.some((s) => s.kind === 'match' && ids.every((id) => s.sides.flat().includes(id))))) continue;
+    if (upcomingEvents(world, me, 60).some((e) => isOpen(e) && e.card?.some((s) => s.kind === 'match' && ids.every((id) => s.sides.flat().includes(id))))) continue;
     out.push({ id: p.id, kind: 'match', text: `You promised the fans ${vs}.`, day: p.deadline, to: next ? { page: 'booking', id: next.id } : { page: 'inbox' } });
   }
   const waiting = world.inbox.filter(needsAnswer);

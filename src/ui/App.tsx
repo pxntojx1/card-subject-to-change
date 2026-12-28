@@ -8,7 +8,7 @@ import { worldNames } from './worldNames';
 import { useMasonry, usePageEnter } from './motion';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type Segment, duePress, quickPress, pressQuestions, delegatePress, unseenAlerts, dismissAlert,
-  type World, type Post, needsAnswer, cardIssues, advanceDay, createGame, formatDate, formatMoney, eventsOn, startWorld, migrateWorld,
+  type World, type Post, needsAnswer, advanceDay, cardsTonight, episodesAt, tapingOf, createGame, formatDate, formatMoney, eventsOn, startWorld, migrateWorld,
   pendingToDecide,
 } from '../engine';
 import { type SaveMeta, deleteSave, exportSave, exportWorld, importSave, keepStorage, listSaves, loadWorld, newSlot, restoreBackup, saveWorld } from './storage';
@@ -24,7 +24,7 @@ import { EventPage } from './pages/EventPage';
 import { RatingsLab } from './pages/RatingsLab';
 import { WorldPage } from './pages/WorldPage';
 import { InboxPage } from './pages/Inbox';
-import { BookingPage } from './pages/Booking';
+import { BookingPage, cardState } from './pages/Booking';
 import { LiveShow } from './pages/LiveShow';
 import { SocialPage } from './pages/Social';
 import { ProfilePage } from './pages/Profile';
@@ -93,6 +93,14 @@ function pageTitle(name: Page['name']): string {
   const sec = SECTIONS.find((s) => s.pages.some(([n]) => n === name));
   if (sec) return sec.label;
   return SUB_TITLES[name] ?? 'Office';
+}
+
+/** Where a booking link leads: an episode for a taping, the show itself for the rest. */
+function tapingTarget(world: World, id: string): string {
+  const ev = world.events[id];
+  if (ev?.kind !== 'taping' || ev.result) return id;
+  const eps = episodesAt(world, ev);
+  return (eps.find((e) => cardState(world, e) !== 'ready') ?? eps[0])?.id ?? id;
 }
 
 export function App() {
@@ -200,7 +208,8 @@ export function App() {
       else if (res.status === 'press') setPressId(res.pressId);
       else {
         const waiting = world.inbox.find((m) => !seen.has(m.id) && needsAnswer(m));
-        const ours = res.simulated.find((id) => world.events[id].promotionId === world.playerPromotionId);
+        // An episode recorded earlier was already watched on the night: it goes on the air without taking over the screen.
+        const ours = res.simulated.find((id) => world.events[id].promotionId === world.playerPromotionId && !world.events[id].tapedAt && !world.events[id].records);
         if (ours && waiting) setPendingMsg(waiting.id);
         const then: Page | undefined = ours ? { name: 'live', id: ours } : waiting ? { name: 'inbox', id: waiting.id } : undefined;
         // The day passes first; where we land comes after.
@@ -278,10 +287,17 @@ export function App() {
   const due = duePress(world);
   const quick = quickPress(world);
   const pressConf = pressId ? world.press?.queue.find((c) => c.id === pressId) : undefined;
-  const todayOurs = eventsOn(world, world.day).find((e) => e.promotionId === me.id && !e.result);
+  // Tonight's cards: one show, or every episode of a taping.
+  const tonight = cardsTonight(world);
+  const todayOurs = tonight.length ? tapingOf(world, tonight[0]) ?? tonight[0] : undefined;
   // Its booking page has the button that runs the show, so the top one would lead nowhere.
-  const onTonight = Boolean(todayOurs) && page.name === 'booking' && page.id === todayOurs!.id;
-  const showReady = Boolean(todayOurs?.card?.length) && !cardIssues(world, todayOurs!, todayOurs!.card!).some((i) => i.level === 'error');
+  const onTonight = page.name === 'booking' && (page.id === todayOurs?.id || tonight.some((e) => e.id === page.id));
+  const unready = tonight.find((e) => cardState(world, e) !== 'ready');
+  const showReady = Boolean(todayOurs) && !unready;
+  const bookTonight = () => setPage({ name: 'booking', id: (unready ?? tonight[0]).id });
+  const airing = eventsOn(world, world.day).find((e) => e.promotionId === me.id && e.taped);
+  // A taping has no card of its own: its page is the first episode that still needs work.
+  const bookingId = page.name === 'booking' ? tapingTarget(world, page.id) : '';
   /** Play today with our show on it, then watch it live. */
   const runShow = (id: string) => {
     const seen = new Set(world.inbox.map((m) => m.id));
@@ -349,7 +365,8 @@ export function App() {
               {/* The show on screen was last night's: the calendar has already moved on. */}
               <span key={world.day} className="muted date-tick">{me.name}{page.name !== 'live' && `, ${formatDate(world.startDate, world.day)}`}</span>
               {due && <button className="tag hot" onClick={() => setPressId(due.id)}><Icon name="mic" size={14} /> Press conference</button>}
-              {todayOurs && !onTonight && <button className="tag hot tonight" onClick={() => setPage({ name: 'booking', id: todayOurs.id })}>{todayOurs.name} is tonight</button>}
+              {todayOurs && !onTonight && <button className="tag hot tonight" onClick={bookTonight}>{todayOurs.name} is tonight</button>}
+              {airing && <button className="tag" title="Already recorded: there's nothing to book" onClick={() => setPage({ name: 'event', id: airing.id })}>{airing.name} airs tonight</button>}
             </div>
           </div>
           {page.name !== 'live' && !onTonight && <div className="advance">
@@ -358,7 +375,7 @@ export function App() {
               // so pressing Advance (or Space) can never start a show by accident.
               <button ref={nextBtn} className="pill primary" disabled={busy || !!dayFx || !!world.gameOver}
                 title={showReady ? `${todayOurs.name} is tonight: review the card and run it` : 'Book the card first'}
-                onClick={() => setPage({ name: 'booking', id: todayOurs.id })}>
+                onClick={bookTonight}>
                 {showReady ? 'Advance' : 'Book the show'} <Icon name="next" size={16} />
               </button>
             ) : (
@@ -413,8 +430,8 @@ export function App() {
           {page.name === 'settings' && <SettingsPage {...ctx} slot={slot} />}
           {page.name === 'tv' && <TelevisionPage {...ctx} />}
           {page.name === 'event' && <EventPage {...ctx} id={page.id} />}
-          {page.name === 'booking' && <BookingPage {...ctx} id={page.id} fromIdea={page.fromIdea} key={page.id + (page.fromIdea?.postId ?? '')} onRun={runShow} />}
-          {page.name === 'live' && <LiveShow {...ctx} id={page.id} />}
+          {page.name === 'booking' && <BookingPage {...ctx} id={bookingId} fromIdea={page.fromIdea} key={bookingId + (page.fromIdea?.postId ?? '')} onRun={runShow} />}
+          {page.name === 'live' && <LiveShow {...ctx} id={page.id} key={page.id} />}
           {page.name === 'social' && <SocialPage {...ctx} />}
           {page.name === 'wrestler' && <ProfilePage {...ctx} id={page.id} negotiate={page.negotiate} key={page.id + String(page.negotiate)} />}
           {page.name === 'lab' && <RatingsLab {...ctx} />}

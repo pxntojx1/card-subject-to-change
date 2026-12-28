@@ -49,7 +49,7 @@ export function ELink({ id, children, className }: { id: string | undefined; chi
   const e = id ? nav?.world.events[id] : undefined;
   if (!e) return <>{children}</>;
   const label = children ?? e.name;
-  if (e.result) return <Link to={{ name: 'event', id: e.id }} className={className}>{label}</Link>;
+  if (e.result || e.taped) return <Link to={{ name: 'event', id: e.id }} className={className}>{label}</Link>;
   if (e.promotionId === nav!.world.playerPromotionId) return <Link to={{ name: 'booking', id: e.id }} className={className}>{label}</Link>;
   return <>{label}</>;
 }

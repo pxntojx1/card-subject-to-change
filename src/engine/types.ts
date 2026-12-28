@@ -504,7 +504,10 @@ export interface Promotion {
   popHistory?: { day: number; pop: Record<RegionId, number> }[];
 }
 
-export type EventKind = 'weekly_tv' | 'special' | 'house_show';
+export type EventKind = 'weekly_tv' | 'special' | 'house_show' | 'taping';
+
+/** What a TV taping records: a weekly show, and how many of its episodes (unset = every one until the next taping). */
+export interface TapingPlan { showId: string; episodes?: number }
 
 export interface ShowTemplate {
   id: string;
@@ -514,8 +517,12 @@ export interface ShowTemplate {
   kind: EventKind;
   /** 0 = Sunday ... 6 = Saturday */
   dayOfWeek: number;
-  /** weekly, or monthly on the Nth (1-4, -1 = last) given weekday. */
-  frequency: 'weekly' | 'monthly' | 'yearly';
+  /** weekly, monthly on the Nth (1-4, -1 = last) given weekday, yearly, or once on `day`. */
+  frequency: 'weekly' | 'monthly' | 'yearly' | 'once';
+  /** One-off shows: the game day they run. */
+  day?: number;
+  /** TV tapings: what they record. */
+  records?: TapingPlan;
   weekOfMonth?: number;
   /** 0-11, used by yearly events. */
   month?: number;
@@ -919,6 +926,21 @@ export interface ScheduledEvent {
   allOut?: number;
   /** Matches on later cards this show announces to its audience. */
   announces?: { eventId: string; segmentId: string }[];
+  /** A TV taping: what it records. The cards are on the episodes. */
+  records?: TapingPlan;
+  /** An episode recorded at a taping: which one, and the night it's wrestled. `day` is still the day it airs. */
+  tapedAt?: string;
+  night?: number;
+  /** Recorded and waiting to air: how the night went. It becomes the result the day it airs. */
+  taped?: TapedShow;
+}
+
+export interface TapedShow {
+  result: EventResult;
+  /** Popularity won and lost at the taping. The country only finds out when the episode airs. */
+  popularity: Record<string, Partial<Record<RegionId, number>>>;
+  /** The same for what it did to each running feud's heat. */
+  heat: Record<string, number>;
 }
 
 export interface MatchAdvert {
@@ -971,6 +993,12 @@ export interface EventResult {
   buzz?: { attendance: number; viewers: number; broken: string[] };
   /** Share of the audience kept against shows on the same night (1 = no competition). */
   competition?: number;
+  /** Taped episodes: share of the audience lost to spoilers. */
+  spoiled?: number;
+  /** Share of the crowd lost to running too many shows in a short time. */
+  crowded?: number;
+  /** TV tapings: what the assistant changed on the night, because someone was hurt or a title moved. */
+  changes?: string[];
 }
 
 export interface InboxMessage {

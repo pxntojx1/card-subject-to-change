@@ -101,11 +101,12 @@ export function PromotionPage({ world, go, id, refresh }: GameCtx & { id: string
             <ul className="promo-shows">
               {p.shows.map((s) => {
                 const tv = contractForTemplate(world, s.id);
+                const recorded = s.records && p.shows.find((x) => x.id === s.records!.showId);
                 return (
                   <li key={s.id}>
                     <strong>{s.name}</strong>
                     <span className="small muted">
-                      {s.frequency === 'weekly' ? WEEKDAY[s.dayOfWeek] : s.frequency === 'monthly' ? 'Monthly' : 'Yearly'}, {s.durationMinutes} min, {productionLabel(p, s).toLowerCase()} production{tv ? `, on ${world.networks[tv.networkId].name}` : s.kind === 'special' ? ', PPV' : ''}
+                      {s.frequency === 'weekly' ? WEEKDAY[s.dayOfWeek] : s.frequency === 'monthly' ? 'Monthly' : s.frequency === 'once' ? formatDate(world.startDate, s.day!, false) : 'Yearly'}, {recorded ? <>records {recorded.name}</> : <>{s.durationMinutes} min, {productionLabel(p, s).toLowerCase()} production{tv ? `, on ${world.networks[tv.networkId].name}` : s.kind === 'special' ? ', PPV' : ''}</>}
                     </span>
                   </li>
                 );
