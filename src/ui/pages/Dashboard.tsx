@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { WLinks, TLink, SideLink } from '../links';
-import type { GameCtx } from '../App';
+import type { GameCtx, Page } from '../App';
 import { confidenceLabel } from './Company';
 import {
   type ScheduledEvent, type World, contractForTemplate, formatDate, upcomingEvents, popularityIn,
@@ -7,13 +8,13 @@ import {
   promotionTitles, type Segment, type Wrestler,
 } from '../../engine';
 import { Score } from '../components';
-import { Avatar, ShowTile, StatBlob } from '../art';
-import { worksFor } from '../../engine';
+import { Avatar, Icon, ShowTile, StatBlob } from '../art';
+import { isOpen, nightOf, tapingOf, toDoList, worksFor, type ToDo } from '../../engine';
 
 const VENUE: Record<string, string> = { bar: 'Bar', hall: 'Hall', arena: 'Arena', big_arena: 'Big arena', stadium: 'Stadium' };
 
 function showKind(e: ScheduledEvent) {
-  return e.flagship ? 'Flagship special' : e.kind === 'special' ? 'Special' : e.kind === 'weekly_tv' ? 'Weekly TV' : 'House show';
+  return e.flagship ? 'Flagship special' : e.kind === 'special' ? 'Special' : e.kind === 'weekly_tv' ? 'Weekly TV' : e.kind === 'taping' ? 'TV taping' : 'House show';
 }
 
 function broadcast(world: World, e: ScheduledEvent) {
@@ -71,12 +72,44 @@ function Billboard({ world, seg, fallback }: { world: World; seg?: Segment; fall
   );
 }
 
+const TODO_ICON: Record<ToDo['kind'], string> = { match: 'calendar', show: 'calendar', promise: 'handshake', contract: 'pen', reply: 'inbox', tv: 'tv', press: 'mic', owner: 'trophy' };
+const TODO_SHOWN = 4;
+
+/** What's waiting on the player, the most urgent first. */
+function ToDoPanel({ world, go }: Pick<GameCtx, 'world' | 'go'>) {
+  const [all, setAll] = useState(false);
+  const list = toDoList(world);
+  if (!list.length) return null;
+  const open = (t: ToDo) => go((t.to.id ? { name: t.to.page, id: t.to.id } : { name: t.to.page }) as Page);
+  return (
+    <section className="card-panel todo">
+      <div className="panel-head"><h3>To do</h3>{list.length > TODO_SHOWN && <button className="linkish" onClick={() => setAll(!all)}>{all ? 'Show less' : `Show all ${list.length}`}</button>}</div>
+      <ul className="todo-list">
+        {(all ? list : list.slice(0, TODO_SHOWN)).map((t) => {
+          const left = t.day === undefined ? undefined : t.day - world.day;
+          return (
+            <li key={t.id}>
+              <button className="todo-row" onClick={() => open(t)}>
+                <Icon name={TODO_ICON[t.kind]} size={18} />
+                <span>{t.text}</span>
+                {left !== undefined && <span className={`small ${left <= 7 ? 'neg' : 'muted'}`}>{left <= 0 ? 'Today' : left === 1 ? 'Tomorrow' : `${left} days`}</span>}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export function Dashboard({ world, go }: GameCtx) {
   const me = world.promotions[world.playerPromotionId];
-  const upcoming = upcomingEvents(world, me.id, 35).filter((e) => !e.result);
+  // Recorded episodes only have to air: there's nothing left to book on them.
+  const upcoming = upcomingEvents(world, me.id, 35).filter((e) => isOpen(e)).sort((a, b) => nightOf(a) - nightOf(b) || a.day - b.day);
   const next = upcoming[0];
-  const later = upcoming.slice(1, 6);
-  const recent = Object.values(world.events).filter((e) => e.promotionId === me.id && e.result).sort((a, b) => b.day - a.day).slice(0, 6);
+  const later = upcoming.slice(1, 5);
+  const taping = next && tapingOf(world, next);
+  const recent = Object.values(world.events).filter((e) => e.promotionId === me.id && e.result).sort((a, b) => b.day - a.day).slice(0, 4);
   const roster = Object.values(world.wrestlers).filter((w) => worksFor(w, me.id) && !w.retired);
   const byPop = [...roster].sort((a, b) => popularityIn(b, me.homeRegion) - popularityIn(a, me.homeRegion));
   const titles = promotionTitles(world, me.id);
@@ -97,8 +130,9 @@ export function Dashboard({ world, go }: GameCtx) {
           <h2 className="hero-title">{next ? next.name : 'No shows on the calendar'}</h2>
           {next && (
             <p className="hero-meta">
-              <span>{daysAway(world, next.day)}, {formatDate(world.startDate, next.day)}</span><br />
-              <span>{VENUE[next.venueSize] ?? next.venueSize} in {regionName(next.region)}, {next.durationMinutes} minutes</span>
+              <span>{daysAway(world, nightOf(next))}, {formatDate(world.startDate, nightOf(next))}</span><br />
+              {taping && <><span>Recorded at {taping.name}, airs {formatDate(world.startDate, next.day, false)}</span><br /></>}
+              <span>{VENUE[(taping ?? next).venueSize] ?? next.venueSize} in {regionName(next.region)}, {next.durationMinutes} minutes</span>
             </p>
           )}
           {next && (
@@ -117,6 +151,8 @@ export function Dashboard({ world, go }: GameCtx) {
         {next && <Billboard world={world} seg={mainSeg} fallback={byPop.slice(0, 2)} />}
       </section>
 
+      <div className="office-side">
+      <ToDoPanel world={world} go={go} />
       <section className="card-panel upcoming">
         <div className="panel-head"><h3>Coming up</h3><button className="linkish" onClick={() => go({ name: 'calendar' })}>Calendar</button></div>
         {later.length === 0 && <p className="muted">Nothing else in the next five weeks.</p>}
@@ -127,7 +163,7 @@ export function Dashboard({ world, go }: GameCtx) {
                 <ShowTile abbr={me.abbr} kind={e.kind} flagship={e.flagship} size={46} />
                 <span className="show-row-text">
                   <strong>{e.name}</strong>
-                  <span className="small muted">{formatDate(world.startDate, e.day, false)}, {broadcast(world, e)}</span>
+                  <span className="small muted">{formatDate(world.startDate, e.day, false)}, {broadcast(world, e)}{e.night !== undefined && <>, <span>recorded {formatDate(world.startDate, e.night, false)}</span></>}</span>
                 </span>
                 <span className={`state ${e.card?.length ? 'ok' : 'todo'}`}>{e.card?.length ? 'Booked' : 'Book'}</span>
               </button>
@@ -135,6 +171,7 @@ export function Dashboard({ world, go }: GameCtx) {
           ))}
         </ul>
       </section>
+      </div>
 
       <section className="results">
         <div className="panel-head"><h3>Recent shows</h3></div>

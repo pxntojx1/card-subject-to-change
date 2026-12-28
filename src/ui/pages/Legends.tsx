@@ -1,4 +1,4 @@
-import { Linked, PLink, WLink } from '../links';
+import { Linked, WLink } from '../links';
 import type { GameCtx } from '../App';
 import {
   type Wrestler, HOF_CLASS_SIZE, ageOf, careerLine, farewellDraft, formatDate, hofCandidates, hofClass, hofProblem, induct, legacyOf,
@@ -111,7 +111,7 @@ export function LegendsPage({ world, refresh, go }: GameCtx) {
             {recent.slice(0, 20).map((w) => (
               <li key={w.id}>
                 <button className="linkish" onClick={() => open(w.id)}><strong>{w.name}</strong></button>
-                <span className="small muted"> retired at {ageOf(w, w.retiredDay!)}{w.retiredFrom ? <> from <PLink id={w.retiredFrom} abbr /></> : ''}, {formatDate(world.startDate, w.retiredDay!, false)}. Legacy {legacyOf(world, w).score}.</span>
+                <span className="small muted">, <Linked text={`retired at ${ageOf(w, w.retiredDay!)}${w.retiredFrom && world.promotions[w.retiredFrom] ? ` from ${world.promotions[w.retiredFrom].abbr}` : ''} on ${formatDate(world.startDate, w.retiredDay!, false)}. Legacy: ${legacyOf(world, w).score}.`} /></span>
               </li>
             ))}
           </ul>

@@ -3,7 +3,8 @@ import { download } from './storage';
 import { TewPicker, readMdb } from './TewPicker';
 import { CreatePromotion, PromotionGrid, type PickablePromotion } from './PromotionPicker';
 import type { TewTables } from '../engine';
-import { defaultDatabase, defaultPromotions, formatJson, ROSTER_SEED, STYLE_PROFILES, importDatabase, withOwnPromotion, readXlsx, writeXlsx, databaseToSheets, sheetsToDatabase, type MatchStyle, type OwnPromotion, type World } from '../engine';
+import { getLang, keepNames } from './i18n';
+import { defaultDatabase, defaultPromotions, formatJson, ROSTER_SEED, STYLE_PROFILES, importDatabase, weeklyShows, withOwnPromotion, readXlsx, writeXlsx, databaseToSheets, sheetsToDatabase, type MatchStyle, type OwnPromotion, type World } from '../engine';
 
 interface Props {
   onBack: () => void;
@@ -12,7 +13,9 @@ interface Props {
   startImported: (w: World) => World;
 }
 
-const PROMOTIONS = defaultPromotions();
+/** One hour of show a week, a roster that can carry it and money to make mistakes with. */
+const STARTER = 'p_ror';
+const PROMOTIONS = defaultPromotions().sort((a, b) => Number(b.id === STARTER) - Number(a.id === STARTER));
 
 /** The promotions of a database the player loaded, for the picker. */
 function pickable(w: World): PickablePromotion[] {
@@ -23,6 +26,7 @@ function pickable(w: World): PickablePromotion[] {
     .map((p) => ({
       id: p.id, name: p.name, abbr: p.abbr, size: p.size, homeRegion: p.homeRegion, homePop: Math.round(p.popularity[p.homeRegion] ?? 0),
       money: p.money, matchStyle: p.matchStyle ?? 'workrate', roster: roster[p.id] ?? 0, womenOnly: p.womenOnly,
+      weekly: weeklyShows(p.shows.map((s) => ({ frequency: s.frequency, minutes: s.durationMinutes }))),
     }))
     .sort((a, b) => order[a.size] - order[b.size] || b.homePop - a.homePop);
 }
@@ -30,7 +34,7 @@ function pickable(w: World): PickablePromotion[] {
 interface Loaded { db: Record<string, unknown>; name: string; promotions: PickablePromotion[]; warnings: string[] }
 
 export function NewGame({ onBack, onStart, createDefault, startImported }: Props) {
-  const [choice, setChoice] = useState('p_anw');
+  const [choice, setChoice] = useState(STARTER);
   // Luck of this save; the roster itself is always the same.
   const [seed] = useState(() => Math.floor(Math.random() * 2 ** 31));
   const [errors, setErrors] = useState<string[]>([]);
@@ -39,6 +43,7 @@ export function NewGame({ onBack, onStart, createDefault, startImported }: Props
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [loading, setLoading] = useState('');
   const list: PickablePromotion[] = loaded?.promotions ?? PROMOTIONS;
+  if (getLang() === 'es') keepNames(list.flatMap((p) => [p.name, p.abbr]));
   const houseStyle = (id: string): MatchStyle => list.find((p) => p.id === id)?.matchStyle ?? 'workrate';
   const choose = (id: string) => setChoice(id);
 
@@ -123,23 +128,24 @@ export function NewGame({ onBack, onStart, createDefault, startImported }: Props
     if (loaded) startFromDb({ ...loaded.db, playerPromotion: choice }, loaded.warnings);
     else onStart(createDefault(seed, choice, houseStyle(choice)));
   };
-  const back = () => { setLoaded(null); setErrors([]); setWarnings([]); choose('p_anw'); };
+  const back = () => { setLoaded(null); setErrors([]); setWarnings([]); choose(STARTER); };
 
   return (
     <div className="newgame">
       <button className="pill ghost" onClick={loaded ? back : onBack}>Back</button>
       <h1>New save</h1>
       <p className="muted">{loaded ? <>Pick the promotion you will run in <b>{loaded.name}</b>, or create your own.</> : 'Pick the promotion you will run, or create your own.'}</p>
-      <PromotionGrid promotions={list} chosen={choice} onChoose={choose} />
+      <PromotionGrid promotions={list} chosen={choice} onChoose={choose} starter={loaded ? undefined : STARTER} />
       {choice === 'new' ? (
         <CreatePromotion taken={list} onCreate={create} />
       ) : !choice ? null : (
-        <>
-          <div className="row newgame-start">
-            <button className="primary" onClick={start}>Start new game</button>
-            <p className="muted small style-blurb">{STYLE_PROFILES[houseStyle(choice)].label} crowd: {STYLE_PROFILES[houseStyle(choice)].blurb} You can change the product later from Company.</p>
+        <div className="newgame-start">
+          <div className="newgame-pick">
+            <strong data-no-i18n>{list.find((p) => p.id === choice)?.name}</strong>
+            <span className="muted small style-blurb">{STYLE_PROFILES[houseStyle(choice)].label} crowd: {STYLE_PROFILES[houseStyle(choice)].blurb}</span>
           </div>
-        </>
+          <button className="pill primary" onClick={start}>Start new game</button>
+        </div>
       )}
       {loaded && errors.length > 0 && <ul className="errors">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
       {loaded && loaded.warnings.length > 0 && (

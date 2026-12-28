@@ -20,7 +20,9 @@ export function exportDatabase(world: World, name = 'Card Subject To Change'): R
   const networks = Object.values(world.networks).map((n) => ({ id: n.id, name: n.name, type: n.type, reach: n.reach, prestige: n.prestige }));
 
   const promotions = Object.values(world.promotions).map((p) => {
-    const shows = p.shows.map((s) => {
+    const shows = p.shows.flatMap((s) => {
+      // A database holds the shows a company always runs, not one save's one-offs and tapings.
+      if (s.kind === 'taping' || s.frequency === 'once') return [];
       const deal = Object.values(world.tvContracts)
         .filter((c) => c.showTemplateId === s.id && c.endDay >= world.day && !c.cancelledDay)
         .sort((a, b) => a.startDay - b.startDay)[0];

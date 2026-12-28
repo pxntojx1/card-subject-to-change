@@ -1,4 +1,5 @@
 // Contract clauses: extra terms that change what a wrestler asks for and what the promotion can do.
+import { eventsOf } from './eventindex';
 import { friendLeft } from './relationships';
 import type { ContractClauses, MatchSegment, Promotion, Segment, World, Wrestler, WrestlerContract } from './types';
 import { Rng, hashString } from './rng';
@@ -126,8 +127,8 @@ export function afterLeaving(world: World, w: Wrestler, pid: string, c: Wrestler
 /** Appearances for a promotion since a day. */
 function appearancesFor(world: World, wid: string, pid: string, since: number): number {
   let n = 0;
-  for (const ev of Object.values(world.events)) {
-    if (ev.promotionId !== pid || !ev.result || ev.day < since || ev.day > world.day || !ev.card) continue;
+  for (const ev of eventsOf(world, pid)) {
+    if (!ev.result || ev.day < since || ev.day > world.day || !ev.card) continue;
     if (ev.card.some((s) => (s.kind === 'match' ? s.sides.some((x) => x.includes(wid)) : s.participants.includes(wid)))) n++;
   }
   return n;

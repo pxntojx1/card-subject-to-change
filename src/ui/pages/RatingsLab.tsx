@@ -7,9 +7,9 @@ import {
 import { archetype, SCENARIOS } from '../../engine/archetypes';
 import { mean } from '../../engine/util';
 import { Panel, Score, Stars } from '../components';
+import { FINISHES } from './Booking';
 
 const TYPES: MatchType[] = ['singles', 'no_dq', 'ladder', 'cage', 'submission'];
-const FINISHES: Finish[] = ['clean', 'cheating', 'interference', 'dq', 'countout', 'no_contest', 'draw', 'squash'];
 
 interface SideState { mode: 'roster' | 'custom'; id: string; level: number; pop: number; alignment: 'face' | 'heel' }
 
@@ -91,7 +91,7 @@ export function RatingsLab({ world }: GameCtx) {
         </div>
         <label>Match type <select value={type} onChange={(e) => setType(e.target.value as MatchType)}>{TYPES.map((t) => <option key={t}>{t}</option>)}</select></label>
         <label>Minutes <input type="range" min={2} max={40} value={minutes} onChange={(e) => setMinutes(+e.target.value)} /> {minutes} (cap {Math.round(durationCap(minutes))})</label>
-        <label>Finish <select value={finish} onChange={(e) => setFinish(e.target.value as Finish)}>{FINISHES.map((t) => <option key={t}>{t}</option>)}</select></label>
+        <label>Finish <select value={finish} onChange={(e) => setFinish(e.target.value as Finish)}>{FINISHES.map(([t, label]) => <option key={t} value={t}>{label}</option>)}</select></label>
         <label>Feud heat <input type="range" min={0} max={100} value={heat} onChange={(e) => setHeat(+e.target.value)} /> {heat}</label>
         <label>Title prestige <input type="range" min={0} max={100} value={title} onChange={(e) => setTitle(+e.target.value)} /> {title || 'no title'}</label>
         <label>Stage <select value={stage} onChange={(e) => setStage(e.target.value as typeof stage)}>

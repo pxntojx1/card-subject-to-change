@@ -6,6 +6,7 @@ import { Bar, Score, Stars, StarRating, Trend } from '../components';
 import { PostCard } from '../PostCard';
 import { toggleCompare, useCompare } from '../compare';
 import { NegotiationDialog } from '../Negotiation';
+import { MovesPanel } from '../Moves';
 import {
   godSet, godSetPopularity,
   type Attributes, type MatchSegment, type Wrestler, type World,
@@ -15,7 +16,7 @@ import {
 } from '../../engine';
 import { GIMMICKS, gimmickLabel, gimmickOptions, gimmickRating, gimmickWeeks, repackage, repackageProblem, type GimmickKind } from '../../engine';
 import { ENEMY_AT, FRIEND_AT, leaderScore, lockerRoomLeaders, relationLabel, relationsOf } from '../../engine';
-import { brandOf, canOffer, clausesText, clientsOf, contractWith, contractsOf, eligibleManagers, hireAsManager, managerSalary, openToSideDeals, releaseCost, setManager, worksFor } from '../../engine';
+import { brandOf, canOffer, clausesText, clientsOf, contractWith, contractsOf, eligibleManagers, hireAsManager, isOpen, managerSalary, openToSideDeals, releaseCost, setManager, worksFor } from '../../engine';
 
 const OVR_COLOR = '#0a9e98';
 const POP_COLOR = '#e8833a';
@@ -315,6 +316,7 @@ function Profile({ world, go, refresh, talk, w, negotiate: openTalks }: GameCtx 
             )}
           </section>
 
+          <MovesPanel key={w.id} world={world} w={w} refresh={refresh} />
           {!w.retired && <GimmickPanel world={world} w={w} refresh={refresh} />}
           <BackstagePanel world={world} w={w} go={go} />
           <ManagerPanel world={world} w={w} refresh={refresh} go={go} />
@@ -597,7 +599,7 @@ function RetirementPanel({ world, w, onChange, onBook }: {
   if (!mine || (ageOf(w, world.day) < 33 && !w.farewell)) return null;
   const next = nextPlayerShow(world);
   const specials = Object.values(world.events)
-    .filter((e) => e.promotionId === world.playerPromotionId && !e.result && e.kind === 'special' && e.day >= world.day && (!w.farewell || e.day <= w.farewell.byDay))
+    .filter((e) => e.promotionId === world.playerPromotionId && isOpen(e) && e.kind === 'special' && e.day >= world.day && (!w.farewell || e.day <= w.farewell.byDay))
     .sort((a, b) => a.day - b.day);
   const stage = specials[0] ?? next;
   return (

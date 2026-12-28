@@ -1,3 +1,4 @@
+import { eventsBetween } from './eventindex';
 import { answerSponsorMessage } from './sponsors';
 import { relationFactors } from './relationships';
 import type { Attributes, CareerStats, InboxMessage, Personality, Promise_, Wrestler, World } from './types';
@@ -218,8 +219,8 @@ interface Usage { shows: number; average: number }
 /** Shows run and average appearances per healthy wrestler over the last 4 weeks, per promotion. */
 function promotionUsage(world: World, since: number): Record<string, Usage> {
   const out: Record<string, Usage> = {};
-  for (const e of Object.values(world.events)) {
-    if (e.result && e.day >= since && e.day < world.day) (out[e.promotionId] ??= { shows: 0, average: 0 }).shows++;
+  for (const e of eventsBetween(world, since, world.day - 1)) {
+    if (e.result) (out[e.promotionId] ??= { shows: 0, average: 0 }).shows++;
   }
   const apps: Record<string, { n: number; people: number }> = {};
   for (const w of Object.values(world.wrestlers)) {

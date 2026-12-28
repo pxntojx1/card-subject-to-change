@@ -1,3 +1,4 @@
+import { eventsBetween } from './eventindex';
 import type { MatchSegment, MatchType, ScheduledEvent, Tournament, TournamentMatch, World } from './types';
 import { MATCH_TYPES, newMatch } from './card';
 import { addInbox } from './inbox';
@@ -62,8 +63,8 @@ export function createTournament(world: World, opts: {
 /** Tournament matches already on a card that hasn't run yet. */
 function bookedRefs(world: World): Set<string> {
   const out = new Set<string>();
-  for (const e of Object.values(world.events)) {
-    if (e.result || !e.card) continue;
+  for (const e of eventsBetween(world, world.day)) {
+    if (e.result || e.taped || !e.card) continue;
     for (const s of e.card) if (s.kind === 'match' && s.tournament) out.add(`${s.tournament.id}:${s.tournament.round}:${s.tournament.slot}`);
   }
   return out;
@@ -154,8 +155,8 @@ export function forfeitMatch(world: World, tid: string, round: number, slot: num
 export function cancelTournament(world: World, tid: string) {
   if (!world.tournaments?.[tid]) return;
   delete world.tournaments[tid];
-  for (const e of Object.values(world.events)) {
-    if (e.result || !e.card) continue;
+  for (const e of eventsBetween(world, world.day)) {
+    if (e.result || e.taped || !e.card) continue;
     for (const s of e.card) if (s.kind === 'match' && s.tournament?.id === tid) delete s.tournament;
   }
 }

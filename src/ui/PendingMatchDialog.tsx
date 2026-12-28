@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { type PendingMatch, type World, PENDING_GRACE, bookPending, formatDate, pendingTarget, postponePending } from '../engine';
+import { type PendingMatch, type World, PENDING_GRACE, bookPending, declinePending, formatDate, pendingTarget, postponePending } from '../engine';
 import { Avatar } from './art';
+import { Linked } from './links';
 
 const names = (world: World, ids: string[]) => ids.map((id) => world.wrestlers[id]?.name ?? '?').join(' & ');
 
@@ -19,10 +20,10 @@ export function PendingMatchDialog({ world, p, onDone }: { world: World; p: Pend
   const show = pendingTarget(world, p, 'show');
   const special = pendingTarget(world, p, 'special');
   const when = (day: number) => formatDate(world.startDate, day, false);
-    const act = (fn: () => void) => { fn(); onDone(); };
+  const act = (fn: () => void) => { fn(); onDone(); };
   return (
     <dialog ref={ref} className="seg-dialog pending-dialog" aria-labelledby="pm-title" onCancel={(e) => e.preventDefault()}>
-      <h2 id="pm-title">Match made</h2>
+      <h2 id="pm-title">{p.answer ? 'Somebody answered' : 'Match made'}</h2>
       <div className="pending-faces">
         {p.sides.map((s, i) => (
           <div key={i} className="pending-side">
@@ -31,7 +32,9 @@ export function PendingMatchDialog({ world, p, onDone }: { world: World; p: Pend
           </div>
         ))}
       </div>
-      <p className="muted"><span>{p.big ? 'They signed the contract.' : 'The challenge was accepted.'}</span> <span>The fans expect to see it. Where does it happen?</span></p>
+      {p.answer ? (
+        <p className="muted"><span><Linked text={`${names(world, p.sides[0])} issued an open challenge. ${names(world, p.sides[1])} wants the match.`} /></span> <span>Nothing is promised yet. Where does it happen?</span></p>
+      ) : <p className="muted"><span>{p.big ? 'They signed the contract.' : 'The challenge was accepted.'}</span> <span>The fans expect to see it. Where does it happen?</span></p>}
       <div className="pending-actions">
         <button className="pill primary" disabled={!show} onClick={() => act(() => bookPending(world, p.id, 'show'))}>
           {show ? <><span>Book on the next show</span><span className="small">{show.name}, {when(show.day)}</span></> : <span>No show scheduled</span>}
@@ -39,9 +42,11 @@ export function PendingMatchDialog({ world, p, onDone }: { world: World; p: Pend
         <button className="pill" disabled={!special} onClick={() => act(() => bookPending(world, p.id, 'special'))}>
           {special ? <><span>Book on a special</span><span className="small">{special.name}, {when(special.day)}</span></> : <span>No special scheduled</span>}
         </button>
-        <button className="pill ghost" onClick={() => act(() => postponePending(world, p.id))}>Postpone</button>
+        {p.answer
+          ? <button className="pill ghost" onClick={() => act(() => declinePending(world, p.id))}>Let it go</button>
+          : <button className="pill ghost" onClick={() => act(() => postponePending(world, p.id))}>Postpone</button>}
       </div>
-      <p className="small muted">{`If you postpone it, you have ${PENDING_GRACE / 7} weeks to put it on a card yourself. Miss that and your promotion loses the fans' trust.`}</p>
+      <p className="small muted">{p.answer ? 'Nothing is promised until you say yes. Letting it go costs you nothing.' : `If you postpone it, you have ${PENDING_GRACE / 7} weeks to put it on a card yourself. Miss that and your promotion loses the fans' trust.`}</p>
     </dialog>
   );
 }

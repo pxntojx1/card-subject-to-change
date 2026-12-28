@@ -14,7 +14,14 @@ export interface SaveMeta {
   day: number;
   money: string;
   savedAt: number;
+  /** An older copy of this save, kept in case something goes wrong. */
+  backup?: { day: number; date: string };
 }
+
+/** Days of play between one spare copy and the next. */
+const BACKUP_DAYS = 7;
+const backupKey = (slot: string) => `${slot}~backup`;
+const isBackup = (key: IDBValidKey) => String(key).endsWith('~backup');
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -49,16 +56,53 @@ export function newSlot() {
   return `save-${Date.now().toString(36)}`;
 }
 
-export async function saveWorld(world: World, slot: string) {
+/** What is stored under each slot, so a save can tell at once whether a spare copy is due. */
+const stored = new Map<string, SaveMeta>();
+
+/**
+ * Save a world. Once a week of play it first puts aside the copy it is about to replace.
+ * False when the browser won't store it (private mode, a sandbox, no space left): the game goes on, unsaved.
+ */
+export async function saveWorld(world: World, slot: string): Promise<boolean> {
+  const old = stored.get(slot);
+  const due = Boolean(old && old.day < world.day && world.day - (old.backup?.day ?? -BACKUP_DAYS) >= BACKUP_DAYS);
+  // Without room for the spare copy, the save itself matters more.
+  return (await put(world, slot, old, due)) || (due && (await put(world, slot, old, false)));
+}
+
+async function put(world: World, slot: string, old: SaveMeta | undefined, spare: boolean): Promise<boolean> {
+  const backup = spare && old ? { day: old.day, date: old.date } : old?.backup;
   try {
     const db = await open();
     const tx = db.transaction([STORE, META], 'readwrite');
-    tx.objectStore(STORE).put(world, slot);
-    tx.objectStore(META).put(metaFor(world, slot), slot);
+    const saves = tx.objectStore(STORE);
+    const meta: SaveMeta = { ...metaFor(world, slot), ...(backup ? { backup } : {}) };
+    if (spare) {
+      // Requests run in order: this reads the old copy before the line below replaces it.
+      const before = saves.get(slot);
+      before.onsuccess = () => { if (before.result) saves.put(before.result, backupKey(slot)); };
+    }
+    saves.put(world, slot);
+    tx.objectStore(META).put(meta, slot);
     await done(tx);
+    stored.set(slot, meta);
+    return true;
   } catch {
-    /* storage unavailable (private mode / sandbox): play without saving */
+    return false;
   }
+}
+
+/** Bring back a save's spare copy as a save of its own, next to the one it came from. */
+export async function restoreBackup(slot: string): Promise<string | undefined> {
+  const w = await loadWorld(backupKey(slot));
+  if (!w) return undefined;
+  const to = newSlot();
+  return (await saveWorld(w, to)) ? to : undefined;
+}
+
+/** Ask the browser not to clear saves when it is short of space. Some never do; others only for sites that ask. */
+export function keepStorage() {
+  void navigator.storage?.persist?.().catch(() => false);
 }
 
 export async function loadWorld(slot: string): Promise<World | undefined> {
@@ -92,7 +136,7 @@ export async function listSaves(): Promise<SaveMeta[]> {
     ]);
     const known = new Set(metas.map((m) => m.slot));
     for (const k of keys) {
-      if (known.has(String(k))) continue;
+      if (known.has(String(k)) || isBackup(k)) continue;
       const w = await loadWorld(String(k));
       if (w) {
         const m = { ...metaFor(w, String(k)), savedAt: 0 };
@@ -102,6 +146,7 @@ export async function listSaves(): Promise<SaveMeta[]> {
         await done(tx);
       }
     }
+    for (const m of metas) stored.set(m.slot, m);
     return metas.sort((a, b) => b.savedAt - a.savedAt);
   } catch {
     return [];
@@ -109,10 +154,12 @@ export async function listSaves(): Promise<SaveMeta[]> {
 }
 
 export async function deleteSave(slot: string) {
+  stored.delete(slot);
   try {
     const db = await open();
     const tx = db.transaction([STORE, META], 'readwrite');
     tx.objectStore(STORE).delete(slot);
+    tx.objectStore(STORE).delete(backupKey(slot));
     tx.objectStore(META).delete(slot);
     await done(tx);
   } catch {
@@ -147,7 +194,11 @@ export async function download(filename: string, text: string | Uint8Array) {
 /** A save as a file the player keeps, to move it to another browser or site. */
 export async function exportSave(slot: string) {
   const w = await loadWorld(slot);
-  if (!w) return;
+  if (w) await exportWorld(w);
+}
+
+/** The same from a world in memory, for when the browser won't store it. */
+export async function exportWorld(w: World) {
   const p = w.promotions[w.playerPromotionId];
   const date = formatDate(w.startDate, w.day).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
   await download(`${p?.abbr ?? 'save'}-${date}.cstc-save.json`, JSON.stringify({ format: 'cstc-save', version: 1, world: w }));
@@ -165,6 +216,5 @@ export async function importSave(file: File): Promise<string> {
   if (!w || typeof w !== 'object' || !w.promotions || !w.wrestlers || !w.playerPromotionId || typeof w.day !== 'number') {
     return 'That file is not a save. To start from a database (.xlsx, .json or .mdb), use New save instead.';
   }
-  await saveWorld(w, newSlot());
-  return '';
+  return (await saveWorld(w, newSlot())) ? '' : 'This browser has no room for that save. Delete one you no longer play, or allow storage for this site.';
 }

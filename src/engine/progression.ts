@@ -2,6 +2,7 @@
 // local promotion to a global one, and the year-end awards.
 // Everything runs from the weekly upkeep and never touches the simulation RNG.
 
+import { eventsOf } from './eventindex';
 import type { Award, Objective, ObjectiveKind, Promotion, PromotionSize, RegionId, World, Wrestler } from './types';
 import { Rng, hashString } from './rng';
 import { addInbox } from './inbox';
@@ -59,8 +60,16 @@ function makeObjective(world: World, kind: ObjectiveKind, p: Promotion): Objecti
       const target = Math.round(p.money + PROFIT[p.size]);
       return { ...base, target, base: p.money, text: `Have ${formatMoney(target)} in the bank (+${formatMoney(PROFIT[p.size])})` };
     }
-    case 'great_show': return { ...base, target: SHOW_BAR[p.size], text: `Run a show rated ${SHOW_BAR[p.size]} or better` };
-    case 'great_match': return { ...base, target: MATCH_BAR[p.size], text: `Put on a match rated ${MATCH_BAR[p.size]} or better` };
+    case 'great_show':
+    case 'great_match': {
+      // The owner asks for more than your best of late, up to what a promotion this size should manage.
+      const show = kind === 'great_show';
+      const past = eventsOf(world, p.id).filter((e) => e.result && e.day >= world.day - QUARTER && e.kind !== 'house_show');
+      const best = Math.max(0, ...past.map((e) => (show ? e.result!.rating : Math.max(0, ...e.result!.segments.filter((s) => e.card?.some((c) => c.id === s.segmentId && c.kind === 'match')).map((s) => s.rating)))));
+      const bar = (show ? SHOW_BAR : MATCH_BAR)[p.size];
+      const target = best ? Math.min(bar, Math.max(bar - 20, Math.round(best + 3))) : bar;
+      return { ...base, target, text: show ? `Run a show rated ${target} or better` : `Put on a match rated ${target} or better` };
+    }
     case 'morale': return { ...base, target: 50, text: 'Keep average roster morale at 50 or more' };
     case 'tv': return { ...base, target: 1, text: 'Land a TV deal' };
     case 'media': return { ...base, target: 1, text: 'Keep every promise you make to the press' };
@@ -89,7 +98,7 @@ function setObjectives(world: World) {
 
 function progressOf(world: World, o: Objective): { value: number; met: boolean } {
   const p = me(world);
-  const inWindow = Object.values(world.events).filter((e) => e.promotionId === p.id && e.result && e.day >= o.startDay && e.day <= o.dueDay);
+  const inWindow = eventsOf(world, p.id).filter((e) => e.result && e.day >= o.startDay && e.day <= o.dueDay);
   switch (o.kind) {
     case 'popularity':
     case 'expand': { const v = p.popularity[o.region!]; return { value: v, met: v >= o.target }; }

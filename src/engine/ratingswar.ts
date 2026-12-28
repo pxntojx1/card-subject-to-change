@@ -7,6 +7,8 @@
 // can go all out on a big night. Rivals react: a promotion losing the war moves away or
 // spends big; a strong one may come after the player.
 
+import { episodesOf, eventsBetween, lastEpisodes, onDay, removeEvent } from './eventindex';
+import { ensureSchedule, rescheduleEvent } from './schedule';
 import { activePromotions } from './deals';
 import { addInbox } from './inbox';
 import { formatDate, weekdayName } from './calendar';
@@ -27,10 +29,7 @@ const HABIT_DAYS = 28;
 
 /** Average rating of a show's last four episodes (50 if it never aired). */
 export function recentQuality(world: World, templateId: string): number {
-  const past = Object.values(world.events)
-    .filter((e) => e.templateId === templateId && e.result)
-    .sort((a, b) => b.day - a.day)
-    .slice(0, 4);
+  const past = lastEpisodes(world, templateId, 4);
   return past.length ? mean(past.map((e) => e.result!.rating)) : 50;
 }
 
@@ -55,8 +54,8 @@ export function overlap(a: TvNetwork, b: TvNetwork): number {
 export function rivalsOn(world: World, ev: ScheduledEvent): { ev: ScheduledEvent; overlap: number }[] {
   const net = network(world, ev);
   if (!net) return [];
-  return Object.values(world.events)
-    .filter((e) => e.day === ev.day && e.promotionId !== ev.promotionId)
+  return onDay(world, ev.day)
+    .filter((e) => e.promotionId !== ev.promotionId)
     .map((e) => ({ ev: e, net: network(world, e) }))
     .filter((x): x is { ev: ScheduledEvent; net: TvNetwork } => Boolean(x.net))
     .map((x) => ({ ev: x.ev, overlap: overlap(net, x.net) }))
@@ -114,8 +113,8 @@ export function habit(world: World, ev: ScheduledEvent): number {
 /** End of the day: log the player's head-to-head nights. */
 export function recordRatingsWar(world: World) {
   const me = world.playerPromotionId;
-  for (const ev of Object.values(world.events)) {
-    if (ev.day !== world.day || ev.promotionId !== me || !ev.result?.viewers) continue;
+  for (const ev of onDay(world, world.day)) {
+    if (ev.promotionId !== me || !ev.result?.viewers) continue;
     for (const r of rivalsOn(world, ev)) {
       if (!r.ev.result?.viewers) continue;
       const list = (world.ratingsWar ??= []);
@@ -213,21 +212,17 @@ export function moveShowNight(world: World, pid: string, templateId: string, dow
   const shift = dow - t.dayOfWeek;
   t.dayOfWeek = dow;
   t.movedDay = world.day;
-  const evs = Object.values(world.events).filter((e) => e.templateId === t.id && !e.result && e.day > world.day);
+  const evs = episodesOf(world, t.id).filter((e) => !e.result && e.day > world.day);
   for (const e of evs) {
     let day = e.day + shift;
     if (day <= world.day) day += 7;
-    const clash = Object.values(world.events).some((o) => o !== e && o.promotionId === pid && o.day === day);
-    delete world.events[e.id];
-    if (clash) continue;
-    const id = `e_${t.id}_${day}`;
-    const old = e.id;
-    Object.assign(e, { id, day });
-    world.events[id] = e;
-    // Keep references to the show pointing at it.
-    for (const post of [...(world.feed ?? []), ...(world.saved ?? [])]) if (post.bookedEventId === old) post.bookedEventId = id;
-    for (const o of Object.values(world.events)) for (const a of o.announces ?? []) if (a.eventId === old) a.eventId = id;
+    // A taping of this very show can share the date.
+    const clash = () => onDay(world, day).some((o) => o !== e && o.promotionId === pid && o.records?.showId !== t.id);
+    // An episode already recorded has to air somewhere: the next free night.
+    while (e.taped && clash()) day++;
+    if (clash()) removeEvent(world, e); else rescheduleEvent(world, e, day);
   }
+  if (pid === world.playerPromotionId) ensureSchedule(world);
   return '';
 }
 
@@ -238,6 +233,7 @@ export const allOutCost = (world: World, ev: ScheduledEvent) => AD_COST[world.pr
 export function goAllOut(world: World, ev: ScheduledEvent): string {
   if (ev.allOut) return 'Already going all out.';
   if (ev.result || ev.day < world.day) return 'That show is over.';
+  if (ev.taped) return 'That episode is already recorded.';
   const p = world.promotions[ev.promotionId];
   const cost = allOutCost(world, ev);
   if (p.money < cost) return "You can't afford it.";
@@ -255,11 +251,9 @@ export function aiRatingsWar(world: World) {
     const rec = warRecord(world, rivalId);
     const last = rec.nights.slice(-6);
     const theyWon = last.filter((n) => !wonNight(n)).length;
-    const next = Object.values(world.events)
-      .filter((e) => e.promotionId === rivalId && !e.result && e.day > world.day && e.day <= world.day + 7 && network(world, e))
-      .sort((a, b) => a.day - b.day)[0];
+    const next = eventsBetween(world, world.day + 1, world.day + 7).find((e) => e.promotionId === rivalId && !e.result && network(world, e));
     if (!next) continue;
-    const hit = Object.values(world.events).some((e) => e.promotionId === me.id && e.day === next.day && network(world, e));
+    const hit = onDay(world, next.day).some((e) => e.promotionId === me.id && network(world, e));
     if (!hit) continue;
     if (last.length >= 4 && theyWon <= 1 && rng.chance(0.3)) {
       // Losing badly: get out of the way.

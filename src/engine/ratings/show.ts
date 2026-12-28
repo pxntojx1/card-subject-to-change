@@ -1,9 +1,7 @@
-import type { RegionId, TalkStyle, Wrestler } from '../types';
-import type { Rng } from '../rng';
-import { clamp, mean, round1 } from '../util';
+// Talking segments are rated in beats.ts, matches in match.ts; this file rates whole shows.
+
+import { clamp, round1 } from '../util';
 import { TOP, TOP_KNEE, softCap } from './match';
-import { moraleEffect, popularityIn, starPowerRating } from './wrestler';
-import { TALK_STYLES, styleModifier, type TalkContext } from '../talkstyles';
 
 /** Share of a show's running time left for segments once ads and recaps are out. Entrances are counted per match. */
 export const SHOW_TIME_SHARE = 0.85;
@@ -16,58 +14,6 @@ export function entranceMinutes(seg: { kind: string; sides?: string[][] }): numb
 
 /** Time a segment takes on the show, entrances included. */
 export const slotMinutes = (seg: { kind: string; minutes: number; sides?: string[][] }) => seg.minutes + entranceMinutes(seg);
-
-/**
- * PROMO / ANGLE RATING (0-100)
- *   raw = (1-c)·Talk + c·Crowd + style bonus + Noise, then a length penalty.
- * Each style (see talkstyles.ts) picks the skills that count, the crowd weight c
- * and its ideal length.
- */
-export interface TalkInput {
-  kind: 'promo' | 'angle';
-  style?: TalkStyle;
-  participants: Wrestler[];
-  minutes: number;
-  feudHeat?: number;
-  region?: RegionId;
-  /** Facts about the people in it (champions, surprises, face vs heel). */
-  context?: TalkContext;
-  /** Written word for word by the office. */
-  scripted?: boolean;
-}
-
-export function rateTalkSegment(input: TalkInput, rng: Rng) {
-  const ps = input.participants;
-  const notes: string[] = [];
-  const info = TALK_STYLES[input.style ?? input.context?.style ?? input.kind];
-  // A script lifts weak talkers toward the middle and holds great ones back.
-  const script = (x: number) => (input.scripted ? 0.55 * x + 25 : x);
-  const talk = ps.map((w) => script(clamp(info.skill(w.attrs))) + moraleEffect(w.morale));
-  if (input.scripted) notes.push('Scripted word for word: safe, but it sounded rehearsed.');
-  // The best talker leads the segment.
-  const talkScore = mean(talk) + 0.4 * (Math.max(...talk) - mean(talk));
-  const pop = Math.max(...ps.map((w) => popularityIn(w, input.region)));
-  const star = Math.max(...ps.map((w) => starPowerRating(w.attrs)));
-  const crowd = clamp(0.55 * pop + 0.2 * star + 0.25 * (input.feudHeat ?? 20));
-
-  // Too long drags (worse with weak talkers), too short feels rushed.
-  const [lo, hi] = info.ideal;
-  let lengthPenalty = 0;
-  if (input.minutes > hi) lengthPenalty = (input.minutes - hi) * (talkScore < 70 ? 2.5 : 1);
-  if (lengthPenalty > 0) notes.push('The segment dragged.');
-  if (input.minutes < lo) { lengthPenalty += (lo - input.minutes) * 3; notes.push('It felt rushed.'); }
-
-  const mod = input.context ? styleModifier(input.context) : { bonus: 0 };
-  if (mod.note) notes.push(mod.note);
-
-  const noise = rng.normal(0, 3);
-  const raw = (1 - info.crowd) * talkScore + info.crowd * crowd + mod.bonus - lengthPenalty + noise;
-  return {
-    rating: round1(clamp(raw)),
-    breakdown: { talk: round1(talkScore), crowd: round1(crowd), ...(mod.bonus ? { style: round1(mod.bonus) } : {}), length: -round1(lengthPenalty), noise: round1(noise) },
-    notes,
-  };
-}
 
 /**
  * SHOW RATING (0-100, letter grade)

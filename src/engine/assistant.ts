@@ -5,6 +5,7 @@
  * It renews the people worth keeping, lets the rest go, signs free agents to keep the roster
  * at size, takes TV deals for shows that have none, and accepts sponsor offers.
  */
+import { eventsOf } from './eventindex';
 import type { Promotion, Wrestler, World } from './types';
 import { demands, negotiate, canWorkFor } from './contracts';
 import { overallRating } from './ratings/wrestler';
@@ -47,7 +48,7 @@ export function rosterGoal(world: World) {
 
 /** Money coming in per week, from the last four weeks of shows and sponsors. */
 function weeklyIncome(world: World) {
-  const shows = Object.values(world.events).filter((e) => e.promotionId === world.playerPromotionId && e.result && e.day >= world.day - 28);
+  const shows = eventsOf(world, world.playerPromotionId).filter((e) => e.result && e.day >= world.day - 28);
   const gross = shows.reduce((s, e) => s + e.result!.gate + e.result!.tvRevenue + e.result!.ppvRevenue + (e.result!.merch ?? 0), 0) / 4;
   const sponsors = ensureSponsors(world).deals.filter((d) => d.endDay >= world.day).reduce((s, d) => s + d.weekly, 0);
   return gross + sponsors;
@@ -129,7 +130,7 @@ function television(world: World, log: AssistantLog, notify: boolean) {
   }
   // Shows with no deal (or one ending soon and not renewed): shop them around.
   for (const show of p.shows) {
-    if (show.kind === 'house_show' || !canShop(world, show.id)) continue;
+    if (show.kind === 'house_show' || show.kind === 'taping' || show.frequency === 'once' || !canShop(world, show.id)) continue;
     const current = contractForTemplate(world, show.id);
     if (current && current.cancelledDay === undefined && current.endDay - world.day > 28) continue;
     const nets = Object.values(world.networks)

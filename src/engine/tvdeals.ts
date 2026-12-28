@@ -4,6 +4,7 @@
 // and must be respected; break them three times and the network walks.
 // Streaming services can also buy the rights to specials instead of PPV.
 
+import { lastEpisodes } from './eventindex';
 import type { ScheduledEvent, ShowTemplate, TvClause, TvContract, TvNetwork, TvTalks, TvTerms, World } from './types';
 import { Rng, hashString } from './rng';
 import { addInbox } from './inbox';
@@ -39,6 +40,7 @@ export function templateOf(world: World, templateId: string): ShowTemplate | und
 
 /** Can this network carry this show? Specials only go to streaming services. */
 export function canCarry(net: TvNetwork, show: ShowTemplate) {
+  if (show.frequency === 'once') return false;
   if (show.kind === 'special') return net.type === 'streaming';
   return show.kind === 'weekly_tv' && net.type !== 'ppv';
 }
@@ -52,7 +54,7 @@ export function canShop(world: World, templateId: string) {
 }
 
 function recentRating(world: World, templateId: string) {
-  const past = Object.values(world.events).filter((e) => e.templateId === templateId && e.result).sort((a, b) => b.day - a.day).slice(0, 4);
+  const past = lastEpisodes(world, templateId, 4);
   return past.length ? mean(past.map((e) => e.result!.rating)) : 50;
 }
 

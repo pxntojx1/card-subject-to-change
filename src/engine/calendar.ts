@@ -42,9 +42,16 @@ function nthWeekdayOfMonth(year: number, month: number, dow: number, n: number):
   return new Date(Date.UTC(year, month, 1 + diff + (n - 1) * 7));
 }
 
+/** Which weekday of its month a day is: 1-4, or -1 for the last one. */
+export function weekOfMonth(startDate: string, day: number): number {
+  const n = Math.ceil(dateOf(startDate, day).getUTCDate() / 7);
+  return n > 4 ? -1 : n;
+}
+
 /** All days in [from, to] on which a template's show happens. */
 export function occurrences(startDate: string, t: ShowTemplate, from: number, to: number): number[] {
   const days: number[] = [];
+  if (t.frequency === 'once') return t.day !== undefined && t.day >= from && t.day <= to ? [t.day] : [];
   if (t.frequency === 'weekly') {
     for (let d = from; d <= to; d++) if (weekday(startDate, d) === t.dayOfWeek) days.push(d);
     return days;

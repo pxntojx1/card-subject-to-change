@@ -1,3 +1,5 @@
+import { getLang } from './i18n';
+import { translatePost } from './es/posts';
 import type { CSSProperties } from 'react';
 import { type Post, type World, formatDate, hashString, ideaBlocker, ideaBookedOn } from '../engine';
 import { Avatar, Icon, ShowTile } from './art';
@@ -44,6 +46,7 @@ export function PostCard({ world, post, onOpenEvent, onOpenWrestler, onTalk, sav
   const talkable = post.report && onTalk
     ? post.report.wrestlerIds.map((id) => world.wrestlers[id]).filter((w) => w && worksFor(w, world.playerPromotionId))
     : [];
+  const text = getLang() === 'es' ? translatePost(post.text) : post.text;
   return (
     <article className={`post mood-${post.mood}`} style={style}>
       <AuthorPic world={world} post={post} />
@@ -58,7 +61,7 @@ export function PostCard({ world, post, onOpenEvent, onOpenWrestler, onTalk, sav
           <span className="spacer" />
           <span className="small muted">{formatDate(world.startDate, post.day, false)}</span>
         </header>
-        <p className="post-text">{nav ? linkText(world, post.text, nav.go, onOpenWrestler) : post.text}</p>
+        <p className="post-text" data-no-i18n>{nav ? linkText(world, text, nav.go, onOpenWrestler) : text}</p>
         <footer className="post-foot small muted">
           <span title="Likes"><Icon name="heart" size={15} /> {compact(post.likes)}</span>
           <span title="Reposts"><Icon name="repost" size={15} /> {compact(post.reposts)}</span>

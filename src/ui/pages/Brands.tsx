@@ -11,7 +11,7 @@ export function BrandsPage({ world, refresh, go }: GameCtx) {
   const [msg, setMsg] = useState('');
   const roster = rosterOf(world, me.id).filter((w) => !w.retired).sort((a, b) => a.name.localeCompare(b.name));
   const titles = Object.values(world.titles).filter((t) => t.promotionId === me.id && !t.retired);
-  const shows = me.shows;
+  const shows = me.shows.filter((s) => s.kind !== 'taping');
   const count = (id?: string) => roster.filter((w) => (w.brandId ?? undefined) === id).length;
   return (
     <div className="grid company brands-page">

@@ -4,13 +4,17 @@ import { type Alignment, type Gender, type NewWrestler, type Style, DUTIES, GOD_
 import { Panel } from '../components';
 import { setTheme, useTheme } from '../theme';
 import { type Lang, getLang, setLang } from '../i18n';
-import { exportSave, saveWorld } from '../storage';
+import { exportWorld } from '../storage';
+import { CopyReport } from '../ErrorBoundary';
+import { dayPace, setDayPace } from '../DayTicker';
+import { VERSION } from '../report';
 
 const STYLES: Style[] = ['technician', 'brawler', 'highflyer', 'powerhouse', 'allrounder', 'entertainer', 'hardcore'];
 
 export function SettingsPage({ world, refresh, go, slot }: GameCtx & { slot: string | null }) {
   const theme = useTheme();
   const [exported, setExported] = useState(false);
+  const [pace, setPace] = useState(dayPace);
   return (
     <div className="grid settings">
       <Panel title="Look">
@@ -21,18 +25,33 @@ export function SettingsPage({ world, refresh, go, slot }: GameCtx & { slot: str
         </div>
       </Panel>
 
+      <Panel title="Between days">
+        <div className="seg-toggle" role="radiogroup" aria-label="Between days">
+          {([['posts', "The day's posts"], ['date', 'Just the date'], ['none', 'Nothing']] as const).map(([p, label]) => (
+            <button key={p} role="radio" aria-checked={pace === p} className={pace === p ? 'on' : ''} onClick={() => { setDayPace(p); setPace(p); }}>{label}</button>
+          ))}
+        </div>
+        <p className="small muted">What you see each time you press Advance.</p>
+      </Panel>
+
       <Panel title="Language">
         <select className="fsel" value={getLang()} aria-label="Language" onChange={(e) => setLang(e.target.value as Lang)} data-no-i18n>
           <option value="en">English</option>
           <option value="es">Español</option>
         </select>
-        <p className="small muted">{getLang() === 'es' ? 'Spanish covers menus, buttons and labels. Stories, news and messages written by the game are still in English.' : 'Español covers menus, buttons and labels. Stories and news stay in English for now.'}</p>
+        <p className="small muted">{getLang() === 'es' ? 'Spanish covers the whole game: menus, stories, news and posts. Names of people, shows and titles stay as they are.' : 'Español covers the whole game: menus, stories, news and posts.'}</p>
       </Panel>
 
       <Panel title="Your save">
         <p className="small muted">Download this save as a file to keep a backup or move it to another browser. Load it from Load save on the main menu.</p>
-        <button className="pill" disabled={!slot} onClick={async () => { if (!slot) return; await saveWorld(world, slot); await exportSave(slot); setExported(true); }}>Export save</button>
+        <button className="pill" disabled={!slot} onClick={async () => { await exportWorld(world); setExported(true); }}>Export save</button>
         {exported && <p className="small pos">Saved to your downloads.</p>}
+      </Panel>
+
+      <Panel title="Report a problem">
+        <p className="small muted">Copy the details, say what you were doing, and send them with your save. They hold the game version, the page, the date in your save and any errors, and nothing about you.</p>
+        <CopyReport world={world} />
+        <p className="small muted">Version <span data-no-i18n>{VERSION}</span></p>
       </Panel>
 
       <Panel title="Assistant">

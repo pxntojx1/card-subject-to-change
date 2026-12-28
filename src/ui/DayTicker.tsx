@@ -13,6 +13,21 @@ export function dayPosts(world: World, day: number): Post[] {
     .slice(0, 3);
 }
 
+/** How the days go by: with their posts, with just the date, or without stopping. */
+export type DayPace = 'posts' | 'date' | 'none';
+const PACE = 'cstc-days';
+export function dayPace(): DayPace {
+  try {
+    const v = localStorage.getItem(PACE);
+    return v === 'date' || v === 'none' ? v : 'posts';
+  } catch {
+    return 'posts';
+  }
+}
+export function setDayPace(p: DayPace) {
+  try { localStorage.setItem(PACE, p); } catch { /* private mode: it stays as it was */ }
+}
+
 const INTRO = 700;
 const MIN_TOTAL = 3000;
 const OUT = 320;
@@ -27,8 +42,8 @@ export function dayTimings(posts: number) {
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /** Full-screen pause between days: the app blurs, the new date appears, then the day's posts one by one. */
-export function DayPassing({ world, day, posts, onDone }: { world: World; day: number; posts: Post[]; onDone: () => void }) {
-  const { each, total } = dayTimings(posts.length);
+export function DayPassing({ world, day, posts, brief = false, onDone }: { world: World; day: number; posts: Post[]; brief?: boolean; onDone: () => void }) {
+  const { each, total } = brief ? { each: 0, total: INTRO } : dayTimings(posts.length);
   const done = useRef(false);
   const finish = useRef(onDone);
   finish.current = onDone;
@@ -49,7 +64,7 @@ export function DayPassing({ world, day, posts, onDone }: { world: World; day: n
         <span className="day-pass-weekday">{WEEKDAYS[date.getUTCDay()]}</span>
         <span className="day-pass-full">{formatDate(world.startDate, day, false)}</span>
       </div>
-      <div className="day-pass-posts">
+      {!brief && <div className="day-pass-posts">
         {posts.map((p, i) => {
           const start = INTRO + i * each;
           const last = i === posts.length - 1;
@@ -61,8 +76,8 @@ export function DayPassing({ world, day, posts, onDone }: { world: World; day: n
           );
         })}
         {posts.length === 0 && <p className="day-pass-quiet">A quiet day in wrestling.</p>}
-      </div>
-      <span className="day-pass-skip">Click or press Space to skip</span>
+      </div>}
+      {!brief && <span className="day-pass-skip">Click or press Space to skip</span>}
     </div>
   );
 }

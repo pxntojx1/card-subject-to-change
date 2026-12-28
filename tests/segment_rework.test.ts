@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  Rng, advanceDays, createGame, findFeud, matchHeatDelta, newTalk, nextPlayerShow, pendingToDecide, postponePending,
-  rateTalkSegment, rematchCheck, talkHeatDelta, type TalkSegment, type World,
+  Rng, advanceDays, beatsForStyle, beatsHeat, createGame, findFeud, matchHeatDelta, newTalk, nextPlayerShow, pendingToDecide, postponePending,
+  rateBeats, rematchCheck, talkHeatDelta, type TalkSegment, type World,
 } from '../src/engine';
 
 const mine = (w: World) => Object.values(w.wrestlers)
@@ -10,9 +10,9 @@ const mine = (w: World) => Object.values(w.wrestlers)
 
 describe('segment rework', () => {
   it('good segments heat a feud, flops cool it, heated styles swing harder', () => {
-    expect(talkHeatDelta('promo', 70)).toBeGreaterThan(0);
-    expect(talkHeatDelta('promo', 20)).toBeLessThan(0);
-    expect(talkHeatDelta('betrayal', 70)).toBeGreaterThan(talkHeatDelta('interview', 70));
+    expect(talkHeatDelta(1, 70)).toBeGreaterThan(0);
+    expect(talkHeatDelta(1, 20)).toBeLessThan(0);
+    expect(talkHeatDelta(beatsHeat(beatsForStyle('betrayal')), 70)).toBeGreaterThan(talkHeatDelta(beatsHeat(beatsForStyle('interview')), 70));
     expect(matchHeatDelta(70, true, true)).toBe(0);
     expect(matchHeatDelta(20, true, false)).toBeLessThan(0);
   });
@@ -31,8 +31,9 @@ describe('segment rework', () => {
     const w = createGame({ seed: 3 });
     const [x] = mine(w);
     const rate = (mic: number, scripted: boolean) => {
-      const p = { ...x, attrs: { ...x.attrs, mic, charisma: mic, acting: mic }, morale: 50 };
-      return rateTalkSegment({ kind: 'promo', style: 'promo', participants: [p], minutes: 5, scripted }, new Rng(1)).rating;
+      x.attrs = { ...x.attrs, mic, charisma: mic, acting: mic };
+      const at = { day: w.day, promotionId: w.playerPromotionId, region: w.promotions[w.playerPromotionId].homeRegion };
+      return rateBeats(w, { ...newTalk(w, 'promo'), participants: [x.id], minutes: 5, scripted }, at, new Rng(1)).rating;
     };
     expect(rate(30, true)).toBeGreaterThan(rate(30, false));
     expect(rate(90, true)).toBeLessThan(rate(90, false));

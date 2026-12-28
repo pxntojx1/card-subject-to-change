@@ -1,5 +1,6 @@
 // Who works where. A wrestler has a main contract and, when it isn't exclusive,
 // can hold non-exclusive deals with other promotions on the side.
+import { eventsOf, nightOf, onDay } from './eventindex';
 import type { ContractPolicy, Promotion, World, Wrestler, WrestlerContract } from './types';
 
 /** Every deal a wrestler holds, main contract first. */
@@ -54,8 +55,10 @@ export function defaultExclusive(p: Promotion, type: WrestlerContract['type']): 
 
 /** Another promotion's show on this day already has them booked. */
 export function bookedElsewhere(world: World, wid: string, day: number, pid: string): { promotionId: string; name: string } | undefined {
-  for (const ev of Object.values(world.events)) {
-    if (ev.day !== day || ev.promotionId === pid || ev.result || !ev.card?.length) continue;
+  // A taping's cards are on its episodes; an episode already recorded, or recorded another night, isn't work that day.
+  const tonight = onDay(world, day).flatMap((ev) => (ev.kind === 'taping' ? eventsOf(world, ev.promotionId).filter((e) => e.tapedAt === ev.id) : nightOf(ev) === ev.day ? [ev] : []));
+  for (const ev of tonight) {
+    if (ev.promotionId === pid || ev.result || ev.taped || !ev.card?.length) continue;
     const on = ev.card.some((s) => (s.kind === 'match' ? s.sides.some((x) => x.includes(wid)) : s.participants.includes(wid)));
     if (on) return { promotionId: ev.promotionId, name: ev.name };
   }

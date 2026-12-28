@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createGame, goOnHoliday, setDuty, standingDuties, advanceDays, contractForTemplate } from '../src/engine';
+import { Rng, createGame, estimateCard, fillCard, goOnHoliday, mixVerdict, setDuty, standingDuties, tasteAt, advanceDays, contractForTemplate } from '../src/engine';
 
 const mine = (w: ReturnType<typeof createGame>) => Object.values(w.wrestlers).filter((x) => x.contract?.promotionId === w.playerPromotionId && !x.retired);
 
@@ -33,5 +33,24 @@ describe('assistant', () => {
     advanceDays(world, 3, { autoBookPlayer: true });
     expect(w.contract?.endDay).toBeGreaterThan(world.day + 300);
     expect(world.inbox.some((m) => m.title === `Assistant re-signed ${w.name}`)).toBe(true);
+  });
+});
+
+describe('the assistant reads the crowd', () => {
+  it('books TV with about as much talking as this crowd wants, and fills the time', () => {
+    const gaps: number[] = [];
+    for (const [seed, playerPromotionId] of [[1, 'p_wes'], [2, 'p_wes'], [1, 'p_action'], [3, 'p_ror'], [4, 'p_lll']] as const) {
+      const world = createGame({ seed, playerPromotionId });
+      for (const ev of Object.values(world.events).filter((e) => e.promotionId === playerPromotionId && e.kind === 'weekly_tv').slice(0, 2)) {
+        const card = fillCard(world, { ...ev, card: [] }, new Rng(seed));
+        const v = mixVerdict(tasteAt(world, ev), card);
+        gaps.push(v.share - v.wanted);
+        const est = estimateCard(world, ev, card);
+        expect(est.used).toBeLessThanOrEqual(est.budget * 1.1);
+        expect(est.used).toBeGreaterThanOrEqual(est.budget * 0.85);
+      }
+    }
+    expect(gaps.length).toBeGreaterThan(6);
+    for (const g of gaps) expect(Math.abs(g)).toBeLessThan(0.12);
   });
 });

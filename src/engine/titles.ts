@@ -266,7 +266,7 @@ export function retireTitle(world: World, t: Title) {
   t.retiredDay = world.day;
   for (const f of Object.values(world.feuds)) if (f.titleId === t.id) delete f.titleId;
   // Matches still on upcoming cards become non-title matches.
-  for (const e of Object.values(world.events)) if (!e.result) for (const s of e.card ?? []) if (s.kind === 'match' && s.titleId === t.id) delete s.titleId;
+  for (const e of Object.values(world.events)) if (!e.result && !e.taped) for (const s of e.card ?? []) if (s.kind === 'match' && s.titleId === t.id) delete s.titleId;
   // A belt that never had a champion and was never fought for leaves no trace.
   const used = Object.values(world.events).some((e) => e.card?.some((s) => s.kind === 'match' && s.titleId === t.id));
   if (!t.history.length && !used) delete world.titles[t.id];

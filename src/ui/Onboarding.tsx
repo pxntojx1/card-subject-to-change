@@ -36,8 +36,9 @@ export function Onboarding({ world, onDone }: { world: World; onDone: () => void
       icon: 'calendar', title: 'Running shows',
       body: (
         <>
-          <p>Press <strong>Next day</strong> to move the calendar one day at a time. When one of your shows comes up, you book the card: matches, promos, who goes over.</p>
-          <p>If you're short on time, the assistant can book a card for you. You'll still watch it play out and read the reviews.</p>
+          <p><strong>Advance</strong>, at the top right, moves the calendar one day. When one of your shows comes up it takes you to the card: you book the matches, the promos and who goes over.</p>
+          <p>The best shows come from feuds. Segments and angles on TV build their heat, and the match at your monthly special pays it off.</p>
+          <p>The assistant can book a whole card for you. Change what you like, then run the show and watch it play out.</p>
         </>
       ),
     },

@@ -8,6 +8,7 @@
  * - AI owners take out part of the money above what the company needs to run, so the
  *   biggest companies don't pile up cash forever.
  */
+import { eventsOf } from './eventindex';
 import type { Promotion, PromotionSize, VenueSize, World } from './types';
 import { GROWTH, adjustConfidence, growthStatus, sizeLabel } from './progression';
 import { addInbox } from './inbox';
@@ -42,7 +43,7 @@ export function weeklyCosts(world: World, p: Promotion) {
   const payroll = roster(world, p).reduce((s, w) => s + (w.contract!.type === 'written' ? w.contract!.amount : 0), 0);
   const shows = p.shows.reduce((s, t) => {
     const c = showCosts(p, { ...t, production: productionOf(p, t) }, Boolean(contractForTemplate(world, t.id)) || (t.kind === 'special' && p.size !== 'local'));
-    const perWeek = t.frequency === 'weekly' ? 1 : t.frequency === 'monthly' ? 0.25 : 1 / 52;
+    const perWeek = t.kind === 'taping' || t.frequency === 'once' ? 0 : t.frequency === 'weekly' ? 1 : t.frequency === 'monthly' ? 0.25 : 1 / 52;
     return s + (c.venue + c.crew + c.tv) * perWeek;
   }, 0);
   return payroll + shows;
@@ -57,7 +58,7 @@ export function resize(world: World, p: Promotion, to: PromotionSize) {
   p.grewDay = world.day;
   const step = up ? VENUE_UP : VENUE_DOWN;
   for (const s of p.shows) s.venueSize = step[s.venueSize];
-  for (const e of Object.values(world.events)) if (e.promotionId === p.id && !e.result && e.day > world.day) e.venueSize = step[e.venueSize];
+  for (const e of eventsOf(world, p.id)) if (!e.result && !e.taped && e.day > world.day) e.venueSize = step[e.venueSize];
   p.ticketPrice = up ? Math.max(p.ticketPrice, TICKET[to]) : Math.min(p.ticketPrice, TICKET[to]);
   if (p.rosterTarget) p.rosterTarget = Math.round(p.rosterTarget * (up ? 1.2 : 0.85));
   const mine = p.id === world.playerPromotionId;
@@ -105,7 +106,7 @@ function aiReadyToGrow(world: World, p: Promotion) {
 
 /** Recent show quality, for prestige. */
 function recentQuality(world: World, p: Promotion) {
-  const shows = Object.values(world.events).filter((e) => e.promotionId === p.id && e.result && e.day >= world.day - 56);
+  const shows = eventsOf(world, p.id).filter((e) => e.result && e.day >= world.day - 56);
   return shows.length ? mean(shows.map((e) => e.result!.rating)) : undefined;
 }
 

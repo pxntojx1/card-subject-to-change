@@ -13,7 +13,7 @@ import { weekday } from './calendar';
 const clampLevel = (n: number) => Math.max(1, Math.min(5, Math.round(n))) as ProductionLevel;
 
 /** How many times a show runs in four weeks. */
-const perMonth = (t: ShowTemplate) => (t.frequency === 'weekly' ? 4 : t.frequency === 'monthly' ? 1 : 1 / 12);
+const perMonth = (t: ShowTemplate) => (t.kind === 'taping' || t.frequency === 'once' ? 0 : t.frequency === 'weekly' ? 4 : t.frequency === 'monthly' ? 1 : 1 / 12);
 
 function televised(world: World, p: Promotion, t: ShowTemplate) {
   return Boolean(contractForTemplate(world, t.id)) || (t.kind === 'special' && p.size !== 'local');

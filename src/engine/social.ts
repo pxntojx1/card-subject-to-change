@@ -1,11 +1,14 @@
 // Social media: fans, wrestlers, insiders and promotions posting about what happens.
 // Posts use their own seeded RNG so they never change simulation outcomes.
 
+import { MOVES, fallOf, howItEnds, movesOf } from './moves';
+import { eventsBetween } from './eventindex';
 import type { Promotion,
   MatchSegment, Post, PostAuthor, PostIdea, PostMood, ScheduledEvent, Segment, SegmentResult, TalkSegment, World, Wrestler,
 } from './types';
 import { sideName } from './teams';
 import { TALK_STYLES, styleOf } from './talkstyles';
+import { castOf, topSide } from './beats';
 import { Rng, hashString } from './rng';
 import { addAlert } from './inbox';
 import { popularityIn, starsLabel } from './ratings/wrestler';
@@ -305,6 +308,64 @@ const T = {
     'Did NOT see that coming. {a}, what a moment.',
     'The building lost it when {a} did that.',
     '{a} just made me need the next show right now.',
+  ],
+  fallKickout: [
+    '{on} KICKED OUT OF {fin}. I was on the floor.',
+    'Nobody kicks out of {fin}. NOBODY. And {on} just did.',
+    'I thought it was over. Then {on} got the shoulder up. My heart.',
+    'That kick-out by {on}. Protect {fin} forever so it can feel like that again.',
+  ],
+  fallKickoutMeh: [
+    'Everybody survives {fin} now. It used to mean something.',
+    'Somebody else got through {fin}. Of course.',
+    '{fin} is a transition move at this point.',
+  ],
+  fallEscape: [
+    '{on} GOT OUT OF {fin}. I have no voice left.',
+    'Every inch {on} crawled to those ropes took a year off my life.',
+    'Nobody gets out of {fin}. And {on} just did.',
+  ],
+  fallStolen: [
+    '{by} beat {on} with {fin}. THE DISRESPECT.',
+    'Imagine losing to your own finisher. {on} is never living this down.',
+    '{by} doing {fin} right in the face of {on}. Oh, this feud is not over.',
+  ],
+  fallRollup: [
+    '{on} got caught! {by} ran like they stole something, because they did.',
+    'A roll-up?! Run it back. {on} was winning that match.',
+    '{by} beats {on} out of nowhere. I blinked and missed it.',
+  ],
+  endBetray: [
+    '{w} TURNED ON {l}. I am not okay.',
+    'Years with {l}, and {w} threw it away in ten seconds.',
+    'I knew it. I KNEW {w} was going to do that to {l}.',
+    'I will never forgive {w} for this. Never.',
+  ],
+  endSave: [
+    '{s} RUNNING DOWN THE RAMP. I screamed.',
+    'The noise when {s} came out to save {l}. Goosebumps.',
+    '{s} just made an enemy tonight, and I am here for it.',
+  ],
+  endSneak: [
+    'From BEHIND, {w}? Coward. I need to see {l} get even.',
+    '{w} is the worst person in wrestling and I cannot look away.',
+    'Somebody check on {l}. That was disgusting.',
+  ],
+  endBrawl: [
+    'Security had NO chance with {a} and {b}.',
+    '{a} and {b} are going to kill each other. Book the match already.',
+    'They needed the whole locker room to stop {a} and {b}. That is a feud.',
+  ],
+  endStand: [
+    '{w} standing over {l}. What a picture.',
+    '{l} is not going to let that go. {w} better sleep with one eye open.',
+  ],
+  endStare: [
+    'Nobody touched anybody and it was the best thing on {show}. {a} and {b}, wow.',
+    '{a} and {b}, nose to nose. Not one word needed.',
+  ],
+  endWalk: [
+    '{a} just LEFT. {b} is standing there like an idiot.',
   ],
   angleMeh: [
     'That {a} angle was fine, I guess.',
@@ -851,6 +912,11 @@ const CLOSE: Record<PostMood, string[]> = {
   hype: ['WHAT A NIGHT!', 'I can\'t breathe.', 'Never stop.', 'This is why I watch.', 'Unbelievable.', 'Peak.', 'Chills everywhere.'],
 };
 
+/** Every bank by name, for the Spanish version of the feed. */
+export const SOCIAL_LINES = T;
+export const SOCIAL_OPEN = OPEN;
+export const SOCIAL_CLOSE = CLOSE;
+
 function compose(rng: Rng, text: string, mood: PostMood, author: PostAuthor, tag?: string): string {
   if (author.kind === 'fan') {
     if (rng.chance(0.3)) text = `${rng.pick(OPEN[mood])} ${text}`;
@@ -974,6 +1040,16 @@ function segmentPosts(world: World, rng: Rng, ev: ScheduledEvent, seg: Segment, 
     if (winners.length && losers.length) {
       const wp = Math.max(...winners.map((w) => popularityIn(w, ev.region)));
       const lp = Math.max(...losers.map((w) => popularityIn(w, ev.region)));
+      // The way it ended is the clip everybody shares.
+      const how = howItEnds(m);
+      const fall = how && how !== 'finisher' ? fallOf(world, m) : undefined;
+      if (fall) {
+        const mv = movesOf(world, how === 'stolen' ? fall.on : fall.by);
+        const x = { ...v, by: fall.by.name, on: fall.on.name, fin: mv.finisher.name };
+        if (how === 'kickout') { if (mv.belief < 38) say(T.fallKickoutMeh, 'negative', x); else if (r >= 52) say(MOVES[mv.finisher.move]?.kind === 'hold' ? T.fallEscape : T.fallKickout, 'hype', x); }
+        else if (how === 'stolen' && r >= 45) say(T.fallStolen, 'hype', x);
+        else if (how === 'rollup') say(T.fallRollup, 'neutral', x);
+      }
       if (m.finish === 'squash') say(T.squash, 'neutral', v);
       else if (lp - wp >= 12) say(T.upset, 'hype', v);
       if ((m.finish === 'cheating' || m.finish === 'interference') && winners.some((w) => w.alignment === 'heel')) say(T.heelCheat, 'negative', v);
@@ -993,7 +1069,15 @@ function segmentPosts(world: World, rng: Rng, ev: ScheduledEvent, seg: Segment, 
   } else {
     const t = seg as TalkSegment;
     if (!t.participants.length) return;
-    const v = { a: names(world, t.participants) };
+    const c = castOf(t);
+    const top = topSide(t) === 1 ? c.b : c.a;
+    // When it had two sides and the crowd bought it, they talk about how it ended.
+    const end = c.b.length && t.beats && r >= 52 ? { betray: T.endBetray, save: c.savers.length ? T.endSave : undefined, sneak: T.endSneak, brawl: T.endBrawl, stand_tall: T.endStand, staredown: T.endStare, walk_off: T.endWalk }[t.beats.end as string] : undefined;
+    if (end && (r >= 58 || rng.chance(0.5))) {
+      say(end, t.beats!.end === 'sneak' || t.beats!.end === 'betray' ? 'hype' : 'positive', { a: names(world, c.a), b: names(world, c.b), w: names(world, top), l: names(world, top === c.a ? c.b : c.a), s: names(world, c.savers) });
+      if (r < 65) return;
+    }
+    const v = { a: names(world, c.savers.length ? c.savers : t.participants) };
     // Angles are things that happen, not speeches: fans talk about them differently.
     const angle = t.kind === 'angle';
     if (r >= 65) say(angle ? T.angleGreat : T.promoGreat, 'positive', v);
@@ -1004,7 +1088,8 @@ function segmentPosts(world: World, rng: Rng, ev: ScheduledEvent, seg: Segment, 
 
 function segLabel(world: World, seg: Segment): string {
   if (seg.kind === 'match') return seg.sides.map((sd) => names(world, sd)).join(' vs ');
-  const who = names(world, seg.participants);
+  const { a, b } = castOf(seg);
+  const who = b.length ? `${names(world, a)} and ${names(world, b)}` : names(world, a);
   const style = styleOf(seg);
   return style === 'promo' ? `the ${who} promo` : style === 'angle' ? `the ${who} segment` : `the ${who} ${TALK_STYLES[style].label.toLowerCase()}`;
 }
@@ -1114,7 +1199,7 @@ export function dailyPosts(world: World) {
   const roster = Object.values(world.wrestlers).filter((w) => worksFor(w, me.id) && !w.retired);
 
   // Hype for an upcoming special, 1 to 3 days out.
-  const next = Object.values(world.events).find((e) => e.promotionId === me.id && !e.result && e.kind === 'special' && e.day - world.day >= 1 && e.day - world.day <= 3);
+  const next = eventsBetween(world, world.day + 1, world.day + 3).find((e) => e.promotionId === me.id && !e.result && e.kind === 'special');
   if (next) {
     const days = next.day - world.day;
     const v = { show: next.name, days: days === 1 ? 'One day' : `${days} days`, tag: hashtag(next.name) };
@@ -1233,7 +1318,7 @@ function chatter(world: World, rng: Rng) {
     .sort((a, b) => popularityIn(b, p.homeRegion) - popularityIn(a, p.homeRegion))
     .slice(0, 8);
   if (!stars.length) return;
-  const show = Object.values(world.events).filter((e) => e.promotionId === p.id && !e.result && e.day > world.day).sort((a, b) => a.day - b.day)[0];
+  const show = eventsBetween(world, world.day + 1).find((e) => e.promotionId === p.id && !e.result);
   const author = rng.chance(0.2) ? rng.pick(INSIDERS.slice(0, 3)) : fan(rng);
   post(world, rng, p.homeRegion, author, T.worldChatter, rng.chance(0.7) ? 'positive' : 'neutral',
     { promo: p.name, n: rng.pick(stars).name, show: show?.name ?? `${p.abbr} TV`, region: regionName(p.homeRegion), tag: hashtag(p.abbr) }, { promotionId: p.id });
