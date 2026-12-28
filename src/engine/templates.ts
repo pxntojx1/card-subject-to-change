@@ -1,5 +1,5 @@
 import { nightOf } from './eventindex';
-import type { MatchFormat, MatchSegment, MatchType, ScheduledEvent, Segment, SegmentBeats, TalkSegment, TalkStyle, Wrestler, World } from './types';
+import type { MatchFormat, MatchSegment, MatchType, PostMatchAttack, ScheduledEvent, Segment, SegmentBeats, TalkSegment, TalkStyle, Wrestler, World } from './types';
 import { rosterForEvent } from './brands';
 import { FORMATS, formatOf, matchKey, ruleOf } from './matchrules';
 import { DEFAULT_BEATS, beatWarnings, beatsForStyle, needsRival, withBeats } from './beats';
@@ -28,6 +28,8 @@ export interface TemplateSlot {
   /** A title is on the line; titleId pins a specific belt. */
   title?: boolean;
   titleId?: string;
+  /** An attack after the match, by the side that wins or loses. */
+  after?: Pick<PostMatchAttack, 'kind' | 'from'>;
 }
 
 export interface CardTemplate {
@@ -68,6 +70,7 @@ export function templateFromCard(card: Segment[], name: string): Omit<CardTempla
         kind: 'match', minutes: s.minutes, ...matchKey(ruleOf(s), formatOf(s)),
         ...(FORMATS[formatOf(s)].variable ? { entrants: s.sides.length } : {}),
         ...(s.titleId ? { title: true, titleId: s.titleId } : {}),
+        ...(s.after && s.after.from !== 'pick' ? { after: { kind: s.after.kind, from: s.after.from } } : {}),
       }
       : { kind: s.kind, style: s.style ?? s.kind, minutes: s.minutes, ...(s.beats ? { beats: { ...s.beats } } : {}) }),
   };
@@ -111,7 +114,7 @@ export function applyTemplate(world: World, ev: ScheduledEvent, t: CardTemplate)
     seg = reformatMatch({ ...seg, ...matchKey(ruleOf(seg), format) }, format);
     if (FORMATS[format].variable && slot.entrants) seg.sides = Array.from({ length: slot.entrants }, () => []);
     const titleId = slotTitle(world, slot, ev.promotionId);
-    return { ...seg, minutes: slot.minutes, ...(titleId ? { titleId } : {}), ...(slot.title && !titleId ? { wantsTitle: true } : {}) };
+    return { ...seg, minutes: slot.minutes, ...(titleId ? { titleId } : {}), ...(slot.title && !titleId ? { wantsTitle: true } : {}), ...(slot.after ? { after: { ...slot.after } } : {}) };
   });
 }
 

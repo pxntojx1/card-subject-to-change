@@ -12,8 +12,14 @@ export function entranceMinutes(seg: { kind: string; sides?: string[][] }): numb
   return Math.min(8, Math.max(2, seg.sides.flat().length));
 }
 
+/** Minutes an attack after the match keeps the cameras there. */
+export const afterMinutes = (seg: { kind: string; after?: { save?: string[] } }) => (seg.kind === 'match' && seg.after ? 2 + (seg.after.save?.length ? 1 : 0) : 0);
+
+/** Time a segment takes besides the bell-to-bell part: entrances, and whatever happens after. */
+export const extraMinutes = (seg: { kind: string; sides?: string[][]; after?: { save?: string[] } }) => entranceMinutes(seg) + afterMinutes(seg);
+
 /** Time a segment takes on the show, entrances included. */
-export const slotMinutes = (seg: { kind: string; minutes: number; sides?: string[][] }) => seg.minutes + entranceMinutes(seg);
+export const slotMinutes = (seg: { kind: string; minutes: number; sides?: string[][]; after?: { save?: string[] } }) => seg.minutes + extraMinutes(seg);
 
 /**
  * SHOW RATING (0-100, letter grade)

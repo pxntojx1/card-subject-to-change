@@ -69,12 +69,16 @@ export function outlookLabel(score: number): string {
   return score >= 65 ? 'Fans are ready for this' : score >= 50 ? 'Should work' : score >= 35 ? 'Risky' : "Fans won't buy it";
 }
 
+/** Everyone who could turn in a segment: whoever is in it, and whoever comes out to attack somebody. */
+export const canTurnIn = (seg: Segment): string[] => (seg.kind !== 'match' ? seg.participants
+  : [...new Set([...seg.sides.flat(), ...(seg.after?.from === 'pick' ? seg.after.by ?? [] : [])])]);
+
 /** What's wrong with a booked turn (undefined = fine). */
 export function turnProblem(world: World, seg: Segment): string | undefined {
   const t = seg.turn;
   if (!t) return undefined;
   const w = world.wrestlers[t.wrestlerId];
-  const ids = seg.kind === 'match' ? seg.sides.flat() : seg.participants;
+  const ids = canTurnIn(seg);
   if (!w || !ids.includes(t.wrestlerId)) return 'The wrestler who turns has to be in the segment.';
   if (w.alignment === t.to) return `${w.name} is already a ${t.to}.`;
   if (t.betrayId === t.wrestlerId) return "They can't turn on themselves.";

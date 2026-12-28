@@ -2,7 +2,8 @@
 //
 // {a} and {b} the two sides (or the first and everyone else), {w} the side that wins, {l} who
 // loses, {by} the one who gets the fall and {on} the one who takes it, {fin} the finisher used,
-// {sig} a signature move, {h} whoever ran in, {title} the belt.
+// {sig} a signature move, {h} whoever ran in, {title} the belt. After the bell: {p} whoever
+// attacks, {q} who takes it, {s} who makes the save.
 
 import type { LineSet } from './beatlines';
 
@@ -296,6 +297,63 @@ export const MATCH_LINES: Record<string, LineSet> = {
     great: [['{by} found a way to end it that nobody will forget, least of all {on}.', '{by} encontró una forma de acabar que nadie va a olvidar, y menos {on}.']],
     good: [['{by} outlasted {on}.', '{by} aguantó más que {on}.']],
     bad: [['{by} beat {on}, and everybody was glad it was over.', '{by} venció a {on}, y fue un alivio que terminara.']],
+  },
+  // ---------------------------------------------------------------- after the bell
+  'after.beatdown': {
+    great: [
+      ['The bell kept ringing and {p} kept swinging. By the end, {q} had to be helped to the back in silence.', 'La campana seguía sonando y los golpes de {p} también. Al final, {q} necesitó ayuda para llegar al vestidor, en silencio total.'],
+      ['It was over, and then it wasn\'t. Boot after boot from {p}, with {q} unable to get up and the whole building screaming.', 'Ya había terminado, y de pronto no. Patada tras patada de {p}, con {q} sin poder levantarse y todo el lugar a gritos.'],
+    ],
+    good: [
+      ['After the bell, {p} laid out {q}. The referee couldn\'t stop it.', 'Tras la campana, golpiza de {p} a {q}. El réferi no pudo pararla.'],
+      ['{p} wasn\'t finished. {q} took a beating long after the match was over.', 'Para {p} no había terminado. La golpiza a {q} siguió mucho después de la lucha.'],
+    ],
+    bad: [['{p} attacked {q} after the match while people looked for their coats.', 'Ataque de {p} a {q} después de la lucha, mientras la gente buscaba su chamarra.']],
+  },
+  'after.sneak': {
+    great: [['The music was playing, the hand was still in the air, and {p} hit {q} from behind. You could hear the boos from the street.', 'Sonaba la música, el brazo seguía en alto, y llegó el golpe de {p} a {q} por la espalda. Los abucheos se oían desde la calle.']],
+    good: [
+      ['{q} turned around for one second. That was all {p} needed.', '{q} dio la espalda un segundo. Era todo lo que {p} necesitaba.'],
+      ['A cheap shot from {p} after the bell. {q} never saw it coming.', 'Golpe a traición de {p} tras la campana. {q} ni lo vio venir.'],
+    ],
+    bad: [['{p} jumped {q} from behind. Half the crowd was already on the stairs.', 'Ataque de {p} a {q} por la espalda. Medio público ya iba por las escaleras.']],
+  },
+  'after.weapon': {
+    great: [['{p} went under the ring and came back with a chair. The sound of it on {q} emptied every lung in the building.', '{p} buscó debajo del ring y sacó una silla. El sonido contra {q} dejó sin aire a todo el lugar.']],
+    good: [
+      ['One chair, one swing after the bell, and {q} was down. {p} dropped it on the way out.', 'Una silla, un golpe tras la campana, y {q} en la lona. La silla de {p} quedó tirada en la rampa.'],
+      ['{p} found a chair after the match, and {q} paid for it.', '{p} encontró una silla después de la lucha, y la pagó {q}.'],
+    ],
+    bad: [['{p} swung a chair at {q} after the match, and most of it missed.', 'Silletazo de {p} a {q} después de la lucha, y casi todo fue al aire.']],
+  },
+  'after.brawl': {
+    great: [['The bell meant nothing. {p} and {q} went through the barricade, through security and halfway to the parking lot.', 'La campana no significó nada. {p} y {q} se llevaron por delante la valla, a seguridad y medio estacionamiento.']],
+    good: [
+      ['The match ended, the fight didn\'t. It took eight people to pull {p} and {q} apart.', 'La lucha acabó, la pelea no. Hicieron falta ocho personas para separar a {p} y {q}.'],
+      ['{p} and {q} kept throwing punches until security filled the ring.', '{p} y {q} siguieron a golpes hasta que seguridad llenó el ring.'],
+    ],
+    bad: [['{p} and {q} rolled around after the bell until somebody asked them to stop.', '{p} y {q} rodaron por la lona tras la campana hasta que les pidieron parar.']],
+  },
+  'after.save': {
+    great: [['{q} was about to be left for dead when the music hit. {s} cleared the ring, {p} ran, and the roof came off.', 'Era el final para {q} cuando sonó la música. {s} al rescate, {p} en retirada, y el techo se vino abajo.']],
+    good: [
+      ['{p} went after {q} once the bell rang, until {s} came running.', 'Tras la campana, {p} se lanzó contra {q}, hasta que {s} llegó corriendo.'],
+      ['{s} made the save. {p} left through the crowd, and {q} got up in one piece.', 'Rescate de {s}. {p} se fue entre el público, y {q} pudo levantarse.'],
+    ],
+    bad: [['{s} came down to save {q} from {p}, a little late and to very little noise.', '{s} bajó a salvar a {q} de {p}, un poco tarde y con muy poco ruido.']],
+  },
+  'after.betray': {
+    great: [['They hugged. Then {p} looked at the crowd, looked at {q}, and ended it with one shot. Nobody in the building could believe it.', 'Se dieron un abrazo. Luego {p} miró al público, miró a {q}, y acabó con todo de un golpe. Nadie en el lugar lo podía creer.']],
+    good: [
+      ['After the bell, {p} turned on {q}. Everything they built, gone in ten seconds.', 'Tras la campana, traición de {p} a {q}. Todo lo que habían construido, perdido en diez segundos.'],
+      ['{q} held out a hand. {p} answered with a fist.', '{q} ofreció la mano. {p} respondió con el puño.'],
+    ],
+    bad: [['{p} turned on {q} after the match. The crowd needed a moment to remember they were friends.', 'Traición de {p} a {q} después de la lucha. Al público le costó recordar que eran amigos.']],
+  },
+  'after.betraysave': {
+    great: [['{p} turned on {q}, and nobody could breathe until {s} came flying down the ramp to stop it.', 'Traición de {p} a {q}, y nadie pudo respirar hasta que {s} bajó volando por la rampa a pararla.']],
+    good: [['After the bell, {p} turned on {q}. It would have been worse without {s} running in.', 'Tras la campana, traición de {p} a {q}. Habría sido peor si {s} no llega corriendo.']],
+    bad: [['{p} turned on {q}, {s} came to help, and the crowd watched it all in silence.', 'Traición de {p} a {q}, {s} llegó a ayudar, y el público lo vio todo en silencio.']],
   },
 };
 

@@ -197,11 +197,18 @@ function answerer(world: World, ev: ScheduledEvent, seg: TalkSegment, rng: Rng):
   return pool[0]?.w;
 }
 
+/** Chance that somebody gets hurt when a segment ends in violence. */
+export function attackRisk(seg: TalkSegment, attackers: Wrestler[]): number {
+  if (!seg.beats || !attackers.length) return 0;
+  const base = { stand_tall: 0.04, sneak: 0.1, brawl: 0.06, betray: 0.05, save: 0.03 }[seg.beats.end as string] ?? 0;
+  return base + (seg.beats.open === 'ambush' ? 0.03 : 0) + Math.max(0, Math.max(...attackers.map((w) => w.attrs.brawling)) - 60) / 300;
+}
+
 /**
  * Apply what a talking segment or angle changes in the world. Runs after the
  * rating and the usual popularity shift.
  */
-export function applyTalkOutcome(world: World, ev: ScheduledEvent, seg: TalkSegment, rating: number, rng: Rng): TalkOutcome {
+export function applyTalkOutcome(world: World, ev: ScheduledEvent, seg: TalkSegment, rating: number, rng: Rng, extraRisk = 0): TalkOutcome {
   const beats = ensureBeats(world, seg, ev.promotionId, nightOf(ev));
   const notes: string[] = [];
   const ws = (ids: string[]) => ids.map((id) => world.wrestlers[id]).filter(Boolean);
@@ -292,9 +299,7 @@ export function applyTalkOutcome(world: World, ev: ScheduledEvent, seg: TalkSegm
   if (twoSided && isPhysical(beats)) {
     const attackers = beats.end === 'brawl' ? ws(seg.participants) : ws(over);
     const victims = beats.end === 'brawl' ? ws(seg.participants) : ws(under);
-    const fury = Math.max(...attackers.map((w) => w.attrs.brawling));
-    const base = { stand_tall: 0.04, sneak: 0.1, brawl: 0.06, betray: 0.05, save: 0.03 }[beats.end as string] ?? 0;
-    if (victims.length && rng.chance(base + (beats.open === 'ambush' ? 0.03 : 0) + Math.max(0, fury - 60) / 300)) {
+    if (victims.length && rng.chance(attackRisk(seg, attackers) + extraRisk)) {
       const victim = rng.pick(victims);
       const days = rng.int(7, 28);
       if ((victim.injuredUntil ?? -1) < world.day + days) { victim.injuredUntil = world.day + days; victim.outReason = 'injury'; }

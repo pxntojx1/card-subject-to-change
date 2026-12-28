@@ -95,7 +95,7 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
   // The notes worth stopping for; the full report has the rest.
   const GOOD = ['NEW', 'FEUD OVER', 'The blowoff delivered', 'A new rivalry', 'Weeks of build', 'After weeks', 'It sold tickets'];
   const BAD = ['The feud ended', 'The blowoff', 'Feud heat -'];
-  const good = (n: string) => GOOD.some((g) => n.startsWith(g)) || n.startsWith('Feud heat +') || n.endsWith('You choose where it happens.') || n.includes('wants to answer') || n.includes('instant classic');
+  const good = (n: string) => GOOD.some((g) => n.startsWith(g)) || n.startsWith('Feud heat +') || n.startsWith('The attack after') || n.endsWith('You choose where it happens.') || n.includes('wants to answer') || n.includes('instant classic');
   const special = sr.notes.filter((n) => good(n) || BAD.some((x) => n.startsWith(x)) || n.includes('injured'));
 
   return (
@@ -127,7 +127,7 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
           {strip && <LiveStrip beats={strip} shown={revealed ? strip.length : shown} />}
           {strip && revealed && (
             <ul className="live-pops">
-              {participantsOf(seg).slice(0, 10).map((wid) => world.wrestlers[wid]).filter(Boolean).map((w) => (
+              {[...new Set([...participantsOf(seg), ...(sr.after ? [...sr.after.by, ...sr.after.save] : [])])].slice(0, 10).map((wid) => world.wrestlers[wid]).filter(Boolean).map((w) => (
                 <li key={w.id}><Avatar w={w} size={28} /><span className="ss-name">{w.name}</span><PopChange d={sr.popularityChanges[w.id]} /></li>
               ))}
             </ul>
@@ -168,7 +168,7 @@ export function LiveShow({ world, go, id }: GameCtx & { id: string }) {
                 <div className="live-story">{sr.story.map((line, i) => <p key={i} style={{ '--i': i } as CSSProperties}><Linked text={line} /></p>)}</div>
               )}
               <div className="live-rating">{seg.kind === 'match' && <span className="live-stars">{starsLabel(sr.rating)}</span>}<CountScore value={sr.rating} /></div>
-              {special.map((n) => <p key={n} className={`live-note ${n.startsWith('Feud heat') ? (n.startsWith('Feud heat +') ? 'pos' : 'neg') : good(n) ? 'gold' : 'neg'}`}><Linked text={n} /></p>)}
+              {special.map((n) => <p key={n} className={`live-note ${n.startsWith('Feud heat') || n.startsWith('The attack after') ? (n.includes('eat +') ? 'pos' : 'neg') : good(n) ? 'gold' : 'neg'}`}><Linked text={n} /></p>)}
             </div>
           )}
 

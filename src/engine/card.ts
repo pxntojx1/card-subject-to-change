@@ -13,11 +13,12 @@ import { assignCrew, crewEffect } from './staff';
 import { productionGap, productionOf } from './economy';
 import { relationInMatch } from './relationships';
 import { runInRating } from './feudheat';
+import { attackIssues, attackRating } from './aftermath';
 import { gimmickBonus } from './gimmicks';
 import { mixVerdict, tasteAt, tasteBonus } from './product';
 import { Rng, hashString } from './rng';
 import { atmosphereFor, matchStyleOf, rateMatch } from './ratings/match';
-import { SHOW_TIME_SHARE, entranceMinutes, rateShow, slotMinutes } from './ratings/show';
+import { SHOW_TIME_SHARE, entranceMinutes, extraMinutes, rateShow, slotMinutes } from './ratings/show';
 import { findFeud, freshFeudHeat } from './booking';
 import { STALE_REPEAT, rematchCheck } from './matchups';
 import { canHoldTitle, titleGender } from './titles';
@@ -186,14 +187,14 @@ function matchExtras(world: World, ev: ScheduledEvent, seg: MatchSegment, sides:
   // The crowd came for an advertised match.
   const ads = showBuzz(world, { ...ev, card: [seg] }).bonus[seg.id] ?? 0;
   return ads + howEffect(world, ev, { ...seg, feudId: feud?.id }, isMain).bonus + managerPull(world, ev, seg) + crew.agent + crew.referee + relationInMatch(world, sides, never).rating
-    + gimmickBonus(world, all, false) + tasteBonus(world, ev, seg).bonus + factionRunInRating(world, ev, seg) + runInRating(world, ev, seg) + built;
+    + gimmickBonus(world, all, false) + tasteBonus(world, ev, seg).bonus + factionRunInRating(world, ev, seg) + runInRating(world, ev, seg) + attackRating(world, ev, seg) + built;
 }
 
 export function estimateCard(world: World, ev: ScheduledEvent, card: Segment[]) {
   const dark = (s: Segment) => s.kind === 'match' && Boolean(s.dark);
   const mainIdx = card.reduce((m, s, i) => (dark(s) ? m : i), -1);
   const segments = withCrew(world, ev, card).map((s, i) => estimateSegment(world, ev, s, i === mainIdx));
-  const rated = card.map((s, i) => ({ kind: s.kind, minutes: s.minutes, entrance: entranceMinutes(s), rating: segments[i]?.rating ?? 0 })).filter((_, i) => segments[i] && !dark(card[i]));
+  const rated = card.map((s, i) => ({ kind: s.kind, minutes: s.minutes, entrance: extraMinutes(s), rating: segments[i]?.rating ?? 0 })).filter((_, i) => segments[i] && !dark(card[i]));
   const show = rated.length ? rateShow(rated, ev.durationMinutes) : null;
   const aired = card.filter((s) => !dark(s));
   if (show) {
@@ -247,6 +248,7 @@ export function cardIssues(world: World, ev: ScheduledEvent, card: Segment[]): C
       else if (!runInHelpers(world, seg, seg.runIn, nightOf(ev)).length) add('warning', `Nobody from ${t.name} is free to run in.`);
       else if (seg.winner === null || !seg.sides[seg.winner].some((id) => t.memberIds.includes(id))) add('warning', `${t.name} run in and still lose: it will backfire.`);
     }
+    if (seg.kind === 'match') for (const why of attackIssues(world, ev, seg)) add('warning', why);
     if (seg.kind === 'match' && seg.titleId) {
       const t = world.titles[seg.titleId];
       const tb = t?.brandId && world.promotions[ev.promotionId].brands?.find((b) => b.id === t.brandId);

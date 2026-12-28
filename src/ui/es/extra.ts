@@ -232,4 +232,49 @@ You have run a lot of shows lately, so about {a}% of the crowd stayed home.|Has 
 SPOILER from the {a} taping: {b} won the {c}. It airs on {d:t}.|SPOILER de la grabación de {a}: {b} ganó el {c}. Sale el {d}.
 If you want to stay unspoiled, look away: {b} left the {a} taping with the {c}.|Si no quieres spoilers, no mires: {b} salió de la grabación de {a} con el {c}.
 People who were in the building say {b} is the new {c} holder. You will see it on {d:t}.|Quienes estuvieron en el recinto dicen que {b} tiene ahora el {c}. Lo verás el {d}.
+After the match|Después de la lucha
+Attack after the match|Ataque después de la lucha
+After the bell|Tras la campana
+Beatdown|Golpiza
+From behind|Por la espalda
+With a weapon|Con un arma
+The bell rings and one side keeps swinging until the other is left lying.|Suena la campana y un lado sigue golpeando hasta dejar al otro en la lona.
+A cheap shot while the other side has its back turned. Best from a heel.|Un golpe a traición cuando el otro lado está de espaldas. Mejor si lo da un rudo.
+A chair, a belt, whatever is close. The most heat, and the easiest way to lose somebody for weeks.|Una silla, un cinturón, lo que haya cerca. Lo que más calor da, y la forma más fácil de perder a alguien por semanas.
+Neither side stops at the bell. It takes security to end it, and nobody comes out on top.|Ningún lado para con la campana. Tiene que entrar seguridad, y nadie sale ganando.
+The match ends and everybody goes home. An attack here heats up a feud, or starts one.|La lucha termina y todos a casa. Un ataque aquí calienta un feudo, o empieza uno.
+Who attacks|Quién ataca
+Who fights|Quién pelea
+Both sides of the match|Los dos lados de la lucha
+Whoever loses|Quien pierda
+Whoever wins|Quien gane
+The loser ({a})|Quien pierde ({a})
+The winner ({a})|Quien gana ({a})
+Somebody else|Alguien más
+Attackers|Atacantes
+Pick who attacks…|Elige quién ataca…
+Add another…|Añadir a otra persona…
+Pick somebody…|Elige a alguien…
+Against|Contra
+Pick who attacks and who takes it.|Elige quién ataca y quién lo recibe.
+{a} attacks {b}|{a} ataca a {b}
+{a} attack {b}|{a} atacan a {b}
+{a} and {b} keep fighting|{a} y {b} siguen peleando
+Feud heat about +{a}|Calor del feudo: cerca de +{a}
+Starts a feud, with heat about +{a}|Empieza un feudo, con calor cerca de +{a}
+Chance somebody gets hurt: {a}%|Probabilidad de que alguien se lesione: {a}%
+Takes {a} more minutes of the show|Ocupa {a} minutos más del show
+The winner is drawn during the show, so who attacks whom depends on that.|El resultado se sortea durante el show, así que de eso depende quién ataca a quién.
+This ends whatever they had. A turn goes well with it.|Esto acaba con lo que tenían. Un cambio de bando le queda bien.
+There is already an attack after another match on this show.|Ya hay un ataque después de otra lucha en este show.
+There are already {a} attacks after other matches on this show.|Ya hay {a} ataques después de otras luchas en este show.
+This crowd doesn't care for weapons.|A este público no le gustan las armas.
+{a} is not under contract with us, so they won't show up after the match.|{a} no tiene contrato con nosotros, así que no aparecerá después de la lucha.
+{a} is hurt and won't show up after the match.|{a} tiene una lesión y no aparecerá después de la lucha.
+The attack after the match needs somebody to do it and somebody to take it.|El ataque después de la lucha necesita a alguien que lo haga y a alguien que lo reciba.
+Only the people in the building will see the attack after a dark match.|Solo la gente en el recinto verá el ataque después de un dark match.
+This match ends their feud, and the attack starts it again almost from zero. Let somebody else do it.|Esta lucha cierra su feudo, y el ataque lo empieza de nuevo casi desde cero. Mejor que lo haga alguien más.
+The attack after the match: feud heat +{a} (now {b}).|El ataque después de la lucha: calor del feudo +{a} (ahora {b}).
+attack after|ataque al final
++ {a:t} after the bell|+ {a} tras la campana
 `;

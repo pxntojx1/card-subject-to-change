@@ -23,7 +23,8 @@ import { Bar, Panel, Score } from '../components';
 import { CardTemplates } from '../CardTemplates';
 import { SegmentBoard } from '../SegmentBoard';
 import { HowField } from '../Moves';
-import { bookPending, episodesAt, isOpen, nightOf, tapingOf, tiredCrowd, upcomingEvents, worksFor, beatFor, storyName, runInOptions, runInFeuds, feudsInMatch, RUN_IN_HEAT } from '../../engine';
+import { AfterMatchField } from '../AfterMatch';
+import { bookPending, episodesAt, isOpen, nightOf, tapingOf, tiredCrowd, upcomingEvents, worksFor, beatFor, storyName, runInOptions, runInFeuds, feudsInMatch, RUN_IN_HEAT, afterMinutes, attackCast, attackLabel, canTurnIn } from '../../engine';
 import { shortDate } from '../ShowsPanel';
 
 export const FINISHES: [Finish, string][] = [
@@ -270,7 +271,7 @@ function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, on
     : (seg.participants.length ? talkHeadline(world, seg) : 'Nobody booked yet');
   const tour = seg.kind === 'match' && seg.tournament ? world.tournaments?.[seg.tournament.id] : undefined;
   const kind = seg.kind === 'match'
-    ? `${matchLabel(seg)}${seg.stakes ? `, ${STAKES[seg.stakes].label.toLowerCase()}` : ''}${seg.blowoff ? ', blowoff' : ''}${seg.kind === 'match' && seg.dark ? ', dark match' : ''}${seg.kind === 'match' && seg.runIn ? ', faction run-in' : ''}${seg.kind === 'match' && seg.runIns?.length ? `, run-in${seg.runIns.length > 1 ? 's' : ''}` : ''}${seg.randomWinner ? ', random winner' : ''}${tour && seg.kind === 'match' && seg.tournament ? `, ${tour.name} ${roundName(tour, seg.tournament.round).toLowerCase()}` : ''}`
+    ? `${matchLabel(seg)}${seg.stakes ? `, ${STAKES[seg.stakes].label.toLowerCase()}` : ''}${seg.blowoff ? ', blowoff' : ''}${seg.kind === 'match' && seg.dark ? ', dark match' : ''}${seg.kind === 'match' && seg.runIn ? ', faction run-in' : ''}${seg.kind === 'match' && seg.runIns?.length ? `, run-in${seg.runIns.length > 1 ? 's' : ''}` : ''}${seg.kind === 'match' && seg.after ? ', attack after' : ''}${seg.randomWinner ? ', random winner' : ''}${tour && seg.kind === 'match' && seg.tournament ? `, ${tour.name} ${roundName(tour, seg.tournament.round).toLowerCase()}` : ''}`
     : TALK_STYLES[styleOf(seg)].label;
   const faces = who(participantsOf(seg)).slice(0, 4);
   const worst = issues.find((x) => x.level === 'error') ?? issues[0];
@@ -288,7 +289,7 @@ function SegmentPanel({ world, ev, seg, index, count, issues, open, onToggle, on
           {faces.length ? faces.map((w) => <Avatar key={w.id} w={w} size={34} />) : <span className="vacant small">?</span>}
         </span>
         <span className="seg-title">
-          <span className="seg-label">{label}, {kind.toLowerCase()}, {seg.minutes} min{entranceMinutes(seg) ? ` + ${entranceMinutes(seg)} entrances` : ''}{advert ? <span className="ad-badge">Advertised</span> : null}{seg.turn ? <span className="ad-badge">{world.wrestlers[seg.turn.wrestlerId]?.name.split(' ').slice(-1)[0]} turns {seg.turn.to}</span> : null}{beat ? <span className="ad-badge" title={storyName(world, beat.storyline)}>{beat.twist ? 'Twist: ' : 'Story: '}{beat.phase}</span> : null}</span>
+          <span className="seg-label">{label}, {kind.toLowerCase()}, {seg.minutes} min{entranceMinutes(seg) ? ` + ${entranceMinutes(seg)} entrances` : ''}{afterMinutes(seg) ? ` + ${afterMinutes(seg)} after the bell` : ''}{advert ? <span className="ad-badge">Advertised</span> : null}{seg.turn ? <span className="ad-badge">{world.wrestlers[seg.turn.wrestlerId]?.name.split(' ').slice(-1)[0]} turns {seg.turn.to}</span> : null}{beat ? <span className="ad-badge" title={storyName(world, beat.storyline)}>{beat.twist ? 'Twist: ' : 'Story: '}{beat.phase}</span> : null}</span>
           <strong>{headline}</strong>
         </span>
         {worst && <span className={`seg-flag ${worst.level === 'error' ? 'neg' : 'warn'}`} title={worst.text}>{issueMark(worst.level)}</span>}
@@ -344,6 +345,7 @@ function SegmentDetails({ world, ev, seg, onOpen }: { world: World; ev: Schedule
       <dl className="facts compact">
         {seg.kind === 'match' && <div><dt>Finish</dt><dd>{FINISHES.find(([k]) => k === seg.finish)?.[1]}{seg.how && endsInAFall(seg) ? <>, <span>{HOW_IT_ENDS[seg.how].label.toLowerCase()}</span></> : null}</dd></div>}
         {seg.kind === 'match' && <div><dt>Title</dt><dd>{seg.titleId ? <TLink id={seg.titleId} /> : 'Non-title'}</dd></div>}
+        {seg.kind === 'match' && seg.after && <AfterFact world={world} ev={ev} seg={seg} />}
         {seg.kind !== 'match' && seg.beats && <>
           <div><dt>Starts</dt><dd>{OPENINGS[seg.beats.open].label}</dd></div>
           <div><dt>About</dt><dd>{SUBJECTS[seg.beats.about].label}</dd></div>
@@ -353,6 +355,14 @@ function SegmentDetails({ world, ev, seg, onOpen }: { world: World; ev: Schedule
       </dl>
     </div>
   );
+}
+
+/** The attack booked after a match, in a line. */
+function AfterFact({ world, ev, seg }: { world: World; ev: ScheduledEvent; seg: MatchSegment }) {
+  const c = attackCast(world, ev, seg);
+  if (!c) return null;
+  const open = seg.randomWinner && seg.after!.from !== 'pick';
+  return <div><dt>After the match</dt><dd><span>{attackLabel(seg.after!.kind, c.betrayal && !open)}</span>{open ? null : <>, <span>{`${sideName(world, c.by)} vs ${sideName(world, c.on)}`}</span></>}</dd></div>;
 }
 
 // ---------- Create / edit dialog: a fighting-game style select screen ----------
@@ -703,6 +713,7 @@ function SegmentDialog({ world, ev, card, draft, titles, feuds, onCancel, onSave
               {turnPicker}
             </div>
           )}
+          {seg.kind === 'match' && !empty && <AfterMatchField world={world} ev={ev} seg={seg} rating={estimate?.rating ?? 50} onChange={(after) => set({ after })} />}
           {seg.kind === 'match' && <StakesField world={world} seg={seg} titles={titles} onChange={(patch) => set(patch)} />}
           {seg.kind !== 'match' && (
             <div className="ss-options board-extra">
@@ -953,7 +964,7 @@ function AnnouncePanel({ world, ev, onChange, onOpen }: { world: World; ev: Sche
 
 /** Book a heel or face turn into this segment, with how likely the fans are to buy it. */
 function TurnPicker({ world, seg, onChange }: { world: World; seg: Segment; onChange: (t: TurnPlan | undefined) => void }) {
-  const ids = participantsOf(seg);
+  const ids = canTurnIn(seg);
   const t = seg.turn && ids.includes(seg.turn.wrestlerId) ? seg.turn : undefined;
   const w = t ? world.wrestlers[t.wrestlerId] : undefined;
   const targets: Alignment[] = (['heel', 'face', 'tweener'] as Alignment[]).filter((a) => a !== w?.alignment);

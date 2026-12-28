@@ -63,6 +63,18 @@ function matchScene(b: MatchBeat, belt: boolean): { figs: Fig[]; burst?: boolean
       default: return { figs: [{ ids: on, at: 'right down' }, { ids: who, at: 'left big' }] };
     }
   }
+  if (b.beat === 'after') {
+    switch (b.id) {
+      case 'sneak': return { figs: [{ ids: who, at: 'right behind' }, { ids: on, at: 'left falling' }], burst: true };
+      case 'weapon': return { figs: [{ ids: on, at: 'right falling' }, { ids: who, at: 'left lunge big' }], burst: true };
+      case 'brawl': return { figs: [{ ids: who, at: 'left lunge' }, { ids: on, at: 'right lunge' }], burst: true };
+      case 'save': return { figs: [{ ids: on, at: 'mid down' }, { ids: who, at: 'left backing' }, { ids: b.save ?? [], at: 'right big' }] };
+      case 'betray': return b.save?.length
+        ? { figs: [{ ids: on, at: 'mid down' }, { ids: who, at: 'left backing' }, { ids: b.save, at: 'right big' }] }
+        : { figs: [{ ids: who, at: 'left big' }, { ids: on, at: 'right falling' }], burst: true };
+      default: return { figs: [{ ids: on, at: 'right down' }, { ids: who, at: 'left big' }] };
+    }
+  }
   switch (b.id) {
     case 'draw': case 'none': return { figs: [{ ids: who, at: 'left down' }, { ids: on, at: 'right down' }] };
     case 'dq': case 'countout': return { figs: [{ ids: who, at: 'left dim' }, { ids: on, at: 'right leaving' }] };

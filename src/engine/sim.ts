@@ -18,7 +18,8 @@ import type {
 import type { Rng } from './rng';
 import { TOP, TOP_KNEE, atmosphereFor, defaultChemistry, matchStyleOf, rateMatch, softCap } from './ratings/match';
 import { chemistryBoost } from './incidents';
-import { entranceMinutes, rateShow } from './ratings/show';
+import { extraMinutes, rateShow } from './ratings/show';
+import { attackEnd, attackRating, outsiders, runAttack } from './aftermath';
 import { styleShiftEffect } from './stylechange';
 import { drawRating, popularityIn, starsLabel } from './ratings/wrestler';
 import { autoBook, findFeud, stakesShowRan } from './booking';
@@ -169,6 +170,9 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
     if (built.bonus) { r.rating = round1(r.rating + built.bonus); (r.breakdown as Record<string, number>)['Build'] = built.bonus; }
     if (built.why) notes.push(built.why);
   }
+  // What people talk about on the way out is part of the match too.
+  const bell = attackRating(world, ev, seg);
+  if (bell) { r.rating = round1(Math.max(0, r.rating + bell)); (r.breakdown as Record<string, number>)['After the bell'] = bell; }
   // Every bonus is in: nothing goes past a perfect score.
   r.rating = Math.min(100, r.rating);
   const exp = exposure(world, ev);
@@ -271,12 +275,21 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
   }
   afterFinish(world, seg, how);
   clearContenders(world, seg);
+  // The bell has rung, but not for everybody. This comes before anyone has to pack their bags.
+  const attack = seg.after ? runAttack(world, ev, seg, r.rating, rng) : undefined;
+  const attackNotes = attack?.notes ?? [];
+  if (attack) for (const w of outsiders(seg, attack.cast).map((id) => world.wrestlers[id])) {
+    const before = popularityIn(w, ev.region);
+    shiftPopularity(w, (quality(w) * 0.4 + 0.2) * weight, exp, world.promotions[ev.promotionId].popularity);
+    changes[w.id] = round1(popularityIn(w, ev.region) - before);
+  }
   settleStakes(world, ev, seg, decisive, notes);
   const bracket = afterTournamentMatch(world, seg, ev, r.rating);
   if (bracket) notes.push(bracket);
   afterTeamMatch(world, seg, r.rating, decisive);
   const unified = unifyAfterMatch(world, seg, ev.id);
   if (unified) notes.push(unified);
+  notes.push(...attackNotes);
 
   const mine = ev.promotionId === world.playerPromotionId;
   const helpers = [...(seg.runIn && runIn.notes.length ? runInHelpers(world, seg, seg.runIn, nightOf(ev)).map((w) => w.id) : []), ...(solo.notes.length ? runInWrestlers(world, seg, nightOf(ev)).map((x) => x.w.id) : [])];
@@ -296,7 +309,11 @@ function simulateMatch(world: World, ev: ScheduledEvent, seg: MatchSegment, rng:
     }
   });
 
-  return { segmentId: seg.id, rating: r.rating, breakdown: r.breakdown, popularityChanges: changes, notes, ...(mine ? { match: tellMatch(world, seg, { rating: r.rating, heat: heatBefore, helpers, show: ev }) } : { story: matchStory(world, seg, r.rating) }) };
+  const after = attack && { end: attackEnd(seg, attack.cast), by: attack.cast.by, on: attack.cast.on, save: attack.cast.save };
+  return {
+    segmentId: seg.id, rating: r.rating, breakdown: r.breakdown, popularityChanges: changes, notes, ...(after ? { after } : {}),
+    ...(mine ? { match: tellMatch(world, seg, { rating: r.rating, heat: heatBefore, helpers, show: ev, after }) } : { story: matchStory(world, seg, r.rating) }),
+  };
 }
 
 /** The feud is over: the winners ride it, the losers pay for it. */
@@ -424,7 +441,7 @@ export function perform(world: World, ev: ScheduledEvent, rng: Rng): Performance
   card.forEach((seg, i) => { if (seg.turn) resolveTurn(world, ev, seg, segResults[i]); });
   card.forEach((seg, i) => { if (seg.kind === 'match' && seg.farewellOf) farewellBonus(world, seg, segResults[i]); });
   const aired = card.map((s, i) => ({ s, i })).filter((x) => !(x.s.kind === 'match' && x.s.dark));
-  const show = rateShow(aired.map(({ s, i }) => ({ kind: s.kind, minutes: s.minutes, entrance: entranceMinutes(s), rating: segResults[i].rating })), ev.durationMinutes);
+  const show = rateShow(aired.map(({ s, i }) => ({ kind: s.kind, minutes: s.minutes, entrance: extraMinutes(s), rating: segResults[i].rating })), ev.durationMinutes);
   // Did the show give this crowd the mix of wrestling and talking it wants?
   if (aired.length >= 3) {
     const mix = mixVerdict(tasteAt(world, ev), aired.map(({ s }) => s), ev.kind === 'special');

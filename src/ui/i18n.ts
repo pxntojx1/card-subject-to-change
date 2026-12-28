@@ -1290,7 +1290,7 @@ const PATTERNS: Array<[RegExp, (...m: string[]) => string | null]> = [
   [/^since (.+)$/, (_, r) => `desde ${tr(r) ?? r}`],
   [/^, since (.+)$/, (_, r) => `, desde ${tr(r) ?? r}`],
   [/^(Bar|Hall|Arena|Big arena|Stadium) in (.+), (\d+) minutes$/, (_, v, c, n) => `${VENUES[v]} en ${tr(c) ?? c}, ${n} minutos`],
-  [/^(.+?), ([a-z][a-z ,-]*), (\d+) min(?: \+ (\d+) entrances?)?$/, (_, a, kind, n, e) => `${tr(a) ?? a.replace(/^Segment (\d+)$/, 'Segmento $1')}, ${kind.split(', ').map((k) => tr(k) ?? k).join(', ')}, ${n} min${e ? ` + ${e} entradas` : ''}`],
+  [/^(.+?), ([a-z][a-z ,-]*), (\d+) min(?: \+ (\d+) entrances?)?(?: \+ (\d+) after the bell)?$/, (_, a, kind, n, e, x) => `${tr(a) ?? a.replace(/^Segment (\d+)$/, 'Segmento $1')}, ${kind.split(', ').map((k) => tr(k) ?? k).join(', ')}, ${n} min${e ? ` + ${e} entradas` : ''}${x ? ` + ${x} tras la campana` : ''}`],
   [/^(\d+) episodes$/, (_, n) => `${n} episodios`],
   [/^(\d+) minutes\. TV on (.+)$/, (_, n, c) => `${n} minutos. TV en ${c}`],
   [/^(.+), (\d+) minutes\. TV on (.+)$/, (_, d, n, c) => `${tr(d) ?? d}, ${n} minutos. TV en ${c}`],
