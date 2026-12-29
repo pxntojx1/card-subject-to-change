@@ -28,7 +28,7 @@ import { endReign, startReign, unifyAfterMatch } from './titles';
 import { afterFinish, howEffect } from './moves';
 import { tellMatch } from './matchstory';
 import { afterTeamMatch, runInEffect, runInHelpers, sideName, sideTeamwork } from './teams';
-import { contractForTemplate, estimateViewers, tvRating } from './tv';
+import { contractForEvent, estimateViewers, tvRating } from './tv';
 import { MERCH_PER_HEAD, PPV_PRICE, PPV_PROMOTION_SHARE, VENUES, formatMoney, formatViewers, ppvBuysFor, productionGap, productionOf, showCosts, type ProductionLevel } from './economy';
 import { REGION_IDS } from './regions';
 import { clamp, mean, newId, round1 } from './util';
@@ -51,7 +51,7 @@ export function exposure(world: World, ev: ScheduledEvent): Record<RegionId, num
   const exp = Object.fromEntries(REGION_IDS.map((r) => [r, 0])) as Record<RegionId, number>;
   // A live crowd only moves a whole country's opinion a little, more in a big venue.
   exp[ev.region] = LIVE_EXPOSURE[ev.venueSize];
-  const contract = contractForTemplate(world, ev.templateId);
+  const contract = contractForEvent(world, ev);
   if (contract) {
     for (const [r, reach] of Object.entries(world.networks[contract.networkId].reach)) {
       exp[r as RegionId] = Math.max(exp[r as RegionId], (reach! / 100) * 0.95);
@@ -496,7 +496,7 @@ export function sellTickets(world: World, ev: ScheduledEvent, x: HouseInput, rng
 
 /** The TV audience and the network's fee. `spoiled` is the share that already knows what happens. */
 export function broadcast(world: World, ev: ScheduledEvent, x: { gap: number; pull: number; spoiled?: number; open: boolean }, rng: Rng) {
-  const contract = ev.kind === 'weekly_tv' || ev.kind === 'special' ? contractForTemplate(world, ev.templateId) : undefined;
+  const contract = contractForEvent(world, ev);
   if (!contract) return { tvRevenue: 0 };
   const p = world.promotions[ev.promotionId];
   const net = world.networks[contract.networkId];

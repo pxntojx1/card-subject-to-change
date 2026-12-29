@@ -521,8 +521,10 @@ export interface ShowTemplate {
   frequency: 'weekly' | 'monthly' | 'yearly' | 'once';
   /** One-off shows: the game day they run. */
   day?: number;
-  /** TV tapings: what they record. */
+  /** TV tapings: what they record. A show taped every week or every month has one of its own. */
   records?: TapingPlan;
+  /** A TV show kept out of the company's TV deal: it plays to the crowd in the building. */
+  offTv?: boolean;
   weekOfMonth?: number;
   /** 0-11, used by yearly events. */
   month?: number;
@@ -551,11 +553,18 @@ export interface TvNetwork {
   prestige: number;
 }
 
+/** What a deal with a network is for: the company's TV shows, or its special events. */
+export type DealKind = 'tv' | 'specials';
+
+/** A deal between a company and a network. It covers the company's shows of a kind, not one show in particular. */
 export interface TvContract {
   id: string;
   promotionId: string;
   networkId: string;
-  showTemplateId: string;
+  covers: DealKind;
+  /** How much the network takes: TV shows a week, or special events a month. */
+  shows: number;
+  /** Paid for every episode (or special) that goes out. */
   feePerEpisode: number;
   startDay: number;
   endDay: number;
@@ -568,6 +577,8 @@ export interface TvContract {
   strikes?: number;
   /** Set when the network has given notice. */
   cancelledDay?: number;
+  /** Set when the player ended it early. */
+  leftDay?: number;
 }
 
 /** Conditions a network can attach to a deal (each one pays extra). */
@@ -575,20 +586,22 @@ export type TvClause = 'family' | 'star_power';
 
 export interface TvTerms {
   fee: number;
+  /** TV shows a week, or special events a month. */
+  shows: number;
   weeks: number;
   /** Rating the network expects. */
   target: number;
   clauses: TvClause[];
 }
 
-/** Talks the player has open with a network about one show. */
+/** Talks the player has open with a network about the company's TV or its specials. */
 export interface TvTalks {
   id: string;
   networkId: string;
-  templateId: string;
+  covers: DealKind;
   /** The network's current offer on the table. */
   offer: TvTerms;
-  /** Most the network would pay per episode with all its clauses. */
+  /** Most the network would pay per episode with all its clauses, for a single show. */
   maxFee: number;
   /** The rating they'd normally ask for. */
   baseTarget: number;
@@ -601,7 +614,8 @@ export interface TvOffer {
   id: string;
   promotionId: string;
   networkId: string;
-  showTemplateId: string;
+  covers: DealKind;
+  shows: number;
   feePerEpisode: number;
   lengthWeeks: number;
   targetRating: number;

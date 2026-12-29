@@ -325,7 +325,7 @@ const Q: Record<string, Builder> = {
     const weekly = p.shows.filter((s) => s.kind === 'weekly_tv');
     const deals = Object.values(world.tvContracts).filter((c) => c.promotionId === p.id && c.startDay <= world.day && c.endDay >= world.day);
     const ending = deals.filter((c) => c.endDay - world.day <= 60 && !c.cancelledDay).sort((a, b) => a.endDay - b.endDay)[0];
-    const noTv = weekly.some((s) => !deals.some((c) => c.showTemplateId === s.id));
+    const noTv = weekly.length > 0 && !deals.some((c) => c.covers === 'tv');
     if (!ending && !noTv) return null;
     return {
       topic: 'tv_deal', wrestlerIds: [], data: ending?.networkId,

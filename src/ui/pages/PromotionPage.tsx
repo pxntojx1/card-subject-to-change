@@ -99,7 +99,7 @@ export function PromotionPage({ world, go, id, refresh }: GameCtx & { id: string
           </Panel>
           <Panel title="Shows">
             <ul className="promo-shows">
-              {p.shows.map((s) => {
+              {p.shows.filter((s) => s.kind !== 'taping' || s.frequency === 'once').map((s) => {
                 const tv = contractForTemplate(world, s.id);
                 const recorded = s.records && p.shows.find((x) => x.id === s.records!.showId);
                 return (

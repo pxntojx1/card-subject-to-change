@@ -6,6 +6,7 @@ import { needsAnswer, promiseProgress, promiseText } from './people';
 import { sideName } from './teams';
 import type { ScheduledEvent, World } from './types';
 import { worksFor } from './deals';
+import { dealName } from './tv';
 
 /** One thing waiting on the player. `day` is when it runs out, when there is a date. */
 export interface ToDo {
@@ -53,8 +54,8 @@ export function toDoList(world: World): ToDo[] {
   }
   for (const c of Object.values(world.tvContracts)) {
     if (c.promotionId !== me || c.cancelledDay !== undefined || c.endDay < world.day || c.endDay - world.day > 56) continue;
-    if (Object.values(world.tvContracts).some((x) => x !== c && x.showTemplateId === c.showTemplateId && x.endDay > c.endDay)) continue;
-    out.push({ id: `tv:${c.id}`, kind: 'tv', text: `The TV deal with ${world.networks[c.networkId]?.name ?? 'the network'} is running out.`, day: c.endDay, to: { page: 'tv' } });
+    if (Object.values(world.tvContracts).some((x) => x !== c && x.promotionId === me && x.covers === c.covers && x.endDay > c.endDay)) continue;
+    out.push({ id: `tv:${c.id}`, kind: 'tv', text: `The ${dealName(c.covers)} with ${world.networks[c.networkId]?.name ?? 'the network'} is running out.`, day: c.endDay, to: { page: 'tv' } });
   }
   for (const m of world.mediaPromises ?? []) {
     if (m.status === 'open') out.push({ id: `press:${m.id}`, kind: 'press', text: `You told the press: ${m.text}`, day: m.dueDay, to: { page: 'press' } });

@@ -1,49 +1,104 @@
 import { useState } from 'react';
 import type { GameCtx } from '../App';
 import {
-  type ShowTemplate, acceptTvOffer, declineTvOffer, estimateViewers, tvRating, formatDate, formatMoney, formatViewers, regionName, weekdayName,
-  contractForTemplate, canShop, CLAUSE_TEXT, networkInterest, tvShowKind,
+  type DealKind, type TvContract, acceptTvOffer, declineTvOffer, estimateViewers, tvRating, formatDate, formatMoney, formatViewers, regionName, weekdayName,
+  contractForTemplate, canShop, canRenegotiate, dealName, dealOf, nextDealOf, leaveTvCost, leaveTvDeal, LEFT_COOLDOWN, CLAUSE_TEXT, networkInterest, perWhat, roomText,
+  showsOn, tvShows,
   type World, type RatingsWarNight, wonNight, warRecord, warRivals, weekGrid, moveProblem, moveShowNight,
 } from '../../engine';
 import { Panel } from '../components';
+import { recordingText } from '../ShowsPanel';
 import { TvDealDialog } from '../TvDealDialog';
 
-export function TelevisionPage({ world, refresh }: GameCtx) {
+export function TelevisionPage({ world, refresh, go }: GameCtx) {
   const me = world.promotions[world.playerPromotionId];
-  const mine = Object.values(world.tvContracts).filter((c) => c.promotionId === me.id && c.endDay >= world.day);
-  const weekly = me.shows.filter((s) => s.frequency !== 'once' && (s.kind === 'weekly_tv' || s.kind === 'special'));
-  const [shopping, setShopping] = useState<ShowTemplate | null>(null);
+  const [shopping, setShopping] = useState<DealKind | null>(null);
+  const deal = dealOf(world, me.id, 'tv');
+  const on = deal ? showsOn(world, deal) : [];
+  const shows = me.shows.filter((s) => s.kind === 'weekly_tv');
 
   return (
     <div className="grid">
-      <Panel title="Our shows on TV">
-        {weekly.map((s) => {
-          const c = contractForTemplate(world, s.id);
-          const future = mine.filter((x) => x.showTemplateId === s.id && x.startDay > world.day);
-          const per = tvShowKind(s);
-          return (
-            <div key={s.id} className="tv-deal">
-              <div className="tv-deal-head">
-                <h4>{s.name} <span className="muted small">{s.kind === 'special' ? 'Special' : `${weekdayName(s.dayOfWeek)}s`}, {s.durationMinutes} minutes</span></h4>
-                {canShop(world, s.id) && <button className="pill small-pill" onClick={() => setShopping(s)}>{c ? 'Find a new deal' : s.kind === 'special' ? 'Sell streaming rights' : 'Find a network'}</button>}
-              </div>
-              {c ? (
-                <>
-                  <div>{world.networks[c.networkId].name}, {formatMoney(c.feePerEpisode)} per {per}, ends {formatDate(world.startDate, c.endDay, false)} ({Math.ceil((c.endDay - world.day) / 7)} weeks){c.cancelledDay !== undefined && <span className="neg"> Cancelled.</span>}</div>
-                  {s.kind !== 'special' && <div className="small muted">Network target {c.targetRating.toFixed(2)}, average of the last 8 shows {c.history.length ? (c.history.slice(-8).reduce((a, h) => a + h.rating, 0) / Math.min(8, c.history.length)).toFixed(2) : '–'}</div>}
-                  {(c.clauses ?? []).length > 0 && (
-                    <div className="small">Conditions: {c.clauses!.map((k) => CLAUSE_TEXT[k].rule).join(' ')} {c.strikes ? <span className="neg">Warnings: {c.strikes} of 3.</span> : null}</div>
-                  )}
-                  {s.kind !== 'special' && <Sparkline values={c.history.slice(-26).map((h) => h.rating)} target={c.targetRating} />}
-                </>
-              ) : <div className={s.kind === 'special' ? 'muted' : 'neg'}>{s.kind === 'special' ? (me.size === 'local' ? 'Live crowd only, local promotions have no PPV' : 'Sold on PPV') : 'No TV deal, live crowd only'}</div>}
-              {future.map((f) => <div key={f.id} className="small">Next: {world.networks[f.networkId].name} from {formatDate(world.startDate, f.startDay, false)} at {formatMoney(f.feePerEpisode)} per {per}</div>)}
+      <DealPanel world={world} covers="tv" onShop={() => setShopping('tv')} refresh={refresh} />
+      <DealPanel world={world} covers="specials" onShop={() => setShopping('specials')} refresh={refresh} />
+      <Panel title="Your TV shows">
+        {shows.length === 0 && <p className="muted small">You have no TV shows. Add one on the Shows page.</p>}
+        {shows.map((s) => (
+          <div key={s.id} className="tv-deal">
+            <div className="tv-deal-head">
+              <h4>{s.name} <span className="muted small">{weekdayName(s.dayOfWeek)}s, {s.durationMinutes} minutes</span></h4>
+              <span className={`tag ${on.includes(s) ? 'gold' : ''}`}>{on.includes(s) ? 'On the air' : 'Not on TV'}</span>
             </div>
-          );
-        })}
+            <div className="small muted">{recordingText(world, s)}</div>
+            {deal && !on.includes(s) && <div className="small">{s.offTv ? 'You keep it off TV.' : `Your deal has no room for it. ${canRenegotiate(world, 'tv') ? 'Ask for more shows in new terms.' : 'Take another show off TV to make room.'}`}</div>}
+          </div>
+        ))}
+        <button className="pill ghost small-pill tv-end" onClick={() => go({ name: 'shows' })}>Manage shows</button>
       </Panel>
       <RatingsWar world={world} onChange={refresh} />
-      {shopping && <TvDealDialog world={world} show={shopping} onClose={() => setShopping(null)} onDone={refresh} />}
+      {shopping && <TvDealDialog world={world} covers={shopping} onClose={() => setShopping(null)} onDone={refresh} />}
+    </div>
+  );
+}
+
+/** The company's deal for its TV shows or its specials: who with, what it pays, how it's going. */
+function DealPanel({ world, covers, onShop, refresh }: { world: World; covers: DealKind; onShop: () => void; refresh: () => void }) {
+  const me = world.promotions[world.playerPromotionId];
+  const c = dealOf(world, me.id, covers);
+  const next = nextDealOf(world, me.id, covers);
+  const per = perWhat(covers);
+  const has = covers === 'specials' ? me.shows.some((s) => s.kind === 'special') : tvShows(me).length > 0;
+  const recent = c?.history.slice(-8) ?? [];
+  const shop = canShop(world, covers) ? (c ? 'Find a new deal' : covers === 'specials' ? 'Sell streaming rights' : 'Find a network') : canRenegotiate(world, covers) ? 'Ask for new terms' : '';
+  return (
+    <Panel title={covers === 'specials' ? 'Special events deal' : 'TV deal'}>
+      <div className="tv-deal solo">
+        {c ? (
+          <>
+            <div className="tv-deal-head">
+              <h4>{world.networks[c.networkId].name}{c.cancelledDay !== undefined && <span className="neg small"> Cancelled.</span>}</h4>
+              <span className="tv-fee"><b>{formatMoney(c.feePerEpisode)}</b> <span className="small muted">per {per}</span></span>
+            </div>
+            <div className="small">{roomText(covers, c.shows)} Ends {formatDate(world.startDate, c.endDay, false)}.</div>
+            {covers === 'tv' && <div className="small muted">Network target {c.targetRating.toFixed(2)}, average of the last 8 shows {recent.length ? (recent.reduce((a, h) => a + h.rating, 0) / recent.length).toFixed(2) : '–'}</div>}
+            {(c.clauses ?? []).length > 0 && (
+              <div className="small">Conditions: {c.clauses!.map((k) => CLAUSE_TEXT[k].rule).join(' ')} {c.strikes ? <span className="neg">Warnings: {c.strikes} of 3.</span> : null}</div>
+            )}
+            {covers === 'tv' && <Sparkline values={c.history.slice(-26).map((h) => h.rating)} target={c.targetRating} />}
+          </>
+        ) : <p className={covers === 'specials' ? 'muted' : 'neg'}>{covers === 'specials' ? (me.size === 'local' ? 'Live crowds only: local promotions have no PPV.' : 'Your special events are sold on PPV.') : 'No TV deal: your shows play to live crowds only.'}</p>}
+        {next && <div className="small">Next: {world.networks[next.networkId].name} from {formatDate(world.startDate, next.startDay, false)} at {formatMoney(next.feePerEpisode)} per {per}</div>}
+        {!c && !has && <p className="small muted">{covers === 'specials' ? 'You have no special events to sell.' : 'You need a TV show first.'}</p>}
+        <div className="row tv-deal-actions">
+          {shop && <button className={`pill small-pill ${c ? '' : 'primary'}`} onClick={onShop}>{shop}</button>}
+          {c && <EndDeal key={c.id} world={world} c={c} onDone={refresh} />}
+          {next && <EndDeal key={next.id} world={world} c={next} onDone={refresh} />}
+        </div>
+      </div>
+    </Panel>
+  );
+}
+
+/** End a TV deal early, or back out of one that hasn't started: says what it costs before you do it. */
+function EndDeal({ world, c, onDone }: { world: World; c: TvContract; onDone: () => void }) {
+  const [asking, setAsking] = useState(false);
+  const net = world.networks[c.networkId].name;
+  const cost = leaveTvCost(world, c);
+  const money = world.promotions[c.promotionId].money;
+  const later = c.startDay > world.day;
+  if (!asking) return <button className="pill ghost small-pill" onClick={() => setAsking(true)}>{later ? 'Back out of the next deal' : 'End this deal'}</button>;
+  return (
+    <div className="confirm-inline small" role="group" aria-label="End this deal">
+      <strong>End the deal with {net}?</strong>
+      {cost > 0
+        ? <span>You pay {formatMoney(cost)} to get out. The owner won't like it, and {net} won't take your calls for {LEFT_COOLDOWN} days.</span>
+        : <span>They already cancelled it, so it costs nothing.</span>}
+      {!later && <span>{c.covers === 'specials' ? 'Your special events go back to PPV right away.' : 'Your TV shows lose the money and the audience at home right away.'}</span>}
+      {cost > money && <span className="neg">You only have {formatMoney(money)}: this puts the company in debt.</span>}
+      <div className="row">
+        <button className="pill primary small-pill" onClick={() => { leaveTvDeal(world, c.id); setAsking(false); onDone(); }}>End the deal</button>
+        <button className="pill ghost small-pill" onClick={() => setAsking(false)}>Keep it</button>
+      </div>
     </div>
   );
 }
@@ -52,15 +107,15 @@ export function TelevisionPage({ world, refresh }: GameCtx) {
 export function NetworksPage({ world, refresh }: GameCtx) {
   const me = world.promotions[world.playerPromotionId];
   const offers = Object.values(world.tvOffers).filter((o) => o.promotionId === me.id && o.status === 'pending');
-  const first = me.shows.find((s) => s.kind === 'weekly_tv');
   return (
     <div className="grid">
       <Panel title="Offers on the table">
-        {offers.length === 0 && <p className="muted">No pending offers. Networks offer renewals 4 weeks before a deal ends and sometimes approach you about shows without TV. You can also pitch a show yourself.</p>}
+        {offers.length === 0 && <p className="muted">No pending offers. Networks offer renewals 4 weeks before a deal ends and sometimes approach you when you have none. You can also go to them yourself.</p>}
         {offers.map((o) => (
           <div key={o.id} className="tv-deal">
-            <h4>{world.networks[o.networkId].name} wants {me.shows.find((s) => s.id === o.showTemplateId)?.name}</h4>
-            <div>{formatMoney(o.feePerEpisode)} per episode for {o.lengthWeeks} weeks, target {o.targetRating.toFixed(2)}, expires {formatDate(world.startDate, o.expiresDay, false)}</div>
+            <h4>{world.networks[o.networkId].name}: {dealName(o.covers)}</h4>
+            <div>{formatMoney(o.feePerEpisode)} per {perWhat(o.covers)} for {o.lengthWeeks} weeks, target {o.targetRating.toFixed(2)}, expires {formatDate(world.startDate, o.expiresDay, false)}</div>
+            <div className="small muted">{roomText(o.covers, o.shows)}</div>
             <div className="row">
               <button className="primary" onClick={() => { acceptTvOffer(world, o.id); refresh(); }}>Accept</button>
               <button onClick={() => { declineTvOffer(world, o.id); refresh(); }}>Decline</button>
@@ -80,7 +135,7 @@ export function NetworksPage({ world, refresh }: GameCtx) {
                   <td className="small">{Object.entries(n.reach).map(([r, x]) => `${regionName(r as never)} ${x}%`).join(', ')}</td>
                   <td>{n.prestige}</td>
                   <td>{Math.round(v / 1000)}K <span className="muted small">({tvRating(v, n).toFixed(2)})</span></td>
-                  <td className="small">{first ? networkInterest(world, n, first).label : ''}</td>
+                  <td className="small">{tvShows(me).length ? networkInterest(world, n, 'tv').label : ''}</td>
                 </tr>
               );
             })}
@@ -95,8 +150,10 @@ function Sparkline({ values, target }: { values: number[]; target: number }) {
   if (values.length < 2) return null;
   const max = Math.max(target * 1.4, ...values);
   const w = 260, h = 48;
-  const pts = values.map((v, i) => `${(i / (values.length - 1)) * w},${h - (v / max) * h}`).join(' ');
-  const ty = h - (target / max) * h;
+  const min = Math.min(target, ...values) * 0.6;
+  const y = (v: number) => h - ((v - min) / (max - min || 1)) * h;
+  const pts = values.map((v, i) => `${(i / (values.length - 1)) * w},${y(v)}`).join(' ');
+  const ty = y(target);
   return (
     <svg className="spark" width={w} height={h} role="img" aria-label="TV rating trend">
       <line x1={0} x2={w} y1={ty} y2={ty} className="target" />
@@ -129,7 +186,7 @@ function RatingsWar({ world, onChange }: { world: World; onChange: () => void })
                   <button key={id} className={`war-rec ${id === cur ? 'on' : ''}`} onClick={() => setRival(id)}>
                     <b>{world.promotions[id].abbr}</b>
                     <span>{r.wins}-{r.losses}</span>
-                    <span className="small muted">{r.streak > 0 ? `Won the last ${r.streak}` : `Lost the last ${-r.streak}`}</span>
+                    <span className="small muted">{r.streak > 0 ? (r.streak === 1 ? 'Won the last one' : `Won the last ${r.streak}`) : r.streak === -1 ? 'Lost the last one' : `Lost the last ${-r.streak}`}</span>
                   </button>
                 );
               })}
@@ -153,7 +210,7 @@ function RatingsWar({ world, onChange }: { world: World; onChange: () => void })
                   <div className="week-day">{weekdayName(g.dow)}</div>
                   {here && <div className="small"><b>{show.name}</b></div>}
                   {g.shows.map((x) => <div key={x.name} className="small">{x.name} <span className="muted">{x.overlap >= 0.6 ? 'same audience' : x.overlap >= 0.3 ? 'big overlap' : 'some overlap'}</span></div>)}
-                  {!here && g.shows.length === 0 && <div className="small muted">Clear</div>}
+                  {!here && g.shows.length === 0 && <div className="small muted">Nothing on</div>}
                   {!here && (
                     <button className="ghost small" disabled={!!why} title={why}
                       onClick={() => {
@@ -181,7 +238,7 @@ function WarChart({ world, nights, us, them }: { world: World; nights: RatingsWa
   const [hover, setHover] = useState<number | null>(null);
   const [table, setTable] = useState(false);
   if (!nights.length) return null;
-  const W = 520, H = 170, L = 44, R = 46, T = 10, B = 22;
+  const W = 520, H = 170, L = 44, R = Math.max(46, 14 + 8 * Math.max(us.length, them.length)), T = 10, B = 22;
   const max = Math.max(0.01, ...nights.flatMap((n) => [n.mineRating, n.theirsRating])) * 1.1;
   const x = (i: number) => L + (nights.length === 1 ? (W - L - R) / 2 : (i / (nights.length - 1)) * (W - L - R));
   const y = (v: number) => T + (1 - v / max) * (H - T - B);

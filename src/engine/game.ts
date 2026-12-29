@@ -18,7 +18,7 @@ import { generateTeams, weeklyTeams } from './teams';
 import { aiTurns } from './turns';
 import { generateLegends, weeklyRetirements } from './retirement';
 import { aiRatingsWar, recordRatingsWar } from './ratingswar';
-import { afterTvShow } from './tvdeals';
+import { afterTvShow, dailyTvDeals } from './tvdeals';
 import { dailyProgression, ensureBoard, weeklyProgression } from './progression';
 import { dailyPosts, postsForShow } from './social';
 import type { ScheduledEvent, World } from './types';
@@ -28,7 +28,7 @@ import { defaultDatabase, defaultPromotions } from './db/defaults';
 import { importDatabase } from './db/import';
 import { ensureSchedule, eventsOn } from './schedule';
 import { runEvent } from './sim';
-import { initTvTargets, processTv } from './tv';
+import { initTvTargets, mergeDeals, processTv } from './tv';
 import { addInbox } from './inbox';
 import { weeklySponsors } from './sponsors';
 import { weekday, formatDate } from './calendar';
@@ -87,6 +87,7 @@ export function startWorld(world: World): World {
   if (!world.teams) generateTeams(world);
   generateLegends(world);
   ensureRelations(world);
+  mergeDeals(world);
   initTvTargets(world);
   ensureSchedule(world);
   ensurePress(world);
@@ -205,6 +206,7 @@ function endOfDay(world: World, rng: Rng) {
   dailyTitles(world);
 
   processTv(world, rng);
+  dailyTvDeals(world);
 
   // Saturday night: weekly upkeep.
   if (weekday(world.startDate, world.day) === 6) weekly(world);
@@ -280,6 +282,7 @@ export function migrateWorld(world: World): World {
     for (const f of Object.values(world.feuds)) if (!f.endedDay && f.heat < 30) f.endedDay = world.day;
   }
   world.recentMatchups ??= {};
+  mergeDeals(world);
   ensurePromotionHistory(world);
   ensureMasks(world);
   // Saves from before tag teams and factions get a starting set.

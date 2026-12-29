@@ -3,6 +3,7 @@
 
 import { MOVES, fallOf, howItEnds, movesOf } from './moves';
 import { eventsBetween } from './eventindex';
+import { contractForEvent } from './tv';
 import type { Promotion,
   MatchSegment, Post, PostAuthor, PostIdea, PostMood, ScheduledEvent, Segment, SegmentResult, TalkSegment, World, Wrestler,
 } from './types';
@@ -1130,7 +1131,7 @@ export function postsForShow(world: World, ev: ScheduledEvent) {
     ev.card.forEach((seg, i) => segmentPosts(world, rng, ev, seg, res.segments[i], true));
     afterShow(world, rng, ev, say);
     if (res.tvRating !== undefined && res.viewers) {
-      const tv = Object.values(world.tvContracts).find((c) => c.showTemplateId === ev.templateId && c.startDay <= ev.day && c.endDay >= ev.day);
+      const tv = contractForEvent(world, ev);
       say(T.tvNumbers, 'neutral', { viewers: res.viewers.toLocaleString('en-US'), tv: res.tvRating.toFixed(2), network: tv ? world.networks[tv.networkId].name : 'TV' }, INSIDERS[3]);
     } else if (ev.kind === 'special' || rng.chance(0.4)) {
       say(T.attendance, 'neutral', { att: res.attendance.toLocaleString('en-US') }, rng.pick(INSIDERS.slice(0, 3)));

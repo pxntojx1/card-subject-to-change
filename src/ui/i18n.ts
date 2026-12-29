@@ -512,7 +512,7 @@ Physical|Físico
 Pick a name, size and home country.|Elige un nombre, tamaño y país.
 Pick a promotion and start booking|Elige una empresa y empieza a armar shows
 Pick the promotion you will run in|Elige la empresa que vas a dirigir
-Pitch|Propuesta
+Pitch|Proponer
 Plan their retirement|Planear su retiro
 Pointed|Mordaz
 Polished|Pulido

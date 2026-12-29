@@ -142,7 +142,7 @@ describe('TV tapings', () => {
     expect(maxEpisodes(60)).toBe(8);
     expect(maxEpisodes(120)).toBe(4);
     expect(maxEpisodes(180)).toBe(2);
-    expect(createShow(w, { ...d, frequency: 'weekly', records: { showId: show.id, episodes: 2 } })).toMatch(/once a month/);
+    expect(createShow(w, { ...d, frequency: 'yearly', records: { showId: show.id, episodes: 2 } })).toMatch(/once a month/);
   });
 
   it('costs far less than running every episode on its own', () => {

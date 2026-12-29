@@ -120,7 +120,7 @@ Regions: `usa`, `canada`, `mexico`, `latam`, `uk`, `europe`, `japan`, `oceania`.
 | `minutes` | 120 TV / 180 special | |
 | `venue` | hall / arena | `bar`, `hall`, `arena`, `big_arena`, `stadium` |
 | `flagship` | false | The biggest show of the year |
-| `network`, `feePerEpisode` | | Starts the game with a TV deal on that network (by id or name) |
+| `network`, `feePerEpisode` | | Starts the game on that network (by id or name). A company has one deal for its TV shows and one for its specials: several shows on a network share it, and if they name different networks the best paid one takes them all |
 | `contractStart`, `contractEnds` | | Dates of that TV deal |
 
 ## Networks

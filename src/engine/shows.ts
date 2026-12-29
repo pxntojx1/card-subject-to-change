@@ -1,11 +1,10 @@
 import { episodesOf, eventsOf, isOpen, onDay, removeEvent } from './eventindex';
 import type { EventKind, ScheduledEvent, ShowTemplate, TapingPlan, VenueSize, World } from './types';
 import { productionOf, type ProductionLevel } from './economy';
-import { contractForTemplate } from './tv';
 import { SCHEDULE_HORIZON, ensureSchedule, rescheduleEvent, showRank } from './schedule';
 import { moveShowNight } from './ratingswar';
 import { formatDate, occurrences, weekday, weekOfMonth } from './calendar';
-import { TAPING, episodesAt, maxEpisodes } from './tapings';
+import { TAPING, episodesAt, maxEpisodes, recordingOf, tapingPlanOf, type Recording } from './tapings';
 
 /** Running time limits, in minutes. */
 export const SHOW_MINUTES = { min: 30, max: 300, step: 15 };
@@ -26,7 +25,14 @@ export interface ShowDraft {
   production: ProductionLevel;
   /** The biggest show of the year. Only a yearly special can be it, and a promotion has one. */
   flagship?: boolean;
-  /** TV tapings: which show, and how many episodes (unset = every one until the next taping). */
+  /** Weekly TV shows: live, taped a few days ahead every week, or a month at a time. */
+  recording?: Recording;
+  /** Taped shows: the night of the week, and for monthly tapings which one of the month (1-4, or -1 for the last). */
+  tapeDay?: number;
+  tapeWeek?: number;
+  /** Keep a TV show out of the company's TV deal. */
+  offTv?: boolean;
+  /** A night that records episodes of another show (unset episodes = every one until the next taping). */
   records?: TapingPlan;
 }
 
@@ -58,6 +64,47 @@ export function displaced(world: World, d: ShowDraft, editing?: ShowTemplate): S
     const other = p.shows.find((s) => s.id === e.templateId);
     return !other || showRank(t) < showRank(other);
   }));
+}
+
+/** The nights a taped show's episodes are recorded on, as a plan of their own. */
+const tapingDraft = (d: ShowDraft, showId: string): ShowDraft => ({
+  name: `${d.name.trim() || 'TV'} Taping`.slice(0, 40), kind: 'taping', frequency: d.recording === 'weekly' ? 'weekly' : 'monthly', dayOfWeek: d.tapeDay ?? d.dayOfWeek,
+  weekOfMonth: d.tapeWeek ?? 1, month: 0, durationMinutes: d.durationMinutes, venueSize: d.venueSize, production: d.production, records: { showId },
+});
+
+/** A copy of the player's calendar with a draft on it, to see what would happen. */
+function trial(world: World, d: ShowDraft, editing?: ShowTemplate): { copy: World; show: ShowTemplate } {
+  const me = mine(world);
+  const show: ShowTemplate = { ...datesOf(d), id: editing?.id ?? '_new' };
+  const p = { ...me, shows: [...me.shows.filter((s) => s.id !== show.id && s.id !== tapingPlanOf(me, show.id)?.id), show] };
+  const keep = (e: ScheduledEvent) => !e.result && (e.templateId !== show.id || (e.taped !== undefined || (d.frequency === 'weekly' && editing?.dayOfWeek === d.dayOfWeek)))
+    && e.templateId !== tapingPlanOf(me, show.id)?.id;
+  const copy: World = { ...world, promotions: { [p.id]: p }, events: Object.fromEntries(eventsOf(world, p.id).filter(keep).map((e) => [e.id, { ...e }])) };
+  ensureSchedule(copy);
+  return { copy, show };
+}
+
+/** For a draft of a taped show: the first taping night and the days its episodes go out. Empty when it's live or can't be. */
+export function firstTaping(world: World, d: ShowDraft, editing?: ShowTemplate): { night: number; airs: number[] } | undefined {
+  if (d.kind !== 'weekly_tv' || d.frequency !== 'weekly' || !d.recording || d.recording === 'live') return undefined;
+  const { copy, show } = trial(world, d, editing);
+  const plan = { ...datesOf(tapingDraft(d, show.id)), id: '_plan', records: { showId: show.id } };
+  mine(copy).shows.push(plan);
+  ensureSchedule(copy);
+  const first = [...episodesOf(copy, plan.id)].sort((a, b) => a.day - b.day)[0];
+  return first && { night: first.day, airs: episodesAt(copy, first).map((e) => e.day) };
+}
+
+/** Why a TV show can't be made the way a draft says, or ''. */
+function recordingProblem(world: World, d: ShowDraft, editing?: ShowTemplate): string {
+  if (!d.recording || d.recording === 'live') return '';
+  if (d.kind !== 'weekly_tv' || d.frequency !== 'weekly') return 'Only a weekly TV show can be taped.';
+  if (d.recording === 'weekly' && (d.tapeDay ?? d.dayOfWeek) === d.dayOfWeek) return 'Tape it on a different night from the one it airs.';
+  if (d.recording === 'monthly' && d.durationMinutes > TAPING.monthlyMinutes) return `A month of episodes only fits in one night if they run ${TAPING.monthlyMinutes / 60} hours or less.`;
+  const { copy, show } = trial(world, d, editing);
+  const plan = tapingDraft(d, show.id);
+  if (mine(copy).shows.some((s) => s.id !== show.id && s.frequency === 'weekly' && s.dayOfWeek === plan.dayOfWeek)) return 'Another of your weekly shows is on the taping night.';
+  return planProblem(copy, plan);
 }
 
 /** Why a one-off can't run on its day, or ''. */
@@ -107,21 +154,21 @@ export function planProblem(world: World, d: ShowDraft, editing?: ShowTemplate):
   if (d.kind === 'taping') {
     const show = recordable(world).find((s) => s.id === d.records?.showId);
     if (!show) return 'A taping records a weekly TV show. Create one first.';
-    if (d.frequency !== 'once' && d.frequency !== 'monthly') return 'A taping runs once or once a month.';
+    if (d.frequency === 'yearly') return 'A taping runs once, every week or once a month.';
     if (d.frequency === 'once' && !d.records?.episodes) return 'Pick how many episodes to record.';
     const n = d.records?.episodes ?? 0;
     if (n && (n < TAPING.min || n > maxEpisodes(show.durationMinutes))) return `One night fits ${TAPING.min} to ${maxEpisodes(show.durationMinutes)} episodes of ${show.name}.`;
-    if (d.frequency === 'monthly' && p.shows.some((s) => s !== editing && s.id !== show.id && s.frequency === 'weekly' && s.dayOfWeek === d.dayOfWeek))
+    if (d.frequency !== 'once' && p.shows.some((s) => s !== editing && s.id !== show.id && s.frequency === 'weekly' && s.dayOfWeek === d.dayOfWeek))
       return 'Another of your weekly shows is on that night.';
   } else if (d.durationMinutes < SHOW_MINUTES.min || d.durationMinutes > SHOW_MINUTES.max) return `Shows run ${SHOW_MINUTES.min} to ${SHOW_MINUTES.max} minutes.`;
-  if (editing && tapingsOf(world, editing.id).length && (d.kind !== 'weekly_tv' || d.frequency !== 'weekly'))
-    return `${tapingsOf(world, editing.id)[0].name} records this show every week. Cancel the taping first.`;
+  const oneNight = editing && tapingsOf(world, editing.id).find((s) => s.frequency === 'once');
+  if (oneNight && (d.kind !== 'weekly_tv' || d.frequency !== 'weekly')) return `${oneNight.name} records this show. Cancel the taping first.`;
   if (d.frequency === 'once') {
     if (d.kind === 'weekly_tv') return 'A TV show needs a regular night. Make this a special event or a house show.';
     const why = dayProblem(world, d, editing);
     if (why) return why;
   }
-  if (d.frequency === 'weekly' && p.shows.some((s) => s !== editing && s.frequency === 'weekly' && s.dayOfWeek === d.dayOfWeek))
+  if (d.kind !== 'taping' && d.frequency === 'weekly' && p.shows.some((s) => s !== editing && !(editing && s.id === tapingPlanOf(p, editing.id)?.id) && s.frequency === 'weekly' && s.dayOfWeek === d.dayOfWeek))
     return 'Another of your weekly shows is on that night.';
   if ((d.frequency === 'monthly' || d.frequency === 'yearly') && p.shows.some((s) => s !== editing && s.frequency === d.frequency && s.dayOfWeek === d.dayOfWeek
     && (s.weekOfMonth ?? -1) === d.weekOfMonth && (d.frequency === 'monthly' || s.month === d.month)))
@@ -136,7 +183,7 @@ export function planProblem(world: World, d: ShowDraft, editing?: ShowTemplate):
   if (booked) return booked.taped
     ? `${booked.name} on ${formatDate(world.startDate, booked.day, false)} is already recorded and airs that night. Pick another date.`
     : `${booked.name} on ${formatDate(world.startDate, booked.day, false)} already has a card. Clear it first, or pick another date.`;
-  return '';
+  return recordingProblem(world, d, editing);
 }
 
 /** Make one show the flagship: it takes the flag from any other, and its dates to come carry it. */
@@ -164,15 +211,21 @@ function setDates(world: World, t: ShowTemplate, d: ShowDraft) {
 export function createShow(world: World, d: ShowDraft): string {
   const why = showProblem(world, d);
   if (why) return why;
+  addShow(world, d);
+  return '';
+}
+
+function addShow(world: World, d: ShowDraft) {
   const p = mine(world);
   // An old show's number is never used again: its episodes would count as this one's.
   let n = 1;
-  const used = (id: string) => p.shows.some((s) => s.id === id) || episodesOf(world, id).length > 0 || Object.values(world.tvContracts).some((c) => c.showTemplateId === id);
+  const used = (id: string) => p.shows.some((s) => s.id === id) || episodesOf(world, id).length > 0;
   while (used(`${p.id}_show${n}`)) n++;
   const show = d.records && p.shows.find((s) => s.id === d.records!.showId);
   const t: ShowTemplate = {
     id: `${p.id}_show${n}`, name: d.name.trim(), kind: d.kind, dayOfWeek: d.dayOfWeek, frequency: d.frequency,
     durationMinutes: show ? show.durationMinutes * (d.records!.episodes ?? 4) : d.durationMinutes, venueSize: d.venueSize,
+    ...(d.offTv && d.kind === 'weekly_tv' ? { offTv: true } : {}),
     ...(show ? { records: { ...d.records! } } : { production: d.production }),
   };
   setDates(world, t, d);
@@ -180,7 +233,31 @@ export function createShow(world: World, d: ShowDraft): string {
   p.shows.push(t);
   if (d.flagship) setFlagship(world, t, true);
   ensureSchedule(world);
-  return '';
+  setRecording(world, t, d);
+}
+
+/** Take a show and its dates to come off the calendar. */
+function dropShow(world: World, t: ShowTemplate) {
+  const p = mine(world);
+  p.shows = p.shows.filter((x) => x !== t);
+  for (const e of future(world, t)) removeEvent(world, e);
+}
+
+/** Does a draft tape the show differently from how it's taped now? */
+function retapes(world: World, t: ShowTemplate, d: ShowDraft) {
+  const plan = tapingPlanOf(mine(world), t.id);
+  const can = d.kind === 'weekly_tv' && d.frequency === 'weekly';
+  // A draft that says nothing about it leaves things as they are.
+  if (can && !d.recording) return false;
+  const want = can ? d.recording! : 'live';
+  if (!plan) return want !== 'live';
+  return want !== (plan.frequency === 'weekly' ? 'weekly' : 'monthly') || plan.dayOfWeek !== (d.tapeDay ?? d.dayOfWeek)
+    || (want === 'monthly' && (plan.weekOfMonth ?? -1) !== (d.tapeWeek ?? 1));
+}
+
+/** Give a show the taping nights its draft asks for. Call it once the old ones are gone. */
+function setRecording(world: World, t: ShowTemplate, d: ShowDraft) {
+  if (d.kind === 'weekly_tv' && d.frequency === 'weekly' && d.recording && d.recording !== 'live') addShow(world, tapingDraft(d, t.id));
 }
 
 /**
@@ -195,17 +272,23 @@ export function updateShow(world: World, templateId: string, d: ShowDraft): stri
   const why = showProblem(world, d, t);
   if (why) return why;
   if ((t.frequency === 'once') !== (d.frequency === 'once') || (t.kind === 'taping') !== (d.kind === 'taping')) return 'Create a new show for that.';
-  if (d.frequency !== t.frequency || (d.kind !== t.kind && contractForTemplate(world, t.id))) {
-    if (contractForTemplate(world, t.id)) return 'This show has a TV deal. Its schedule and type are set by the deal.';
-  }
+  // New taping nights: the old ones go first, so they're not in the way.
+  const plan = tapingPlanOf(p, t.id);
+  const retape = t.kind !== 'taping' && retapes(world, t, d);
+  const before = draftOf(t, world);
+  if (retape && plan) { dropShow(world, plan); ensureSchedule(world); }
   const datesMoved = d.frequency !== t.frequency || (d.frequency === 'once' ? d.day !== t.day
     : d.dayOfWeek !== t.dayOfWeek || (d.frequency !== 'weekly' && d.weekOfMonth !== (t.weekOfMonth ?? -1)) || (d.frequency === 'yearly' && d.month !== t.month));
   if (datesMoved) for (const e of displaced(world, d, t)) removeEvent(world, e);
   if (d.frequency === 'weekly' && t.frequency === 'weekly' && d.dayOfWeek !== t.dayOfWeek) {
     const moved = moveShowNight(world, p.id, t.id, d.dayOfWeek);
-    if (moved) return moved;
+    if (moved) {
+      if (retape && plan) setRecording(world, t, before);
+      return moved;
+    }
   }
   const redraw = datesMoved && !(d.frequency === 'weekly' && t.frequency === 'weekly') && d.frequency !== 'once';
+  const old = t.name;
   const name = d.name.trim();
   for (const e of future(world, t)) {
     if (e.name === t.name) e.name = name;
@@ -220,8 +303,19 @@ export function updateShow(world: World, templateId: string, d: ShowDraft): stri
   else Object.assign(t, { durationMinutes: d.durationMinutes, production: d.production });
   setDates(world, t, d);
   if (Boolean(d.flagship) !== Boolean(t.flagship)) setFlagship(world, t, Boolean(d.flagship));
+  if (d.kind === 'weekly_tv' && d.offTv) t.offTv = true; else delete t.offTv;
   if (redraw) for (const e of future(world, t)) if (!e.card?.length && !e.taped) removeEvent(world, e);
+  if (plan && !retape) {
+    // Same nights: they follow the show's name and building.
+    if (plan.venueSize !== d.venueSize) { plan.venueSize = d.venueSize; for (const e of future(world, plan)) e.venueSize = d.venueSize; }
+    if (name !== old) {
+      const to = tapingDraft(d, t.id).name;
+      for (const e of future(world, plan)) if (e.name === plan.name) e.name = to;
+      plan.name = to;
+    }
+  }
   ensureSchedule(world);
+  if (retape) setRecording(world, t, d);
   return '';
 }
 
@@ -230,13 +324,9 @@ export function cancelShow(world: World, templateId: string): string {
   const p = mine(world);
   const t = p.shows.find((s) => s.id === templateId);
   if (!t) return 'Show not found.';
-  if (contractForTemplate(world, t.id)) return 'This show has a TV deal. End the deal on the Television page first.';
   const regular = (s: ShowTemplate) => s.frequency !== 'once' && s.kind !== 'taping';
   if (regular(t) && !p.shows.some((s) => s !== t && regular(s))) return 'You need at least one regular show.';
-  for (const s of [t, ...tapingsOf(world, t.id)]) {
-    p.shows = p.shows.filter((x) => x !== s);
-    for (const e of future(world, s)) removeEvent(world, e);
-  }
+  for (const s of [t, ...tapingsOf(world, t.id)]) dropShow(world, s);
   ensureSchedule(world);
   return '';
 }
@@ -289,7 +379,15 @@ export const draftOf = (t: ShowTemplate, world?: World): ShowDraft => ({
   flagship: Boolean(t.flagship),
   ...(t.day !== undefined ? { day: t.day } : {}),
   ...(t.records ? { records: { ...t.records } } : {}),
+  ...(t.kind === 'weekly_tv' && world ? recordingDraft(world, t) : {}),
+  ...(t.offTv ? { offTv: true } : {}),
 });
+
+function recordingDraft(world: World, t: ShowTemplate): Partial<ShowDraft> {
+  const p = mine(world);
+  const plan = tapingPlanOf(p, t.id);
+  return { recording: recordingOf(p, t), ...(plan ? { tapeDay: plan.dayOfWeek, tapeWeek: plan.weekOfMonth ?? 1 } : {}) };
+}
 
 /** Is there a card still to book on this show? */
 export const needsCard = (e: ScheduledEvent) => isOpen(e) && !e.card?.length;

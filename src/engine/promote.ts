@@ -16,7 +16,7 @@ import { participantsOf } from './card';
 import { addInbox } from './inbox';
 import { drawRating } from './ratings/wrestler';
 import { sideName } from './teams';
-import { contractForTemplate } from './tv';
+import { contractForEvent } from './tv';
 import type { MatchAdvert, MatchSegment, Promotion, ScheduledEvent, SegmentResult, World } from './types';
 import { clamp, newId, round1 } from './util';
 
@@ -34,7 +34,7 @@ export function adCost(world: World, ev: ScheduledEvent): number {
 /** A show that goes out on TV (or PPV), so what it announces reaches people at home. */
 export function televised(world: World, ev: ScheduledEvent): boolean {
   const p = world.promotions[ev.promotionId];
-  return Boolean(contractForTemplate(world, ev.templateId)) || (ev.kind === 'special' && p.size !== 'local');
+  return Boolean(contractForEvent(world, ev)) || (ev.kind === 'special' && p.size !== 'local');
 }
 
 /** Whether a fan suggested this match. */

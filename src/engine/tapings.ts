@@ -1,4 +1,8 @@
-// TV tapings: one night, one building, several episodes of a weekly show.
+// TV tapings: one night, one building, one or more episodes of a weekly show.
+//
+// How a TV show is made is a choice on the show itself: live every week, taped a few days
+// ahead every week, or a month of episodes in one night. A taped show has a companion template
+// (kind 'taping', `records` pointing at it) that puts its taping nights on the calendar.
 //
 // The episodes keep their own cards and air on their own dates, but everything on them is
 // wrestled the night of the taping. A company pays for one venue, one crew and one TV truck,
@@ -7,7 +11,7 @@
 // before it airs, and a card can't change once it's recorded.
 
 import { episodesOf, isOpen } from './eventindex';
-import { PRODUCTION, VENUES, productionOf, type ShowCosts } from './economy';
+import { PRODUCTION, VENUES, productionOf, showCosts, type ShowCosts } from './economy';
 import type { MatchSegment, Promotion, ScheduledEvent, Segment, ShowTemplate, Title, VenueSize, World } from './types';
 
 export const TAPING = {
@@ -15,13 +19,41 @@ export const TAPING = {
   min: 2, max: 8, minutes: 480,
   /** Each extra episode, as a share of the first one's crew and TV truck. */
   crew: 0.1, tv: 0.4,
+  /** The TV truck without a live feed, and a crew that can stop and do it again, as a share of what going live costs. */
+  truck: 0.6, noLiveCrew: 0.85,
+  /** Longest episode a month of which still fits in one night. */
+  monthlyMinutes: 120,
   /** A long night sells: more fans, and a dearer ticket, for each extra episode (up to the caps). */
   crowd: 0.08, crowdCap: 0.4, ticket: 0.2, ticketCap: 1,
   /** Rating points a segment loses for every hour the crowd has already sat through after the first one, and the most it can lose. */
   tired: 1.2, freshMinutes: 60, tiredCap: 8,
+  /** Viewers who don't bother because it isn't live. */
+  notLive: 0.03,
   /** Viewers lost to spoilers for every week an episode waits, more when a title changed hands, and the most. */
   spoiler: 0.015, titleSpoiler: 0.03, spoilerCap: 0.15,
 } as const;
+
+/** How a weekly TV show is made. */
+export type Recording = 'live' | 'weekly' | 'monthly';
+/** Episodes a monthly taping usually records. */
+export const MONTH_EPISODES = 4;
+
+/** The template that puts a taped show's nights on the calendar. */
+export const tapingPlanOf = (p: Promotion, showId: string): ShowTemplate | undefined =>
+  p.shows.find((s) => s.kind === 'taping' && s.frequency !== 'once' && s.records?.showId === showId);
+
+export function recordingOf(p: Promotion, show: Pick<ShowTemplate, 'id'>): Recording {
+  const plan = tapingPlanOf(p, show.id);
+  return !plan ? 'live' : plan.frequency === 'weekly' ? 'weekly' : 'monthly';
+}
+
+/** What one date of a show costs, before the wrestlers: for a taped show, its share of the night. */
+export function episodeCosts(p: Promotion, show: ShowTemplate, televised: boolean, how: Recording = recordingOf(p, show)): ShowCosts {
+  if (how === 'live') return showCosts(p, show, televised);
+  const n = how === 'weekly' ? 1 : MONTH_EPISODES;
+  const c = tapingCosts(p, show, show.venueSize, n, televised);
+  return { venue: c.venue / n, crew: c.crew / n, tv: c.tv / n, talent: 0 };
+}
 
 /** How many episodes of a show fit in one night. */
 export const maxEpisodes = (minutes: number) => Math.max(TAPING.min, Math.min(TAPING.max, Math.floor(TAPING.minutes / minutes)));
@@ -48,8 +80,8 @@ export function tapingCosts(p: Promotion, show: Pick<ShowTemplate, 'production' 
   const extra = Math.max(0, episodes - 1);
   return {
     venue: VENUES[venueSize].cost,
-    crew: Math.round(level.crew * (1 + TAPING.crew * extra)),
-    tv: televised ? Math.round((show.durationMinutes / 60) * level.tvPerHour * (1 + TAPING.tv * extra)) : 0,
+    crew: Math.round(level.crew * TAPING.noLiveCrew * (1 + TAPING.crew * extra)),
+    tv: televised ? Math.round((show.durationMinutes / 60) * level.tvPerHour * TAPING.truck * (1 + TAPING.tv * extra)) : 0,
     talent: 0,
   };
 }
@@ -66,11 +98,11 @@ export function tiredCrowd(world: World, ep: ScheduledEvent): number {
   return Math.round(Math.min(TAPING.tiredCap, Math.max(0, (before - TAPING.freshMinutes) / 60) * TAPING.tired) * 10) / 10;
 }
 
-/** Share of an episode's viewers who already know what happens. */
+/** Share of an episode's viewers lost because it was recorded: it isn't live, and some already know what happens. */
 export function spoilers(taping: number, airs: number, titleChange: boolean): number {
   const weeks = (airs - taping) / 7;
   if (weeks <= 0) return 0;
-  return Math.round(Math.min(TAPING.spoilerCap, weeks * TAPING.spoiler + (titleChange ? TAPING.titleSpoiler : 0)) * 1000) / 1000;
+  return Math.round(Math.min(TAPING.spoilerCap, TAPING.notLive + weeks * TAPING.spoiler + (titleChange ? TAPING.titleSpoiler : 0)) * 1000) / 1000;
 }
 
 const people = (s: Segment) => (s.kind === 'match' ? s.sides.flat() : s.participants);

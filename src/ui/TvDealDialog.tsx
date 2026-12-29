@@ -1,20 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  type ShowTemplate, type TvClause, type TvTalks, type TvTerms, type World, CLAUSE_TEXT, TV_LENGTHS, acceptTvTerms, canCarry,
-  counterTv, formatMoney, networkInterest, pitchShow, regionName, tvShowKind, walkAwayTv,
+  type DealKind, type TvClause, type TvTalks, type TvTerms, type World, CLAUSE_TEXT, TV_LENGTHS, acceptTvTerms, canCarry, canShop, dealOf,
+  counterTv, formatMoney, networkInterest, perWhat, pitchNetwork, regionName, roomFor, roomText, showDiscount, walkAwayTv,
 } from '../engine';
 import { Icon } from './art';
 
 type Line = { text: string; tone: 'pos' | 'neg' | 'neutral' };
 
-/** Pitch a show to a network and negotiate the deal. */
-export function TvDealDialog({ world, show, onClose, onDone }: { world: World; show: ShowTemplate; onClose: () => void; onDone: () => void }) {
+/** Pitch the company's TV or its specials to a network, and negotiate the deal. */
+export function TvDealDialog({ world, covers, onClose, onDone }: { world: World; covers: DealKind; onClose: () => void; onDone: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [talks, setTalks] = useState<TvTalks | null>(null);
   const [ask, setAsk] = useState<TvTerms | null>(null);
   const [log, setLog] = useState<Line[]>([]);
   const [over, setOver] = useState<'signed' | 'walked' | null>(null);
-  const per = tvShowKind(show);
+  const per = perWhat(covers);
+  const me = world.promotions[world.playerPromotionId];
+  // Halfway through a deal only the network we're with will talk.
+  const [with1] = useState(() => (canShop(world, covers) ? undefined : dealOf(world, me.id, covers)?.networkId));
 
   useEffect(() => {
     const d = ref.current!;
@@ -24,12 +27,12 @@ export function TvDealDialog({ world, show, onClose, onDone }: { world: World; s
   }, []);
 
   const nets = Object.values(world.networks)
-    .filter((n) => canCarry(n, show))
-    .map((n) => ({ n, i: networkInterest(world, n, show) }))
+    .filter((n) => canCarry(n, covers) && (!with1 || n.id === with1))
+    .map((n) => ({ n, i: networkInterest(world, n, covers) }))
     .sort((a, b) => b.i.score - a.i.score || b.i.fee - a.i.fee);
 
   const pitch = (id: string) => {
-    const r = pitchShow(world, id, show.id);
+    const r = pitchNetwork(world, id, covers);
     setLog([{ text: r.message, tone: r.talks ? 'pos' : 'neg' }]);
     if (r.talks) { setTalks(r.talks); setAsk({ ...r.talks.offer, fee: Math.round((r.talks.offer.fee * 1.2) / 500) * 500 }); }
     onDone();
@@ -57,8 +60,8 @@ export function TvDealDialog({ world, show, onClose, onDone }: { world: World; s
       <div className="nego-head">
         <span className="scrum-mic" aria-hidden="true"><Icon name="tv" size={26} /></span>
         <div>
-          <h2 id="tv-title">{net ? `${show.name} on ${net.name}` : `Find a home for ${show.name}`}</h2>
-          <p className="small muted">{show.kind === 'special' ? 'Streaming rights replace PPV money with a guaranteed fee and a bigger audience.' : 'Pitch the show to a network. Their interest depends on your audience, your recent shows and your press.'}</p>
+          <h2 id="tv-title">{net ? `${covers === 'specials' ? 'Special events' : 'TV deal'} with ${net.name}` : covers === 'specials' ? 'Sell your special events' : with1 ? 'New terms for your TV deal' : 'Find a network'}</h2>
+          <p className="small muted">{covers === 'specials' ? 'One deal for all your special events: a guaranteed fee and a bigger audience in place of PPV money.' : 'One deal for all your TV shows. Their interest depends on your audience, your recent shows and your press.'}</p>
         </div>
       </div>
 
@@ -85,6 +88,7 @@ export function TvDealDialog({ world, show, onClose, onDone }: { world: World; s
         <>
           <div className="nego-read">
             <div><span>Their offer</span><strong>{formatMoney(talks.offer.fee)}/{per}</strong></div>
+            <div><span>{covers === 'specials' ? 'Specials a month' : 'Shows a week'}</span><strong>{talks.offer.shows}</strong></div>
             <div><span>Length</span><strong>{talks.offer.weeks} weeks</strong></div>
             <div><span>Target rating</span><strong>{talks.offer.target ? talks.offer.target.toFixed(2) : 'None'}</strong></div>
           </div>
@@ -96,6 +100,16 @@ export function TvDealDialog({ world, show, onClose, onDone }: { world: World; s
               <label>Fee per {per}
                 <input type="number" min={500} step={500} value={ask.fee} onChange={(e) => setAsk({ ...ask, fee: Math.max(500, Number(e.target.value) || 0) })} />
               </label>
+              {roomFor(net, covers) > 1 && (
+                <label>{covers === 'specials' ? 'Specials a month' : 'Shows a week'}
+                  <select value={ask.shows} onChange={(e) => {
+                    const shows = Number(e.target.value);
+                    setAsk({ ...ask, shows, fee: Math.round((ask.fee * showDiscount(covers, shows)) / showDiscount(covers, ask.shows) / 500) * 500 });
+                  }}>
+                    {Array.from({ length: roomFor(net, covers) }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
+                  </select>
+                </label>
+              )}
               <label>Length
                 <select value={ask.weeks} onChange={(e) => setAsk({ ...ask, weeks: Number(e.target.value) })}>
                   {TV_LENGTHS.map((wk) => <option key={wk} value={wk}>{wk === 104 ? '2 years' : wk === 52 ? '1 year' : '6 months'}</option>)}
@@ -115,6 +129,7 @@ export function TvDealDialog({ world, show, onClose, onDone }: { world: World; s
               ))}
             </div>
           )}
+          {!over && ask && <p className="small muted">{roomText(covers, ask.shows)} {covers === 'specials' ? 'Any more than that are sold on PPV.' : 'Any more than that play to live crowds only.'}{roomFor(net, covers) > 1 ? ' More of them means a little less for each.' : ''}</p>}
           <ul className="nego-log" aria-live="polite">
             {log.map((l, i) => <li key={i} className={l.tone}>{l.text}</li>)}
           </ul>

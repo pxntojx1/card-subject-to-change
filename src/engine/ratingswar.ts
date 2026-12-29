@@ -16,7 +16,8 @@ import { HOUSEHOLDS } from './economy';
 import { showBuzz, AD_COST } from './promote';
 import { drawRating } from './ratings/wrestler';
 import { Rng, hashString } from './rng';
-import { contractForTemplate, reachableHouseholds } from './tv';
+import { tapingPlanOf } from './tapings';
+import { contractForEvent, contractForTemplate, reachableHouseholds } from './tv';
 import type { Promotion, RatingsWarNight, RegionId, ScheduledEvent, ShowTemplate, TvNetwork, World } from './types';
 import { clamp, mean } from './util';
 
@@ -34,7 +35,7 @@ export function recentQuality(world: World, templateId: string): number {
 }
 
 const network = (world: World, ev: ScheduledEvent): TvNetwork | undefined => {
-  const c = contractForTemplate(world, ev.templateId);
+  const c = contractForEvent(world, ev);
   return c ? world.networks[c.networkId] : undefined;
 };
 
@@ -195,7 +196,8 @@ export function moveProblem(world: World, t: ShowTemplate, dow: number): string 
   if (t.movedDay !== undefined && world.day - t.movedDay < MOVE_COOLDOWN_DAYS)
     return `It moved recently. You can move it again on ${formatDate(world.startDate, t.movedDay + MOVE_COOLDOWN_DAYS, false)}.`;
   const p = world.promotions[world.promotions[world.playerPromotionId].id];
-  if (p.shows.some((s) => s !== t && s.kind === 'weekly_tv' && s.dayOfWeek === dow)) return 'Another of your weekly shows is on that night.';
+  if (p.shows.some((s) => s !== t && s.frequency === 'weekly' && s.dayOfWeek === dow && s.records?.showId !== t.id)) return 'Another of your weekly shows is on that night.';
+  if (tapingPlanOf(p, t.id)?.frequency === 'weekly' && tapingPlanOf(p, t.id)!.dayOfWeek === dow) return 'You tape it that night. Change the taping night first.';
   return undefined;
 }
 

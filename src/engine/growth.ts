@@ -14,7 +14,8 @@ import { GROWTH, adjustConfidence, growthStatus, sizeLabel } from './progression
 import { addInbox } from './inbox';
 import { incidentPost } from './social';
 import { REGION_IDS } from './regions';
-import { formatMoney, productionOf, showCosts } from './economy';
+import { formatMoney } from './economy';
+import { episodeCosts } from './tapings';
 import { contractForTemplate } from './tv';
 import { clamp, mean } from './util';
 import { worksFor, activePromotions } from './deals';
@@ -42,7 +43,7 @@ const roster = (world: World, p: Promotion) => Object.values(world.wrestlers).fi
 export function weeklyCosts(world: World, p: Promotion) {
   const payroll = roster(world, p).reduce((s, w) => s + (w.contract!.type === 'written' ? w.contract!.amount : 0), 0);
   const shows = p.shows.reduce((s, t) => {
-    const c = showCosts(p, { ...t, production: productionOf(p, t) }, Boolean(contractForTemplate(world, t.id)) || (t.kind === 'special' && p.size !== 'local'));
+    const c = episodeCosts(p, t, Boolean(contractForTemplate(world, t.id)) || (t.kind === 'special' && p.size !== 'local'));
     const perWeek = t.kind === 'taping' || t.frequency === 'once' ? 0 : t.frequency === 'weekly' ? 1 : t.frequency === 'monthly' ? 0.25 : 1 / 52;
     return s + (c.venue + c.crew + c.tv) * perWeek;
   }, 0);
