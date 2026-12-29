@@ -3,14 +3,14 @@
  * for the jobs the player hands over in Settings (staff responsibilities, like Football Manager).
  *
  * It renews the people worth keeping, lets the rest go, signs free agents to keep the roster
- * at size, takes TV deals for shows that have none, and accepts sponsor offers.
+ * at size, finds a network when there's no deal, and accepts sponsor offers.
  */
 import { eventsOf } from './eventindex';
-import type { Promotion, Wrestler, World } from './types';
+import type { DealKind, Promotion, Wrestler, World } from './types';
 import { demands, negotiate, canWorkFor } from './contracts';
 import { overallRating } from './ratings/wrestler';
-import { acceptTvOffer, contractForTemplate } from './tv';
-import { canCarry, canShop, counterTv, acceptTvTerms, networkInterest, pitchShow } from './tvdeals';
+import { acceptTvOffer, dealOf } from './tv';
+import { canCarry, canShop, counterTv, acceptTvTerms, networkInterest, pitchNetwork } from './tvdeals';
 import { acceptSponsorOffer, ensureSponsors, SPONSOR_SLOTS } from './sponsors';
 import { addInbox } from './inbox';
 import { formatMoney } from './economy';
@@ -20,7 +20,7 @@ export type Duty = 'contracts' | 'signings' | 'tv' | 'sponsors';
 export const DUTIES: [Duty, string, string][] = [
   ['contracts', 'Contract renewals', 'Re-signs the wrestlers worth keeping before their deals run out and lets the rest go.'],
   ['signings', 'Free-agent signings', 'Signs free agents when the roster drops below its usual size.'],
-  ['tv', 'TV deals', 'Accepts renewals and finds a network for any show that is off TV.'],
+  ['tv', 'TV deals', 'Accepts renewals and finds a network when you have no deal.'],
   ['sponsors', 'Sponsor offers', 'Accepts sponsor offers while there is room for another deal.'],
 ];
 
@@ -118,36 +118,39 @@ function signings(world: World, log: AssistantLog, notify: boolean) {
   }
 }
 
+const dealLine = (covers: DealKind, net: string, fee: number) =>
+  (covers === 'specials' ? `Special events: ${net}, ${formatMoney(fee)} each` : `TV shows: ${net}, ${formatMoney(fee)} an episode`);
+
 function television(world: World, log: AssistantLog, notify: boolean) {
   const p = me(world);
   // Renewal offers sitting in the inbox: take them.
   for (const o of Object.values(world.tvOffers)) {
     if (o.promotionId !== p.id || o.status !== 'pending' || o.expiresDay < world.day) continue;
     acceptTvOffer(world, o.id);
-    const line = `${p.shows.find((s) => s.id === o.showTemplateId)?.name}: ${world.networks[o.networkId].name}, ${formatMoney(o.feePerEpisode)} an episode`;
+    const line = dealLine(o.covers, world.networks[o.networkId].name, o.feePerEpisode);
     log.tv.push(line);
     if (notify) addInbox(world, { category: 'tv', title: 'Assistant accepted a TV deal', body: line });
   }
-  // Shows with no deal (or one ending soon and not renewed): shop them around.
-  for (const show of p.shows) {
-    if (show.kind === 'house_show' || show.kind === 'taping' || show.frequency === 'once' || !canShop(world, show.id)) continue;
-    const current = contractForTemplate(world, show.id);
+  // No deal, or one ending soon and not renewed: shop the company around.
+  for (const covers of ['tv', 'specials'] as const) {
+    if (!canShop(world, covers)) continue;
+    const current = dealOf(world, p.id, covers);
     if (current && current.cancelledDay === undefined && current.endDay - world.day > 28) continue;
     const nets = Object.values(world.networks)
-      .filter((n) => canCarry(n, show) && (world.tvCooldown?.[n.id] ?? -1) <= world.day)
-      .map((n) => ({ n, i: networkInterest(world, n, show) }))
+      .filter((n) => canCarry(n, covers) && (world.tvCooldown?.[n.id] ?? -1) <= world.day)
+      .map((n) => ({ n, i: networkInterest(world, n, covers) }))
       .filter((x) => x.i.score >= 35)
       .sort((a, b) => b.i.fee - a.i.fee);
     for (const { n } of nets) {
-      const { talks } = pitchShow(world, n.id, show.id);
+      const { talks } = pitchNetwork(world, n.id, covers);
       if (!talks || talks.status !== 'open') continue;
       // One push for a better fee, then take what's on the table.
       const r = counterTv(world, talks.id, { ...talks.offer, fee: Math.round(talks.offer.fee * 1.12 / 500) * 500 });
       const contract = r.status === 'accepted' ? r.contract : r.status === 'counter' ? acceptTvTerms(world, talks.id) : undefined;
       if (!contract) continue;
-      const line = `${show.name}: ${n.name}, ${formatMoney(contract.feePerEpisode)} an episode`;
+      const line = dealLine(covers, n.name, contract.feePerEpisode);
       log.tv.push(line);
-      if (notify) addInbox(world, { category: 'tv', title: `Assistant put ${show.name} on ${n.name}`, body: line });
+      if (notify) addInbox(world, { category: 'tv', title: `Assistant signed a deal with ${n.name}`, body: line });
       break;
     }
   }

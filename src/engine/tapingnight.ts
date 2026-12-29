@@ -149,7 +149,7 @@ export function runTaping(world: World, ev: ScheduledEvent, rng: Rng): EventResu
 
   addInbox(world, {
     category: 'show',
-    title: `${ev.name}: ${eps.length} episodes recorded`,
+    title: `${ev.name}: ${eps.length === 1 ? '1 episode' : `${eps.length} episodes`} recorded`,
     body: [
       `${formatDate(world.startDate, ev.day)} · Attendance ${attendance.toLocaleString('en-US')} · Gate ${formatMoney(gate)}`,
       ...eps.map((e) => `${e.name}, ${formatDate(world.startDate, e.day, false)}: ${e.taped!.result.rating} (${starsLabel(e.taped!.result.rating)})`),
@@ -225,7 +225,7 @@ export function airEpisode(world: World, ev: ScheduledEvent, rng: Rng): EventRes
       `${formatDate(world.startDate, ev.day)} · Recorded ${formatDate(world.startDate, nightOf(ev), false)}${night ? ` at ${night.name}` : ''}`,
       tv.contract ? `TV rating ${tv.tvRating!.toFixed(2)} · ${formatViewers(tv.viewers!)} viewers · Fee ${formatMoney(tv.tvRevenue)}` : `${ev.name} has no TV deal, so nobody at home saw it.`,
       result.segments.length ? bestSegment(world, card, result.segments) : '',
-      spoiled && tv.contract ? `Spoilers from the taping cost about ${Math.round(spoiled * 100)}% of the audience.` : '',
+      spoiled && tv.contract ? `It wasn't live and the results got out: that cost about ${Math.round(spoiled * 100)}% of the audience.` : '',
       ...(result.buzz?.broken ?? []).map((l) => `Fans were promised ${l} and didn't get it. They're not happy.`),
     ].filter(Boolean).join('\n'),
     ref: { type: 'event', id: ev.id },

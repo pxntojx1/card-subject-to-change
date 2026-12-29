@@ -11,6 +11,7 @@ import { generateWrestler, type WrestlerSeed } from './wrestler';
 import { ringName } from './names';
 import { drawRating } from '../ratings/wrestler';
 import { worksFor } from '../deals';
+import { mergeDeals } from '../tv';
 
 // ---------------------------------------------------------------------------
 // Procedural world generator. The game itself starts from data/world/*.json
@@ -218,8 +219,8 @@ export function buildPromotion(world: World, def: PromotionDef): Promotion {
 
   def.tv.forEach(([, , , networkId, fee], i) => {
     if (!networkId) return;
-    const c: TvContract = {
-      id: `tv_${def.id}_${i}`, promotionId: def.id, networkId, showTemplateId: `${def.id}_tv${i}`,
+    const c: TvContract & { showTemplateId: string } = {
+      id: `tv_${def.id}_${i}`, promotionId: def.id, networkId, covers: 'tv', shows: 1, showTemplateId: `${def.id}_tv${i}`,
       feePerEpisode: fee, startDay: -200, endDay: 60 + i * 90 + Object.keys(world.tvContracts).length * 30,
       targetRating: 0, history: [],
     };
@@ -316,5 +317,6 @@ export function generateWorld(opts: NewWorldOptions = {}): World {
   world.promotions[world.playerPromotionId].aiControlled = false;
   // The roster is fixed; the luck of this save comes from its own seed.
   world.rngState = new Rng(seed).state;
+  mergeDeals(world);
   return world;
 }

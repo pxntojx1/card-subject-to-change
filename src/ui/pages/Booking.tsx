@@ -11,7 +11,7 @@ import { Avatar, Icon } from '../art';
 import type { GameCtx } from '../App';
 import { outLabel,
   type Finish, type MatchSegment, type Segment, type TalkSegment, type World, type ScheduledEvent, type Wrestler,
-  FORMATS, RULES, Rng, STAKES, INJURY_SEVERITY_LABEL, canWorkHurt, injurySeverity, isInjured, formatOf, matchLabel, ruleOf, slotsOf, activeFeuds, applyTemplate, cardIssues, fillCard, findTemplate, isEmptySegment, contractForTemplate, estimateCard, findFeud,
+  FORMATS, RULES, Rng, STAKES, INJURY_SEVERITY_LABEL, canWorkHurt, injurySeverity, isInjured, formatOf, matchLabel, ruleOf, slotsOf, activeFeuds, applyTemplate, cardIssues, fillCard, findTemplate, isEmptySegment, contractForEvent, estimateCard, findFeud,
   formatDate, inRingRating, owed, promiseProgress, promiseText, newMatch, newTalk, participantsOf, popularityIn, promoRating, startFeud,
   promotionTitles, sideName,
   turnOutlook, outlookLabel, type TurnPlan, type Alignment,
@@ -66,7 +66,7 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
   const titles = promotionTitles(world, me.id);
   const feuds = activeFeuds(world, me.id);
   const promised = roster.filter((w) => w.promise && owed(w, w.promise.kind)).sort((a, b) => a.promise!.dueDay - b.promise!.dueDay);
-  const tv = contractForTemplate(world, ev.templateId);
+  const tv = contractForEvent(world, ev);
   const isToday = nightOf(ev) === world.day;
   const taping = tapingOf(world, ev);
   const tired = tiredCrowd(world, ev);
@@ -93,7 +93,7 @@ export function BookingPage({ world, refresh, go, id, onRun, fromIdea }: GameCtx
         <div>
           <h2>{ev.name}</h2>
           <div className="muted">
-            {taping ? `Airs ${formatDate(world.startDate, ev.day)}` : formatDate(world.startDate, ev.day)}, {ev.durationMinutes} minutes. {ev.flagship ? 'Flagship event' : ev.kind === 'special' ? 'Special event (PPV)' : tv ? `TV on ${world.networks[tv.networkId].name}` : 'Live event, no TV'}
+            {taping ? `Airs ${formatDate(world.startDate, ev.day)}` : formatDate(world.startDate, ev.day)}, {ev.durationMinutes} minutes. {ev.flagship ? 'Flagship event' : ev.kind === 'special' ? (tv ? `Special event on ${world.networks[tv.networkId].name}` : 'Special event (PPV)') : tv ? `TV on ${world.networks[tv.networkId].name}` : 'Live event, no TV'}
           </div>
         </div>
         <div className="booking-estimate">

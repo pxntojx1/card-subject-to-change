@@ -1,9 +1,10 @@
-import { isOpen, showsRan } from './eventindex';
+import { isOpen } from './eventindex';
+import { coolFeuds } from './feudheat';
 import { dailyPendingMatches } from './segments';
 import { ensureMasks } from './stakes';
 import { ensureGimmicks, weeklyGimmicks } from './gimmicks';
 import { ensureStaff, weeklyStaff } from './staff';
-import { ensureBrands, onBrand, weeklyBrands } from './brands';
+import { ensureBrands, weeklyBrands } from './brands';
 import { weeklyPushes } from './renewal';
 import { ensureTaste, weeklyTaste } from './product';
 import { weeklyHistory } from './history';
@@ -18,7 +19,7 @@ import { generateTeams, weeklyTeams } from './teams';
 import { aiTurns } from './turns';
 import { generateLegends, weeklyRetirements } from './retirement';
 import { aiRatingsWar, recordRatingsWar } from './ratingswar';
-import { afterTvShow } from './tvdeals';
+import { afterTvShow, dailyTvDeals } from './tvdeals';
 import { dailyProgression, ensureBoard, weeklyProgression } from './progression';
 import { dailyPosts, postsForShow } from './social';
 import type { ScheduledEvent, World } from './types';
@@ -28,7 +29,7 @@ import { defaultDatabase, defaultPromotions } from './db/defaults';
 import { importDatabase } from './db/import';
 import { ensureSchedule, eventsOn } from './schedule';
 import { runEvent } from './sim';
-import { initTvTargets, processTv } from './tv';
+import { initTvTargets, mergeDeals, processTv } from './tv';
 import { addInbox } from './inbox';
 import { weeklySponsors } from './sponsors';
 import { weekday, formatDate } from './calendar';
@@ -87,6 +88,7 @@ export function startWorld(world: World): World {
   if (!world.teams) generateTeams(world);
   generateLegends(world);
   ensureRelations(world);
+  mergeDeals(world);
   initTvTargets(world);
   ensureSchedule(world);
   ensurePress(world);
@@ -144,6 +146,7 @@ export function advanceDay(world: World, opts: AdvanceOptions = {}): AdvanceResu
     // Reporters already had their say the night it was recorded.
     if (!ev.tapedAt) afterShowPress(world, ev);
     afterTvShow(world, ev);
+    coolFeuds(world, ev);
     simulated.push(ev.id);
   }
 
@@ -205,6 +208,7 @@ function endOfDay(world: World, rng: Rng) {
   dailyTitles(world);
 
   processTv(world, rng);
+  dailyTvDeals(world);
 
   // Saturday night: weekly upkeep.
   if (weekday(world.startDate, world.day) === 6) weekly(world);
@@ -242,7 +246,7 @@ function weekly(world: World) {
   const mine = payroll[world.playerPromotionId];
   if (mine) addInbox(world, { category: 'finance', title: 'Weekly payroll', body: `Paid ${formatMoney(mine)} in salaries. Balance: ${formatMoney(world.promotions[world.playerPromotionId].money)}.` });
 
-  // Momentum fades, popularity slowly erodes without exposure, feuds cool off.
+  // Momentum fades, popularity slowly erodes without exposure.
   for (const w of Object.values(world.wrestlers)) {
     // Retired legends live on in memory.
     if (w.retired) continue;
@@ -260,16 +264,6 @@ function weekly(world: World) {
   weeklyAcademy(world);
   weeklyProgression(world);
   for (const [k, d] of Object.entries(world.recentMatchups ?? {})) if (world.day - d > 60) { delete world.recentMatchups![k]; delete world.matchupInfo?.[k]; }
-  const ran = new Map<string, ScheduledEvent[]>();
-  for (const f of Object.values(world.feuds)) {
-    if (f.endedDay) continue;
-    // Fans only lose patience with a feud when there was a show it could have been on.
-    if (!ran.has(f.promotionId)) ran.set(f.promotionId, showsRan(world, f.promotionId, 7));
-    const people = [...f.sideA, ...f.sideB].map((id) => world.wrestlers[id]).filter(Boolean);
-    if (!ran.get(f.promotionId)!.some((ev) => people.some((w) => onBrand(world, w, ev)))) continue;
-    f.heat = round1(f.heat * 0.9);
-    if (f.heat < 8) f.endedDay = world.day;
-  }
 }
 
 /** Bring a save from an older version up to date. Safe to call on any world. */
@@ -280,6 +274,7 @@ export function migrateWorld(world: World): World {
     for (const f of Object.values(world.feuds)) if (!f.endedDay && f.heat < 30) f.endedDay = world.day;
   }
   world.recentMatchups ??= {};
+  mergeDeals(world);
   ensurePromotionHistory(world);
   ensureMasks(world);
   // Saves from before tag teams and factions get a starting set.

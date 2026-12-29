@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  createGame, advanceDay, advanceDays, weekday, eventsOn, acceptTvOffer, contractForTemplate, importDatabase, startWorld,
+  createGame, advanceDay, advanceDays, weekday, eventsOn, acceptTvOffer, dealOf, importDatabase, startWorld,
 } from '../src/engine';
 
 describe('calendar and schedule', () => {
@@ -57,11 +57,11 @@ describe('day loop', () => {
     const contract = Object.values(w.tvContracts).find((c) => c.promotionId === w.playerPromotionId)!;
     advanceDays(w, contract.endDay - 20, { autoBookPlayer: true });
     expect(contract.history.length).toBeGreaterThan(0);
-    const offer = Object.values(w.tvOffers).find((o) => o.showTemplateId === contract.showTemplateId);
+    const offer = Object.values(w.tvOffers).find((o) => o.promotionId === contract.promotionId && o.covers === contract.covers);
     if (offer) {
       acceptTvOffer(w, offer.id);
       advanceDays(w, 30, { autoBookPlayer: true });
-      expect(contractForTemplate(w, contract.showTemplateId)).toBeDefined();
+      expect(dealOf(w, contract.promotionId, contract.covers)).toBeDefined();
     } else {
       expect(w.inbox.some((m) => m.title.includes('will not renew'))).toBe(true);
     }

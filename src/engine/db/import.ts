@@ -1,6 +1,6 @@
 import { GIMMICK_KINDS, type GimmickKind } from '../gimmicks';
 import { z } from 'zod';
-import type { Attributes, HiddenAttributes, Promotion, RegionId, ShowTemplate, Title, TvNetwork, World } from '../types';
+import type { Attributes, HiddenAttributes, Promotion, RegionId, ShowTemplate, Title, TvContract, TvNetwork, World } from '../types';
 import { Rng } from '../rng';
 import { personalityFor } from '../people';
 import { REGION_IDS } from '../regions';
@@ -8,6 +8,7 @@ import { generateWrestler, cardPositionFor } from '../generate/wrestler';
 import { createTitles, emptyWorld, signWrestler } from '../generate/world';
 import { clamp } from '../util';
 import { dayOf } from '../calendar';
+import { dealOf, mergeDeals } from '../tv';
 import { defaultDatabase } from './defaults';
 import { contractsOf, worksFor } from '../deals';
 import { setManager } from '../managers';
@@ -311,12 +312,22 @@ export function importDatabase(json: unknown, seed = 12345): ImportResult {
       const cid = `tv_${id}_${i}`;
       let endDay = s.contractEnds ? toDay(s.contractEnds) : 180 + i * 60;
       if (endDay < 14) { warnings.push(`${pd.name} / ${s.name}: TV deal ends before the game starts, moved to ${4} weeks in.`); endDay = 28; }
-      world.tvContracts[cid] = {
-        id: cid, promotionId: id, networkId: net.id, showTemplateId: shows[i].id,
+      // One deal per show here: mergeDeals makes them the company's below.
+      const deal: TvContract & { showTemplateId: string } = {
+        id: cid, promotionId: id, networkId: net.id, covers: s.kind === 'special' ? 'specials' : 'tv', shows: 1, showTemplateId: shows[i].id,
         feePerEpisode: s.feePerEpisode ?? 10_000, startDay: s.contractStart ? toDay(s.contractStart) : -100,
         endDay, targetRating: 0, history: [],
       };
+      world.tvContracts[cid] = deal;
     });
+  }
+
+  const several = Object.values(world.promotions).filter((p) => p.shows.some((s) => s.kind === 'weekly_tv')
+    && new Set(Object.values(world.tvContracts).filter((c) => c.promotionId === p.id && c.covers === 'tv').map((c) => c.networkId)).size > 1);
+  mergeDeals(world);
+  for (const p of several) {
+    const deal = dealOf(world, p.id, 'tv');
+    if (deal) warnings.push(`${p.name}: its shows were on several networks. A company has one TV deal, so they all air on ${world.networks[deal.networkId].name}.`);
   }
 
   const lost = new Map<string, string[]>();

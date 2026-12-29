@@ -124,11 +124,8 @@ Just the date|Solo la fecha
 What you see each time you press Advance.|Lo que ves cada vez que pulsas Avanzar.
 TV taping|Grabación de TV
 Just this once|Solo una vez
-Show to record|Show a grabar
 Episodes|Episodios
-All until the next taping|Todos hasta la siguiente grabación
 Add event|Añadir evento
-Schedule the taping|Programar la grabación
 New event|Nuevo evento
 Add an event|Añadir un evento
 Add an event on {a:t}|Añadir un evento el {a}
@@ -277,5 +274,144 @@ This match ends their feud, and the attack starts it again almost from zero. Let
 The attack after the match: feud heat +{a} (now {b}).|El ataque después de la lucha: calor del feudo +{a} (ahora {b}).
 attack after|ataque al final
 + {a:t} after the bell|+ {a} tras la campana
-A feud loses 10% of its heat every week you run a show. Weeks without one don't count.|Un feudo pierde el 10% de su calor cada semana que haces un show. Las semanas sin show no cuentan.
+A feud only loses heat when a show leaves it out: 10%, once a week at most.|Un feudo solo pierde calor cuando un show lo deja fuera: el 10%, como mucho una vez por semana.
+Days without a show cost nothing.|Los días sin show no cuestan nada.
+Feuds left out of the show lost heat: {a}.|Feudos que quedaron fuera del show y perdieron calor: {a}.
+Nobody cares about these feuds any more, so they're over: {a}.|Estos feudos ya no le importan a nadie, así que se acabaron: {a}.
+End this deal|Terminar este contrato
+End the deal|Terminar el contrato
+End the deal with {a}?|¿Terminar el contrato con {a}?
+Keep it|Conservarlo
+You pay {a} to get out. The owner won't like it, and {b} won't take your calls for {c} days.|Pagas {a} para salirte. Al dueño no le va a gustar, y {b} no contestará tus llamadas durante {c} días.
+They already cancelled it, so it costs nothing.|Ellos ya lo cancelaron, así que no cuesta nada.
+You only have {a}: this puts the company in debt.|Solo tienes {a}: esto deja a la empresa en deuda.
+You paid {a} to get out.|Pagaste {a} para salirte.
+{promo} has walked out on its deal with {a}.|{promo} rompió su contrato con {a}.
+Hearing {promo} paid to get out of its deal with {a}.|Me dicen que {promo} pagó para salirse de su contrato con {a}.
+You walked out on {a}|Rompiste el contrato con {a}
+TV deal|Contrato de TV
+Special events deal|Contrato de eventos especiales
+special events deal|contrato de eventos especiales
+Back out of the next deal|Echarse atrás del próximo contrato
+Your TV shows lose the money and the audience at home right away.|Tus shows de TV pierden de inmediato el dinero y la audiencia en casa.
+Your special events go back to PPV right away.|Tus eventos especiales vuelven al PPV de inmediato.
+You ended your TV deal with {a}|Terminaste tu contrato de TV con {a}
+You ended your special events deal with {a}|Terminaste tu contrato de eventos especiales con {a}
+It cost you nothing.|No te costó nada.
+Your special events are sold on PPV again until you sign a new deal.|Tus eventos especiales se vuelven a vender en PPV hasta que firmes otro contrato.
+Your TV shows play to live crowds only, without TV money, until you sign a new deal.|Tus shows de TV son solo para el público en vivo, sin dinero de la tele, hasta que firmes otro contrato.
+{a} will not renew your TV deal|{a} no va a renovar tu contrato de TV
+{a} will not renew your special events deal|{a} no va a renovar tu contrato de eventos especiales
+The deal ends in 4 weeks; find another network before then.|El contrato termina en 4 semanas; busca otra cadena antes.
+{a} offers to renew your TV deal|{a} ofrece renovar tu contrato de TV
+{a} offers to renew your special events deal|{a} ofrece renovar tu contrato de eventos especiales
+New deal: {a} per special for 52 weeks (was {b}).|Nuevo contrato: {a} por especial durante 52 semanas (antes {b}).
+Your TV deal with {a} is over|Se acabó tu contrato de TV con {a}
+Your special events deal with {a} is over|Se acabó tu contrato de eventos especiales con {a}
+{a} wants {b} on the air|{a} quiere a {b} en su programación
+{a} is cancelling your TV deal|{a} cancela tu contrato de TV
+{a} is cancelling your special events deal|{a} cancela tu contrato de eventos especiales
+Your last night on {a} is before {b:t}.|Tu última noche en {a} es antes del {b}.
+Find another network, or you're off the air.|Busca otra cadena o te quedas fuera del aire.
+{a} has cancelled its TV deal with {promo}.|{a} canceló su contrato de TV con {promo}.
+{a} has cancelled its special events deal with {promo}.|{a} canceló su contrato de eventos especiales con {promo}.
+Hearing {a} pulled the plug on {promo}.|Me dicen que {a} le bajó el telón a {promo}.
+{a} cancelled your TV deal|{a} canceló tu contrato de TV
+{a} cancelled your special events deal|{a} canceló tu contrato de eventos especiales
+there was a weapons or cage match on a family-friendly channel|hubo una lucha con armas o de jaula en un canal familiar
+You have given them nothing to air for {a} weeks.|Llevan {a} semanas sin recibir nada tuyo que transmitir.
+{a} signs a TV deal with {b}|{a} firma un contrato de TV con {b}
+{a} signs a special events deal with {b}|{a} firma un contrato de eventos especiales con {b}
+{promo} has signed a TV deal with {b}.|{promo} firmó un contrato de TV con {b}.
+{promo} has signed a special events deal with {b}.|{promo} firmó un contrato de eventos especiales con {b}.
+They're moving up.|Van para arriba.
+It covers one TV show a week.|Cubre un show de TV por semana.
+It covers {a} TV shows a week.|Cubre {a} shows de TV por semana.
+It covers one special event a month.|Cubre un evento especial al mes.
+It covers {a} special events a month.|Cubre {a} eventos especiales al mes.
+No no-DQ or cage matches on any show they air.|Nada de luchas sin descalificación ni de jaula en los shows que transmiten.
+They like what they have seen of your shows.|Les gusta lo que han visto de tus shows.
+They aren't impressed by your recent shows.|Tus shows recientes no los convencen.
+You have no special events to sell.|No tienes eventos especiales que vender.
+You need a TV show first.|Primero necesitas un show de TV.
+You already signed your next deal.|Ya firmaste tu próximo contrato.
+You already have a deal.|Ya tienes un contrato.
+You can look for a new one in its last eight weeks, or end it early.|Puedes buscar otro en sus últimas ocho semanas o terminarlo antes.
+Your TV shows|Tus shows de TV
+You have no TV shows. Add one on the Shows page.|No tienes shows de TV. Añade uno en la página de Shows.
+On the air|Al aire
+Not on TV|Fuera de la TV
+You keep it off TV.|Lo dejas fuera de la TV.
+Your deal has no room for it.|No cabe en tu contrato.
+Ask for more shows in new terms.|Pide más shows con nuevas condiciones.
+Take another show off TV to make room.|Saca otro show de la TV para hacerle sitio.
+Manage shows|Administrar shows
+Ask for new terms|Pedir nuevas condiciones
+Ends {a:t}.|Termina el {a}.
+Live crowds only: local promotions have no PPV.|Solo público en vivo: las empresas locales no tienen PPV.
+Your special events are sold on PPV.|Tus eventos especiales se venden en PPV.
+No TV deal: your shows play to live crowds only.|Sin contrato de TV: tus shows son solo para el público en vivo.
+Networks offer renewals 4 weeks before a deal ends and sometimes approach you when you have none.|Las cadenas ofrecen renovar 4 semanas antes de que termine un contrato, y a veces te buscan cuando no tienes ninguno.
+You can also go to them yourself.|También puedes buscarlas tú.
+{a}: TV deal|{a}: contrato de TV
+{a}: special events deal|{a}: contrato de eventos especiales
+{a:t} per special for {b:t} weeks, target {c:t}, expires {d:t}|{a} por especial durante {b} semanas, objetivo {c}, vence el {d}
+Special events with {a}|Eventos especiales con {a}
+TV deal with {a}|Contrato de TV con {a}
+Sell your special events|Vende tus eventos especiales
+New terms for your TV deal|Nuevas condiciones para tu contrato de TV
+One deal for all your special events: a guaranteed fee and a bigger audience in place of PPV money.|Un solo contrato para todos tus eventos especiales: un pago garantizado y más audiencia en lugar del dinero del PPV.
+One deal for all your TV shows.|Un solo contrato para todos tus shows de TV.
+Their interest depends on your audience, your recent shows and your press.|Su interés depende de tu audiencia, de tus shows recientes y de tu prensa.
+Specials a month|Especiales al mes
+Shows a week|Shows por semana
+Any more than that are sold on PPV.|Los que pasen de ahí se venden en PPV.
+Any more than that play to live crowds only.|Los que pasen de ahí son solo para el público en vivo.
+More of them means a little less for each.|Cuantos más sean, un poco menos por cada uno.
+Special event on {a}|Evento especial en {a}
+How it's made|Cómo se hace
+Weekly tapings|Grabación semanal
+Monthly tapings|Grabación mensual
+Wrestled the night it airs. The full TV audience, at the full price.|Se lucha la misma noche que sale. Toda la audiencia de TV, a precio completo.
+Recorded a few days ahead, every week. No live feed to pay for, a few viewers less.|Se graba unos días antes, cada semana. No pagas la señal en vivo y pierdes algunos espectadores.
+A month of episodes in one night. By far the cheapest, but the crowd tires, results leak and a recorded card can't change.|Un mes de episodios en una noche. Lo más barato con diferencia, pero el público se cansa, los resultados se filtran y una cartelera grabada ya no se puede cambiar.
+Only for shows of two hours or less.|Solo para shows de dos horas o menos.
+Taping week|Cuál del mes
+Taping night|Noche de grabación
+First taping on {a:t}: the episode of {b:t}.|Primera grabación el {a}: el episodio del {b}.
+First taping on {a:t}: the {n} episodes of {b:t}.|Primera grabación el {a}: los {n} episodios del {b}.
+Until then it goes out live.|Hasta entonces sale en vivo.
+Taped every {a:t}|Se graba cada {a}
+Taped once a month, on the {a:t} {b:t}|Se graba una vez al mes, el {a} {b}
+Put it on TV|Ponerlo en la TV
+You have no TV deal yet.|Todavía no tienes contrato de TV.
+It goes on the air when you sign one.|Sale al aire cuando firmes uno.
+It plays to the crowd in the building only.|Es solo para el público del recinto.
+It airs on {a}.|Sale en {a}.
+Your deal with {a} has no room for it, so it plays to live crowds only.|No cabe en tu contrato con {a}, así que es solo para el público en vivo.
+Take another show off TV, or ask for new terms.|Saca otro show de la TV o pide nuevas condiciones.
+Each episode costs about|Cada episodio cuesta unos
+Only a weekly TV show can be taped.|Solo se puede grabar un show semanal de TV.
+Tape it on a different night from the one it airs.|Grábalo una noche distinta de la que sale.
+A month of episodes only fits in one night if they run 2 hours or less.|Un mes de episodios solo cabe en una noche si duran 2 horas o menos.
+Another of your weekly shows is on the taping night.|Otro de tus shows semanales cae en la noche de grabación.
+You tape it that night. Change the taping night first.|Lo grabas esa noche. Cambia primero la noche de grabación.
+A taping runs once, every week or once a month.|Una grabación se hace una vez, cada semana o una vez al mes.
+{a} records this show. Cancel the taping first.|{a} graba este show. Cancela primero la grabación.
+It wasn't live and the results got out: that cost about {a}% of the audience.|No fue en vivo y los resultados se filtraron: eso costó cerca del {a}% de la audiencia.
+{a}: 1 episode recorded|{a}: 1 episodio grabado
+A show that already exists stays what it is: a one-off or a regular show.|Un show que ya existe sigue siendo lo que es: de una sola fecha o fijo.
+Accepts renewals and finds a network when you have no deal.|Acepta renovaciones y busca cadena cuando no tienes contrato.
+Assistant signed a deal with {a}|Tu asistente firmó un contrato con {a}
+TV shows: {a}, {b} an episode|Shows de TV: {a}, {b} por episodio
+Special events: {a}, {b} each|Eventos especiales: {a}, {b} cada uno
+{a}: its shows were on several networks.|{a}: sus shows estaban en varias cadenas.
+A company has one TV deal, so they all air on {a}.|Una empresa tiene un solo contrato de TV, así que todos salen en {a}.
+Won the last one|Ganaste la última
+Lost the last one|Perdiste la última
+{a} is very interested.|A {a} le interesa mucho.
+{a} is interested.|A {a} le interesa.
+{a} is lukewarm.|{a} no está muy convencida.
+Nothing on|Nada esa noche
+No pending offers.|No hay ofertas pendientes.
 `;

@@ -75,7 +75,7 @@ const SECTIONS: Section[] = [
   { id: 'roster', label: 'Roster', icon: 'roster', pages: [['roster', 'My roster'], ['freeagents', 'Free agents'], ['brands', 'Brand split'], ['feuds', 'Feuds'], ['storylines', 'Storylines'], ['medical', 'Medical'], ['morale', 'Morale'], ['titles', 'Titles'], ['teams', 'Teams']] },
   { id: 'academy', label: 'Academy', icon: 'school', pages: [['recruitment', 'Recruitment'], ['academy', 'Development']] },
   { id: 'company', label: 'Company', icon: 'trophy', pages: [['company', 'Profile'], ['finances', 'Finances'], ['board', 'Board'], ['staff', 'Staff'], ['press', 'Press']] },
-  { id: 'tv', label: 'Television', icon: 'tv', pages: [['tv', 'My shows'], ['networks', 'Networks']] },
+  { id: 'tv', label: 'Television', icon: 'tv', pages: [['tv', 'TV deals'], ['networks', 'Networks']] },
   { id: 'world', label: 'World', icon: 'world', pages: [['world', 'World'], ['legends', 'Legends']] },
   { id: 'settings', label: 'Settings', icon: 'gear', pages: [['settings', 'General'], ['editor', 'Editor'], ['lab', 'Ratings lab']] },
 ];

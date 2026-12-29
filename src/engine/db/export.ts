@@ -1,5 +1,6 @@
 import type { Title, World, Wrestler } from '../types';
 import { dateOf } from '../calendar';
+import { contractForTemplate } from '../tv';
 import type { CustomDatabase } from './import';
 
 // ---------------------------------------------------------------------------
@@ -23,9 +24,9 @@ export function exportDatabase(world: World, name = 'Card Subject To Change'): R
     const shows = p.shows.flatMap((s) => {
       // A database holds the shows a company always runs, not one save's one-offs and tapings.
       if (s.kind === 'taping' || s.frequency === 'once') return [];
-      const deal = Object.values(world.tvContracts)
-        .filter((c) => c.showTemplateId === s.id && c.endDay >= world.day && !c.cancelledDay)
-        .sort((a, b) => a.startDay - b.startDay)[0];
+      // The file keeps a network for each show; importing it joins them into the company's deal again.
+      const running = contractForTemplate(world, s.id);
+      const deal = running && running.cancelledDay === undefined ? running : undefined;
       return {
         id: s.id, name: s.name, kind: s.kind, day: DOW[s.dayOfWeek], frequency: s.frequency,
         ...(s.weekOfMonth !== undefined && s.weekOfMonth !== -1 ? { weekOfMonth: s.weekOfMonth } : {}),

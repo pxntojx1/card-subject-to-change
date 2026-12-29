@@ -3,7 +3,7 @@ import { WLinks, TLink, SideLink } from '../links';
 import type { GameCtx, Page } from '../App';
 import { confidenceLabel } from './Company';
 import {
-  type ScheduledEvent, type World, contractForTemplate, formatDate, upcomingEvents, popularityIn,
+  type ScheduledEvent, type World, contractForEvent, formatDate, upcomingEvents, popularityIn,
   overallRating, regionName, participantsOf, starsLabel, mean,
   promotionTitles, type Segment, type Wrestler,
 } from '../../engine';
@@ -18,7 +18,7 @@ function showKind(e: ScheduledEvent) {
 }
 
 function broadcast(world: World, e: ScheduledEvent) {
-  const tv = contractForTemplate(world, e.templateId);
+  const tv = contractForEvent(world, e);
   return tv ? world.networks[tv.networkId].name : e.kind === 'special' ? 'PPV and streaming' : 'Live crowd only';
 }
 

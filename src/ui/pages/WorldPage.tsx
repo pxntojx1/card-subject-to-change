@@ -1,5 +1,5 @@
 import type { GameCtx } from '../App';
-import { formatMoney, formatDate, regionName, REGIONS, contractForTemplate, matchStyleOf, STYLE_PROFILES, type ChronicleKind } from '../../engine';
+import { formatMoney, formatDate, regionName, REGIONS, dealOf, matchStyleOf, STYLE_PROFILES, type ChronicleKind } from '../../engine';
 import { useState } from 'react';
 import { Linked } from '../links';
 import { Panel, Score } from '../components';
@@ -20,7 +20,7 @@ export function WorldPage({ world, go }: GameCtx) {
                 <td><button className="linkish" onClick={(e) => { e.stopPropagation(); go({ name: 'promotion', id: p.id }); }}>{p.name}</button></td><td className="small">{p.size}</td><td className="small">{regionName(p.homeRegion)}</td>
                 {REGIONS.map((r) => <td key={r.id}><Score value={p.popularity[r.id]} /></td>)}
                 <td>{formatMoney(p.money)}</td>
-                <td className="small">{p.shows.filter((s) => contractForTemplate(world, s.id)).map((s) => world.networks[contractForTemplate(world, s.id)!.networkId].name).join(', ') || '–'}</td>
+                <td className="small">{[...new Set((['tv', 'specials'] as const).flatMap((k) => { const c = dealOf(world, p.id, k); return c ? [world.networks[c.networkId].name] : []; }))].join(', ') || '–'}</td>
                 <td className="small">{STYLE_PROFILES[matchStyleOf(world, p.id)].label}</td>
               </tr>
             ))}

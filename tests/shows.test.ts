@@ -24,15 +24,16 @@ describe('managing shows', () => {
     expect(Object.values(w.events).some((e) => e.templateId === t.id && e.day > w.day && e.name === old)).toBe(false);
   });
 
-  it('cancels a show without a TV deal, not one with', () => {
+  it('cancels a show whether or not it is on TV', () => {
     const w = createGame({ seed: 2 });
     createShow(w, special);
     const me = w.promotions[w.playerPromotionId];
     const t = me.shows.find((s) => s.name === 'ANW Uprising')!;
     expect(cancelShow(w, t.id)).toBe('');
     expect(Object.values(w.events).some((e) => e.templateId === t.id)).toBe(false);
-    const withTv = me.shows.find((s) => contractForTemplate(w, s.id));
-    if (withTv) expect(cancelShow(w, withTv.id)).toMatch(/TV deal/);
+    const withTv = me.shows.find((s) => contractForTemplate(w, s.id))!;
+    expect(cancelShow(w, withTv.id)).toBe('');
+    expect(me.shows.some((s) => s.id === withTv.id)).toBe(false);
   });
 });
 
