@@ -730,6 +730,9 @@ export interface Feud {
   startDay: number;
   endedDay?: number;
   lastMatchDay?: number;
+  /** Last day it was part of a show, and last day it cooled off for being left out of one. */
+  seenDay?: number;
+  cooledDay?: number;
   /** Highest heat the feud reached. */
   peakHeat?: number;
   /** How its latest segments went, oldest first. */

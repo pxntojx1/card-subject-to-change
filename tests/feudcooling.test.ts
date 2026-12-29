@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { advanceDay, createGame, daysLeft, type World } from '../src/engine';
 import { eventsOf, removeEvent } from '../src/engine/eventindex';
 import { startStoryline, storyIdeas, type Storyline } from '../src/engine/storylines';
+import { coolFeuds } from '../src/engine/feudheat';
 import { postponePending } from '../src/engine/segments';
 
 /** Two of the player's wrestlers in a feud nothing else touches. */
@@ -37,6 +38,40 @@ describe('feuds with no show to be on', () => {
     ran = eventsOf(w, pid).filter((e) => e.result).length;
     expect(ran).toBeGreaterThan(0);
     expect(w.feuds.fx.heat).toBeLessThan(50);
+  });
+
+  it('never lose heat on a day without a show, whatever ran that week', () => {
+    const { w, pid, a, b } = setup(3);
+    a.injuredUntil = b.injuredUntil = w.day + 200;
+    let drops = 0;
+    for (let i = 0; i < 90; i++) {
+      // Only the monthly special is left on the calendar.
+      for (const e of [...eventsOf(w, pid)]) if (!e.result && e.kind !== 'special' && e.day <= w.day + 8) removeEvent(w, e);
+      const heat = w.feuds.fx.heat;
+      const show = eventsOf(w, pid).some((e) => e.day === w.day);
+      advanceDay(w, { autoBookPlayer: true });
+      if (w.feuds.fx.heat < heat) { drops++; expect(show).toBe(true); }
+    }
+    expect(drops).toBe(3);
+    expect(w.inbox.some((m) => /left out of the show lost heat/.test(m.body))).toBe(true);
+  });
+
+  it('keep it on a show they are part of', () => {
+    const { w, pid, a, b } = setup(3);
+    const ev = eventsOf(w, pid).find((e) => e.kind !== 'house_show')!;
+    ev.result = { rating: 50 } as never;
+    w.day = 30;
+    ev.card = [{ kind: 'match', id: 'x', sides: [[a.id], ['z']], runIns: [{ id: b.id, side: 1 }] } as never];
+    coolFeuds(w, ev);
+    expect(w.feuds.fx.heat).toBe(50);
+    w.day += 7;
+    ev.card = [{ kind: 'match', id: 'x', sides: [[a.id], ['z']] } as never];
+    coolFeuds(w, ev);
+    expect(w.feuds.fx.heat).toBe(45);
+    // A second show the same week takes nothing more.
+    w.day += 3;
+    coolFeuds(w, ev);
+    expect(w.feuds.fx.heat).toBe(45);
   });
 
   it('are not hurt by a promised match with nowhere to put it', () => {

@@ -274,7 +274,10 @@ This match ends their feud, and the attack starts it again almost from zero. Let
 The attack after the match: feud heat +{a} (now {b}).|El ataque después de la lucha: calor del feudo +{a} (ahora {b}).
 attack after|ataque al final
 + {a:t} after the bell|+ {a} tras la campana
-A feud loses 10% of its heat every week you run a show. Weeks without one don't count.|Un feudo pierde el 10% de su calor cada semana que haces un show. Las semanas sin show no cuentan.
+A feud only loses heat when a show leaves it out: 10%, once a week at most.|Un feudo solo pierde calor cuando un show lo deja fuera: el 10%, como mucho una vez por semana.
+Days without a show cost nothing.|Los días sin show no cuestan nada.
+Feuds left out of the show lost heat: {a}.|Feudos que quedaron fuera del show y perdieron calor: {a}.
+Nobody cares about these feuds any more, so they're over: {a}.|Estos feudos ya no le importan a nadie, así que se acabaron: {a}.
 End this deal|Terminar este contrato
 End the deal|Terminar el contrato
 End the deal with {a}?|¿Terminar el contrato con {a}?

@@ -1,5 +1,6 @@
 import { nightOf } from './eventindex';
-import type { Feud, MatchSegment, ScheduledEvent, World, Wrestler } from './types';
+import type { Feud, MatchSegment, ScheduledEvent, Segment, World, Wrestler } from './types';
+import { onBrand } from './brands';
 import { freshFeudHeat } from './booking';
 import { isInjured } from './hurt';
 import { tasteAt } from './product';
@@ -130,4 +131,45 @@ export function applySharedMatchHeat(world: World, seg: MatchSegment, rating: nu
       : `${who} crossed paths in this match: feud heat ${d > 0 ? '+' : ''}${Math.round(d)}.`);
   }
   return notes;
+}
+
+/** Share of its heat a feud loses when a show leaves it out, at most once in this many days. */
+export const LEFT_OUT = { share: 0.1, days: 7, ends: 8 } as const;
+
+/** Was a feud part of this segment: booked for it, or people from both sides in the middle of it? */
+function feudIn(f: Feud, s: Segment): boolean {
+  if (s.feudId === f.id) return true;
+  const there = s.kind === 'match'
+    ? [...s.sides.flat(), ...(s.runIns ?? []).map((r) => r.id), ...(s.after?.by ?? []), ...(s.after?.on ?? []), ...(s.after?.save ?? [])]
+    : [...s.participants, ...(s.targets ?? [])];
+  return f.sideA.some((x) => there.includes(x)) && f.sideB.some((x) => there.includes(x));
+}
+
+/**
+ * After a show: the feuds it left out cool off. This is the only time a feud loses heat for being
+ * ignored, so nothing is lost on days without a show, or the week after one. House shows don't
+ * count: they aren't where stories are told.
+ */
+export function coolFeuds(world: World, ev: ScheduledEvent) {
+  if (ev.kind === 'taping' || ev.kind === 'house_show' || !ev.result || !ev.card?.length) return;
+  const cooled: string[] = [];
+  const over: string[] = [];
+  for (const f of active(world)) {
+    if (f.promotionId !== ev.promotionId) continue;
+    if (ev.card.some((s) => feudIn(f, s))) { f.seenDay = world.day; continue; }
+    if (world.day - Math.max(f.startDay, f.seenDay ?? 0, f.cooledDay ?? 0) < LEFT_OUT.days) continue;
+    const people = [...f.sideA, ...f.sideB].map((id) => world.wrestlers[id]).filter(Boolean);
+    if (!people.some((w) => onBrand(world, w, ev))) continue;
+    const before = f.heat;
+    f.heat = round1(f.heat * (1 - LEFT_OUT.share));
+    f.cooledDay = world.day;
+    if (f.heat < LEFT_OUT.ends) f.endedDay = world.day;
+    const who = `${sideName(world, f.sideA)} vs ${sideName(world, f.sideB)}`;
+    if (f.endedDay !== undefined) over.push(who); else cooled.push(`${who} (-${Math.max(1, Math.round(before - f.heat))})`);
+  }
+  if (!cooled.length && !over.length || ev.promotionId !== world.playerPromotionId) return;
+  const report = world.inbox.find((m) => m.day === world.day && m.ref?.type === 'event' && m.ref.id === ev.id);
+  if (!report) return;
+  if (cooled.length) report.body += `\nFeuds left out of the show lost heat: ${cooled.join(', ')}.`;
+  if (over.length) report.body += `\nNobody cares about these feuds any more, so they're over: ${over.join(', ')}.`;
 }
