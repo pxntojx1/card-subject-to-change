@@ -5,7 +5,7 @@ declare const __VERSION__: string;
 declare const __BUILD__: string;
 
 /** The number players see. Each one's changes are in CHANGELOG.md. */
-export const VERSION_NUMBER = typeof __VERSION__ === 'string' ? `v${__VERSION__}` : 'dev';
+export const VERSION_NUMBER = typeof __VERSION__ === 'string' ? `v${__VERSION__.replace('-', ' ')}` : 'dev';
 
 /** Which copy of the game this is, for bug reports. */
 export const VERSION = typeof __VERSION__ === 'string' ? `${__VERSION__}${typeof __BUILD__ === 'string' && __BUILD__ ? ` (${__BUILD__})` : ''}` : 'dev';
