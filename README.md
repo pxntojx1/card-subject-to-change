@@ -24,6 +24,7 @@ npm run calibrate  # writes docs/calibration-report.md
 
 ## Docs
 
+- [Version history](CHANGELOG.md) (Spanish)
 - [Feature analysis and pipeline](docs/01-analisis-y-pipeline.md)
 - [Rating system](docs/02-sistema-de-calificaciones.md)
 - [Calibration report](docs/calibration-report.md)

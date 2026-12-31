@@ -4,6 +4,7 @@ import { Icon } from './art';
 import { setTheme, useTheme } from './theme';
 import { useState } from 'react';
 import type { SaveMeta } from './storage';
+import { VERSION_NUMBER } from './report';
 import { CopyReport } from './ErrorBoundary';
 
 interface Props {
@@ -116,6 +117,7 @@ export function TitleScreen({ saves, broken, onLoad, onNew, onDelete, onExport, 
           </div>
         )}
       </div>
+      <span className="title-version" data-no-i18n>{VERSION_NUMBER}</span>
     </div>
   );
 }
